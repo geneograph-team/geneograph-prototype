@@ -24,7 +24,7 @@ npm run build:watch  # rebuild on source changes
 | Output | Contents |
 | --- | --- |
 | `bin/vendor.bundle.js` | One ES module bundle of `d3`, `pixi.js`, `quill`, `dompurify`, `papaparse`, `html-to-image` and `i18next` from npm, plus the inlined JSON translation catalogs, published as the classic globals the prototype expects. The shell loads it as a module script, which runs in document order with the deferred application scripts |
-| `bin/vendor/chunks/` | Libraries loaded on first use through dynamic imports: `mammoth` (through the `loadMammoth()` global, when a DOCX is opened or imported) and PixiJS's own renderer extensions (when a board opens), with source maps |
+| `bin/vendor/chunks/` | Libraries loaded on first use through dynamic imports: `mammoth` (through the `loadMammoth()` global, when a DOCX is opened or imported), `read-excel-file` (through `loadXlsxReader()`, when an XLSX is opened or imported) and PixiJS's own renderer extensions (when a board opens), with source maps |
 | `bin/app.js` | All classic application scripts, concatenated in `src/index.html` order into one non-module script so the shared global scope and sloppy-mode semantics are preserved. `npm run build` minifies it; `npm run build:watch` keeps the readable concatenation |
 | `bin/app.js.map` | Source map from the minified `app.js` back to the `src/` files, with their contents embedded. Browser developer tools use it for stack traces and debugging |
 | `bin/vendor.css` | MapLibre GL JS and Quill stylesheets |
@@ -129,6 +129,6 @@ Review third-party changes cleanly without blind upgrades or `npm audit fix --fo
 
 Current documented advisory dispositions:
 - `dompurify` at `3.5.1` (`3.5.0` resolved `CVE-2026-0540` and published bypass advisories `<=3.4.16`; `3.5.1` is the current patch release).
-- `mammoth` `1.13.1` and `papaparse` `5.7.1` are current releases with no published advisories (checked 11 December 2026). Mammoth `1.13.1` moves its command-line `argparse` dependency to `3.0.4`, which is not part of the browser bundle.
+- `mammoth` `1.13.1` and `papaparse` `5.7.1` are current releases with no published advisories (checked 11 December 2026). `read-excel-file` `9.3.26` (MIT, with its `fflate` dependency) is the current release with no published advisories (checked 11 December 2026); the browser build uses its single-threaded entry, so no worker code ships. Mammoth `1.13.1` moves its command-line `argparse` dependency to `3.0.4`, which is not part of the browser bundle.
 - `pdfjs-dist` upgraded to `6.5.438` (resolves `GHSA-hq66-cqwq-w95j`; Archive viewer continues passing `isEvalSupported: false`).
 - `quill` remains pinned at `2.0.3`: `GHSA-v3m3-f69x-jf25` (Low, XSS via HTML export / `getSemanticHTML()`) is unreachable in GeneoGraph because Notes store and render `quill-delta-v1` exclusively and never invoke HTML export; accepted as residual risk.

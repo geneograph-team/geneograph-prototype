@@ -729,10 +729,13 @@
     "addingTo": "Папка",
     "dropLabel": "Выберите файлы или перетащите их сюда",
     "dropTitle": "Перетащите файлы сюда или выберите",
-    "dropDetail": "PNG, JPEG, WebP, TXT, CSV, PDF, DOCX · До 20 МБ на файл",
+    "dropDetail": "PNG, JPEG, WebP, TXT, CSV, XLSX, PDF, DOCX · До 20 МБ на файл",
     "done": "Готово",
     "sessionOnly": "Загруженные файлы доступны до перезагрузки страницы.",
     "empty": "В этом документе нет текста для показа.",
+    "sheetEmpty": "Этот лист пуст.",
+    "sheets": "Листы",
+    "columnsLimited": "Показаны первые {{count}} столбцов.",
     "viewerUnavailable": "Просмотр документов недоступен.",
     "pages": "Страницы документа"
   }

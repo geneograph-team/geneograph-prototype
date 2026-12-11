@@ -23,7 +23,8 @@
     "papaparse": "5.7.1",
     "pdfjs-dist": "6.5.438",
     "pixi.js": "8.23.0",
-    "quill": "2.0.3"
+    "quill": "2.0.3",
+    "read-excel-file": "9.3.26"
   },
   "devDependencies": {
     "@rollup/plugin-commonjs": "29.0.3",

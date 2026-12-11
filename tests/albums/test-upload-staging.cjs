@@ -160,6 +160,7 @@ const runTests = (async () => {
         currentProjectId: () => 'p', validProjectById: () => current, archiveFolderById: () => ({ id: 'f' }),
         archiveText: key => key, archiveDocumentExtension: name => name.split('.').at(-1),
         archiveDocumentExtensions: new Set(['txt']), archiveImageExtensions: new Set(['jpg']), archiveDocumentMaxBytes: 20 * 1024 * 1024,
+        fileFormatFor: extension => ({ jpg: { kind: 'img' }, txt: { kind: 'doc' } })[extension] || null,
         archiveValidateDocument: async () => {}, archiveValidateImage: async file => { if (file.name === 'broken.jpg') throw Error('bad'); },
         uploadCommitBatchSize: 16, uploadYield: async () => { yields++; },
         crypto: { randomUUID: () => String(++ids) }, URL: { createObjectURL: () => 'blob:original' },

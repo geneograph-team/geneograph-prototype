@@ -29,6 +29,13 @@
 - [x] 5.3 DOCX check: DOMPurify version, Mammoth absent from startup bundle, one Mammoth chunk; notices unchanged
 - [x] 5.4 Agent browser spot check: app starts with no errors and no chunk requests; first DOCX loads the Mammoth chunk; a board renders after loading the PixiJS chunks
 
+## 6. XLSX previews (P4)
+
+- [x] 6.1 read-excel-file 9.3.26 through `loadXlsxReader()` as an on-demand chunk (single-threaded build); lockfile changes limited to its entries
+- [x] 6.2 XLSX in the registry's `document` group; import runs the ZIP guard and reads the workbook; EN/RU drop text
+- [x] 6.3 Workbook viewer: sheet switcher, empty sheet and workbook states, 200-column limit note, localized dates, booleans and saved formula values
+- [x] 6.4 Workbook checks with generated XLSX fixtures; agent browser spot check of import, preview, sheet switching and a damaged file
+
 ## 9. Verification
 
 - [ ] 9.1 Founder browser QA: Archive Add files, Albums and portrait upload, project cover, GEDCOM attachments, Archive badges (EN/RU, both themes)
@@ -36,3 +43,4 @@
 - [ ] 9.3 Founder browser QA: import and preview a semicolon CSV and a Windows-1251 TXT in Archive and Profile
 - [ ] 9.4 Founder browser QA: add the sample DOCX and an ordinary Word file in Archive and as a GEDCOM attachment; add a renamed ZIP or a password-protected DOCX and see the localized rejection
 - [ ] 9.5 Founder browser QA on the hosted build after the next deployment: boards, maps, PDF and DOCX previews
+- [ ] 9.6 Founder browser QA: add a real multi-sheet XLSX with dates and formulas in Archive and as a GEDCOM attachment, switch sheets, preview it in the file picker; a renamed .xls is rejected

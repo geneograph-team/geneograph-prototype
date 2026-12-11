@@ -113,6 +113,34 @@
     text-align: left;
 }
 
+.archive-document-note {
+    margin: 0 0 var(--space-3);
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+/* Worksheet selector in the document toolbar: one button per sheet, the shown one pressed. */
+.archive-document-sheets {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.archive-document-sheets .button {
+    flex: none;
+    max-width: 24ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.archive-document-sheets .button[aria-pressed="true"] {
+    background: var(--surface-selected);
+    border-color: color-mix(in srgb, var(--gg-primary) 28%, transparent);
+    color: var(--text-primary);
+}
+
 .archive-document-article {
     line-height: 1.6;
     overflow-wrap: anywhere;

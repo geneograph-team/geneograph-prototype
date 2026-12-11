@@ -19,15 +19,16 @@ const run = code => vm.runInContext(code, context);
 
 // Importable groups and the accept attribute.
 assert.deepEqual(Array.from(run("fileFormatExtensions('image')")), ['jpg', 'jpeg', 'png', 'webp']);
-assert.deepEqual(Array.from(run("fileFormatExtensions('document')")), ['pdf', 'docx', 'txt', 'csv']);
+assert.deepEqual(Array.from(run("fileFormatExtensions('document')")), ['pdf', 'docx', 'txt', 'csv', 'xlsx']);
 assert.deepEqual(Array.from(run("fileFormatMimeTypes('image')")), ['image/jpeg', 'image/png', 'image/webp']);
-assert.equal(run("fileFormatAccept('image', 'document')"), '.jpg,.jpeg,.png,.webp,.pdf,.docx,.txt,.csv');
+assert.equal(run("fileFormatAccept('image', 'document')"), '.jpg,.jpeg,.png,.webp,.pdf,.docx,.txt,.csv,.xlsx');
 
 // Lookup by name or extension; recognized-only formats have no group.
 assert.equal(run("fileFormatExtension('Family.Letter.DOCX')"), 'docx');
 assert.equal(run("fileFormatExtension('no-extension')"), '');
 assert.equal(run("fileFormatFor('scan.TIFF').kind"), 'img');
 assert.equal(run("fileFormatFor('scan.tiff').group"), undefined);
+assert.equal(run("fileFormatFor('ledger.xls').group"), undefined, 'legacy XLS stays recognized-only (#724)');
 assert.equal(run("fileFormatFor('png').mimeType"), 'image/png');
 assert.equal(run("fileFormatFor('setup.exe')"), null);
 

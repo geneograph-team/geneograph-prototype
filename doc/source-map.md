@@ -31,7 +31,7 @@ Notes bulk selection is transient in `modules/notes/editor.js`, reconciled again
 | Sample records and load-time adapters | `src/seed/` |
 | Localization runtime, language configuration and sample provenance; catalogs | `src/localization/{i18n,sample-provenance}.js`; `locales/<code>/*.json` |
 | Photos, document samples, covers, UI artwork, board payload | `src/assets/{photos,documents,covers,ui,boards}/` |
-| Third-party browser libraries | `node_modules/` at the `package.json` pins, imported by `build/vendor-globals.js`, bundled with Rollup + `@rollup/plugin-terser` into the ES module `bin/vendor.bundle.js` plus on-demand chunks in `bin/vendor/chunks/` (Mammoth through `loadMammoth()`, PixiJS renderer extensions), with copied runtime assets + `build/supplemental-notices/` indexed in `bin/THIRD-PARTY-NOTICES.txt` |
+| Third-party browser libraries | `node_modules/` at the `package.json` pins, imported by `build/vendor-globals.js`, bundled with Rollup + `@rollup/plugin-terser` into the ES module `bin/vendor.bundle.js` plus on-demand chunks in `bin/vendor/chunks/` (Mammoth through `loadMammoth()`, read-excel-file through `loadXlsxReader()`, PixiJS renderer extensions), with copied runtime assets + `build/supplemental-notices/` indexed in `bin/THIRD-PARTY-NOTICES.txt` |
 
 ## Load-order edges
 

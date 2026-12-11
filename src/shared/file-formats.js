@@ -2,7 +2,8 @@
 // imported: 'image' (Albums, portraits, covers, boards and Archive) or 'document' (Archive
 // and GEDCOM attachments only). Formats without a group are only recognized, so files that
 // arrive by name (sample data, GEDCOM links) get the right kind and badge; they cannot be
-// imported or previewed. The `kind` values are the Archive file kinds.
+// imported or previewed. Legacy XLS stays recognized-only (founder decision, #724). The
+// `kind` values are the Archive file kinds.
 const FILE_FORMATS = Object.freeze([
     { extensions: ['jpg', 'jpeg'], mimeType: 'image/jpeg', kind: 'img', group: 'image' },
     { extensions: ['png'], mimeType: 'image/png', kind: 'img', group: 'image' },
@@ -11,12 +12,12 @@ const FILE_FORMATS = Object.freeze([
     { extensions: ['docx'], mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', kind: 'doc', group: 'document' },
     { extensions: ['txt'], mimeType: 'text/plain', kind: 'doc', group: 'document' },
     { extensions: ['csv'], mimeType: 'text/csv', kind: 'sheet', group: 'document' },
+    { extensions: ['xlsx'], mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', kind: 'sheet', group: 'document' },
     { extensions: ['jpe'], mimeType: 'image/jpeg', kind: 'img' },
     { extensions: ['gif'], mimeType: 'image/gif', kind: 'img' },
     { extensions: ['bmp'], mimeType: 'image/bmp', kind: 'img' },
     { extensions: ['tif', 'tiff'], mimeType: 'image/tiff', kind: 'img' },
     { extensions: ['heic'], mimeType: 'image/heic', kind: 'img' },
-    { extensions: ['xlsx'], kind: 'sheet' },
     { extensions: ['xls'], kind: 'sheet' },
     { extensions: ['doc'], kind: 'doc' },
     { extensions: ['rtf'], kind: 'doc' },

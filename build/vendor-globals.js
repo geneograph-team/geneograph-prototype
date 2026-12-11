@@ -20,6 +20,9 @@ globalThis.Quill = Quill;
 globalThis.DOMPurify = DOMPurify;
 globalThis.Papa = Papa;
 globalThis.loadMammoth = () => import('mammoth').then(module => module.default || module);
+// The single-thread build: the default one starts Web Workers from stringified functions,
+// which do not survive minification.
+globalThis.loadXlsxReader = () => import('read-excel-file/universal-single-thread').then(module => module.default);
 globalThis.htmlToImage = htmlToImage;
 globalThis.i18next = i18next;
 globalThis.GENEO_I18N_RESOURCES = i18nResources;

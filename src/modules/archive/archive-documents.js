@@ -31,17 +31,33 @@ function archiveUpdateRegionVisibility() {
     });
 }
 
-// Mammoth (about 300 KB) loads with the first DOCX opened or imported, not at startup.
-let archiveMammothLoading = null;
+// Document libraries load with the first file that needs them, not at startup: Mammoth
+// (about 300 KB) for DOCX through loadMammoth(), read-excel-file for XLSX through
+// loadXlsxReader(). A failed load is retried next time.
+const archiveLibraryLoads = new Map();
+
+function archiveLoadLibrary(loaderName) {
+    if (typeof window[loaderName] !== 'function') return Promise.reject(new Error(archiveText('documents.viewerUnavailable')));
+    if (!archiveLibraryLoads.has(loaderName)) {
+        archiveLibraryLoads.set(loaderName, window[loaderName]().catch(() => {
+            archiveLibraryLoads.delete(loaderName);
+            throw new Error(archiveText('documents.viewerUnavailable'));
+        }));
+    }
+    return archiveLibraryLoads.get(loaderName);
+}
 
 async function archiveConvertDocx(arrayBuffer) {
-    if (!window.loadMammoth) throw new Error(archiveText('documents.viewerUnavailable'));
-    archiveMammothLoading ||= loadMammoth().catch(() => {
-        archiveMammothLoading = null;
-        throw new Error(archiveText('documents.viewerUnavailable'));
-    });
-    const mammoth = await archiveMammothLoading;
+    const mammoth = await archiveLoadLibrary('loadMammoth');
     return mammoth.convertToHtml({ arrayBuffer }, { externalFileAccess: false });
+}
+
+// Every worksheet as { sheet, data }, data being rows of strings, numbers, booleans, dates or null.
+// Cached formula results are read; formulas are never evaluated and external links never fetched.
+async function archiveReadXlsx(arrayBuffer) {
+    const readXlsx = await archiveLoadLibrary('loadXlsxReader');
+    try { return await readXlsx(new Uint8Array(arrayBuffer)); }
+    catch (_error) { throw new Error(i18nT('shared:upload.zipInvalid')); }
 }
 
 function sanitizeImportedDocumentHtml(html) {
@@ -293,28 +309,109 @@ function archiveDocumentRenderText(text, host) {
     }, { passive: true });
 }
 
-function archiveDocumentRenderCsv(text, host) {
-    const data = archiveParseCsv(text);
-    if (!data.length) return archiveDocumentShowState(host, archiveText('documents.empty'));
+// CSV and spreadsheet rows as a table, the first row as headings. Rows are added 150 at a time;
+// more() adds the next step. Columns beyond archiveTableColumnLimit are left out.
+const archiveTableColumnLimit = 200;
+
+function archiveDocumentTable(data, cellText = value => value ?? '') {
     const [heading = [], ...rows] = data;
+    const columns = Math.min(archiveTableColumnLimit, Math.max(0, ...data.map(row => row.length)));
     const table = document.createElement('table');
     table.className = 'archive-document-table';
     const head = table.createTHead().insertRow();
-    heading.forEach(value => { const cell = document.createElement('th'); cell.textContent = value; head.append(cell); });
+    for (let column = 0; column < columns; column++) {
+        const cell = document.createElement('th');
+        cell.textContent = cellText(heading[column]);
+        head.append(cell);
+    }
     const body = table.createTBody();
     let index = 0;
-    const append = () => {
+    const more = () => {
         const end = Math.min(index + 150, rows.length);
         for (; index < end; index++) {
             const row = body.insertRow();
-            rows[index].forEach(value => { const cell = row.insertCell(); cell.textContent = value; });
+            for (let column = 0; column < columns; column++) row.insertCell().textContent = cellText(rows[index][column]);
         }
     };
-    append();
-    host.append(table);
+    more();
+    return { table, more, columnsLimited: data.some(row => row.length > archiveTableColumnLimit) };
+}
+
+function archiveWhenScrolledToEnd(host, callback) {
     host.addEventListener('scroll', () => {
-        if (host.scrollTop + host.clientHeight >= host.scrollHeight - 400 && index < rows.length) append();
+        if (host.scrollTop + host.clientHeight >= host.scrollHeight - 400) callback();
     }, { passive: true });
+}
+
+function archiveDocumentAppendTable(host, view) {
+    if (view.columnsLimited) {
+        const note = document.createElement('p');
+        note.className = 'archive-document-note';
+        note.textContent = archiveText('documents.columnsLimited', { count: archiveTableColumnLimit });
+        host.append(note);
+    }
+    host.append(view.table);
+}
+
+function archiveDocumentRenderCsv(text, host) {
+    const data = archiveParseCsv(text);
+    if (!data.length) return archiveDocumentShowState(host, archiveText('documents.empty'));
+    const view = archiveDocumentTable(data);
+    archiveDocumentAppendTable(host, view);
+    archiveWhenScrolledToEnd(host, view.more);
+}
+
+// Dates are stored as UTC calendar values; a time is shown only when the cell has one.
+function archiveXlsxCellText(value) {
+    if (value === null || value === undefined) return '';
+    if (Object.prototype.toString.call(value) === '[object Date]') {
+        const options = { timeZone: 'UTC', dateStyle: 'medium' };
+        if (value.getUTCHours() || value.getUTCMinutes() || value.getUTCSeconds()) options.timeStyle = 'short';
+        return new Intl.DateTimeFormat(i18nLocale(), options).format(value);
+    }
+    if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
+    return String(value);
+}
+
+// One table at a time, with a sheet selector in the document toolbar when the workbook has more
+// than one sheet. Empty sheets say so; an empty workbook shows the empty-document state.
+function archiveDocumentRenderXlsx(sheets, host, modal) {
+    if (!sheets.some(sheet => sheet.data.length)) return archiveDocumentShowState(host, archiveText('documents.empty'));
+    let view = null;
+    const show = index => {
+        const sheet = sheets[index];
+        host.replaceChildren();
+        host.scrollTop = 0;
+        view = null;
+        if (!sheet.data.length) return archiveDocumentShowState(host, archiveText('documents.sheetEmpty'));
+        view = archiveDocumentTable(sheet.data, archiveXlsxCellText);
+        archiveDocumentAppendTable(host, view);
+    };
+    archiveWhenScrolledToEnd(host, () => view?.more());
+    const toolbar = modal.querySelector('[data-document-tools]');
+    if (sheets.length > 1 && toolbar) {
+        toolbar.hidden = false;
+        toolbar.classList.add('archive-document-tools');
+        const group = document.createElement('div');
+        group.className = 'archive-document-sheets';
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', archiveText('documents.sheets'));
+        sheets.forEach((sheet, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'button secondary';
+            button.setAttribute('data-user-content', '');
+            button.textContent = sheet.sheet;
+            button.setAttribute('aria-pressed', String(index === 0));
+            button.addEventListener('click', () => {
+                group.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+                show(index);
+            });
+            group.append(button);
+        });
+        toolbar.replaceChildren(group);
+    }
+    show(0);
 }
 
 function openArchiveImagePeopleModal(fileId, { mode = 'preview' } = {}) {
@@ -377,6 +474,9 @@ async function renderArchiveDocumentContent(file, modal, { preview = false, onEr
         } else if (extension === 'csv') {
             const text = await archiveDocumentText(blob);
             if (modal.isConnected) archiveDocumentRenderCsv(text, host);
+        } else if (extension === 'xlsx') {
+            const sheets = await archiveReadXlsx(await blob.arrayBuffer());
+            if (modal.isConnected) archiveDocumentRenderXlsx(sheets, host, modal);
         } else if (extension === 'docx') {
             if (!window.DOMPurify) throw new Error(archiveText('documents.viewerUnavailable'));
             const converted = await archiveConvertDocx(await blob.arrayBuffer());
@@ -398,6 +498,7 @@ async function archiveValidateDocument(extension, buffer) {
     const signature = new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 5));
     if (extension === 'pdf' && String.fromCharCode(...signature) !== '%PDF-') throw new Error('Invalid PDF');
     if (extension === 'docx' && !(signature[0] === 80 && signature[1] === 75)) throw new Error('Invalid DOCX');
+    if (extension === 'xlsx' && !(signature[0] === 80 && signature[1] === 75)) throw new Error(i18nT('shared:upload.zipInvalid'));
     if (extension === 'pdf' && globalThis.location?.protocol === 'file:') {
         // Local file pages cannot load PDF.js as a JavaScript module.
         const tail = new TextDecoder().decode(buffer.slice(-1024));
@@ -415,6 +516,10 @@ async function archiveValidateDocument(extension, buffer) {
     if (extension === 'docx') {
         await inspectZipContainer(buffer);
         await archiveConvertDocx(buffer);
+    }
+    if (extension === 'xlsx') {
+        await inspectZipContainer(buffer);
+        await archiveReadXlsx(buffer);
     }
 }
 
@@ -450,7 +555,7 @@ async function archiveImportFiles(selected, { projectId = currentProjectId(), fo
                 const id = `af-upload-${crypto.randomUUID()}`;
                 const now = new Date().toISOString();
                 const image = archiveImageExtensions.has(extension);
-                const kind = image ? 'img' : extension === 'pdf' ? 'pdf' : extension === 'csv' ? 'sheet' : 'doc';
+                const kind = fileFormatFor(extension).kind;
                 const previewUrl = image ? URL.createObjectURL(source) : '';
                 sampleData.archiveFiles.push({ id, projectId, folderId, name: source.name, kind, type: image ? 'Image' : extension.toUpperCase(), mimeType: source.type, sizeBytes: source.size, ...dimensions, favorite: false, description: '', previewUrl, linkedPersonIds: [], linkedEventIds: [], linkedNoteIds: [], documentPlaceId: null, linkedPlaceIds: [], addedAt: now, updatedAt: now });
                 if (typeof recordProjectActivity === 'function')

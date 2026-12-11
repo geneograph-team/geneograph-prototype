@@ -16,6 +16,18 @@ TXT and CSV previews and CSV import checks SHALL decode UTF-16 by byte order mar
 - **WHEN** a TXT file is longer than one rendering step
 - **THEN** the first step appears at once and the next steps are appended as the reader scrolls near the end
 
+### Requirement: XLSX workbook previews
+
+Archive, record previews and the Resource Picker SHALL show an XLSX workbook as read-only tables, one sheet at a time, with a sheet switcher when there is more than one sheet. Cells SHALL show saved values: dates in the reader's language, TRUE or FALSE, saved formula results and empty cells. A sheet SHALL show its first 200 columns with a note when more exist, and rows SHALL render in steps as the reader scrolls. The workbook reader SHALL load on first use.
+
+#### Scenario: Preview a multi-sheet workbook
+- **WHEN** a user opens an XLSX with several sheets
+- **THEN** the first sheet shows as a table with the first row as headings, and choosing another sheet in the switcher shows that sheet
+
+#### Scenario: Preview an empty sheet or workbook
+- **WHEN** the selected sheet, or the whole workbook, has no cells
+- **THEN** the viewer shows the localized empty state instead of a blank table
+
 ## MODIFIED Requirements
 
 ### Requirement: Safe DOCX document previews
@@ -27,6 +39,6 @@ Archive, record previews and the Resource Picker SHALL render documents through 
 - **THEN** the shared sanitizer removes unsafe content before insertion and preserves supported inert document content
 
 #### Scenario: Preview a document in the Resource Picker
-- **WHEN** a user previews a PDF, DOCX, TXT or CSV file in the file picker
+- **WHEN** a user previews a PDF, DOCX, TXT, CSV or XLSX file in the file picker
 - **THEN** it shows the same content, empty-document and failure states as the Archive viewer, and Download becomes available once the original has loaded
 - **AND** a file in another format shows its description or the localized download hint, with Download when an original exists
