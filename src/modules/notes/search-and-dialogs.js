@@ -511,44 +511,21 @@ function openNotesMenu(
         'projectMenu';
 
 
-    menu.innerHTML = `
-        <button
-          type="button"
-          data-action="favorite">
-          ${escapeHtml(notesText(note.favorite ? 'actions.unfavorite' : 'actions.favorite'))}
-        </button>
-
-        <button
-          type="button"
-          data-action="duplicate">
-          ${escapeHtml(notesText('actions.duplicate'))}
-        </button>
-
-        <button
-          type="button"
-          data-action="add-to-collection">
-          ${escapeHtml(notesText('collections.addTo'))}
-        </button>
-
-        <button
-          type="button"
-          data-action="canvas">
-          ${escapeHtml(notesText('actions.addToCanvas'))}
-        </button>
-
-        <button
-          type="button"
-          data-action="archive">
-          ${escapeHtml(notesText(note.archived ? 'actions.unarchive' : 'actions.archive'))}
-        </button>
-
-        <button
-          type="button"
-          class="danger"
-          data-action="delete">
-          ${escapeHtml(notesText('actions.delete'))}
-        </button>
-      `;
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML = renderActionMenuGroups([
+        { items: [
+            { action: 'favorite', icon: icon.star, text: notesText(note.favorite ? 'actions.unfavorite' : 'actions.favorite') },
+            { action: 'duplicate', icon: icon.copy, text: notesText('actions.duplicate') }
+        ] },
+        { items: [
+            { action: 'add-to-collection', icon: icon.folder, text: notesText('collections.addTo') },
+            { action: 'canvas', icon: icon.whiteboard, text: notesText('actions.addToCanvas') }
+        ] },
+        { items: [
+            { action: 'archive', icon: icon.archive, text: notesText(note.archived ? 'actions.unarchive' : 'actions.archive') },
+            { action: 'delete', icon: icon.trash, text: notesText('actions.delete'), danger: true }
+        ] }
+    ], 'data-action');
 
     document.body.appendChild(
         menu
@@ -690,20 +667,11 @@ function openNotesCollectionMenu(
         'projectMenu';
 
 
-    menu.innerHTML = `
-        <button
-          type="button"
-          data-action="edit">
-          ${escapeHtml(notesText('collections.edit'))}
-        </button>
-
-        <button
-          type="button"
-          data-action="delete"
-          class="danger">
-          ${escapeHtml(notesText('collections.delete'))}
-        </button>
-      `;
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML = renderActionMenuGroups([{ items: [
+        { action: 'edit', icon: icon.edit, text: notesText('collections.edit') },
+        { action: 'delete', icon: icon.trash, text: notesText('collections.delete'), danger: true }
+    ] }], 'data-action');
 
     document.body.appendChild(
         menu
