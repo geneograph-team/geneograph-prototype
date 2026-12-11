@@ -28,7 +28,7 @@ const files = [
     'shared/person-name-helpers', 'shared/media-and-album-model', 'shared/relationships', 'shared/parentage-rules', 'modules/family-tree/relationships', 'shared/tree-seed-model',
     'modules/people/person-form-fields', 'modules/people/person-editor', 'shared/date-and-place-fields',
     'modules/archive/archive-sources', 'seed/seed-archive-records', 'seed/seed-notes-records', 'seed/seed-geneograph-collections',
-    'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',
+    'shared/file-formats', 'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',
     'modules/geneograph/geneograph-runtime', 'modules/geneograph/geneograph-model',
     ...geneographFiles.files('editor-core'), 'modules/geneograph/geneograph-theme-board', 'modules/geneograph/geneograph-sidebar',
     'modules/geneograph/geneograph-board-files', ...geneographFiles.files('pickers'), 'modules/geneograph/geneograph-shadow',

@@ -1092,12 +1092,15 @@ function archiveFileKind(file)
 {
     const value = String(file?.kind || file?.type || '').toLowerCase();
     if (value.includes('folder')) return 'folder';
-    if (value.includes('pdf')) return 'pdf';
-    if (value.includes('image') || value.includes('img') || /\.(jpg|jpeg|png|tif|tiff|webp)$/i.test(file?.name || '')) return 'img';
-    if (value.includes('audio') || /\.(mp3|wav|m4a)$/i.test(file?.name || '')) return 'audio';
-    if (value.includes('spreadsheet') || /\.(xlsx|xls|csv)$/i.test(file?.name || '')) return 'sheet';
-    if (value.includes('document') || /\.(docx|doc|rtf|txt)$/i.test(file?.name || '')) return 'doc';
-    if (/\.(zip|7z|rar)$/i.test(file?.name || '')) return 'archive';
+    // The stored kind or type, or else the format the file name names (shared/file-formats.js).
+    const nameKind = fileFormatFor(file?.name)?.kind;
+    const matches = (kind, ...words) => nameKind === kind || words.some(word => value.includes(word));
+    if (matches('pdf', 'pdf')) return 'pdf';
+    if (matches('img', 'image', 'img')) return 'img';
+    if (matches('audio', 'audio')) return 'audio';
+    if (matches('sheet', 'spreadsheet')) return 'sheet';
+    if (matches('doc', 'document')) return 'doc';
+    if (nameKind === 'archive') return 'archive';
     return 'file';
 }
 
@@ -1122,8 +1125,8 @@ function archiveFileIcon(file, formatLabel = '')
     const kind = archiveFileKind(file);
     if (kind === 'folder') return `<span class="archive-file-icon folder" aria-hidden="true">${icon.folderyellow}</span>`;
     // Documents and spreadsheets show their actual extension (CSV, TXT, DOCX); others keep the category badge (#721).
-    const extension = String(file?.name || '').split('.').pop().toLowerCase();
-    const shownExtension = ({ sheet: ['csv', 'xls', 'xlsx'], doc: ['doc', 'docx', 'rtf', 'txt'] })[kind]?.includes(extension) ? extension.toUpperCase() : '';
+    const extension = fileFormatExtension(file?.name);
+    const shownExtension = ['sheet', 'doc'].includes(kind) && fileFormatFor(extension)?.kind === kind ? extension.toUpperCase() : '';
     const label = formatLabel || shownExtension || ({ pdf: 'PDF', img: 'IMG', audio: 'AUD', sheet: 'XLS', doc: 'DOC', archive: 'ZIP', file: 'FILE' })[kind];
     // Labels longer than three letters (DOCX, XLSX, FILE) shrink with the badge so they fit (#755).
     const longLabel = label.length > 3 ? ' is-long-label' : '';

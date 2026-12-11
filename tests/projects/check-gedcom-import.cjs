@@ -20,7 +20,7 @@ for (const file of [
     'shared/genealogy-dates', 'shared/person-name-helpers', 'modules/places/place-record-helpers',
     'shared/relationships', 'shared/parentage-rules', 'modules/family-tree/relationships', 'shared/tree-seed-model',
     'modules/people/person-form-fields', 'modules/people/person-editor', ...relationshipFiles.files('relationship-editor'),
-    'modules/archive/archive-sources', 'core/validation', 'modules/archive/archive-documents', ...require('./gedcom-files.cjs').files
+    'modules/archive/archive-sources', 'core/validation', 'shared/file-formats', 'modules/archive/archive-documents', ...require('./gedcom-files.cjs').files
 ])
 {
     const filename = path.join(__dirname, '../../src', file + '.js');

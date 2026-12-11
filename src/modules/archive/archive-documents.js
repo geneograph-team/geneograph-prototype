@@ -1,8 +1,8 @@
 const archiveDocumentBytes = new Map();
-const archiveDocumentExtensions = new Set(['txt', 'csv', 'pdf', 'docx']);
-const archiveImageExtensions = new Set(['png', 'jpg', 'jpeg', 'webp']);
+const archiveDocumentExtensions = fileFormatExtensions('document');
+const archiveImageExtensions = fileFormatExtensions('image');
 const archiveUploadedImageUrls = new Map();
-const archiveDocumentMaxBytes = 20 * 1024 * 1024;
+const archiveDocumentMaxBytes = FILE_UPLOAD_MAX_BYTES;
 let archiveShowMarkedAreas = true;
 
 function archiveImageSource(file) {
@@ -40,13 +40,11 @@ function sanitizeImportedDocumentHtml(html) {
 }
 
 function archiveDocumentExtension(name) {
-    return String(name || '').split('.').pop().toLowerCase();
+    return fileFormatExtension(name);
 }
 
 function archiveStagedDocumentIcon(file) {
-    const extension = archiveDocumentExtension(file?.name);
-    const kind = { pdf: 'pdf', docx: 'document', txt: 'document', csv: 'spreadsheet' }[extension];
-    return kind ? archiveFileIcon({ kind }, extension.toUpperCase()) : icon.file;
+    return fileFormatFor(file?.name)?.group === 'document' ? archiveFileIcon({ name: file.name }) : icon.file;
 }
 
 async function archiveDocumentBlob(file) {
@@ -77,7 +75,7 @@ function archiveReleaseDocument(fileId) {
 }
 
 function archiveValidateImage(source, extension) {
-    return inspectUploadImage(source, { mimeType: uploadImageTypes.get(extension) || '', maxBytes: archiveDocumentMaxBytes });
+    return inspectUploadImage(source, { mimeType: fileFormatFor(extension)?.mimeType || '', maxBytes: archiveDocumentMaxBytes });
 }
 
 function archivePdfModuleUrl() {
@@ -564,7 +562,7 @@ function archiveBindStagedImport({ modal, input, drop, errorHost, chooseButton, 
 function openArchiveDocumentImport({ files = null, onImported = null, projectId = currentProjectId(), folderId = state.activeModule === 'Archive' ? state.archiveSelectedFolderId || null : null, destinationLabel = null, modalOpener = openModal } = {}) {
     const destinationFolder = folderId ? archiveFolderById(folderId, projectId) : null;
     const destination = destinationLabel || (destinationFolder ? archiveFolderDisplayName(destinationFolder) : archiveText('library.allFiles'));
-    modalOpener(`<div class="modal archive-document-import" role="dialog" aria-modal="true" aria-labelledby="archiveImportTitle"><div class="modal-header"><div><h2 id="archiveImportTitle">${escapeHtml(archiveText('actions.addFiles'))}</h2><p>${escapeHtml(archiveText('documents.addingTo'))} <strong data-user-content>${escapeHtml(destination || archiveText('library.allFiles'))}</strong></p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><div class="archive-document-drop upload-dropzone" data-document-drop tabindex="0" role="button" aria-label="${escapeHtml(archiveText('documents.dropLabel'))}">${renderUploadDropzonePrompt(archiveText('documents.dropTitle'), archiveText('documents.dropDetail'))}</div><input type="file" multiple accept=".png,.jpg,.jpeg,.webp,.txt,.csv,.pdf,.docx" data-document-input hidden><div data-upload-errors hidden></div></div><div class="modal-footer"><p class="archive-document-import-notice"><span aria-hidden="true">${icon.warning}</span><span>${escapeHtml(archiveText('documents.sessionOnly'))}</span></p><span class="archive-document-import-summary" data-import-summary role="status" aria-live="polite"></span><button class="button secondary" type="button" data-close>${escapeHtml(archiveText('documents.done'))}</button><button class="button primary" type="button" data-document-choose>${escapeHtml(archiveText('documents.chooseFiles'))}</button></div></div>`);
+    modalOpener(`<div class="modal archive-document-import" role="dialog" aria-modal="true" aria-labelledby="archiveImportTitle"><div class="modal-header"><div><h2 id="archiveImportTitle">${escapeHtml(archiveText('actions.addFiles'))}</h2><p>${escapeHtml(archiveText('documents.addingTo'))} <strong data-user-content>${escapeHtml(destination || archiveText('library.allFiles'))}</strong></p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><div class="archive-document-drop upload-dropzone" data-document-drop tabindex="0" role="button" aria-label="${escapeHtml(archiveText('documents.dropLabel'))}">${renderUploadDropzonePrompt(archiveText('documents.dropTitle'), archiveText('documents.dropDetail'))}</div><input type="file" multiple accept="${fileFormatAccept('image', 'document')}" data-document-input hidden><div data-upload-errors hidden></div></div><div class="modal-footer"><p class="archive-document-import-notice"><span aria-hidden="true">${icon.warning}</span><span>${escapeHtml(archiveText('documents.sessionOnly'))}</span></p><span class="archive-document-import-summary" data-import-summary role="status" aria-live="polite"></span><button class="button secondary" type="button" data-close>${escapeHtml(archiveText('documents.done'))}</button><button class="button primary" type="button" data-document-choose>${escapeHtml(archiveText('documents.chooseFiles'))}</button></div></div>`);
     const modal = modalBackdrop.querySelector('.archive-document-import');
     if (!modal) return;
     const input = modal.querySelector('[data-document-input]');

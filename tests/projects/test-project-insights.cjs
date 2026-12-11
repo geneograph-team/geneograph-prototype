@@ -555,6 +555,7 @@ function makePerson(id, overrides = {}, context = null)
     load('modules/people/person-editor.js');
     relationshipFiles.files('relationship-editor').forEach(file => load(file + '.js'));
     load('modules/archive/archive-sources.js');
+    load('shared/file-formats.js');
     load('modules/archive/archive-documents.js');
     require('./gedcom-files.cjs').files.forEach(file => load(file + '.js'));
     load('seed/family-tree-stress-data.js');

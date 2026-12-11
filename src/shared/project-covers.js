@@ -535,7 +535,7 @@ function openProjectCoverPhotoPicker(projectId, { onSelect, nested = false, sele
                     <button type="button" class="button secondary project-cover-photo-upload" data-cover-photo-upload>${icon.plus} ${text('coverPicker.upload')}</button>
                 </div>
                 <div class="project-cover-photo-grid" data-cover-photo-grid>${renderGrid()}</div>
-                <input data-cover-photo-file type="file" accept="image/jpeg,image/png,image/webp" hidden>
+                <input data-cover-photo-file type="file" accept="${PHOTO_UPLOAD_ALLOWED_TYPES.join(',')}" hidden>
                 <label class="project-cover-photo-albums" data-cover-photo-albums hidden><input type="checkbox" data-cover-photo-add-albums> ${text('coverPicker.addToAlbums')}</label>
                 <p class="project-cover-photo-error" data-cover-photo-error role="alert" hidden></p>
             </div>

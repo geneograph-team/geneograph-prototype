@@ -1,9 +1,6 @@
 // Local import progress and transient staging previews. No canonical asset ownership.
 const uploadImageMetadata = new WeakMap();
-const uploadImageTypes = new Map([
-    ['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'], ['png', 'image/png'], ['webp', 'image/webp']
-]);
-const uploadImageMimeTypes = new Set(uploadImageTypes.values());
+const uploadImageMimeTypes = new Set(fileFormatMimeTypes('image'));
 const uploadCommitBatchSize = 16;
 let uploadImageInspectionTail = Promise.resolve();
 

@@ -58,6 +58,7 @@ const context = vm.createContext({
     modal, input, drop, confirm, close, panel, phase, bar, count, live, body
 });
 vm.runInContext(read('localization/i18n.js'), context);
+vm.runInContext(read('shared/file-formats.js'), context);
 vm.runInContext(read('shared/media-previews.js'), context);
 vm.runInContext(read('shared/upload-staging.js'), context);
 const run = code => vm.runInContext(code, context);

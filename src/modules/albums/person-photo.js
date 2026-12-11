@@ -1,9 +1,5 @@
-const PHOTO_UPLOAD_MAX_BYTES = 20 * 1024 * 1024;
-const PHOTO_UPLOAD_ALLOWED_TYPES = Object.freeze([
-    'image/jpeg',
-    'image/png',
-    'image/webp'
-]);
+const PHOTO_UPLOAD_MAX_BYTES = FILE_UPLOAD_MAX_BYTES;
+const PHOTO_UPLOAD_ALLOWED_TYPES = Object.freeze(fileFormatMimeTypes('image'));
 
 let nextPersonPhotoUploadRequestId = 0;
 

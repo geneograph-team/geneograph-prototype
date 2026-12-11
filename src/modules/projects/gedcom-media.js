@@ -39,17 +39,17 @@ function gedcomEligibleOnlinePhotoUrl(value, exporter)
 
 function gedcomRemoteMediaKind(record, fileNode, urlValue)
 {
-    const imageFormats = new Set(['jpg', 'jpeg', 'jpe', 'png', 'webp', 'gif', 'bmp', 'tif', 'tiff', 'heic',
-        'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/bmp', 'image/tiff']);
+    // Any recognized image, importable or not: FORM holds an extension or a MIME type.
+    const isImage = value => fileFormatFor(value)?.kind === 'img'
+        || FILE_FORMATS.some(format => format.kind === 'img' && format.mimeType === value);
     const formNodes = [...record.children, ...fileNode.children].filter(child => child.tag === 'FORM');
     for (const form of formNodes)
     {
-        if (imageFormats.has(form.value.trim().toLowerCase())) return 'photo';
+        if (isImage(form.value.trim().toLowerCase())) return 'photo';
     }
     try
     {
-        const extension = /\.([a-z0-9]{1,8})$/i.exec(new URL(urlValue).pathname)?.[1]?.toLowerCase();
-        if (extension && imageFormats.has(extension)) return 'photo';
+        if (isImage(fileFormatExtension(new URL(urlValue).pathname))) return 'photo';
     }
     catch {}
     return 'file';
@@ -748,8 +748,7 @@ async function matchGedcomAttachments(references, folderFiles, current, reserved
                 {
                     if (archiveImageExtensions.has(format))
                     {
-                        const mimeType = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[format];
-                        entry.photo = await createPhotoUploadDraft(file.slice(0, file.size, mimeType));
+                        entry.photo = await createPhotoUploadDraft(file.slice(0, file.size, fileFormatFor(format).mimeType));
                         entry.photo.filename = file.name;
                     }
                     else
@@ -856,7 +855,6 @@ async function downloadGedcomPhotos(references, localMatches, signal, onProgress
             count++;
         }
     }
-    const extensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
     const consolidations = gedcomPhotoConsolidations(references);
     const reportProgress = () => onProgress(gedcomPhotoDownloadSummary(references, matches));
     for (const [key, reference] of orderedReferences)
@@ -910,13 +908,13 @@ async function downloadGedcomPhotos(references, localMatches, signal, onProgress
             }
             entry.found = true;
             const type = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
-            const extension = extensions[type];
+            const extension = FILE_FORMATS.find(format => format.group === 'image' && format.mimeType === type)?.extensions[0];
             const reader = response.body.getReader();
             const cancelReader = () => { reader.cancel().catch(() => {}); };
             signal.addEventListener('abort', cancelReader, { once: true });
             try
             {
-                if (!Object.hasOwn(extensions, type))
+                if (!extension)
                 {
                     entry.status = 'Unsupported file type';
                     matches.set(key, entry);

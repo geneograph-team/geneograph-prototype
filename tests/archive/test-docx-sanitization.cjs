@@ -6,6 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const rootDir = path.join(__dirname, '../..');
+const fileFormatsSource = fs.readFileSync(path.join(rootDir, 'src/shared/file-formats.js'), 'utf8');
 const archiveDocsSource = fs.readFileSync(path.join(rootDir, 'src/modules/archive/archive-documents.js'), 'utf8');
 const pickerMediaSource = fs.readFileSync(path.join(rootDir, 'src/shared/resource-picker-media.js'), 'utf8');
 
@@ -170,6 +171,7 @@ async function testDocxPreviewConsumers()
         console
     });
     ctx.window = ctx;
+    vm.runInContext(fileFormatsSource, ctx);
     vm.runInContext(archiveDocsSource, ctx);
 
     const docBlockStart = pickerMediaSource.indexOf('async function rpBindFilePreview');
