@@ -532,7 +532,7 @@ function validateProjectDraftMediaAndSources(validation)
         validatePersonRegions
     } = validation;
     const containerFields = {
-        albums: ['description', 'createdAt'],
+        albums: ['description', 'createdAt', 'coverPhotoId'],
         archiveFolders: ['parentId', 'favorite', 'createdAt', 'updatedAt'],
         noteCollections: ['description'],
         boardCollections: ['description']
@@ -555,6 +555,19 @@ function validateProjectDraftMediaAndSources(validation)
             if (Object.hasOwn(record, 'favorite') && typeof record.favorite !== 'boolean')
                 errors.push(path + '.favorite must be boolean.');
         }
+    }
+    // An album cover is optional; when set it must name a photo that is in the album (#644).
+    for (const album of indexes.get('albums').values())
+    {
+        if (!Object.hasOwn(album, 'coverPhotoId')) continue;
+        const path = 'albums/' + album.id + '.coverPhotoId';
+        const cover = typeof album.coverPhotoId === 'string' ? indexes.get('media').get(album.coverPhotoId) : null;
+        if (typeof album.coverPhotoId !== 'string' || !album.coverPhotoId.trim())
+            errors.push(path + ' must be a nonempty record ID when set.');
+        else if (!cover)
+            errors.push(path + ' references missing media/' + album.coverPhotoId);
+        else if (!Array.isArray(cover.albumIds) || !cover.albumIds.includes(album.id))
+            errors.push(path + ' must reference a photo in this album.');
     }
     for (const photo of indexes.get('media').values())
     {
@@ -3237,6 +3250,9 @@ function validateSampleMediaAndAlbums(sampleCheck)
         if (!projectIds.has(album.projectId)) warn(`Album ${album.id} points to missing project ${album.projectId}`);
         if (!String(album.name || '').trim()) warn(`Album ${album.id} has no name`);
         if (!Number.isFinite(Date.parse(album.createdAt || ''))) warn(`Album ${album.id} has an invalid createdAt timestamp`);
+        if (Object.hasOwn(album, 'coverPhotoId') && !(sampleData.media || []).some(photo =>
+            photo.id === album.coverPhotoId && photo.projectId === album.projectId && (photo.albumIds || []).includes(album.id)))
+            warn(`Album ${album.id} cover ${album.coverPhotoId} is not a photo in the album`);
     });
 
     (sampleData.media || []).forEach(photo =>

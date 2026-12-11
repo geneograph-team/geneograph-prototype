@@ -75,6 +75,121 @@ function openNewAlbumModal()
     });
 }
 
+// Cover row of the Edit album dialog (#644). The choice stays a draft until Save.
+function renderAlbumCoverField()
+{
+    return `<fieldset class="field albums-cover-field">
+          <legend>${escapeHtml(albumsText('cover.label'))}</legend>
+          <div class="albums-cover-row">
+            <span class="albums-cover-preview" data-album-cover-preview></span>
+            <div class="albums-cover-copy">
+              <strong data-album-cover-mode></strong>
+              <p data-album-cover-hint></p>
+              <div class="albums-cover-actions">
+                <button class="button secondary" type="button" data-album-cover-choose>${escapeHtml(albumsText('cover.choose'))}</button>
+                <button class="button secondary" type="button" data-album-cover-automatic hidden>${escapeHtml(albumsText('cover.useAutomatic'))}</button>
+              </div>
+            </div>
+          </div>
+        </fieldset>`;
+}
+
+// Nested cover picker (#644): only this album's photos, with search and a live tile
+// preview. The first tile is Automatic (''). No upload and no crop positioning.
+function openAlbumCoverPicker(album, selectedPhotoId, onSelect)
+{
+    const projectId = album.projectId;
+    let chosen = selectedPhotoId || '';
+    let query = '';
+    const members = () => getProjectPhotos(projectId)
+        .filter(photo => (photo.albumIds || []).includes(album.id))
+        .sort(compareAlbumAutomaticPreview);
+    const name = albumDisplayField(album, 'name');
+    const renderGrid = () =>
+    {
+        const needle = query.trim().toLocaleLowerCase();
+        const matches = members().filter(photo => !needle
+            || `${photoDisplayTitle(photo)} ${photo.title || ''} ${photo.filename || ''}`.toLocaleLowerCase().includes(needle));
+        const automatic = needle ? '' : `<button type="button" class="project-cover-photo-item albums-cover-picker-automatic"
+                data-album-cover-option="" aria-pressed="${String(!chosen)}">
+                <span class="albums-cover-picker-art">${renderAlbumFolderArt(getAlbumAutomaticPreviewPhoto(album.id))}</span>
+                <span>${escapeHtml(albumsText('cover.automatic'))}</span>
+            </button>`;
+        const photos = matches.map(photo =>
+        {
+            const title = photoDisplayTitle(photo) || albumsText('photo.untitled');
+            return `<button type="button" class="project-cover-photo-item" data-album-cover-option="${escapeHtml(photo.id)}"
+                aria-pressed="${String(chosen === photo.id)}" title="${escapeHtml(title)}">
+                ${renderAlbumsPreviewHost(photo, { layout: 'list', label: title })}
+                <span data-user-content>${escapeHtml(title)}</span>
+            </button>`;
+        }).join('');
+        return automatic + (photos || (needle ? `<p class="project-cover-photo-empty">${escapeHtml(albumsText('cover.noMatches'))}</p>` : ''));
+    };
+
+    openNestedModal(`<div class="modal project-cover-photo-modal albums-cover-picker-modal" role="dialog" aria-modal="true" aria-labelledby="albumCoverPickerTitle">
+        <div class="modal-header">
+          <div><h2 id="albumCoverPickerTitle">${escapeHtml(albumsText('cover.pickerTitle'))}</h2><p data-user-content>${escapeHtml(albumsText('cover.pickerDescription', { name }))}</p></div>
+          <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
+        </div>
+        <div class="project-cover-photo-body">
+          <div class="project-cover-photo-preview-pane albums-cover-picker-preview" role="group" aria-label="${escapeHtml(albumsText('cover.preview'))}">
+            <span data-album-cover-picker-preview></span>
+            <span class="albums-cover-picker-caption">
+              <strong data-user-content>${escapeHtml(name)}</strong>
+              <small data-album-cover-picker-mode></small>
+            </span>
+          </div>
+          <div class="project-cover-photo-library">
+            <div class="project-cover-photo-toolbar">
+              <div class="app-search-field project-cover-photo-search">${icon.search}<input data-album-cover-search type="search"
+                placeholder="${escapeHtml(albumsText('cover.search'))}" aria-label="${escapeHtml(albumsText('cover.search'))}" autocomplete="off"></div>
+            </div>
+            <div class="project-cover-photo-grid" data-album-cover-grid>${renderGrid()}</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+          <button class="button primary" type="button" data-album-cover-confirm>${escapeHtml(albumsText('cover.use'))}</button>
+        </div>
+      </div>`);
+
+    const modal = modalBackdrop.querySelector('.albums-cover-picker-modal');
+    const grid = modal.querySelector('[data-album-cover-grid]');
+    const refreshPreview = () =>
+    {
+        modal.querySelector('[data-album-cover-picker-preview]').innerHTML = renderAlbumFolderArt(getAlbumPreviewPhoto(album.id, chosen));
+        modal.querySelector('[data-album-cover-picker-mode]').textContent = albumsText(chosen ? 'cover.chosen' : 'cover.automatic');
+        mountAlbumsPreviews(modal);
+    };
+    const refreshGrid = () =>
+    {
+        grid.innerHTML = renderGrid();
+        mountAlbumsPreviews(grid);
+    };
+    modal.querySelector('[data-album-cover-search]').addEventListener('input', event =>
+    {
+        query = event.target.value;
+        refreshGrid();
+    });
+    grid.addEventListener('click', event =>
+    {
+        const option = event.target.closest('[data-album-cover-option]');
+        if (!option) return;
+        chosen = option.dataset.albumCoverOption;
+        grid.querySelectorAll('[data-album-cover-option]').forEach(button =>
+            button.setAttribute('aria-pressed', String(button === option)));
+        refreshPreview();
+    });
+    modal.querySelector('[data-album-cover-confirm]').addEventListener('click', () =>
+    {
+        closeModal();
+        onSelect(chosen);
+    });
+    refreshPreview();
+    mountAlbumsPreviews(grid);
+}
+
 function openEditAlbumModal()
 {
     const album = getProjectAlbums().find(item => item.id === state.activeAlbumId);
@@ -92,9 +207,38 @@ function openEditAlbumModal()
         fields: renderAlbumFormFields('editAlbumName', 'editAlbumDescription', {
             name: nameSession.displayedValue,
             description: descriptionSession.displayedValue
-        }),
+        }) + renderAlbumCoverField(),
         submitLabel: i18nT('common:actions.save')
     }));
+
+    // '' is the automatic preview; a stale stored cover starts as automatic.
+    let coverDraft = albumHasCustomCover(album) ? album.coverPhotoId : '';
+    const coverField = modalBackdrop.querySelector('.albums-cover-field');
+    const chooseCover = coverField.querySelector('[data-album-cover-choose]');
+    const automaticCover = coverField.querySelector('[data-album-cover-automatic]');
+    const refreshCover = () =>
+    {
+        const preview = getAlbumPreviewPhoto(album.id, coverDraft);
+        coverField.querySelector('[data-album-cover-preview]').innerHTML = renderAlbumFolderArt(preview);
+        coverField.querySelector('[data-album-cover-mode]').textContent = albumsText(coverDraft ? 'cover.chosen' : 'cover.automatic');
+        coverField.querySelector('[data-album-cover-hint]').textContent = albumsText(
+            coverDraft ? 'cover.chosenHint' : preview ? 'cover.automaticHint' : 'cover.emptyHint');
+        chooseCover.disabled = !getAlbumPhotoCount(album.id);
+        automaticCover.hidden = !coverDraft;
+        mountAlbumsPreviews(coverField);
+    };
+    chooseCover.addEventListener('click', () => openAlbumCoverPicker(album, coverDraft, photoId =>
+    {
+        coverDraft = photoId;
+        refreshCover();
+    }));
+    automaticCover.addEventListener('click', () =>
+    {
+        coverDraft = '';
+        refreshCover();
+        chooseCover.focus({ preventScroll: true });
+    });
+    refreshCover();
 
     modalBackdrop.querySelector('#editAlbumForm')?.addEventListener('submit', event =>
     {
@@ -112,6 +256,11 @@ function openEditAlbumModal()
         {
             album.description = description.value;
             markBuiltInSampleFieldAuthored(album, 'description');
+        }
+        if (coverDraft !== (albumHasCustomCover(album) ? album.coverPhotoId : ''))
+        {
+            if (coverDraft && albumCoverMemberPhoto(album, coverDraft)) album.coverPhotoId = coverDraft;
+            else delete album.coverPhotoId;
         }
         if (album.name !== sourceName && typeof recordProjectActivity === 'function')
         {
@@ -621,7 +770,10 @@ function applyAlbumPickerMembership(projectId, photoIds, albumDecisions)
         photo.updatedAt = updatedAt;
         changed = true;
     }
-    if (changed) markPrototypeSessionEdited(projectId, ['media', 'albums'], { placeReferences: false });
+    if (!changed) return true;
+    const removedAlbumIds = [...albumDecisions].filter(([, linked]) => !linked).map(([id]) => id);
+    if (removedAlbumIds.length) clearAlbumCoversForPhotos(projectId, photoIds, removedAlbumIds);
+    markPrototypeSessionEdited(projectId, ['media', 'albums'], { placeReferences: false });
     return true;
 }
 
@@ -951,6 +1103,7 @@ function removePhotosFromAlbum(projectId, photoIds, albumId)
             recordProjectActivity({ projectId, category: 'photo', action: 'updated', module: 'Albums',
                 targetId: photo.id, targetType: 'photo', label: photo.title || photo.filename || 'Photo' });
     }
+    clearAlbumCoversForPhotos(projectId, photos.map(photo => photo.id), [albumId]);
     markPrototypeSessionEdited(projectId, ['media', 'albums'], { placeReferences: false });
     return photos.length;
 }

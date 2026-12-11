@@ -1307,6 +1307,10 @@ function deletePhotosPermanently(
         if (changed) board.modifiedAt = new Date().toISOString();
     }
 
+    // A deleted photo stops being any album's cover; the album falls back to automatic.
+    new Set(photos.map(photo => photo.projectId))
+        .forEach(projectId => clearAlbumCoversForPhotos(projectId, ids));
+
     sampleData.projects.forEach(project =>
     {
         if (!ids.has(project.coverPhotoId)) return;
@@ -1613,6 +1617,8 @@ function openAlbumPhotoMenu(
     }
 
     const inCurrentAlbum = state.albumsView === 'album' && (photo.albumIds || []).includes(state.activeAlbumId);
+    const currentAlbum = inCurrentAlbum ? getProjectAlbums().find(album => album.id === state.activeAlbumId) : null;
+    const isAlbumCover = Boolean(currentAlbum && albumHasCustomCover(currentAlbum) && currentAlbum.coverPhotoId === photo.id);
 
     mountAlbumsActionMenu(
         anchor,
@@ -1633,9 +1639,10 @@ function openAlbumPhotoMenu(
             },
             {
                 label: albumsText('photoMenu.inThisAlbum'),
-                items: inCurrentAlbum
-                    ? [{ action: 'remove-album', text: albumsText('selection.removeFromAlbum'), icon: icon.minus }]
-                    : []
+                items: currentAlbum ? [
+                    { action: 'album-cover', text: albumsText(isAlbumCover ? 'cover.stop' : 'cover.make'), icon: icon.image },
+                    { action: 'remove-album', text: albumsText('selection.removeFromAlbum'), icon: icon.minus }
+                ] : []
             },
             { items: [{ action: 'delete', text: albumsText('photoMenu.delete'), icon: icon.trash, danger: true }] }
         ], 'data-photo-action'),
@@ -1697,6 +1704,15 @@ function openAlbumPhotoMenu(
             if (action === 'canvas')
             {
                 openGeneographBoardChooser(geneoPhotoTransferItems([photo.id]));
+                return;
+            }
+
+            // Applies at once (#644); a photo is the cover only of the album it is in.
+            if (action === 'album-cover')
+            {
+                if (!setAlbumCoverPhoto(currentAlbum.id, isAlbumCover ? '' : photo.id)) return;
+                renderAlbumsPreserveViewport({ reuseGrid: true });
+                showToast(albumsText('toasts.albumCoverUpdated'));
                 return;
             }
 

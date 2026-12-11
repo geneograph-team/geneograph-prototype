@@ -181,6 +181,7 @@ function projectMediaAlbumIndex(context)
         const albumsById = new Map();
         const photosById = new Map();
         const countsByAlbumId = new Map();
+        const automaticPreviewByAlbumId = new Map();
         const previewByAlbumId = new Map();
         if (projectId)
         {
@@ -208,14 +209,25 @@ function projectMediaAlbumIndex(context)
                     if (!albumId || seenAlbums.has(albumId) || !albumsById.has(albumId)) continue;
                     seenAlbums.add(albumId);
                     countsByAlbumId.set(albumId, (countsByAlbumId.get(albumId) || 0) + 1);
-                    if (!previewByAlbumId.has(albumId)) previewByAlbumId.set(albumId, photo);
+                    const automatic = automaticPreviewByAlbumId.get(albumId);
+                    if (!automatic || compareAlbumAutomaticPreview(photo, automatic) < 0)
+                        automaticPreviewByAlbumId.set(albumId, photo);
                 }
+            }
+            // A custom cover (#644) wins while it is still a member photo of the album.
+            for (const [albumId, album] of albumsById)
+            {
+                const cover = album.coverPhotoId ? photosById.get(album.coverPhotoId) : null;
+                const custom = cover && (cover.albumIds || []).includes(albumId) ? cover : null;
+                const preview = custom || automaticPreviewByAlbumId.get(albumId);
+                if (preview) previewByAlbumId.set(albumId, preview);
             }
         }
         return Object.freeze({
             albumsById: readOnlyProjectMap(albumsById),
             photosById: readOnlyProjectMap(photosById),
             countsByAlbumId: readOnlyProjectMap(countsByAlbumId),
+            automaticPreviewByAlbumId: readOnlyProjectMap(automaticPreviewByAlbumId),
             previewByAlbumId: readOnlyProjectMap(previewByAlbumId)
         });
     });

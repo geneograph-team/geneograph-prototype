@@ -760,10 +760,10 @@ const sampleData = {
         { id: 'photo-archibald-workshop', projectId: 'p1', kind: 'photo', title: 'Archibald at the workshop', filename: 'archibald-workshop.jpg', src: './assets/photos/archibald-workshop.jpg', mimeType: 'image/jpeg', width: 1400, height: 1123, sizeBytes: 319641, personIds: ['archibald'], personRegions: { archibald: { x: 0.21, y: 0.08, width: 0.45, height: 0.43 } }, albumIds: [], date: {"date":"1940","dateLabel":"After 1940","dateType":"After","state":"known","calendar":"Gregorian","first":{"year":1940,"month":null,"day":null},"second":null,"originalText":"1940","sortDate":"19400000","date2":"","date2Label":"","sortDate2":"","placeId":null,"reason":""}, placeId: 'place-pawford', placeText: 'Pawford', caption: 'Archibald Whiskerfield at his workshop.', favorite: false, createdAt: '2026-05-13T12:40:00Z', updatedAt: '2026-05-13T12:40:00Z' }
     ],
     albums: [
-        { id: 'al-family', projectId: 'p1', name: 'Family photos', description: 'Shared family portraits and gatherings.', createdAt: '2026-05-08T10:00:00Z' },
-        { id: 'al-grandma', projectId: 'p1', name: 'Family album', description: 'Old portraits and scans from the family album.', createdAt: '2026-05-11T10:00:00Z' },
+        { id: 'al-family', projectId: 'p1', name: 'Family photos', description: 'Shared family portraits and gatherings.', createdAt: '2026-05-08T10:00:00Z', coverPhotoId: 'photo-silver-luna-wedding' },
+        { id: 'al-grandma', projectId: 'p1', name: 'Family album', description: 'Old portraits and scans from the family album.', createdAt: '2026-05-11T10:00:00Z', coverPhotoId: 'photo-grandparents-garden' },
         { id: 'al-personal', projectId: 'p1', name: 'Personal album', description: 'Personal album of Silver Whiskerfield.', createdAt: '2026-05-18T10:00:00Z' },
-        { id: 'al-portraits', projectId: 'p1', name: 'Old portraits', description: 'Identified and unidentified historical portraits.', createdAt: '2026-05-21T10:00:00Z' },
+        { id: 'al-portraits', projectId: 'p1', name: 'Old portraits', description: 'Identified and unidentified historical portraits.', createdAt: '2026-05-21T10:00:00Z', coverPhotoId: 'photo-pearl-portrait' },
         { id: 'al-scans', projectId: 'p1', name: 'Unsorted scans', description: 'Recently added scans waiting for review.', createdAt: '2026-06-02T10:00:00Z' }
     ],
     archiveFiles: [

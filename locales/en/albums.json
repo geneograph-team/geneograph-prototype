@@ -255,7 +255,8 @@
     "photosDeleted_one": "{{count}} photo permanently deleted.",
     "photosDeleted_other": "{{count}} photos permanently deleted.",
     "saveCopyUnavailable": "Save copy will be available when real photo files are implemented.",
-    "primaryPhotoRemoved": "Primary photo removed."
+    "primaryPhotoRemoved": "Primary photo removed.",
+    "albumCoverUpdated": "Album cover updated."
   },
   "filters": {
     "source": "Source",
@@ -391,5 +392,23 @@
     "selectFace": "Select face",
     "removePrimary": "Remove as primary photo",
     "usePrimary": "Use as primary photo"
+  },
+  "cover": {
+    "label": "Cover",
+    "automatic": "Automatic",
+    "chosen": "Chosen photo",
+    "automaticHint": "Shows the most recently added photo.",
+    "chosenHint": "Stays the cover while the photo is in this album.",
+    "emptyHint": "Add photos to this album to show a cover.",
+    "choose": "Choose photo…",
+    "useAutomatic": "Use automatic",
+    "make": "Make album cover",
+    "stop": "Stop using as cover",
+    "pickerTitle": "Choose album cover",
+    "pickerDescription": "Pick a photo from {{name}}.",
+    "preview": "Cover preview",
+    "search": "Search photos in this album",
+    "noMatches": "No photos match your search.",
+    "use": "Use as cover"
   }
 }

@@ -895,6 +895,17 @@ function renderAlbumsBreadcrumbs()
       </nav>`;
 }
 
+// Folder-pocket album art (#644): the folder back and tab, the cover photo through the shared
+// derived preview, then the front flap over its lower part. An empty album shows a plain folder.
+function renderAlbumFolderArt(photo, className = '')
+{
+    return `<span class="albums-folder-pocket ${photo ? 'has-cover' : 'is-empty'} ${className}" aria-hidden="true">
+        <svg class="albums-folder-back" viewBox="0 0 104 92" preserveAspectRatio="none" focusable="false"><path d="M0 7a7 7 0 0 1 7-7h24.5a7 7 0 0 1 5 2.1l5.8 6a7 7 0 0 0 5 2.1H97a7 7 0 0 1 7 7V85a7 7 0 0 1-7 7H7a7 7 0 0 1-7-7Z"/></svg>
+        ${photo ? renderAlbumsPreviewHost(photo, { className: 'albums-folder-cover', layout: 'list', label: '' }) : ''}
+        <span class="albums-folder-front"></span>
+      </span>`;
+}
+
 function renderAlbumsFolderTile(album)
 {
     const count = getAlbumPhotoCount(album.id);
@@ -904,7 +915,7 @@ function renderAlbumsFolderTile(album)
         data-albums-browser-open="${escapeHtml(album.id)}"
         title="${name}"
         aria-label="${escapeHtml(albumsText('browser.openAlbum', { name: displayName }))}">
-        <span class="albums-folder-art" aria-hidden="true">${icon.folderyellow}</span>
+        <span class="albums-folder-art" aria-hidden="true">${renderAlbumFolderArt(getAlbumPreviewPhoto(album.id))}</span>
         <span class="albums-folder-caption">
           <strong title="${name}" data-user-content>${name}</strong>
           <small>${escapeHtml(albumsText('browser.photoCount', { count }))}</small>
@@ -1101,7 +1112,9 @@ function renderAlbumsWithDiagnosticsBody({ reuseGrid = false, refreshPhotoId = '
     });
     albumsPhase('observers', () => bindAlbumsGridResizeObserver(photos));
     albumsPreviewRuntime.prune();
-    if (!retainedGrid && state.albumsViewMode === 'list')
+    if (state.albumsView === 'albums')
+        mountAlbumsPreviews(main.querySelector('.albums-main'));
+    else if (!retainedGrid && state.albumsViewMode === 'list')
         mountAlbumsPreviews(main, new Map(currentAlbumsPagePhotos(photos).map(photo => [photo.id, photo])));
     else
     {

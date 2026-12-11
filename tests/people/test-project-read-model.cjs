@@ -173,7 +173,7 @@ markPrototypeSessionEdited('a', ['media']);
 assert.equal(context.getAlbumPhotoCount('alb-19'), 1);
 assert.equal(context.getAlbumPreviewPhoto('alb-19')?.id, 'ph-999');
 assert.equal(context.getAlbumPhotoCount('alb-0'), 52);
-assert.equal(context.getAlbumPreviewPhoto('alb-0')?.id, 'ph-19');
+assert.equal(context.getAlbumPreviewPhoto('alb-0')?.id, 'ph-114', 'without createdAt the lowest id is the automatic preview');
 assert.deepEqual(
     { ...context.getAlbumSelectedPhotoMembership('alb-0', ['ph-19']) },
     { selectedPhotoCount: 1, existingCount: 1, missingCount: 0, complete: true }
@@ -208,6 +208,46 @@ assert.equal(vm.runInContext('prototypeSessionEditRevision', context), beforeMem
 assert.deepEqual(foreignPhoto.albumIds, ['alb-0', 'alb-foreign']);
 assert.equal(context.getAlbumSelectedPhotoMembership('alb-19', ['ph-0', 'ph-1']).existingCount, 0);
 assert.equal(photoReadVisits, 4000, 'each real membership mutation rebuilds once');
+
+// Album covers (#644): the automatic preview is the newest createdAt, then the lowest id; a
+// custom cover wins only while it is a member photo, and every removal path clears it.
+const coverAlbums = [{ id: 'cov-1', projectId: 'a', name: 'Cover one' }, { id: 'cov-2', projectId: 'a', name: 'Cover two' }];
+const coverPhotos = [
+    { id: 'cp-b', projectId: 'a', albumIds: ['cov-1', 'cov-2'], createdAt: '2026-05-02T10:00:00Z' },
+    { id: 'cp-a', projectId: 'a', albumIds: ['cov-1'], createdAt: '2026-05-02T10:00:00Z' },
+    { id: 'cp-old', projectId: 'a', albumIds: ['cov-1', 'cov-2'], createdAt: '2026-04-01T10:00:00Z' },
+    { id: 'cp-foreign', projectId: 'b', albumIds: ['cov-1'], createdAt: '2026-06-01T10:00:00Z' }
+];
+sampleData.albums.push(...coverAlbums);
+sampleData.media.push(...coverPhotos);
+markPrototypeSessionEdited('a', ['media', 'albums']);
+assert.equal(context.getAlbumPreviewPhoto('cov-1')?.id, 'cp-a', 'equal createdAt falls back to id ascending; foreign photos never count');
+assert.equal(context.getAlbumAutomaticPreviewPhoto('cov-1')?.id, 'cp-a');
+coverAlbums[0].coverPhotoId = 'cp-foreign';
+markPrototypeSessionEdited('a', ['albums']);
+assert.equal(context.getAlbumPreviewPhoto('cov-1')?.id, 'cp-a', 'a foreign cover falls back to automatic');
+assert.equal(context.albumHasCustomCover(coverAlbums[0]), false);
+assert.equal(context.setAlbumCoverPhoto('cov-1', 'cp-foreign'), false, 'a foreign photo cannot become the cover');
+assert.equal(context.setAlbumCoverPhoto('cov-2', 'cp-a'), false, 'a non-member photo cannot become the cover');
+assert.equal(context.setAlbumCoverPhoto('cov-1', 'cp-old'), true);
+assert.equal(context.setAlbumCoverPhoto('cov-2', 'cp-old'), true, 'one photo can cover several albums');
+assert.equal(context.getAlbumPreviewPhoto('cov-1')?.id, 'cp-old', 'the custom cover wins over the automatic preview');
+assert.equal(context.getAlbumPreviewPhoto('cov-1', '')?.id, 'cp-a', 'an unsaved automatic choice previews the automatic photo');
+assert.equal(context.getAlbumPreviewPhoto('cov-1', 'cp-b')?.id, 'cp-b', 'an unsaved choice previews without saving');
+assert.equal(coverAlbums[0].coverPhotoId, 'cp-old');
+assert.equal(context.removePhotosFromAlbum('a', ['cp-old'], 'cov-1'), 1);
+assert.equal(Object.hasOwn(coverAlbums[0], 'coverPhotoId'), false, 'leaving the album clears that cover');
+assert.equal(coverAlbums[1].coverPhotoId, 'cp-old', 'other albums keep their cover');
+assert.equal(context.getAlbumPreviewPhoto('cov-1')?.id, 'cp-a');
+assert.equal(context.applyAlbumPickerMembership('a', ['cp-old'], new Map([['cov-2', false]])), true);
+assert.equal(Object.hasOwn(coverAlbums[1], 'coverPhotoId'), false, 'picker removal clears the cover');
+assert.equal(context.getAlbumPreviewPhoto('cov-2')?.id, 'cp-b');
+assert.equal(context.setAlbumCoverPhoto('cov-1', 'cp-b'), true);
+assert.equal(context.clearAlbumCoversForPhotos('a', new Set(['cp-b'])), 1, 'deletion clears every matching cover');
+assert.equal(context.setAlbumCoverPhoto('cov-1', ''), false, 'clearing an absent cover is a no-op');
+sampleData.albums = sampleData.albums.filter(album => !coverAlbums.includes(album));
+sampleData.media = sampleData.media.filter(photo => !coverPhotos.includes(photo));
+markPrototypeSessionEdited('a', ['media', 'albums']);
 
 // Source links: the read-side index matches the live helpers and follows link replacement.
 vm.runInContext(read('modules/archive/archive-sources.js'), context, { filename: 'modules/archive/archive-sources.js' });

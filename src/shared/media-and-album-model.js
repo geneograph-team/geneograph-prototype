@@ -153,8 +153,52 @@ function getAlbumName(albumId)
     return sampleData.albums.find(album => album.id === albumId)?.name || '';
 }
 
-function getAlbumPreviewPhoto(albumId)
+// Album covers (#644). The automatic preview is the member photo added most recently:
+// createdAt descending, then id ascending, so it does not move when photos are edited.
+function compareAlbumAutomaticPreview(left, right)
 {
+    const time = photo =>
+    {
+        const value = Date.parse(photo?.createdAt || '');
+        return Number.isFinite(value) ? value : -Infinity;
+    };
+    return (time(right) - time(left)) || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
+}
+
+// A custom cover counts only while it names a photo of the album's project that is still
+// in the album; otherwise the album shows its automatic preview.
+function albumCoverMemberPhoto(album, photoId)
+{
+    if (!album || typeof photoId !== 'string' || !photoId) return null;
+    const photo = getPhoto(photoId, { projectId: album.projectId });
+    return photo && (photo.albumIds || []).includes(album.id) ? photo : null;
+}
+
+function getAlbumAutomaticPreviewPhoto(albumId)
+{
+    const index = projectMediaAlbumReadIndex();
+    if (index)
+    {
+        return index.albumsById.has(albumId)
+            ? (index.automaticPreviewByAlbumId.get(albumId) || null)
+            : null;
+    }
+    const album = getProjectAlbums().find(item => item.id === albumId);
+    if (!album) return null;
+    return getProjectPhotos(album.projectId)
+        .filter(photo => (photo.albumIds || []).includes(album.id))
+        .sort(compareAlbumAutomaticPreview)[0] || null;
+}
+
+// The photo an album shows: its valid custom cover, otherwise the automatic preview.
+// Pass coverPhotoId to preview an unsaved choice ('' means automatic).
+function getAlbumPreviewPhoto(albumId, coverPhotoId = undefined)
+{
+    if (coverPhotoId !== undefined)
+    {
+        const album = getProjectAlbums().find(item => item.id === albumId);
+        return albumCoverMemberPhoto(album, coverPhotoId) || getAlbumAutomaticPreviewPhoto(albumId);
+    }
     const index = projectMediaAlbumReadIndex();
     if (index)
     {
@@ -162,20 +206,43 @@ function getAlbumPreviewPhoto(albumId)
             ? (index.previewByAlbumId.get(albumId) || null)
             : null;
     }
+    const album = getProjectAlbums().find(item => item.id === albumId);
+    return albumCoverMemberPhoto(album, album?.coverPhotoId) || getAlbumAutomaticPreviewPhoto(albumId);
+}
 
-    const album =
-        getProjectAlbums().find(
-            item => item.id === albumId
-        );
+// True while the album's stored cover is a valid member photo.
+function albumHasCustomCover(album)
+{
+    return Boolean(albumCoverMemberPhoto(album, album?.coverPhotoId));
+}
 
-    if (!album) return null;
+// Sets ('' clears) an album's custom cover. Only a current member photo can be the cover.
+function setAlbumCoverPhoto(albumId, photoId)
+{
+    const album = getProjectAlbums().find(item => item.id === albumId);
+    if (!album || (photoId && !albumCoverMemberPhoto(album, photoId))) return false;
+    if ((album.coverPhotoId || '') === (photoId || '')) return false;
+    if (photoId) album.coverPhotoId = photoId;
+    else delete album.coverPhotoId;
+    markPrototypeSessionEdited(album.projectId, ['albums'], { placeReferences: false });
+    return true;
+}
 
-    return getProjectPhotos(
-        album.projectId
-    ).find(photo =>
-        (photo.albumIds || [])
-            .includes(album.id)
-    ) || null;
+// Membership and deletion paths call this before their one invalidation: a photo that
+// leaves an album (or is deleted, albumIds null) stops being that album's cover.
+function clearAlbumCoversForPhotos(projectId, photoIds, albumIds = null)
+{
+    const photos = new Set(photoIds);
+    const scope = albumIds ? new Set(albumIds) : null;
+    let cleared = 0;
+    for (const album of sampleData.albums || [])
+    {
+        if (album.projectId !== projectId || !photos.has(album.coverPhotoId)) continue;
+        if (scope && !scope.has(album.id)) continue;
+        delete album.coverPhotoId;
+        cleared += 1;
+    }
+    return cleared;
 }
 
 function getAlbumSelectedPhotoMembership(

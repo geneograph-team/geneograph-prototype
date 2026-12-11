@@ -523,6 +523,20 @@ const restoredCover = context.prepareProjectDraft(coverProject, metadataOnly);
 assert.deepEqual(Array.from(restoredCover.errors), []);
 assert.equal(restoredCover.project.coverPhotoId, coverPhotoId);
 assert.equal(Object.hasOwn(restoredCover.records.media.find(photo => photo.id === coverPhotoId), 'src'), false);
+// Album covers (#644) round-trip as references and must name a photo in the album.
+const coveredAlbums = metadataOnly.albums.filter(album => Object.hasOwn(album, 'coverPhotoId'));
+assert.deepEqual(coveredAlbums.map(album => album.id), ['al-family', 'al-grandma', 'al-portraits']);
+for (const album of coveredAlbums)
+    assert.equal(restoredCover.records.albums.find(item => item.id === album.id).coverPhotoId, album.coverPhotoId);
+const invalidAlbumCovers = structuredClone(metadataOnly);
+const albumById = id => invalidAlbumCovers.albums.find(album => album.id === id);
+albumById('al-family').coverPhotoId = '';
+albumById('al-personal').coverPhotoId = 'photo-missing';
+albumById('al-scans').coverPhotoId = 'photo-pearl-portrait';
+const albumCoverErrors = context.prepareProjectDraft(project, invalidAlbumCovers).errors;
+assert.ok(albumCoverErrors.some(error => error.includes('albums/al-family.coverPhotoId must be a nonempty record ID')));
+assert.ok(albumCoverErrors.some(error => error.includes('albums/al-personal.coverPhotoId references missing media/photo-missing')));
+assert.ok(albumCoverErrors.some(error => error.includes('albums/al-scans.coverPhotoId must reference a photo in this album')));
 assert.deepEqual(Array.from(restoredMetadata.errors), []);
 assert.deepEqual(Array.from(restoredMetadata.records.media, photo => photo.id),
     Array.from(restored.media, photo => photo.id));
