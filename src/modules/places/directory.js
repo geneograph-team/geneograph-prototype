@@ -1986,11 +1986,16 @@ function renderPlacesListPanel(list, owners = projectPlaceReferenceOwners(curren
         for (const place of [pair.left, pair.right])
             duplicateCounts.set(place.id, (duplicateCounts.get(place.id) || 0) + 1);
     });
+    // Like the People table, the actions column is named for screen readers only.
     const head = ['place', 'country', 'map', 'linkedPeople', 'updated', 'actions']
-        .map(key => `<span>${escapeHtml(placesText(`list.columns.${key}`))}</span>`).join('');
+        .map(key =>
+        {
+            const label = escapeHtml(placesText(`list.columns.${key}`));
+            return `<span role="columnheader">${key === 'actions' ? `<span class="sr-only">${label}</span>` : label}</span>`;
+        }).join('');
     return `
-        <div class="places-list-panel">
-          <div class="places-list-head">${head}</div>
+        <div class="places-list-panel" role="table" aria-label="${escapeHtml(placesText('sidebar.allPlaces'))}">
+          <div class="places-list-head" role="row">${head}</div>
           ${list.map(place =>
     {
         const linkedPeople = linkedPeopleCounts.get(place.id) || 0;
@@ -2007,7 +2012,7 @@ function renderPlacesListPanel(list, owners = projectPlaceReferenceOwners(curren
         const details = place.id === state.selectedPlaceId
             ? `<button class="mobile-item-details" type="button" data-mobile-open-details aria-label="${escapeHtml(placesText('directory.details'))}">${icon.info}<span>${escapeHtml(placesText('directory.details'))}</span></button>`
             : '';
-        return `<div class="places-list-row ${place.id === state.selectedPlaceId ? 'active' : ''}" data-matching-signature="${escapeHtml(signature)}" data-place-id="${escapeHtml(place.id)}" tabindex="0" role="row" aria-selected="${place.id === state.selectedPlaceId}"><div><strong data-user-content>${escapeHtml(name)}</strong><span>${escapeHtml(placeSecondaryName(display) || placesText('inspector.noBroaderPlace'))}</span><small class="places-list-mobile-status">${mapState}</small>${reviewIndicator}</div><span class="places-list-country">${escapeHtml(placeCountry(place) || placesText('inspector.unknown'))}</span><span class="places-list-map-state">${mapState}</span><span class="places-list-people"><span class="places-list-people-mobile-label">${escapeHtml(placesText('directory.linkedPeople'))}: </span>${linkedPeople}</span><span class="places-list-updated">${escapeHtml(formatPlaceUpdatedAt(place.updatedAt))}</span>${details}<button class="places-row-more" type="button" data-place-menu="${escapeHtml(place.id)}" aria-label="${escapeHtml(placesText('inspector.moreActionsFor', { name }))}" aria-haspopup="menu">${icon.more}</button></div>`;
+        return `<div class="places-list-row ${place.id === state.selectedPlaceId ? 'active' : ''}" data-matching-signature="${escapeHtml(signature)}" data-place-id="${escapeHtml(place.id)}" tabindex="0" role="row" aria-selected="${place.id === state.selectedPlaceId}"><div role="cell"><strong data-user-content>${escapeHtml(name)}</strong><span>${escapeHtml(placeSecondaryName(display) || placesText('inspector.noBroaderPlace'))}</span><small class="places-list-mobile-status">${mapState}</small>${reviewIndicator}</div><span class="places-list-country" role="cell">${escapeHtml(placeCountry(place) || placesText('inspector.unknown'))}</span><span class="places-list-map-state" role="cell">${mapState}</span><span class="places-list-people" role="cell"><span class="places-list-people-mobile-label">${escapeHtml(placesText('directory.linkedPeople'))}: </span>${linkedPeople}</span><span class="places-list-updated" role="cell">${escapeHtml(formatPlaceUpdatedAt(place.updatedAt))}</span><span class="places-list-actions" role="cell">${details}<button class="places-row-more" type="button" data-place-menu="${escapeHtml(place.id)}" aria-label="${escapeHtml(placesText('inspector.moreActionsFor', { name }))}" aria-haspopup="menu">${icon.more}</button></span></div>`;
     }).join('')}</div>`;
 }
 

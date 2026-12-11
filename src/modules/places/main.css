@@ -152,16 +152,30 @@
     min-height: 44px;
     padding: 0 14px;
 
-    color: var(--text-secondary);
+    color: var(--table-secondary-text);
     background:
         var(--table-header-surface);
     border-bottom:
-        1px solid var(--border-default);
+        1px solid var(--table-divider);
     border-radius: var(--radius-sm) var(--radius-sm) 0 0;
     font-size: 12px;
-    font-weight: 700;
-    letter-spacing: .03em;
-    text-transform: uppercase;
+    font-weight: 800;
+    letter-spacing: .04em;
+}
+
+.places-list-head .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* The actions cell only groups its buttons for screen readers; they stay
+   grid items so the wide and mobile layouts place them directly. */
+.places-list-actions {
+    display: contents;
 }
 
 .places-list-row {
@@ -170,10 +184,10 @@
     padding:
         8px 14px;
     color:
-        var(--text-secondary);
+        var(--text-primary);
 
     border-bottom:
-        1px solid var(--border-default);
+        1px solid var(--table-divider);
 }
 
 .places-list-row:last-child {
@@ -186,7 +200,7 @@
 }
 
 .places-list-row.active {
-    background: var(--table-row-selected);
+    background: color-mix(in srgb, var(--gg-primary) 9%, var(--table-surface));
     box-shadow: inset 3px 0 0 var(--table-current-marker);
 }
 
@@ -201,6 +215,21 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* Name and broader place follow the People name cell. */
+.places-list-row > div:first-child > strong {
+    color: color-mix(in srgb, var(--text-primary) 85%, var(--text-secondary));
+    font-weight: 800;
+}
+
+.places-list-row.active > div:first-child > strong {
+    color: var(--text-primary);
+}
+
+.places-list-row > div:first-child > span {
+    color: var(--text-tertiary);
+    font-size: 12px;
 }
 
 .places-list-review {
