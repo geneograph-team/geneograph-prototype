@@ -39,8 +39,8 @@ project:
 Longer term, we are working toward local-first desktop projects for
 Windows, macOS and Linux that work offline and without an account,
 portable data with import and export beyond GEDCOM, and optional online
-services. None of this is available yet; the demo shows the direction,
-not a finished release.
+services. None of this is available yet: the direction is a work in
+progress and may change as the research and the product develop.
 
 Learn more on the website:
 
