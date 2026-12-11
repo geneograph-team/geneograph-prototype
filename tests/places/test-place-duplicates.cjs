@@ -24,3 +24,41 @@ assert.equal(placeSearchMatches(['Дом - 1 корпус', 'Дом'], 'корп
 assert.equal(placeSearchKey(' Дом -\\u00a0 3 '), 'дом 3');
 console.log('Place search: case, whitespace and dash separators, name boundaries and separator-only queries passed.');
 `, context);
+
+// A duplicate warning's Open review selects that place's highest-ranked active
+// pair still visible in the review list, in either pair orientation, and never
+// falls back to a pair or row of another place.
+const directory = fs.readFileSync(path.join(__dirname, '../../src/modules/places/directory.js'), 'utf8');
+const reviewEntryStart = directory.indexOf('function openPlacesNeedsReviewWithDiagnosticsBody(');
+const reviewEntryEnd = directory.indexOf('// Application Back/Forward context for Places.');
+assert.ok(reviewEntryStart >= 0 && reviewEntryEnd > reviewEntryStart);
+Object.assign(context, { defaultPlaceFilters: {}, renderPlaces: () => { context.renders += 1; }, renders: 0 });
+vm.runInContext(directory.slice(reviewEntryStart, reviewEntryEnd), context, { filename: 'directory.js' });
+vm.runInContext(`
+state.language = 'en';
+sampleData.places = ['a', 'b', 'c', 'd'].map(id => place(id, id === 'd' ? 'Elsewhere' : 'Town'));
+invalidateProjectReadModel('p1', ['places']);
+const ranked = getPlaceDuplicatePairs();
+assert.deepEqual(ranked.map(pair => pair.key), ['a|b', 'a|c', 'b|c'].map(key => placeDuplicatePairKey(...key.split('|'))));
+const groups = keys => [{ key: 'missing_coordinates', items: [] },
+    { key: 'possible_duplicates', items: ranked.filter(pair => keys.includes(pair.key)).map(pair => ({ pair })) }];
+const all = ranked.map(pair => pair.key);
+assert.equal(placeReviewFocusPairKey('b', groups(all)), ranked[0].key, 'right side of the top pair');
+assert.equal(placeReviewFocusPairKey('b', groups([ranked[2].key, ranked[1].key])), ranked[2].key, 'left side once the top pair is hidden');
+assert.equal(placeReviewFocusPairKey('c', groups(all)), ranked[1].key);
+assert.equal(placeReviewFocusPairKey('b', groups([ranked[1].key])), '', 'no unrelated pair');
+assert.equal(placeReviewFocusPairKey('d', groups(all)), '');
+
+Object.assign(state, { placesView: 'all', selectedPlaceReviewPairKey: 'stale', placesReviewExpandedGroups: {} });
+openPlacesNeedsReviewWithDiagnosticsBody('b', 'possible_duplicates');
+assert.equal(state.placesView, 'review');
+assert.equal(state.selectedPlaceId, 'b');
+assert.equal(state.selectedPlaceReviewPairKey, '');
+assert.equal(state.placesReviewFocusId, 'b');
+assert.equal(state.placesReviewFocusGroup, 'possible_duplicates');
+assert.equal(state.placesReviewExpandedGroups.possible_duplicates, true);
+openPlacesNeedsReviewWithDiagnosticsBody('c');
+assert.equal(state.placesReviewFocusGroup, '', 'generic entry stays unscoped');
+assert.equal(renders, 2);
+console.log('Place duplicate review entry: ranked pair, both orientations, hidden pairs and generic entry passed.');
+`, context);

@@ -292,6 +292,7 @@ const state = {
     selectedPlaceReviewPairKey: '',
     placesSearch: '',
     placesReviewFocusId: '',
+    placesReviewFocusGroup: '',
     placesReviewExpandedGroups: {
         invalid_coordinates: true,
         missing_coordinates: true,

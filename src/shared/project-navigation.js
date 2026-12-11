@@ -224,6 +224,7 @@ function resetProjectModuleState(projectId)
     state.placesFilters = { ...defaultPlaceFilters };
     state.placesSearch = '';
     state.placesReviewFocusId = '';
+    state.placesReviewFocusGroup = '';
     state.selectedPlaceId = firstPlaceId;
     state.placesMapView = {
         center: null,

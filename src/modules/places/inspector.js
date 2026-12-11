@@ -767,6 +767,7 @@ function renderPlaceAttention({
     ariaLabel = title,
     issueCount = 0,
     showOpenReview = true,
+    reviewGroup = '',
     actions = ''
 })
 {
@@ -778,6 +779,7 @@ function renderPlaceAttention({
             </div>
             ${showOpenReview ? `<button class="places-attention-open" type="button"
                 data-place-review-view="${escapeHtml(place.id)}"
+                ${reviewGroup ? `data-place-review-group-target="${escapeHtml(reviewGroup)}"` : ''}
                 aria-label="${escapeHtml(placesText('inspector.openReview'))}: ${escapeHtml(placePrimaryName(placeDisplayRecord(place)))}">
                 ${icon.openlink}<span>${escapeHtml(placesText('inspector.openReview'))}</span>
             </button>` : ''}
@@ -1095,6 +1097,7 @@ function renderPlacesInspector(
             ${duplicatePairs.length ? renderPlaceAttention({
                 place,
                 title: placesText('directory.possibleDuplicates'),
+                reviewGroup: 'possible_duplicates',
                 description: duplicatePairs.map(pair =>
                     placeLocalizedDisplayText(pair.left.id === place.id ? pair.right : pair.left)).join(', ')
             }) : ''}
@@ -1382,7 +1385,8 @@ function bindPlacesInspectorControls(
 
     root.querySelectorAll('[data-place-review-view]').forEach(button => button.addEventListener('click', event =>
     {
-        openPlacesNeedsReview(event.currentTarget.dataset.placeReviewView);
+        const button = event.currentTarget;
+        openPlacesNeedsReview(button.dataset.placeReviewView, button.dataset.placeReviewGroupTarget || '');
     }));
 
     root.querySelector('[data-place-review-dismiss]')?.addEventListener('click', event =>

@@ -860,13 +860,15 @@ function placesPageSubtitle()
     return placesText(hasActivePlaceFilters() ? 'page.filteredSubtitle' : 'page.subtitle');
 }
 
-function openPlacesNeedsReview(placeId)
+// groupKey scopes the focus to one review group; 'possible_duplicates' focuses
+// and selects a duplicate pair of placeId rather than a single-place row.
+function openPlacesNeedsReview(placeId, groupKey = '')
 {
-    if (typeof appPerf === 'undefined' || !appPerf.enabled('Places')) return openPlacesNeedsReviewWithDiagnosticsBody(placeId);
-    return appPerf.run('Places', 'review', () => openPlacesNeedsReviewWithDiagnosticsBody(placeId));
+    if (typeof appPerf === 'undefined' || !appPerf.enabled('Places')) return openPlacesNeedsReviewWithDiagnosticsBody(placeId, groupKey);
+    return appPerf.run('Places', 'review', () => openPlacesNeedsReviewWithDiagnosticsBody(placeId, groupKey));
 }
 
-function openPlacesNeedsReviewWithDiagnosticsBody(placeId = '')
+function openPlacesNeedsReviewWithDiagnosticsBody(placeId = '', groupKey = '')
 {
     state.placesView = 'review';
     state.selectedPlaceReviewPairKey = '';
@@ -874,7 +876,19 @@ function openPlacesNeedsReviewWithDiagnosticsBody(placeId = '')
     state.placesFilters = { ...defaultPlaceFilters };
     if (placeId) state.selectedPlaceId = placeId;
     state.placesReviewFocusId = placeId;
+    state.placesReviewFocusGroup = placeId ? groupKey : '';
+    if (state.placesReviewFocusGroup) state.placesReviewExpandedGroups[state.placesReviewFocusGroup] = true;
     renderPlaces();
+}
+
+// The pair a duplicate warning of placeId opens: its highest-ranked active pair
+// still visible in the review list (duplicate pairs are ranked by score, then key).
+function placeReviewFocusPairKey(placeId, groups)
+{
+    const visible = new Set((groups.find(group => group.key === 'possible_duplicates')?.items || [])
+        .map(item => item.pair.key));
+    return getPlaceDuplicatePairs().find(pair => visible.has(pair.key)
+        && (pair.left.id === placeId || pair.right.id === placeId))?.key || '';
 }
 
 // Application Back/Forward context for Places. It is stored beside a history
@@ -903,6 +917,7 @@ function applyPlacesNavigationContext(context, projectId, placeId = '')
     const selectedId = placeId || context?.selectedPlaceId || '';
     state.selectedPlaceId = selectedId && getPlace(selectedId)?.projectId === projectId ? selectedId : null;
     state.placesReviewFocusId = '';
+    state.placesReviewFocusGroup = '';
     if (!context) return;
     state.selectedPlaceReviewPairKey = context.reviewPairKey || '';
     state.placesViewMode = context.viewMode;
@@ -1189,6 +1204,12 @@ function renderPlacesNeedsReviewPage(owners = projectPlaceReferenceOwners(curren
 {
     const review = placesReviewGroups(owners);
     const query = String(state.placesSearch || '').trim();
+    const focusId = state.placesReviewFocusId;
+    const focusGroup = state.placesReviewFocusGroup;
+    state.placesReviewFocusId = '';
+    state.placesReviewFocusGroup = '';
+    const focusPairKey = focusGroup === 'possible_duplicates' ? placeReviewFocusPairKey(focusId, review.groups) : '';
+    if (focusPairKey) state.selectedPlaceReviewPairKey = focusPairKey;
     const selectedPair = selectedVisiblePlaceReviewPair(review.groups);
     const visiblePlaces = review.groups.flatMap(group => group.items.flatMap(item =>
         item.pair ? [item.pair.left, item.pair.right] : [item.place]));
@@ -1226,19 +1247,26 @@ function renderPlacesNeedsReviewPage(owners = projectPlaceReferenceOwners(curren
       </div>`);
 
     bindPlacesNeedsReviewControls();
-    const focusId = state.placesReviewFocusId;
-    state.placesReviewFocusId = '';
     if (focusId) requestAnimationFrame(() =>
     {
-        const row = main.querySelector(`.places-review-list-panel [data-place-id="${CSS.escape(focusId)}"]`);
+        const panel = main.querySelector('.places-review-list-panel');
+        // A scoped entry never falls through to another group's row: without a
+        // visible pair it lands on the group heading instead.
+        const group = focusGroup
+            ? panel?.querySelector(`[data-place-review-group="${CSS.escape(focusGroup)}"]`) : null;
+        const selector = focusGroup
+            ? focusPairKey && `[data-place-pair-key="${CSS.escape(focusPairKey)}"]`
+            : `[data-place-id="${CSS.escape(focusId)}"]`;
+        const row = selector ? (group || panel)?.querySelector(selector) : null;
         const details = row?.closest('[data-place-review-group]');
         if (details)
         {
             details.open = true;
             state.placesReviewExpandedGroups[details.dataset.placeReviewGroup] = true;
         }
-        row?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        row?.focus({ preventScroll: true });
+        const target = row || group?.querySelector('summary');
+        target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target?.focus({ preventScroll: true });
     });
 }
 

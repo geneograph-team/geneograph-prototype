@@ -31,7 +31,7 @@ const sampleData = {
 const state = {
     projectOpen: true, currentProjectId: 'p1', activeModule: 'Places',
     placesView: 'all', placesViewMode: 'list', selectedPlaceId: 'a', selectedPlaceReviewPairKey: '',
-    placesSearch: '', placesSavedFilterId: '', placesFilters: { ...defaultPlaceFilters }, placesReviewFocusId: '',
+    placesSearch: '', placesSavedFilterId: '', placesFilters: { ...defaultPlaceFilters }, placesReviewFocusId: '', placesReviewFocusGroup: '',
     placesMapView: { center: null, zoom: 5, userMoved: false, lastFitKey: 'k' },
     albumsView: 'all', activeAlbumId: null, selectedPhotoId: null
 };
@@ -98,6 +98,7 @@ state.placesFilters = { ...defaultPlaceFilters };
 state.placesViewMode = 'map';
 state.placesMapView = { ...state.placesMapView, center: { lat: 0, lng: 0 }, zoom: 2 };
 state.placesReviewFocusId = 'a';
+state.placesReviewFocusGroup = 'possible_duplicates';
 const restoreBack = () =>
 {
     run("appNavigationGo('back')");
@@ -114,6 +115,7 @@ assert.equal(state.placesViewMode, 'list');
 assert.deepEqual(JSON.parse(JSON.stringify(state.placesMapView)),
     { center: { lat: 51.5, lng: -0.12 }, zoom: 9.5, userMoved: true, lastFitKey: 'k' });
 assert.equal(state.placesReviewFocusId, '');
+assert.equal(state.placesReviewFocusGroup, '');
 assert.equal(context.placesMapRuntime.pendingFocusPlaceId, null, 'stale pending focus does not override the camera');
 assert.deepEqual(history(), { back: 0, forward: 1 });
 mainNode.listRendered = sidebarNode.placesRendered = true;
