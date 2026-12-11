@@ -1866,44 +1866,34 @@ const geneoRichTextRuntime = {
     fallbackActive: false
 };
 
+// Sample notifications name what to check; the shell reads their counts and
+// labels from live project data and hides any that no longer apply.
 sampleData.notifications = [
     {
-        id: 'archive-files-added',
-        tone: 'green',
-        icon: icon.archive,
-        textKey: 'archiveFilesAdded',
-        module: 'Archive'
-    },
-    {
         id: 'unsorted-photos',
+        kind: 'unsortedPhotos',
         tone: 'green',
-        icon: icon.image,
-        textKey: 'unsortedPhotos',
-        count: 8,
-        module: 'Albums'
+        icon: icon.image
     },
     {
-        id: 'needs-review-places',
+        id: 'places-review',
+        kind: 'placesReview',
         tone: 'blue',
-        icon: icon.mapPin,
-        textKey: 'needsReviewPlaces',
-        module: 'Places',
-        placesView: 'review'
+        icon: icon.mapPin
     },
     {
-        id: 'backup-reminder',
-        tone: 'warn',
-        icon: icon.syncoffline,
-        textKey: 'backupReminder',
-        module: 'Projects',
-        openSide: 'settings'
-    },
-    {
-        id: 'publish-privacy',
+        id: 'rupert-death-next-step',
+        kind: 'noteNextStep',
+        noteId: 'note-rupert-death',
         tone: 'purple',
-        icon: icon.people,
-        textKey: 'publishPrivacy',
-        module: 'Publish'
+        icon: icon.checklist
+    },
+    {
+        id: 'luna-interview-source',
+        kind: 'newSource',
+        sourceId: 'as4',
+        tone: 'green',
+        icon: icon.archive
     }
 ].map(notification => ({
     ...notification,
@@ -1931,11 +1921,3 @@ sampleData.activity = [
     { id: 'seed-act-17', seq: 17, projectId: 'p1', category: 'photo', action: 'added', module: 'Albums', targetId: 'photo-family-table', targetType: 'photo', labelSnapshot: 'Family table', occurredAt: '2026-05-25T12:20:00Z', provenance: 'sample' },
     { id: 'seed-act-18', seq: 18, projectId: 'p1', category: 'photo', action: 'added', module: 'Albums', targetId: 'photo-luna-portrait', targetType: 'photo', labelSnapshot: 'Luna portrait', occurredAt: '2026-05-25T12:30:00Z', provenance: 'sample' }
 ];
-
-function projectNotifications(projectId = currentProjectId())
-{
-    if (!projectId) return [];
-    return (sampleData.notifications || []).filter(notification =>
-        notification.projectId === projectId
-    );
-}

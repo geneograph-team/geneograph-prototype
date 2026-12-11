@@ -76,26 +76,23 @@
     "markedReadToast": "Notifications marked as read.",
     "centerPlaceholderToast": "Full notifications center is a placeholder.",
     "items": {
-      "archiveFilesAdded": {
-        "title": "Archive files are ready to organize",
-        "meta": "Archive · Files"
-      },
       "unsortedPhotos": {
-        "title_one": "{{count}} photo is not assigned to an album",
-        "title_other": "{{count}} photos are not assigned to an album",
-        "meta": "Albums - Cleanup"
+        "title_one": "{{count}} photo is not in an album",
+        "title_other": "{{count}} photos are not in an album",
+        "meta": "Albums · Not in an album"
       },
-      "needsReviewPlaces": {
-        "title": "Places may need review",
-        "meta": "Places - Review"
+      "placesReview": {
+        "title_one": "{{count}} place needs review",
+        "title_other": "{{count}} places need review",
+        "meta": "Places · Needs review"
       },
-      "backupReminder": {
-        "title": "Local backup recommended",
-        "meta": "Project settings - Stored locally"
+      "noteNextStep": {
+        "title": "Next step: {{task}}",
+        "meta": "Notes · {{note}}"
       },
-      "publishPrivacy": {
-        "title": "Living people are hidden by default in exports",
-        "meta": "Publish - Privacy reminder"
+      "newSource": {
+        "title": "New source: {{source}}",
+        "meta": "Archive · Sources"
       }
     }
   },

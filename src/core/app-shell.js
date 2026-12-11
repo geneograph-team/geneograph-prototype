@@ -1144,9 +1144,46 @@ function bindTopbarPopover(popover, type)
     popover.querySelectorAll('[data-profile-action]').forEach(button => button.addEventListener('click', () => handleProfileAction(button.dataset.profileAction)));
 }
 
+// A notification is shown only while its live data still applies; counts use
+// the same sources as Project insights and the module each one opens.
+function projectNotificationValues(item)
+{
+    if (item.kind === 'unsortedPhotos')
+    {
+        const count = getProjectPhotos(item.projectId).filter(photo => !(photo.albumIds || []).length).length;
+        return count ? { count } : null;
+    }
+    if (item.kind === 'placesReview')
+    {
+        const count = placeReviewPlaceCount(item.projectId);
+        return count ? { count } : null;
+    }
+    if (item.kind === 'noteNextStep')
+    {
+        const note = getNote(item.noteId);
+        const open = (note?.checklist || []).filter(task => !task.done);
+        return open.length ? { task: noteChecklistItemDisplayText(note, open[0]), note: noteDisplayTitle(note) } : null;
+    }
+    if (item.kind === 'newSource')
+    {
+        const source = archiveSourceById(item.sourceId, item.projectId);
+        return source ? { source: archiveSourceDisplayTitle(source) } : null;
+    }
+    return null;
+}
+
+function projectNotifications(projectId = currentProjectId())
+{
+    if (!projectId) return [];
+    return (sampleData.notifications || [])
+        .filter(notification => notification.projectId === projectId)
+        .map(notification => ({ ...notification, values: projectNotificationValues(notification) }))
+        .filter(notification => notification.values);
+}
+
 function appShellNotificationText(item, field)
 {
-    return i18nT(`common:notificationsPopover.items.${item.textKey}.${field}`, { count: item.count });
+    return i18nT(`common:notificationsPopover.items.${item.kind}.${field}`, item.values);
 }
 
 function activateTopbarNotification(id)
@@ -1154,28 +1191,27 @@ function activateTopbarNotification(id)
     const item = projectNotifications().find(notification => notification.id === id);
     if (!item) return;
     closeTopbarPopover();
-    if (item.openSide)
+    runAfterWorkspaceLeaveGuard(() =>
     {
-        runAfterProjectSettingsGuard(() =>
+        if (item.kind === 'noteNextStep') executeProjectActivityTarget(item.projectId, 'note', item.noteId);
+        else if (item.kind === 'newSource') executeProjectActivityTarget(item.projectId, 'source', item.sourceId);
+        else if (item.kind === 'unsortedPhotos')
         {
-            state.activeModule = 'Projects';
-            state.openSide = item.openSide;
-            persistProjectContinuation({ projectId: currentProjectId(), module: 'Projects', openedAt: new Date().toISOString() });
-            render();
-        });
-        return;
-    }
-    if (item.module && state.projectOpen)
-    {
-        if (item.module === 'Places' && item.placesView === 'review')
+            state.albumsView = 'unassigned';
+            state.activeAlbumId = null;
+            state.albumsFilters = { ...defaultAlbumFilters };
+            state.albumsSearch = '';
+            state.selectedPhotoIds = [];
+            resetAlbumsPage();
+            navigateToProjectModuleCommit(item.projectId, 'Albums');
+        }
+        else if (item.kind === 'placesReview')
         {
             state.placesView = 'review';
             state.placesSearch = '';
+            navigateToProjectModuleCommit(item.projectId, 'Places');
         }
-        navigateToProjectModule(currentProjectId(), item.module);
-        return;
-    }
-    showToast(appShellNotificationText(item, 'title'));
+    });
 }
 
 function handleProfileAction(action)
