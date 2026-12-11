@@ -171,7 +171,7 @@ const state = {
     albumsFilters: { personIds: [], placeId: '', date: { mode: '', from: '', to: '' }, sourceId: '', albumIds: [], favouriteOnly: false },
     albumsViewMode: 'grid',
     albumsPage: 1,
-    albumsRowsPerPage: 10,
+    albumsRowsPerPage: 25,
     albumsGridWidth: 0,
     selectedPhotoId: 'photo-silver-portrait',
     selectedPhotoIds: [],

@@ -241,7 +241,7 @@ function normalizeAlbumsRowsPerPage(
     return ALBUMS_ROWS_PER_PAGE_OPTIONS
         .includes(parsedValue)
         ? parsedValue
-        : 10;
+        : 25;
 }
 
 function resetAlbumsPage()
