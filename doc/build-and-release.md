@@ -1,6 +1,16 @@
 # Build and release
 
-How the published prototype is built and deployed, and how a build identifies itself. For what the build produces and how `src/` maps to `bin/`, see the [source map](source-map.md); for checks, see [build identity verification](../tests/README.md#build-identity-verification).
+How to run the prototype locally, how the published prototype is built and deployed, and how a build identifies itself. For what the build produces and how `src/` maps to `bin/`, see the [source map](source-map.md); for checks, see [build identity verification](../tests/README.md#build-identity-verification).
+
+## Run locally
+
+```sh
+npm ci              # install the pinned libraries and build tools
+npm run build       # produce the self-contained bin/
+npm run serve:bin   # serve bin/ on port 8000
+```
+
+Then open `http://127.0.0.1:8000/`. Always serve `bin/` over HTTP(S): opening `bin/index.html` from disk is not supported, and `src/` is not a runnable page on its own. `npm run build:watch` rebuilds on source changes. `npm test` runs every maintained check; see the [test protocol](../tests/README.md).
 
 ## Pages deployment
 

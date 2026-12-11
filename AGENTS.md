@@ -4,7 +4,7 @@ Guidelines for AI agents working on the GeneoGraph prototype. Apply the common r
 
 ## 1. Project and authoritative references
 
-GeneoGraph is a static HTML/CSS/vanilla JavaScript genealogy prototype; edits are mainly in browser memory, not a durable database. Run `npm ci`, `npm run build`, then `npm run serve:bin` and open `http://127.0.0.1:8000/`. Serve `bin/` over HTTP(S); `src/` is not runnable and direct `file://` opening is unsupported. See [README](README.md).
+GeneoGraph is a static HTML/CSS/vanilla JavaScript genealogy prototype; edits are mainly in browser memory, not a durable database. Run `npm ci`, `npm run build`, then `npm run serve:bin` and open `http://127.0.0.1:8000/`. Serve `bin/` over HTTP(S); `src/` is not runnable and direct `file://` opening is unsupported. See [build and release](doc/build-and-release.md#run-locally).
 
 Read this file first, then the related issue, PR, active OpenSpec change and relevant sections below. Current source and approved product decisions take precedence over stale descriptions; report discrepancies rather than choosing silently.
 

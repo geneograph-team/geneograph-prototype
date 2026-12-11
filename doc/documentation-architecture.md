@@ -14,7 +14,7 @@
 
 | Document | Owns | Does not own |
 | --- | --- | --- |
-| `README.md` | Repository introduction, basic run instructions and navigation to documentation | Detailed requirements or implementation history |
+| `README.md` | Repository introduction, project status and navigation to documentation | Detailed requirements or implementation history |
 | `AGENTS.md` | Agent permissions, investigation, mandatory workflow, task reading map, verification gates and protected operations | Detailed test procedures, code-style examples, product roadmap or duplicated specifications |
 | `doc/code-style.md` | Coding conventions, safe implementation patterns and tolerated legacy conventions | Agent permissions, canonical record schema, file ownership or feature requirements |
 | `tests/README.md` | Test organization, reusable local checks, execution and disposable-test conventions | Feature requirements or historical test results |
@@ -26,7 +26,7 @@
 | `openspec/changes/<name>/` | One active proposal, design, tasks and spec deltas as needed | Permanent duplicate specifications or general issue tracking |
 | `openspec/changes/archive/` | Historical completed change artifacts, which may be superseded | Current feature authority |
 | `openspec/README.md` and `openspec/config.yaml` | OpenSpec organization and concise integration context | Copies of AGENTS.md or the design guide |
-| `doc/build-and-release.md` | Pages deployment, build identity and tag selection | Build output layout (owned by `doc/source-map.md`) |
+| `doc/build-and-release.md` | Running locally, Pages deployment, build identity and tag selection | Build output layout (owned by `doc/source-map.md`) |
 | `doc/dependency-review.md` | Third-party dependency review, advisory dispositions and notice generation | Library pins (owned by `package.json`) |
 | `doc/browser-geocoder-setup.md` and other focused service guides | Operational setup, provider restrictions, troubleshooting and service-specific verification | General product design or duplicate provider code documentation |
 | `doc/code-review/` | Review charter, severity and scoring, the review roadmap, the live findings register and dated review reports | Product requirements, implementation plans, test procedures or issue tracking |
