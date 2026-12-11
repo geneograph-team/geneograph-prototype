@@ -18,7 +18,6 @@
     "noMatchingReviewItems": "No matching review items",
     "tryADifferentSearch": "Try a different search.",
     "needsReview": "Needs review",
-    "placesWithDetailsThatMay": "Places with details that may need your attention.",
     "searchPlacesNeedingReview": "Search places needing review",
     "searchReviewItems": "Search review items...",
     "placesNeedingReview": "Places needing review",
@@ -448,14 +447,6 @@
     "createSavedFilter": "Create saved filter",
     "noSavedFilters": "No saved filters",
     "noPlaces": "No places"
-  },
-  "page": {
-    "savedFilter": "Saved filter",
-    "filteredPlaces": "Filtered places",
-    "title": "Places",
-    "savedFilterSubtitle": "Explore places matching this saved genealogy filter.",
-    "filteredSubtitle": "Explore places matching the active genealogy filters.",
-    "subtitle": "Map and organize the places connected to your family history."
   },
   "list": {
     "emptyTitle": "No places found",

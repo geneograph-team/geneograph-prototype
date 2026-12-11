@@ -839,27 +839,6 @@ function filteredPlacesWithDiagnosticsBody()
     });
 }
 
-function placesPageTitle()
-{
-    if (state.placesSavedFilterId)
-    {
-        const savedFilter = placeSavedFilterById(state.placesSavedFilterId);
-        return (savedFilter && placeSavedFilterDisplayField(savedFilter, 'name')) || placesText('page.savedFilter');
-    }
-    return placesText(hasActivePlaceFilters() ? 'page.filteredPlaces' : 'page.title');
-}
-
-function placesPageSubtitle()
-{
-    if (state.placesSavedFilterId)
-    {
-        const savedFilter = placeSavedFilterById(state.placesSavedFilterId);
-        return (savedFilter && placeSavedFilterDisplayField(savedFilter, 'description'))
-            || placesText('page.savedFilterSubtitle');
-    }
-    return placesText(hasActivePlaceFilters() ? 'page.filteredSubtitle' : 'page.subtitle');
-}
-
 // groupKey scopes the focus to one review group; 'possible_duplicates' focuses
 // and selects a duplicate pair of placeId rather than a single-place row.
 function openPlacesNeedsReview(placeId, groupKey = '')
@@ -1223,12 +1202,7 @@ function renderPlacesNeedsReviewPage(owners = projectPlaceReferenceOwners(curren
 
     replaceSharedSearchMarkup(main, `<div class="${placesInspectorShellClasses()}">
         <section class="places-main"><div class="places-review-shell">
-          <header class="places-page-head places-review-head">
-            <div class="places-title"><h1 class="app-page-title">${escapeHtml(placesText('directory.needsReview'))}</h1>
-              <p>${escapeHtml(placesText('directory.placesWithDetailsThatMay'))}</p>
-            </div>
-          </header>
-          <div class="places-review-controls">
+          <div class="places-review-controls module-toolbar">
             <label class="app-search-field" aria-label="${escapeHtml(placesText('directory.searchPlacesNeedingReview'))}">
               ${icon.search}<input id="placesReviewSearch" type="search"
                 placeholder="${escapeHtml(placesText('directory.searchReviewItems'))}"
@@ -1482,8 +1456,6 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
         state.placesViewMode === 'list';
     const activeFilterCount =
         activePlaceFilterCount();
-    const hasActiveFilters =
-        activeFilterCount > 0;
     const journeysShown =
         !isPlacesListView
         && placeJourneysVisible().length > 0;
@@ -1494,195 +1466,78 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
         <div class="${shellClasses}">
           <section class="places-main">
             <div class="places-page">
-              <header class="places-page-head">
-                <div class="places-title">
-                  <h1 class="app-page-title" data-user-content>
-                    ${escapeHtml(placesPageTitle())}
-                  </h1>
-
-                  <p>
-                    ${escapeHtml(placesPageSubtitle())}
-                  </p>
-                </div>
-
-                <div class="places-header-actions">
+              <div
+                class="places-toolbar module-toolbar"
+                aria-label="${escapeHtml(placesText('toolbar.controls'))}">
+                <label
+                  class="app-search-field"
+                  aria-label="${escapeHtml(placesText('toolbar.search'))}">
+                  ${icon.search}
+                  <input
+                    id="placesSearch"
+                    type="search"
+                    placeholder="${escapeHtml(placesText('toolbar.searchPlaceholder'))}"
+                    value="${escapeHtml(state.placesSearch || '')}">
+                </label>
+                ${renderModuleFilterButton({
+                      id: 'placesFilterButton',
+                      count: activeFilterCount,
+                      ariaLabel: placesText('toolbar.openFilters'),
+                      activeAriaLabel: placesText('toolbar.filtersActive', { count: activeFilterCount })
+                  })}
+                ${isPlacesListView
+                    ? renderAppSortControl({
+                        id: 'placesSort',
+                        field: state.placesSort,
+                        direction: state.placesSortDirection,
+                        ariaLabel: placesText('toolbar.sort'),
+                        options: APP_SORT_OPTIONS.places
+                    })
+                    : ''}
+                <div
+                  class="places-view-switch module-view-switch"
+                  role="group"
+                  aria-label="${escapeHtml(placesText('toolbar.viewMode'))}">
                   <button
-                    class="button primary"
+                    class="toolbar-button places-view-button ${state.placesViewMode === 'map' ? 'active' : ''}"
+                    type="button"
+                    data-places-mode="map"
+                    aria-label="${escapeHtml(placesText('toolbar.mapView'))}"
+                    title="${escapeHtml(placesText('toolbar.mapView'))}"
+                    aria-pressed="${state.placesViewMode === 'map'}">
+                    ${icon.map}
+                  </button>
+                  <button
+                    class="toolbar-button places-view-button ${state.placesViewMode === 'list' ? 'active' : ''}"
+                    type="button"
+                    data-places-mode="list"
+                    aria-label="${escapeHtml(placesText('map.listView'))}"
+                    title="${escapeHtml(placesText('map.listView'))}"
+                    aria-pressed="${state.placesViewMode === 'list'}">
+                    ${icon.list}
+                  </button>
+                </div>
+                <div class="module-toolbar-actions">
+                  ${!isPlacesListView ? `
+                    <button
+                      class="button secondary module-toolbar-secondary places-journeys-toolbar-button ${journeysShown ? 'active' : ''}"
+                      type="button"
+                      id="placesJourneysButton"
+                      aria-label="${escapeHtml(placesText('journeys.title'))}"
+                      aria-haspopup="dialog"
+                      title="${escapeHtml(placesText('journeys.title'))}">
+                      ${icon.link}
+                      <span class="module-toolbar-label">${escapeHtml(placesText('toolbar.journeys'))}</span>
+                    </button>` : ''}
+                  <button
+                    class="button primary module-toolbar-primary"
                     type="button"
                     id="placesAddPlace"
                     aria-label="${escapeHtml(placesText('editor.addPlace'))}"
                     title="${escapeHtml(placesText('editor.addPlace'))}">
                     ${icon.plus}
-                    <span>${escapeHtml(placesText('editor.addPlace'))}</span>
+                    <span class="module-toolbar-label">${escapeHtml(placesText('editor.addPlace'))}</span>
                   </button>
-                </div>
-              </header>
-
-              <div
-                class="places-toolbar"
-                aria-label="${escapeHtml(placesText('toolbar.controls'))}">
-
-                <div class="places-toolbar-left">
-                  <label
-                    class="app-search-field"
-                    aria-label="${escapeHtml(placesText('toolbar.search'))}">
-
-                    ${icon.search}
-
-                    <input
-                      id="placesSearch"
-                      type="search"
-                      placeholder="${escapeHtml(placesText('toolbar.searchPlaceholder'))}"
-                      value="${escapeHtml(
-                            state.placesSearch || ''
-                        )}">
-                  </label>
-                </div>
-                <div class="places-toolbar-right">
-                  <button
-                    class="
-                      button
-                      people-filter-button
-                      places-filter-button
-                      ${
-                            hasActiveFilters
-                                ? 'active'
-                                : ''
-                        }
-                    "
-                    type="button"
-                    id="placesFilterButton"
-                    aria-haspopup="dialog"
-                    aria-expanded="false"
-                    aria-label="${escapeHtml(hasActiveFilters
-                        ? placesText('toolbar.filtersActive', { count: activeFilterCount })
-                        : placesText('toolbar.openFilters'))}">
-
-                    <span
-                      class="people-filter-icon"
-                      aria-hidden="true">
-
-                      ${
-                            hasActiveFilters
-                                ? icon.filterclear
-                                : icon.filter
-                        }
-                    </span>
-
-                    <span>${escapeHtml(placesText('toolbar.filters'))}</span>
-
-                    ${
-                        hasActiveFilters
-                            ? `
-                          <span
-                            class="people-filter-count">
-                            ${activeFilterCount}
-                          </span>
-                        `
-                            : ''
-                    }
-                  </button>
-                  <button
-                    class="button primary places-mobile-add"
-                    type="button"
-                    id="placesMobileAddPlace"
-                    aria-label="${escapeHtml(placesText('editor.addPlace'))}"
-                    title="${escapeHtml(placesText('editor.addPlace'))}">
-                    ${icon.plus}
-                    <span class="places-mobile-add-full">${escapeHtml(placesText('editor.addPlace'))}</span>
-                    <span class="places-mobile-add-short">${escapeHtml(placesText('inspector.add'))}</span>
-                  </button>
-                  ${
-                        isPlacesListView
-                            ? renderAppSortControl({
-                                id:
-                            'placesSort',
-
-                                field:
-                            state.placesSort,
-
-                                direction:
-                            state.placesSortDirection,
-
-                                ariaLabel:
-                            placesText('toolbar.sort'),
-
-                                options:
-                            APP_SORT_OPTIONS.places
-                            })
-                            : ''
-                    }
-                  ${!isPlacesListView ? `
-                        <button
-                          class="
-                            button
-                            people-filter-button
-                            places-journeys-toolbar-button
-                            ${journeysShown ? 'active' : ''}
-                          "
-                          type="button"
-                          id="placesJourneysButton"
-                          aria-label="${escapeHtml(placesText('journeys.title'))}"
-                          aria-haspopup="dialog"
-                          title="${escapeHtml(placesText('journeys.title'))}">
-
-                          ${icon.link}
-
-                          <span>${escapeHtml(placesText('toolbar.journeys'))}</span>
-                        </button>
-                      `
-                            : ''
-                    }
-
-                  <div
-                    class="albums-view-switch places-view-switch"
-                    role="group"
-                    aria-label="${escapeHtml(placesText('toolbar.viewMode'))}">
-
-                    <button
-                      class="
-                        toolbar-button
-                        albums-view-button
-                        places-view-button
-                        ${
-                            state.placesViewMode === 'map'
-                                ? 'active'
-                                : ''
-                        }
-                      "
-                      type="button"
-                      data-places-mode="map"
-                      aria-label="${escapeHtml(placesText('toolbar.mapView'))}"
-                      title="${escapeHtml(placesText('toolbar.mapView'))}"
-                      aria-pressed="${
-                            state.placesViewMode === 'map'
-                        }">
-
-                      ${icon.map}
-                    </button>
-
-                    <button
-                      class="
-                        toolbar-button
-                        albums-view-button
-                        places-view-button
-                        ${
-                            state.placesViewMode === 'list'
-                                ? 'active'
-                                : ''
-                        }
-                      "
-                      type="button"
-                      data-places-mode="list"
-                      aria-label="${escapeHtml(placesText('map.listView'))}"
-                      title="${escapeHtml(placesText('map.listView'))}"
-                      aria-pressed="${
-                            state.placesViewMode === 'list'
-                        }">
-
-                      ${icon.list}
-                    </button>
-                  </div>
                 </div>
               </div>
 

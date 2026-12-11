@@ -1,67 +1,6 @@
 .places-toolbar {
     flex: 0 0 auto;
-    min-width: 0;
-    min-height: 54px;
-
-    padding:
-        0 var(--space-6) var(--space-4);
-
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-}
-
-.places-toolbar-left {
-    min-width: 0;
-    flex: 1 1 auto;
-
-    display: flex;
-    align-items: center;
-}
-
-.places-toolbar-right {
-    min-width: 0;
-    flex: 0 0 auto;
-
-    margin-left: auto;
-
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-
-    flex-wrap: nowrap;
-}
-
-.places-journeys-toolbar-button {
-    height: 44px;
-    min-height: 44px;
-    max-width: 220px;
-
-    white-space: nowrap;
-}
-
-/*
-* The shared filter button sets line-height: 1, so a clipped label box
-* would cut off descenders (р, у, y). Give the line room for them.
-*/
-.places-journeys-toolbar-button span {
-    min-width: 0;
-    line-height: 1.4;
-
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/*
-* Size, border, background, hover and active styles are inherited
-* from Albums' .albums-view-switch, .albums-view-button and the
-* shared .toolbar-button classes.
-*/
-.places-view-switch {
-    flex: 0 0 auto;
+    padding: var(--space-6) var(--space-6) var(--space-4);
 }
 
 .places-content {
@@ -280,16 +219,9 @@
     background: var(--surface-app);
 }
 
-.places-review-head {
-    flex: 0 0 auto;
-}
-
 .places-review-controls {
-    min-height: 64px;
-    padding: 10px var(--space-6);
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
+    flex: 0 0 auto;
+    padding: var(--space-6) var(--space-6) var(--space-4);
 }
 
 .places-review-content {
@@ -2469,11 +2401,6 @@
 }
 
 @media (max-width: 720px) {
-    .places-review-controls {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
     .places-review-row-actions {
         flex-wrap: wrap;
     }
@@ -3952,32 +3879,6 @@
 }
 
 @media (max-width: 720px) {
-    .places-page-head {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .places-header-actions {
-        justify-content: flex-start;
-    }
-
-    .places-toolbar {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .places-toolbar-left,
-    .places-toolbar-right {
-        width: 100%;
-    }
-
-    .places-toolbar-right {
-        margin-left: 0;
-
-        justify-content: flex-start;
-        flex-wrap: wrap;
-    }
-
     .places-coordinate-bar {
         gap: 7px;
         left: 10px;
@@ -4016,60 +3917,6 @@
 
 }
 
-@media (min-width: 1180px) and (max-width: 1400px) {
-    .places-shell:not(.inspector-collapsed) .places-toolbar {
-        gap: 8px;
-    }
-
-    .places-shell:not(.inspector-collapsed) .places-toolbar-left {
-        min-width: 160px;
-    }
-
-    .places-shell:not(.inspector-collapsed) .places-toolbar-right {
-        gap: 8px;
-    }
-
-    .places-shell:not(.inspector-collapsed) .places-filter-button,
-    .places-shell:not(.inspector-collapsed) .places-journeys-toolbar-button,
-    .places-shell:not(.inspector-collapsed) .places-toolbar .app-sort-field,
-    .places-shell:not(.inspector-collapsed) .places-toolbar .app-sort-trigger {
-        width: 44px;
-        min-width: 44px;
-        max-width: 44px;
-    }
-
-    .places-shell:not(.inspector-collapsed) .places-filter-button,
-    .places-shell:not(.inspector-collapsed) .places-journeys-toolbar-button,
-    .places-shell:not(.inspector-collapsed) .places-toolbar .app-sort-trigger {
-        padding-inline: 0;
-        justify-content: center;
-    }
-
-    .places-shell:not(.inspector-collapsed) .places-filter-button > span:not(.people-filter-icon):not(.people-filter-count),
-    .places-shell:not(.inspector-collapsed) .places-journeys-toolbar-button span,
-    .places-shell:not(.inspector-collapsed) .places-toolbar .app-sort-current,
-    .places-shell:not(.inspector-collapsed) .places-toolbar .app-sort-chevron {
-        display: none;
-    }
-
-    .places-shell:not(.inspector-collapsed) .places-header-actions .button.primary {
-        width: 44px;
-        min-width: 44px;
-        padding-inline: 0;
-        justify-content: center;
-    }
-
-    .places-shell:not(.inspector-collapsed) .places-header-actions .button.primary span {
-        display: none;
-    }
-
-    .places-shell:not(.inspector-collapsed) .places-view-button {
-        width: 44px;
-        min-width: 44px;
-        padding-inline: 0;
-        justify-content: center;
-    }
-}
 
 /* Places responsive list, review, toolbar, and inspector styles. */
 body.mobile-surface-open:has(.places-shell) .modal-backdrop.open {
@@ -4170,37 +4017,6 @@ body.mobile-surface-open:has(.places-shell) .menu-popover {
         overflow: hidden;
     }
 
-    .places-review-head {
-        position: static;
-        display: flex;
-        width: auto;
-        height: auto;
-        min-height: 0;
-        padding: 12px 12px 0;
-        flex-direction: row;
-        align-items: center;
-        overflow: visible;
-        clip-path: none;
-    }
-
-    .places-review-head .app-page-title {
-        font-size: 20px;
-        line-height: 1.2;
-    }
-
-    .places-review-controls {
-        flex: 0 0 auto;
-        min-height: 0;
-        padding: 12px;
-    }
-
-    .places-review-controls .app-search-field {
-        flex: 0 0 auto;
-        width: 100%;
-        height: 44px;
-        min-height: 44px;
-    }
-
     .places-review-content {
         overflow: hidden;
     }
@@ -4269,111 +4085,9 @@ body.mobile-surface-open:has(.places-shell) .menu-popover {
     }
 }
 
-.places-mobile-add { display: none; }
-
 @media (max-width: 900px) {
-    .places-page-head {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        overflow: hidden;
-        clip-path: inset(50%);
-    }
-
-    .places-page-head .places-title p,
-    .places-page-head .places-header-actions { display: none; }
-
-    .places-toolbar {
-        display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        gap: 8px 6px;
-        min-height: 0;
-        padding: 12px 12px 16px;
-        align-items: stretch;
-    }
-
-    .places-toolbar-left {
-        grid-column: 1 / span 3;
-        grid-row: 1;
-        width: 100%;
-        min-width: 0;
-    }
-
-    .places-toolbar-left .app-search-field { width: 100%; min-width: 0; }
-
-    .places-toolbar-right { display: contents; }
-
-    .places-toolbar .places-filter-button {
-        grid-column: 4;
-        grid-row: 1;
-        position: relative;
-        width: 100%;
-        min-width: 0;
-        max-width: none;
-        min-height: 44px;
-        padding: 0;
-        justify-content: center;
-    }
-
-    .places-toolbar .places-filter-button > span:not(.people-filter-icon):not(.people-filter-count) { display: none; }
-
-    .places-toolbar .people-filter-count { position: absolute; top: 1px; right: 1px; }
-
-    .places-toolbar .places-mobile-add {
-        display: flex;
-        grid-column: 5 / span 2;
-        grid-row: 1;
-        width: 100%;
-        min-width: 0;
-        min-height: 44px;
-        padding: 0 4px;
-        justify-content: center;
-        gap: 4px;
-        font-size: 13px;
-        white-space: nowrap;
-    }
-
-    .places-mobile-add-full { display: none; }
-
-    .places-mobile-add-short { display: inline; }
-
-    .places-toolbar .places-mobile-add svg { flex: 0 0 18px; }
-
-    .places-toolbar .places-view-switch {
-        grid-column: 1 / span 4;
-        grid-row: 2;
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        width: 100%;
-        min-width: 0;
-        gap: 6px;
-    }
-
-    .places-toolbar .places-view-button {
-        width: 100%;
-        min-width: 0;
-        max-width: none;
-        min-height: 44px;
-    }
-
-    .places-toolbar .places-journeys-toolbar-button,
-    .places-toolbar .app-sort-field {
-        grid-column: 5 / span 2;
-        grid-row: 2;
-        width: 100%;
-        min-width: 0;
-        max-width: none;
-        height: 44px;
-    }
-
-    .places-toolbar .places-journeys-toolbar-button,
-    .places-toolbar .app-sort-trigger {
-        width: 100%;
-        min-width: 0;
-        max-width: none;
-        justify-content: center;
-    }
+    .places-toolbar,
+    .places-review-controls { padding: 12px 12px 16px; }
 
     body.mobile-details-open .places-shell .places-inspector { padding-top: 0 !important; }
 
@@ -4399,31 +4113,6 @@ body.mobile-surface-open:has(.places-shell) .menu-popover {
     }
 
     body.mobile-details-open:has(.places-inspector) #mobileDetailsClose span { display: none; }
-}
-
-@media (max-width: 540px) {
-    .places-toolbar .places-journeys-toolbar-button span,
-    .places-toolbar .app-sort-current,
-    .places-toolbar .app-sort-chevron { display: none; }
-}
-
-@media (max-width: 360px), (min-width: 621px) and (max-width: 700px) {
-    .places-mobile-add-short { display: none; }
-}
-
-@media (min-width: 621px) and (max-width: 900px) {
-    .places-toolbar { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-
-    .places-toolbar-left { grid-column: 1 / span 9; }
-
-    .places-toolbar .places-filter-button { grid-column: 10; }
-
-    .places-toolbar .places-mobile-add { grid-column: 11 / span 2; }
-
-    .places-toolbar .places-view-switch { grid-column: 1 / span 8; }
-
-    .places-toolbar .places-journeys-toolbar-button,
-    .places-toolbar .app-sort-field { grid-column: 9 / span 4; }
 }
 
 /* Linked geocoding credits remain visible beneath search suggestions. */

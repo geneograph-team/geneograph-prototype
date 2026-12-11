@@ -327,39 +327,6 @@
     background: var(--surface-app);
 }
 
-.places-page-head {
-    flex: 0 0 auto;
-
-    padding:
-        var(--space-6) var(--space-6) var(--space-4);
-
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-5);
-}
-
-.places-title {
-    min-width: 0;
-}
-
-.places-title p {
-    margin: 0;
-
-    color:
-        var(--text-tertiary);
-
-    font-size: 15px;
-    font-weight: 700;
-}
-
-.places-header-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-}
-
 /* Places saved-filter UI reuses People filter components. */
 
 .places-filterbar {

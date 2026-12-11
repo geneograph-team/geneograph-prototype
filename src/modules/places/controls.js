@@ -56,7 +56,6 @@ function bindPlacesControls(list)
         renderPlaces
     );
     main.querySelector('#placesAddPlace')?.addEventListener('click', () => openPlaceModal());
-    main.querySelector('#placesMobileAddPlace')?.addEventListener('click', () => openPlaceModal());
     main.querySelector('#placesFilterButton')?.addEventListener('click', event =>
     {
         openPlacesFilterModal(event.currentTarget);
