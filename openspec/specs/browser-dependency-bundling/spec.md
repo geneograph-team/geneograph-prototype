@@ -64,7 +64,7 @@ Mammoth SHALL resolve through its normal package entry using browser-compatible
 resolution, including its transitive dependencies from the lockfile rather than
 a separately precompiled Mammoth distribution. The vendor bundle SHALL be
 minified while retaining its GPL banner and external source map. The
-dependency review policy in [README](../../../README.md#dependency-review-policy)
+[dependency review](../../../doc/dependency-review.md) policy
 owns advisory disposition and targeted verification.
 
 #### Scenario: Build Mammoth from locked dependencies

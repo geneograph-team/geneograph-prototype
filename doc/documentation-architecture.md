@@ -26,6 +26,8 @@
 | `openspec/changes/<name>/` | One active proposal, design, tasks and spec deltas as needed | Permanent duplicate specifications or general issue tracking |
 | `openspec/changes/archive/` | Historical completed change artifacts, which may be superseded | Current feature authority |
 | `openspec/README.md` and `openspec/config.yaml` | OpenSpec organization and concise integration context | Copies of AGENTS.md or the design guide |
+| `doc/build-and-release.md` | Pages deployment, build identity and tag selection | Build output layout (owned by `doc/source-map.md`) |
+| `doc/dependency-review.md` | Third-party dependency review, advisory dispositions and notice generation | Library pins (owned by `package.json`) |
 | `doc/browser-geocoder-setup.md` and other focused service guides | Operational setup, provider restrictions, troubleshooting and service-specific verification | General product design or duplicate provider code documentation |
 | `doc/code-review/` | Review charter, severity and scoring, the review roadmap, the live findings register and dated review reports | Product requirements, implementation plans, test procedures or issue tracking |
 | `doc/git-branching-model.md`, `doc/git-commit-style.md` | Branch policy for local commits and cloud agent PRs, the repository settings it needs, commits and review convention | Agent Git permissions (owned by `AGENTS.md`) |
@@ -62,6 +64,7 @@ If two current documents conflict, find the authoritative owner in the table, ch
 | Coding conventions or implementation patterns change | `doc/code-style.md`; update review guidance and affected references |
 | Test execution or detailed browser verification procedure changes | `tests/README.md`; preserve AGENTS.md acceptance gates |
 | A long-term product decision is approved | `doc/product-vision.md` if it changes durable direction; track near-term implementation separately in issues |
+| A third-party library is added, upgraded or has a new advisory | `doc/dependency-review.md` |
 | External provider setup, restrictions or release checks change | Relevant operational guide; verify volatile external claims against current provider material |
 | Files are moved or renamed | Update links and path mentions in affected maintained docs, including `README.md` and `openspec/config.yaml` |
 | A code-quality review records, fixes or verifies a finding | `doc/code-review/findings-register.md`; add the dated report for the review itself and keep earlier reports immutable |

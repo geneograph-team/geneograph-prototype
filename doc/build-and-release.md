@@ -1,0 +1,37 @@
+# Build and release
+
+How the published prototype is built and deployed, and how a build identifies itself. For what the build produces and how `src/` maps to `bin/`, see the [source map](source-map.md); for checks, see [build identity verification](../tests/README.md#build-identity-verification).
+
+## Pages deployment
+
+The Pages workflow runs `npm ci` and `npm run build`, writes the Git-derived build identity and the public geocoder tokens into `bin/`, and publishes `bin/` on eligible pushes to `default`, including catalog and Fink configuration changes. Pull requests into `default` run read-only catalog, build and regression checks without deploying.
+
+## Build identity
+
+The Pages build generates `bin/build-info.js` from its checked-out Git commit.
+Create milestone tags in the form `vMAJOR.MINOR.PATCH` (no leading zeroes in
+components). The nearest reachable valid tag is chosen by the smallest
+`git rev-list --count refs/tags/<tag>..HEAD` distance; ties choose the highest
+numeric version. Annotated and lightweight tags both work. An exact tag
+displays the release version; later commits display, for example,
+`1.6.0-dev.141`. About displays and copies a single version/build string,
+for example `1.6.0-dev.141-41e31c3` (or `1.6.1-96219dd` for a tagged
+release); Diagnostics exports the full revision and channel.
+Without a reachable tag the artifact is a development build with a known
+revision but no release version. These labels identify builds, not release
+ordering guarantees.
+
+Unprepared source checkouts show Local development build and unknown revision.
+A prepared static artifact retains its embedded identity on HTTP(S); subsequent local edits are not detected. About and Diagnostics
+use the same immutable metadata without fetching GitHub. For a deliberately
+prepared local artifact, a maintainer may run `npm run build` and then
+`node scripts/generate-build-info.cjs bin/build-info.js` from a complete Git
+checkout. Do not overwrite the tracked fallback.
+The generator requires complete Git history; deployment fails rather than
+publishing misleading metadata if Git identity cannot be determined.
+
+Creating a tag alone does not trigger the current Pages workflow. It will be
+reflected on the next eligible default-branch deployment of a revision that
+can reach it; to publish that exact tagged commit as a release, the eligible
+deployment must build that commit after its tag exists. No trigger or
+automatic tag/release policy is changed.

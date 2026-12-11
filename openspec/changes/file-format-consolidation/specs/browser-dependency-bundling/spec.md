@@ -2,7 +2,7 @@
 
 ### Requirement: Locked browser dependency resolution and vendor output
 
-Mammoth SHALL resolve through its normal package entry with its lockfile dependencies, not a precompiled distribution. The vendor bundle SHALL be a minified ES module loaded as a module script, with its GPL banner and external source maps. Libraries only some workflows need SHALL be dynamic imports emitted as `vendor/chunks/` and loaded on first use. The README dependency review policy owns advisory disposition.
+Mammoth SHALL resolve through its normal package entry with its lockfile dependencies, not a precompiled distribution. The vendor bundle SHALL be a minified ES module loaded as a module script, with its GPL banner and external source maps. Libraries only some workflows need SHALL be dynamic imports emitted as `vendor/chunks/` and loaded on first use. The [dependency review](../../../../../doc/dependency-review.md) policy owns advisory disposition.
 
 #### Scenario: Build Mammoth from locked dependencies
 - **WHEN** Rollup builds the vendor bundle
