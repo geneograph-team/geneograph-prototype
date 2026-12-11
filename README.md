@@ -25,6 +25,9 @@ heading, not a finished release. There is no account or backend: you can
 create and edit projects, but your changes stay in the browser and are not
 saved to a durable database.
 
+The prototype is developed by its founder with AI coding agents. Outside code
+contributions are not accepted; for feedback, use the contact links above.
+
 ## Documentation
 
 [Documentation architecture](doc/documentation-architecture.md) defines which
@@ -47,8 +50,10 @@ document owns each topic.
   place-search providers.
 - [Code review](doc/code-review/README.md),
   [Git branching](doc/git-branching-model.md) and
-  [commit style](doc/git-commit-style.md): review and contribution workflow.
-- [AGENTS.md](AGENTS.md): instructions for AI coding agents.
+  [commit style](doc/git-commit-style.md): how the founder and AI coding
+  agents review, branch and commit changes.
+- [AGENTS.md](AGENTS.md): rules for the AI coding agents that work on the
+  prototype.
 
 ## License
 
