@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define access to localized notices, distributed licenses and provider attribution.
+Define access to localized notices, distributed licenses and provider attribution, and cookieless visit counting on the hosted demo.
 
 ## Requirements
 
@@ -34,3 +34,18 @@ The prototype SHALL provide accessible localized links to legal notices and reta
 - **WHEN** `npm run build` produces `bin/`
 - **THEN** `bin/LICENSE.txt` matches repository and source-tree `LICENSE.txt` byte-for-byte
 - **AND** `bin/THIRD-PARTY-NOTICES.txt` includes both bundled Rollup packages and supplemental runtime/header notices (`maplibre-gl` with bundled sub-notices, `pdfjs-dist`, `elkjs`, and `quill` header attribution).
+
+### Requirement: Cookieless visit counting on the hosted demo
+
+The hosted demo SHALL count page loads with Cloudflare Web Analytics on `https://demo.geneograph.com` only, without cookies, browser storage or a consent step. It SHALL NOT send workspace actions, entered text, file contents, place searches or names, and SHALL NOT send an address or referrer that carries a query string or fragment.
+
+#### Scenario: Open the hosted demo
+
+- **WHEN** a user opens the demo entry page on `https://demo.geneograph.com`, with or without a supported `?lang=` value
+- **THEN** after startup removes `?lang=` from the address, the page loads the Cloudflare beacon once with `spa: false`
+- **AND** no workspace action or entered data is sent.
+
+#### Scenario: Other hosts or addresses with parameters
+
+- **WHEN** the demo runs on another origin, such as a GitHub Pages default URL, a local server or a local file, or its address or referrer still carries a query string or fragment
+- **THEN** the Cloudflare beacon is not loaded.

@@ -16,6 +16,14 @@ Then open `http://127.0.0.1:8000/`. Always serve `bin/` over HTTP(S): opening `b
 
 The Pages workflow runs `npm ci` and `npm run build`, writes the Git-derived build identity and the public geocoder tokens into `bin/`, and publishes `bin/` on eligible pushes to `default`, including catalog and Fink configuration changes. Pull requests into `default` run read-only catalog, build and regression checks without deploying.
 
+## Visit counting
+
+The hosted demo at `https://demo.geneograph.com` counts page loads with Cloudflare Web Analytics, without cookies, browser storage or a consent step. `src/core/analytics.js` holds the public beacon token and loads `beacon.min.js` with `spa: false` only on that origin's entry page, so GitHub Pages default URLs, `npm run serve:bin` and other local or test builds send nothing. Cloudflare reports page views, referrers, countries, browsers and load performance; there are no custom events, and no workspace action, entered text, file contents, place search or name is sent.
+
+The address can carry user data only in a query string or fragment. The demo's only address change is startup removing `?lang=`, so the loader waits for `DOMContentLoaded`, after that cleanup, and then skips any page whose address still has a query string or fragment (for example an unsupported `?lang=` value) or whose referrer carries one. The [privacy policy](https://geneograph.com/legal/#privacy) on the GeneoGraph website describes this counting.
+
+After a deployment, open `https://demo.geneograph.com/?lang=en` with the browser's network tools: the address changes to `https://demo.geneograph.com/` and the page loads `static.cloudflareinsights.com/beacon.min.js` once and sends its page-view report to `cloudflareinsights.com/cdn-cgi/rum`, which carries no query string. No Cloudflare request appears at `http://127.0.0.1:8000/`. `node tests/diagnostics/test-visit-analytics.cjs` checks the loader's origin, address and referrer rules.
+
 ## Build identity
 
 The Pages build generates `bin/build-info.js` from its checked-out Git commit.
