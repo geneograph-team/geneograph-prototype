@@ -24,8 +24,16 @@ An album MAY name a cover photo, which SHALL be a photo of the same project that
 
 ### Requirement: Grouped action menus
 
-Action menus that group their items SHALL use the shared grouped menu renderer and styles. Groups SHALL be separated by one divider, empty groups SHALL be dropped so no leading, trailing or double divider appears, headings SHALL NOT be focusable, and dividers SHALL use the separator role. Grouping SHALL NOT change any action's behavior or the menu's keyboard model.
+Action menus SHALL use the shared grouped menu renderer and styles, with an icon on every item; choice and value pickers are not action menus. Groups SHALL be separated by one divider, empty groups SHALL be dropped so no leading, trailing or double divider appears, headings SHALL NOT be focusable, and dividers SHALL use the separator role. Grouping SHALL NOT change any action's behavior or the menu's keyboard model.
 
 #### Scenario: Open an Albums photo menu
 - **WHEN** a user opens a photo's ⋯ menu in the grid, list or inspector
 - **THEN** the actions appear with icons in view and edit, use elsewhere, "In this album" (inside an album only) and Delete groups, with Delete last in the danger style
+
+#### Scenario: Open an action menu in another module
+- **WHEN** a user opens an action menu in People, Places, Notes, Archive, boards, Projects or Publish
+- **THEN** every item shows an icon, related items share a group, a destructive item comes last in the danger style, and a menu of two or three items has no dividers
+
+#### Scenario: Open a choice picker
+- **WHEN** a user opens a sort, page size, gender, connection, shape or other value picker
+- **THEN** it keeps its own picker pattern and is not grouped

@@ -3,6 +3,7 @@
 - [x] 1.1 Shared group, divider and heading styles and `renderActionMenuGroups()`; empty groups dropped
 - [x] 1.2 Geneograph object context menu on the shared styles with unchanged visuals
 - [x] 1.3 Albums photo and inspector menus grouped with icons; "In this album" only in album view
+- [x] 1.4 Remaining action menus in Albums, People, Places, Notes, Archive, boards, Projects and Publish on the shared renderer with icons
 
 ## 2. Album covers (#644)
 
@@ -17,5 +18,5 @@
 
 - [x] 3.1 Invariant checks: menu groups, automatic preview order, cover cleanup and validation round trip
 - [x] 3.2 Build, catalog and literal-key checks, maintained suite
-- [x] 3.3 Agent browser spot checks of the Albums browser, Edit album, the picker and the menus
+- [x] 3.3 Agent browser spot checks of the Albums browser, Edit album, the picker and every migrated menu
 - [ ] 3.4 Founder visual QA in EN/RU, light/dark, keyboard and mobile
