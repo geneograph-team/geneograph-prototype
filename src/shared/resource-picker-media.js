@@ -421,57 +421,27 @@
         const modal = root.querySelector('[data-rp-document-preview]');
         const host = modal?.querySelector('[data-document-body]');
         if (!host) return;
+        const record = { ...file, name: file.name || file.filename };
         const download = modal.querySelector('[data-document-download]');
         download.disabled = true;
+        const allowDownload = blob =>
+        {
+            download.disabled = false;
+            download.addEventListener('click', () => archiveDocumentDownload(record, blob));
+        };
+        if (fileFormatFor(record.name)?.group === 'document')
+        {
+            await renderArchiveDocumentContent(record, modal, { onLoad: allowDownload });
+            return;
+        }
+        host.setAttribute('data-user-content', '');
+        host.textContent = file.description || i18nT('shared:mediaPicker.previewUnavailableDownload');
         try
         {
             const blob = await archiveDocumentBlob(file);
-            if (!modal.isConnected) return;
-            download.disabled = false;
-            download.addEventListener('click', () => archiveDocumentDownload(file, blob));
-            const extension = archiveDocumentExtension(file.name || file.filename);
-            host.replaceChildren();
-            if (extension === 'txt')
-            {
-                const text = await blob.text();
-                if (!modal.isConnected) return;
-                const pre = document.createElement('pre');
-                pre.className = 'archive-document-text';
-                pre.textContent = text;
-                host.append(pre);
-            }
-            else if (extension === 'csv')
-            {
-                const text = await blob.text();
-                if (!modal.isConnected) return;
-                archiveDocumentRenderCsv(text, host);
-            }
-            else if (extension === 'docx')
-            {
-                if (!window.mammoth || !window.DOMPurify) throw new Error(i18nT('shared:mediaPicker.viewerUnavailable'));
-                const converted = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() }, { externalFileAccess: false });
-                if (!modal.isConnected) return;
-                const article = document.createElement('article');
-                article.className = 'archive-document-article';
-                article.innerHTML = sanitizeImportedDocumentHtml(converted.value);
-                host.append(article);
-            }
-            else if (extension === 'pdf')
-            {
-                await archiveDocumentRenderPdf(blob, host, modal, {
-                    onRenderError: error => { host.textContent = i18nT('shared:mediaPicker.couldNotOpenDocument', { message: error.message }); }
-                });
-            }
-            else
-            {
-                host.setAttribute('data-user-content', '');
-                host.textContent = file.description || i18nT('shared:mediaPicker.previewUnavailableDownload');
-            }
+            if (modal.isConnected) allowDownload(blob);
         }
-        catch (error)
-        {
-            if (modal.isConnected) host.textContent = i18nT('shared:mediaPicker.couldNotOpenDocument', { message: error.message });
-        }
+        catch (_error) { /* No original to download; the description stays. */ }
     }
 
     function rpOpenFilePicker(options = {})

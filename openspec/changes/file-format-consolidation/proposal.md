@@ -5,6 +5,7 @@ The file support review of 11 Dec 2026 (#724 discovery) found each accepted form
 ## What Changes
 
 - **P1, format registry.** `src/shared/file-formats.js` lists every recognized format once: extensions, MIME type, Archive kind and import group (`image`, `document`, or none for recognized-only formats such as XLSX, TIFF and ZIP), plus the shared per-file size limit (20 MB, unchanged). Archive import and its `accept` list, photo uploads, project covers, upload staging, Archive kinds and badges, and GEDCOM media read it. Accepted formats and limits do not change.
+- **P2, one document renderer.** The Resource Picker's file preview calls `renderArchiveDocumentContent` instead of its own copy of the TXT, CSV, DOCX and PDF dispatch, so it gains the empty-document and failure states of the Archive viewer. Its two picker-only error strings are removed.
 
 ## Not in this change
 
@@ -12,4 +13,4 @@ No new formats (#724 XLSX/XLS stays separate), no package or build changes, no c
 
 ## Impact
 
-`src/shared/file-formats.js` (new, loaded before the first shared script), Archive documents and navigation, person photo upload constants, project covers, upload staging, GEDCOM media, test harnesses that load these scripts, `doc/source-map.md`.
+`src/shared/file-formats.js` (new, loaded before the first shared script), Archive documents and navigation, person photo upload constants, project covers, upload staging, GEDCOM media, the Resource Picker file preview, `shared` catalogs, test harnesses that load these scripts, `doc/source-map.md`.

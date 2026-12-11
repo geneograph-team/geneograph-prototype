@@ -85,8 +85,8 @@ async function testVendorBundleMammothAndPurifyVersion()
     assert.ok(converted.value.includes('<h1>Purpose</h1>'));
 }
 
-// 2. Verify both Archive and Resource Picker DOCX consumers route through sanitizeImportedDocumentHtml
-//    with identical FORBID_TAGS / FORBID_ATTR for ordinary and synthetic malicious payloads.
+// 2. Verify the Archive viewer and the Resource Picker preview both render DOCX through the shared
+//    renderArchiveDocumentContent and sanitizeImportedDocumentHtml, for ordinary and synthetic malicious payloads.
 function createFakeElement(tagName)
 {
     return {
@@ -189,9 +189,11 @@ async function testDocxPreviewConsumers()
         assert.equal(/<script|<iframe|<object|<embed|<form|onerror|href=|target=/i.test(articleA.innerHTML), false);
 
         modal.host = createFakeElement('div');
+        modal.downloadBtn = createFakeElement('button');
         await ctx.rpBindFilePreview(modal, { id: 'f1', name: 'visit.docx', assetUrl: 'assets/documents/visit.docx', projectId: 'p1' });
         const articleB = modal.host.children.find(c => c.className === 'archive-document-article');
         assert.ok(articleB);
+        assert.equal(modal.downloadBtn.disabled, false, 'the picker offers the loaded original for download');
         assert.equal(/<script|<iframe|<object|<embed|<form|onerror|href=|target=/i.test(articleB.innerHTML), false);
     }
 

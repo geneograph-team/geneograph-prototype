@@ -285,7 +285,9 @@ async function openArchiveDocumentViewer(fileId) {
     await renderArchiveDocumentContent(file, modal);
 }
 
-async function renderArchiveDocumentContent(file, modal, { preview = false, onError } = {}) {
+// The one read-only renderer for Archive documents and images, used by the Archive viewer,
+// record previews and the resource picker. onLoad receives the original bytes once loaded.
+async function renderArchiveDocumentContent(file, modal, { preview = false, onError, onLoad } = {}) {
     const extension = archiveDocumentExtension(file.name);
     const host = modal?.querySelector('[data-document-body]');
     if (!host) return;
@@ -296,6 +298,7 @@ async function renderArchiveDocumentContent(file, modal, { preview = false, onEr
     try {
         const blob = await archiveDocumentBlob(file);
         if (!modal.isConnected) return;
+        onLoad?.(blob);
         host.replaceChildren();
         if (archiveImageExtensions.has(extension)) {
             const url = URL.createObjectURL(blob);
