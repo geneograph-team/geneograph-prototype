@@ -285,6 +285,8 @@
     "shapeSettings": "Настройки фигуры",
     "drawingSettings": "Настройки рисования",
     "enterFullScreen": "Во весь экран",
+    "hidePanels": "Скрыть боковые панели",
+    "showPanels": "Показать боковые панели",
     "exitFullScreen": "Выйти из полноэкранного режима",
     "objectActions": {
       "place": "Добавить место",

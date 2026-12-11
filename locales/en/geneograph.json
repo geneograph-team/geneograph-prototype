@@ -283,6 +283,8 @@
     "shapeSettings": "Shape settings",
     "drawingSettings": "Drawing settings",
     "enterFullScreen": "Enter full screen",
+    "hidePanels": "Hide side panels",
+    "showPanels": "Show side panels",
     "exitFullScreen": "Exit full screen",
     "objectActions": {
       "place": "Add place",

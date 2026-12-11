@@ -15,6 +15,47 @@
     padding-top: var(--space-4);
 }
 
+/* Below laptop width the inspector floats over the canvas instead of
+   taking a column from it, so the board keeps most of the width. */
+@media (max-width: 1279px) {
+    .geneo-editor-main,
+    .geneo-editor-main.inspector-collapsed {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .geneo-editor-main > .geneo-inspector {
+        position: absolute;
+        z-index: 50;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(var(--inspector-width), 90vw);
+        min-width: 0;
+        box-shadow: -14px 0 36px color-mix(in srgb, var(--gg-scrim) 35%, transparent);
+    }
+
+    .geneo-editor-main > .geneo-inspector.collapsed {
+        width: var(--inspector-collapsed-width);
+        min-width: var(--inspector-collapsed-width);
+        box-shadow: none;
+    }
+}
+
+/* Hide side panels: the board sidebar and the inspector both step aside
+   until the same control restores them. */
+html.geneo-panels-hidden .workspace:has(.geneo-editor-main) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+html.geneo-panels-hidden .workspace:has(.geneo-editor-main) > .sidebar,
+html.geneo-panels-hidden .geneo-editor-main > .geneo-inspector {
+    display: none;
+}
+
+html.geneo-panels-hidden .geneo-editor-main {
+    grid-template-columns: minmax(0, 1fr);
+}
+
 .geneo-inspector-body {
     min-width: 0;
     min-height: 100%;

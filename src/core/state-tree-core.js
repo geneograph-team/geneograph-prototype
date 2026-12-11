@@ -72,6 +72,7 @@ const state = {
     geneoZoom: 40,
     geneoBoardViewports: {},
     geneoInspectorCollapsed: false,
+    geneoPanelsHidden: false,
     geneoLayerSearch: '',
     geneoItemFilter: { types: [], status: 'all' },
     geneoInspectorSections: {

@@ -92,6 +92,34 @@ function updateGeneographFullscreenButton()
     button.innerHTML = active ? icon.fullscreenExit : icon.expand;
 }
 
+// One control hides the board sidebar and the inspector and brings both
+// back, leaving the canvas the whole width.
+function geneographPanelsLabel()
+{
+    return geneoText(state.geneoPanelsHidden ? 'editor.showPanels' : 'editor.hidePanels');
+}
+
+function renderGeneographPanelsButton()
+{
+    const label = escapeHtml(geneographPanelsLabel());
+    return `<button class="geneo-zoom-button zoom-button" type="button" data-geneo-panels aria-label="${label}" title="${label}" aria-pressed="${state.geneoPanelsHidden ? 'true' : 'false'}">${icon.sidebar}</button>`;
+}
+
+function toggleGeneographPanels()
+{
+    state.geneoPanelsHidden = !state.geneoPanelsHidden;
+    document.documentElement.classList.toggle('geneo-panels-hidden', state.geneoPanelsHidden);
+    const button = main.querySelector('[data-geneo-panels]');
+    if (button)
+    {
+        const label = geneographPanelsLabel();
+        button.setAttribute('aria-label', label);
+        button.title = label;
+        button.setAttribute('aria-pressed', String(state.geneoPanelsHidden));
+    }
+    if (typeof geneoRequestSceneVisibility === 'function') geneoRequestSceneVisibility();
+}
+
 function updateGeneographFocusButton()
 {
     const button = main.querySelector('[data-geneo-focus]');
@@ -387,7 +415,7 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
         ${renderGeneoCreationToolPanel('shape')}
         <div class="geneo-editor-main ${state.geneoInspectorCollapsed ? 'inspector-collapsed' : ''}"><div class="geneo-canvas-viewport" data-geneo-canvas-viewport style="--geneo-canvas-background:${escapeHtml(geneoPaintCssColor(diagram.canvas.backgroundPaint))}"><div class="geneo-canvas-wrap" data-geneo-canvas-wrap><div class="geneo-board-space pattern-${escapeHtml(diagram.canvas.backgroundPattern)}" style="width:${bounds.width * zoom}px;height:${bounds.height * zoom}px;background-size:${GENEO_GRID_SIZE * zoom * gridStep}px ${GENEO_GRID_SIZE * zoom * gridStep}px;background-position:${gridOriginX}px ${gridOriginY}px"><div class="${stageClasses}" data-geneo-stage style="width:${bounds.width}px;height:${bounds.height}px;transform:scale(${zoom})">
           ${renderGeneographConnectors()}<div class="geneo-panel-draft" data-geneo-panel-draft hidden><span data-geneo-panel-draft-size></span></div><div class="geneo-selection-marquee" data-geneo-marquee hidden></div><div class="geneo-alignment-guides" aria-hidden="true"><div class="geneo-alignment-guide vertical" data-geneo-align-x hidden></div><div class="geneo-alignment-guide horizontal" data-geneo-align-y hidden></div></div>
-          </div></div></div><div class="geneo-zoom-overlay canvas-zoom"><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="out" aria-label="${escapeHtml(geneoText('editor.zoomOut'))}" title="${escapeHtml(geneoText('editor.zoomOut'))}">${icon.zoomOut}</button><span class="geneo-zoom-value zoom-value">${geneoDisplayZoom()}%</span><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="in" aria-label="${escapeHtml(geneoText('editor.zoomIn'))}" title="${escapeHtml(geneoText('editor.zoomIn'))}">${icon.zoomIn}</button><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="fit" aria-label="${escapeHtml(geneoText('editor.centerBoard'))}" title="${escapeHtml(geneoText('editor.centerBoard'))}">${icon.home}</button><button class="geneo-zoom-button zoom-button" type="button" data-geneo-focus ${geneoSelectionFocusCenter(diagram) ? '' : 'disabled'} aria-label="${escapeHtml(geneoText('sidebar.locateOnCanvas'))}" title="${escapeHtml(geneoText('sidebar.locateOnCanvas'))}">${icon.mapCenter}</button><button class="geneo-zoom-button zoom-button" type="button" data-geneo-fullscreen aria-label="${escapeHtml(geneoText(isGeneographFullscreenActive() ? 'editor.exitFullScreen' : 'editor.enterFullScreen'))}" title="${escapeHtml(geneoText(isGeneographFullscreenActive() ? 'editor.exitFullScreen' : 'editor.enterFullScreen'))}" aria-pressed="${isGeneographFullscreenActive() ? 'true' : 'false'}">${isGeneographFullscreenActive() ? icon.fullscreenExit : icon.expand}</button></div></div>${renderGeneographInspector()}</div>
+          </div></div></div><div class="geneo-zoom-overlay canvas-zoom"><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="out" aria-label="${escapeHtml(geneoText('editor.zoomOut'))}" title="${escapeHtml(geneoText('editor.zoomOut'))}">${icon.zoomOut}</button><span class="geneo-zoom-value zoom-value">${geneoDisplayZoom()}%</span><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="in" aria-label="${escapeHtml(geneoText('editor.zoomIn'))}" title="${escapeHtml(geneoText('editor.zoomIn'))}">${icon.zoomIn}</button><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="fit" aria-label="${escapeHtml(geneoText('editor.centerBoard'))}" title="${escapeHtml(geneoText('editor.centerBoard'))}">${icon.home}</button><button class="geneo-zoom-button zoom-button" type="button" data-geneo-focus ${geneoSelectionFocusCenter(diagram) ? '' : 'disabled'} aria-label="${escapeHtml(geneoText('sidebar.locateOnCanvas'))}" title="${escapeHtml(geneoText('sidebar.locateOnCanvas'))}">${icon.mapCenter}</button>${renderGeneographPanelsButton()}<button class="geneo-zoom-button zoom-button" type="button" data-geneo-fullscreen aria-label="${escapeHtml(geneoText(isGeneographFullscreenActive() ? 'editor.exitFullScreen' : 'editor.enterFullScreen'))}" title="${escapeHtml(geneoText(isGeneographFullscreenActive() ? 'editor.exitFullScreen' : 'editor.enterFullScreen'))}" aria-pressed="${isGeneographFullscreenActive() ? 'true' : 'false'}">${isGeneographFullscreenActive() ? icon.fullscreenExit : icon.expand}</button></div></div>${renderGeneographInspector()}</div>
           </section>`;
     const html = measure('markup', markup);
     const mount = () => { main.innerHTML = html; };
