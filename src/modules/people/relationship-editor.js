@@ -805,7 +805,6 @@ function createPersonFromAddPersonModal(options = {}, additionalFacts = {}, date
         names: { first: firstName, middle: middleName, last: lastName, maiden: maidenName },
         gender: genderValue === 'Male' ? 'male' : genderValue === 'Female' ? 'female' : 'unknown',
         livingStatus,
-        avatarClass: genderValue === 'Female' ? 'avatar-purple' : genderValue === 'Male' ? 'avatar-green' : '',
         birth: {
             ...birthDate,
             placeId: birthPlace.placeId,
@@ -857,7 +856,6 @@ function createUnknownParent(childPersonId, role)
         names: { first: '', middle: '', last: '', maiden: '' },
         gender: isMother ? 'female' : 'male',
         livingStatus: 'Unknown',
-        avatarClass: isMother ? 'avatar-purple' : 'avatar-green',
         birth: emptyGenealogyDate('Exact date'),
         death: emptyGenealogyDate('Exact date'),
         profile: { alternativeNames: null },

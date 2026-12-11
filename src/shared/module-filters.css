@@ -465,7 +465,6 @@
     max-width: 24px;
     max-height: 24px;
     border-radius: var(--radius-sm);
-    background: var(--surface-input);
     overflow: hidden;
 }
 

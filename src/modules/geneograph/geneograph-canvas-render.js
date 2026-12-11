@@ -308,10 +308,7 @@ function geneoPersonAvatarModel(person)
               ? treePerson.primaryPhotoCrop
               : hasBoardPhoto ? person?.photoCrop : null,
         photoRegion: hasBoardPhoto ? normalizeFaceRegion(person?.photoRegion, FACE_REGION_MIN) : null,
-        hasBoardPhoto,
-        avatarClass:
-          treePerson?.avatarClass
-          || ''
+        hasBoardPhoto
     };
 }
 

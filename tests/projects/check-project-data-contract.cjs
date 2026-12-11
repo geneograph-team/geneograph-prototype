@@ -463,14 +463,13 @@ for (const field of ['.coordinates.altitude is unexpected', '.createdAt must be 
 const unknownPersonFields = JSON.parse(before);
 const malformedPerson = unknownPersonFields.people[0];
 malformedPerson.counts = { notes: 1 };
-malformedPerson.avatarClass = true;
 malformedPerson.names.nickname = 'Unexpected';
 malformedPerson.primaryPhotoId = false;
 malformedPerson.primaryPhotoCrop = { centerX: 0.5, centerY: 0.5, zoom: 7, rotation: 0 };
 malformedPerson.meta.placeholderRole = 'cousin';
 malformedPerson.profile.alternativeNames = ['Name'];
 const personShapeErrors = context.prepareProjectDraft(project, unknownPersonFields).errors;
-for (const field of ['.counts is unexpected', '.avatarClass must be text', '.profile.alternativeNames must be text or null', '.names.nickname is unexpected', '.primaryPhotoId must be a nonempty record ID',
+for (const field of ['.counts is unexpected', '.profile.alternativeNames must be text or null', '.names.nickname is unexpected', '.primaryPhotoId must be a nonempty record ID',
     '.primaryPhotoCrop requires valid', '.meta.placeholderRole must be mother or father'])
     assert.ok(personShapeErrors.some(error => error.includes('people/' + malformedPerson.id + field)), field);
 const malformedFamilyShape = JSON.parse(before);

@@ -652,30 +652,16 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     padding: 0;
     border: 1px solid color-mix(in srgb, var(--gg-text) 6%, transparent);
     border-radius: var(--person-avatar-radius);
-    background: linear-gradient(145deg, var(--gg-status-neutral-container), var(--gg-raised));
-    color: var(--text-primary);
+    /* The one placeholder for a person without a photo. Only views that
+       colour people by gender (tree and board cards) repaint it. */
+    background: var(--gg-status-neutral-container);
+    color: var(--gg-text);
     display: grid;
     place-items: center;
     overflow: hidden;
     font-size: var(--person-avatar-font-size);
     font-weight: 900;
     line-height: 1;
-}
-
-.person-avatar.avatar-green {
-    background: linear-gradient(145deg, var(--gg-accent-heritage-green-container), var(--gg-panel));
-}
-
-.person-avatar.avatar-purple {
-    background: linear-gradient(145deg, var(--gg-status-pending-container), var(--gg-panel));
-}
-
-.person-avatar.avatar-amber {
-    background: linear-gradient(145deg, var(--gg-accent-sepia-gold-accent), var(--gg-panel));
-}
-
-.person-avatar.avatar-blue {
-    background: linear-gradient(145deg, var(--gg-accent-evidence-slate-container), var(--gg-accent-heritage-green-subtle-container));
 }
 
 .person-avatar.has-photo {
@@ -818,7 +804,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     --person-avatar-height: 112px;
     --person-avatar-font-size: 32px;
     border-color: color-mix(in srgb, var(--gg-text) 14%, transparent);
-    background: linear-gradient(145deg, color-mix(in srgb, var(--gg-primary) 50%, transparent), color-mix(in srgb, var(--gg-details) 92%, transparent));
     box-shadow: 0 10px 26px color-mix(in srgb, var(--gg-scrim) 24%, transparent);
 }
 
@@ -827,7 +812,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     --person-avatar-font-size: 42px;
     z-index: 1;
     border-color: color-mix(in srgb, var(--gg-text) 12%, transparent);
-    background: linear-gradient(145deg, color-mix(in srgb, var(--gg-primary) 55%, transparent), color-mix(in srgb, var(--gg-details) 90%, transparent));
 }
 
 .person-photo-control {

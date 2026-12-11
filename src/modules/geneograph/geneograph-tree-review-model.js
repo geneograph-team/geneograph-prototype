@@ -316,7 +316,7 @@ function geneoTreeImportNewPerson(person, id, projectId)
 {
     const names = normalizeGeneographPersonNames(person);
     return { id, projectId, names,
-        gender: person.gender || 'unknown', livingStatus: person.livingStatus || 'Unknown', avatarClass: '',
+        gender: person.gender || 'unknown', livingStatus: person.livingStatus || 'Unknown',
         birth: structuredClone(person.birth || emptyGenealogyDate('Exact date')),
         death: structuredClone(person.death || emptyGenealogyDate('Exact date')),
         profile: { alternativeNames: null }, attributes: [], events: [], notes: [], citations: [],

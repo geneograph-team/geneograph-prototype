@@ -657,15 +657,13 @@ function validateProjectDraftPeople(validation)
             if (collection === 'people')
             {
                 rejectUnknownFields(owner, record, ['id', 'projectId', 'createdAt', 'updatedAt', 'primaryPhotoId',
-                    'primaryPhotoCrop', 'names', 'gender', 'sex', 'livingStatus', 'avatarClass', 'birth', 'death',
+                    'primaryPhotoCrop', 'names', 'gender', 'sex', 'livingStatus', 'birth', 'death',
                     'meta', 'profile', 'attributes', 'events', 'notes', 'citations', 'mediaIds', 'deleted', 'importedRestriction']);
                 for (const field of ['createdAt', 'updatedAt'])
                     if (Object.hasOwn(record, field) && (typeof record[field] !== 'string' || !Number.isFinite(Date.parse(record[field]))))
                         errors.push(owner + '.' + field + ' must be a valid timestamp when set.');
                 if (Object.hasOwn(record, 'deleted') && typeof record.deleted !== 'boolean')
                     errors.push(owner + '.deleted must be boolean when set.');
-                if (Object.hasOwn(record, 'avatarClass') && typeof record.avatarClass !== 'string')
-                    errors.push(owner + '.avatarClass must be text when set.');
                 if (!isProjectDataRecord(record.profile))
                     errors.push(owner + '.profile must be a record.');
                 else

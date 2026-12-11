@@ -211,7 +211,6 @@ function toTreePerson(person, context)
         death: formatGenealogyDateLabel(person.death),
         deathPlace: getPlaceEventDisplay(person.death),
         status: person.livingStatus,
-        avatar: person.avatarClass,
         primaryPhotoId: person.primaryPhotoId || '',
         ...(context ? context.counts.get(person.id) : {
             photos: getPersonPhotoCount(person.id),
@@ -267,7 +266,6 @@ function toPeopleDisplayRecord(person, query = toPeopleQueryRecord(person))
         deathPlace: getPlaceEventDisplay(person.death),
         updated: person.meta?.updated || '',
         gender: person.gender,
-        avatarClass: person.avatarClass,
         primaryPhotoId: person.primaryPhotoId || ''
     };
 }

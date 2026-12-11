@@ -194,7 +194,6 @@ function makePerson(id, overrides = {}, context = null)
         names: { first, middle, last, maiden, prefix: '', suffix: '' },
         gender,
         livingStatus,
-        avatarClass: '',
         birth,
         death,
         profile: { alternativeNames },

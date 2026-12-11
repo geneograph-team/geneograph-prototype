@@ -338,11 +338,6 @@ function personAvatarInitials(person)
     return person?.names ? formatPersonInitials(person) : person?.initials || person?.short || '??';
 }
 
-function personAvatarClass(person)
-{
-    return person?.avatarClass || person?.avatar || '';
-}
-
 function personPhotoCropStyle(
     cropValue
 )
@@ -471,7 +466,6 @@ function renderPersonAvatar(
     const classes = [
         'person-avatar',
         className,
-        personAvatarClass(person),
         primaryPhoto
             ? 'has-photo'
             : ''
