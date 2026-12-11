@@ -330,29 +330,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     }
 }
 
-.albums-header {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-5);
-}
-
-.albums-title,
-.notes-browser-title {
-    min-width: 0;
-}
-
-.albums-title p,
-.notes-browser-subtitle {
-    margin: 0;
-    color: var(--text-tertiary);
-    font-size: 15px;
-    font-weight: 700;
-    line-height: 1.4;
-}
-
-.albums-header-actions,
 .albums-active-filterbar,
 .module-active-filterbar {
     display: flex;
@@ -361,160 +338,9 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     flex-wrap: wrap;
 }
 
-.albums-toolbar,
-.archive-toolbar {
-    flex: 0 0 auto;
-    min-width: 0;
-    min-height: 44px;
-
-    padding: 0;
-
-    border: 0;
-    border-radius: 0;
-
-    background: transparent;
-
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-}
-
-.albums-toolbar-left,
-.archive-toolbar-left {
-    min-width: 0;
-    flex: 1 1 auto;
-
-    display: flex;
-    align-items: center;
-}
-
-.albums-mobile-add-photos,
 .albums-mobile-select-all,
 .albums-mobile-cell-label {
     display: none;
-}
-
-.albums-add-label-short {
-    display: none;
-}
-
-.albums-toolbar-right,
-.archive-toolbar-right {
-    min-width: 0;
-    flex: 0 0 auto;
-    margin-left: auto;
-
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    flex-wrap: nowrap;
-}
-
-.albums-filter-button,
-.module-filter-button {
-    height: 44px;
-    min-height: 44px;
-    padding: 0 14px;
-
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    background: var(--surface-card);
-    color: var(--text-secondary);
-
-    font: inherit;
-    font-size: 14px;
-    font-weight: 800;
-    line-height: 1;
-    white-space: nowrap;
-
-    cursor: pointer;
-
-    transition:
-        background var(--ease),
-        border-color var(--ease),
-        color var(--ease),
-        box-shadow var(--ease);
-}
-
-.albums-filter-button:hover,
-.module-filter-button:hover {
-    border-color: var(--border-strong);
-    background: var(--surface-card-hover);
-    color: var(--text-primary);
-}
-
-.albums-filter-button:focus-visible,
-.module-filter-button:focus-visible {
-    border-color: color-mix(in srgb, var(--gg-primary) 55%, transparent);
-    outline: 0;
-    box-shadow:
-        0 0 0 3px color-mix(in srgb, var(--gg-primary) 10%, transparent);
-}
-
-.albums-filter-button.active,
-.module-filter-button.active {
-    border-color: color-mix(in srgb, var(--gg-primary) 38%, transparent);
-    background: var(--surface-selected);
-    color: var(--brand-green-300);
-}
-
-.albums-filter-icon,
-.module-filter-icon {
-    width: 18px;
-    height: 18px;
-    flex: 0 0 18px;
-
-    display: grid;
-    place-items: center;
-}
-
-.albums-filter-icon svg,
-.module-filter-icon svg {
-    width: 18px;
-    height: 18px;
-    display: block;
-}
-
-.albums-filter-count,
-.module-filter-count {
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
-    border-radius: 999px;
-    background: var(--brand-green-500);
-    color: var(--gg-primary);
-
-    font-size: 10px;
-    font-weight: 900;
-    line-height: 1;
-}
-
-/* Shared toolbar buttons own size, border, hover, and active styling. */
-.albums-view-switch {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-.albums-view-button {
-    flex: 0 0 auto;
-}
-
-.albums-view-button svg {
-    width: 22px;
-    height: 22px;
 }
 
 .albums-check svg,
@@ -2212,7 +2038,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 }
 
 @media (min-width: 901px) {
-    .albums-main:has(.albums-list) .albums-header,
     .albums-main:has(.albums-list) .albums-toolbar {
         overflow-y: hidden;
         scrollbar-gutter: stable;

@@ -1,23 +1,16 @@
 {
   "views": {
     "all": {
-      "title": "All photos",
-      "subtitle": "Your photos and visual memories.",
       "empty": "No photos match this view."
     },
     "favorites": {
-      "title": "Favourites",
-      "subtitle": "Photos marked as favourites.",
       "empty": "No favorite photos yet."
     },
     "unassigned": {
-      "title": "Not in an album",
-      "subtitle": "Photos waiting to be organized.",
       "empty": "Every active photo belongs to an album."
     },
     "album": {
       "title": "Album",
-      "subtitle": "Album photos",
       "empty": "This album has no photos yet."
     }
   },
@@ -38,8 +31,6 @@
     "learnMoreToast": "More photo organization guidance will be added later."
   },
   "browser": {
-    "title": "Albums",
-    "subtitle": "Browse your albums.",
     "newAlbum": "New album",
     "search": "Search albums",
     "noMatches": "No albums match your search.",

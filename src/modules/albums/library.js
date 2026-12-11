@@ -1,20 +1,17 @@
+// The empty-state wording for the current view. An album without photos shows
+// its own description, which no longer has a page title to sit under.
 function albumContext()
 {
     if (state.albumsView === 'album')
     {
         const album = getProjectAlbums().find(item => item.id === state.activeAlbumId);
         return {
-            title: albumDisplayField(album, 'name') || albumsText('views.album.title'),
-            subtitle: albumDisplayField(album, 'description') || albumsText('views.album.subtitle'),
+            description: albumDisplayField(album, 'description'),
             empty: albumsText('views.album.empty')
         };
     }
     const view = state.albumsView === 'favorites' || state.albumsView === 'unassigned' ? state.albumsView : 'all';
-    return {
-        title: albumsText(`views.${view}.title`),
-        subtitle: albumsText(`views.${view}.subtitle`),
-        empty: albumsText(`views.${view}.empty`)
-    };
+    return { description: '', empty: albumsText(`views.${view}.empty`) };
 }
 
 // Search matches the stored text and, for unchanged sample records, its displayed translation.
@@ -929,25 +926,17 @@ function renderAlbumsBrowser()
     const query = String(state.albumsBrowserSearch || '').trim().toLocaleLowerCase();
     const searchText = album => albumSearchNames(album).join(' ').toLocaleLowerCase();
     const matchingCount = albums.filter(album => searchText(album).includes(query)).length;
-    return `<header class="albums-header">
-        <div class="albums-title">
-          <h1 class="app-page-title">${escapeHtml(albumsText('browser.title'))}</h1>
-          <p>${escapeHtml(albumsText('browser.subtitle'))}</p>
-        </div>
-        <div class="albums-header-actions">
-          <button class="button primary" type="button" id="albumsBrowserNew">
-            ${icon.plus}<span>${escapeHtml(albumsText('browser.newAlbum'))}</span>
+    return `<div class="albums-toolbar albums-browser-toolbar module-toolbar" aria-label="${escapeHtml(albumsText('browser.search'))}">
+        <label class="app-search-field" aria-label="${escapeHtml(albumsText('browser.search'))}">
+          ${icon.search}
+          <input id="albumsBrowserSearch" type="search"
+            value="${escapeHtml(state.albumsBrowserSearch || '')}"
+            placeholder="${escapeHtml(albumsText('browser.search'))}">
+        </label>
+        <div class="module-toolbar-actions">
+          <button class="button primary module-toolbar-primary" type="button" id="albumsBrowserNew" title="${escapeHtml(albumsText('browser.newAlbum'))}">
+            ${icon.plus}<span class="module-toolbar-label">${escapeHtml(albumsText('browser.newAlbum'))}</span>
           </button>
-        </div>
-      </header>
-      <div class="albums-toolbar albums-browser-toolbar" aria-label="${escapeHtml(albumsText('browser.search'))}">
-        <div class="albums-toolbar-left">
-          <label class="app-search-field" aria-label="${escapeHtml(albumsText('browser.search'))}">
-            ${icon.search}
-            <input id="albumsBrowserSearch" type="search"
-              value="${escapeHtml(state.albumsBrowserSearch || '')}"
-              placeholder="${escapeHtml(albumsText('browser.search'))}">
-          </label>
         </div>
       </div>
       ${renderAlbumsBreadcrumbs()}
@@ -1186,47 +1175,34 @@ function renderAlbumsMainMarkup(photos = filteredAlbumPhotos(), retainedGrid = n
     const visiblePhotos = listPage ? listPage.photos : photos;
     const modeButton = (mode, iconHtml, key) => `<button class="toolbar-button albums-view-button ${state.albumsViewMode === mode ? 'active' : ''}" type="button"
               data-albums-mode="${mode}" aria-label="${escapeHtml(albumsText(key))}" aria-pressed="${state.albumsViewMode === mode}">${iconHtml}</button>`;
-    return `<header class="albums-header">
-        <div class="albums-title"><h1 class="app-page-title">${escapeHtml(context.title)}</h1><p>${escapeHtml(context.subtitle)}</p></div>
-        <div class="albums-header-actions">
-          <button class="button primary" type="button" id="albumsAddPhotos"
-            aria-label="${escapeHtml(albumsText('toolbar.addPhotos'))}" title="${escapeHtml(albumsText('toolbar.addPhotos'))}">
-            ${icon.plus}<span>${escapeHtml(albumsText('toolbar.addPhotos'))}</span>
-          </button>
+    return `<div class="albums-toolbar-slot">${state.selectedPhotoIds.length ? renderAlbumsSelectionBar(photos) : `
+      <div class="albums-toolbar module-toolbar" aria-label="${escapeHtml(albumsText('toolbar.label'))}">
+        <label class="app-search-field" aria-label="${escapeHtml(albumsText('toolbar.search'))}">
+          ${icon.search}
+          <input id="albumsSearch" type="search" value="${escapeHtml(state.albumsSearch || '')}"
+            placeholder="${escapeHtml(albumsText('toolbar.searchPlaceholder'))}">
+        </label>
+        ${renderModuleFilterButton({
+              id: 'albumsFilterButton',
+              count: activeFilterCount,
+              ariaLabel: albumsText('toolbar.openFilters'),
+              activeAriaLabel: albumsText('toolbar.filtersActive', { count: activeFilterCount })
+          })}
+        ${renderAppSortControl({
+              id: 'albumsSort',
+              field: state.albumsSort,
+              direction: state.albumsSortDirection,
+              ariaLabel: albumsText('toolbar.sort'),
+              options: APP_SORT_OPTIONS.albums
+          })}
+        <div class="albums-view-switch module-view-switch" role="group" aria-label="${escapeHtml(albumsText('toolbar.viewMode'))}">
+          ${modeButton('grid', icon.grid, 'toolbar.gridView')}
+          ${modeButton('list', icon.list, 'toolbar.listView')}
         </div>
-      </header>
-      <div class="albums-toolbar-slot">${state.selectedPhotoIds.length ? renderAlbumsSelectionBar(photos) : `
-      <div class="albums-toolbar" aria-label="${escapeHtml(albumsText('toolbar.label'))}">
-        <div class="albums-toolbar-left">
-          <label class="app-search-field" aria-label="${escapeHtml(albumsText('toolbar.search'))}">
-            ${icon.search}
-            <input id="albumsSearch" type="search" value="${escapeHtml(state.albumsSearch || '')}"
-              placeholder="${escapeHtml(albumsText('toolbar.searchPlaceholder'))}">
-          </label>
-          <button class="button primary albums-mobile-add-photos" type="button" id="albumsMobileAddPhotos" aria-label="${escapeHtml(albumsText('toolbar.addPhotos'))}" title="${escapeHtml(albumsText('toolbar.addPhotos'))}">
-            ${icon.plus}<span class="albums-add-label-full">${escapeHtml(albumsText('toolbar.addPhotos'))}</span><span class="albums-add-label-short">${escapeHtml(albumsText('toolbar.add'))}</span>
+        <div class="module-toolbar-actions">
+          <button class="button primary module-toolbar-primary" type="button" id="albumsAddPhotos" aria-label="${escapeHtml(albumsText('toolbar.addPhotos'))}" title="${escapeHtml(albumsText('toolbar.addPhotos'))}">
+            ${icon.plus}<span class="module-toolbar-label">${escapeHtml(albumsText('toolbar.addPhotos'))}</span>
           </button>
-        </div>
-
-        <div class="albums-toolbar-right">
-          <button class="albums-filter-button ${activeFilterCount ? 'active' : ''}" type="button" id="albumsFilterButton"
-            aria-label="${escapeHtml(activeFilterCount ? albumsText('toolbar.filtersActive', { count: activeFilterCount }) : albumsText('toolbar.openFilters'))}"
-            aria-expanded="false">
-            <span class="albums-filter-icon" aria-hidden="true">${activeFilterCount ? icon.filterclear : icon.filter}</span>
-            <span>${escapeHtml(albumsText('toolbar.filters'))}</span>
-            ${activeFilterCount ? `<span class="albums-filter-count">${activeFilterCount}</span>` : ''}
-          </button>
-          ${renderAppSortControl({
-                id: 'albumsSort',
-                field: state.albumsSort,
-                direction: state.albumsSortDirection,
-                ariaLabel: albumsText('toolbar.sort'),
-                options: APP_SORT_OPTIONS.albums
-            })}
-          <div class="albums-view-switch" role="group" aria-label="${escapeHtml(albumsText('toolbar.viewMode'))}">
-            ${modeButton('grid', icon.grid, 'toolbar.gridView')}
-            ${modeButton('list', icon.list, 'toolbar.listView')}
-          </div>
         </div>
       </div>`}</div>
       <div data-albums-selection-chrome>${renderAlbumsBreadcrumbs()}</div>
@@ -1503,7 +1479,7 @@ function renderAlbumsEmpty(context)
           <div class="albums-empty-card">
             ${icon.image}
             <h2>${escapeHtml(context.empty)}</h2>
-            <p>${escapeHtml(albumsText(filtered ? 'empty.filtered' : 'empty.unfiltered'))}</p>
+            <p${!filtered && context.description ? ' data-user-content' : ''}>${escapeHtml(filtered ? albumsText('empty.filtered') : context.description || albumsText('empty.unfiltered'))}</p>
             ${filtered
                 ? `<button class="button secondary" type="button" id="albumsEmptyClear">${escapeHtml(albumsText('empty.clear'))}</button>`
                 : `<button class="button primary" type="button" id="albumsEmptyAction">${escapeHtml(albumsText('toolbar.addPhotos'))}</button>`}

@@ -255,31 +255,6 @@
         padding: var(--space-4);
     }
 
-    .albums-header {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .albums-header-actions {
-        justify-content: flex-start;
-    }
-
-    .albums-toolbar {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .albums-toolbar-left,
-    .albums-toolbar-right {
-        width: 100%;
-    }
-
-    .albums-toolbar-right {
-        margin-left: 0;
-        justify-content: flex-start;
-        flex-wrap: wrap;
-    }
-
     .albums-selection-bar {
         align-items: flex-start;
         flex-direction: column;
@@ -331,77 +306,6 @@
     .albums-justified-grid.is-measuring {
         grid-template-columns: 1fr;
     }
-}
-
-/* Compact (icon-only) toolbar whenever the photo workspace itself is narrow, whatever makes it so:
-   window width, sidebar, inspector open or collapsed, zoom (#681). Below 901px the mobile layout rules. */
-@media (min-width: 901px) {
-@container albums-main (max-width: 759px) {
-    .albums-shell > .albums-main .albums-toolbar {
-        gap: 8px;
-    }
-
-    .albums-shell > .albums-main .albums-toolbar-left {
-        min-width: 160px;
-    }
-
-    .albums-shell > .albums-main .albums-toolbar-right {
-        gap: 8px;
-    }
-
-    .albums-shell > .albums-main .albums-filter-button,
-    .albums-shell > .albums-main .albums-toolbar .app-sort-field,
-    .albums-shell > .albums-main .albums-toolbar .app-sort-trigger {
-        width: 44px;
-        min-width: 44px;
-        max-width: 44px;
-    }
-
-    .albums-shell > .albums-main .albums-filter-button,
-    .albums-shell > .albums-main .albums-toolbar .app-sort-trigger {
-        padding-inline: 0;
-        justify-content: center;
-    }
-
-    .albums-shell > .albums-main .albums-filter-button > span:not(.albums-filter-icon):not(.albums-filter-count),
-    .albums-shell > .albums-main .albums-toolbar .app-sort-current,
-    .albums-shell > .albums-main .albums-toolbar .app-sort-chevron {
-        display: none;
-    }
-
-    .albums-shell > .albums-main .albums-header-actions .button.primary {
-        width: 44px;
-        min-width: 44px;
-        padding-inline: 0;
-        justify-content: center;
-    }
-
-    .albums-shell > .albums-main .albums-header-actions .button.primary span {
-        display: none;
-    }
-
-    .albums-shell > .albums-main .albums-view-button {
-        width: 44px;
-        min-width: 44px;
-        padding-inline: 0;
-        justify-content: center;
-    }
-}
-
-/* Still too narrow for one row: search takes its own row, controls wrap below it. */
-@container albums-main (max-width: 459px) {
-    .albums-shell > .albums-main .albums-toolbar {
-        flex-wrap: wrap;
-    }
-
-    .albums-shell > .albums-main .albums-toolbar-left {
-        flex: 1 1 100%;
-    }
-
-    .albums-shell > .albums-main .albums-toolbar-right {
-        margin-left: 0;
-    }
-}
 }
 
 @media (max-width: 900px) {
@@ -484,10 +388,6 @@
         -webkit-overflow-scrolling: touch;
     }
 
-    .albums-header-actions {
-        display: none;
-    }
-
     .albums-content {
         flex: 0 0 auto;
         overflow: visible;
@@ -496,65 +396,6 @@
         -webkit-overflow-scrolling: touch;
     }
 
-    .albums-toolbar {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--space-2);
-    }
-
-    .albums-toolbar-left,
-    .albums-toolbar-right,
-    .albums-toolbar-left .app-search-field {
-        width: 100%;
-        min-width: 0;
-        max-width: none;
-    }
-
-    .albums-toolbar-left .app-search-field {
-        flex: 1 1 auto;
-    }
-
-    .albums-toolbar-left {
-        gap: var(--space-2);
-    }
-
-    .albums-mobile-add-photos {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: var(--space-2);
-        flex: 0 0 auto;
-        height: 44px;
-        white-space: nowrap;
-    }
-
-    .albums-toolbar-right {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: var(--space-2);
-        margin-left: 0;
-    }
-
-    .albums-filter-button,
-    .albums-toolbar .app-sort-field,
-    .albums-toolbar .app-sort-trigger,
-    .albums-view-switch,
-    .albums-view-button {
-        width: 100%;
-        min-width: 0;
-        max-width: none;
-    }
-
-    .albums-view-switch {
-        grid-column: span 2;
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--space-2);
-    }
-
-    .albums-view-button {
-        justify-content: center;
-    }
 
     .albums-card-footer:has(.mobile-item-details) {
         grid-template-columns: minmax(0, 1fr) 36px 32px;
@@ -662,42 +503,5 @@
     .albums-list-place > span:last-child {
         min-width: 0;
         overflow-wrap: anywhere;
-    }
-}
-
-@media (max-width: 540px) {
-    .albums-mobile-add-photos {
-        min-width: 92px;
-        padding-inline: 12px;
-    }
-
-    .albums-mobile-add-photos .albums-add-label-full {
-        display: none;
-    }
-
-    .albums-mobile-add-photos .albums-add-label-short {
-        display: inline;
-    }
-
-    .albums-filter-button {
-        position: relative;
-        padding-inline: 0;
-    }
-
-    .albums-filter-button > span:not(.albums-filter-icon):not(.albums-filter-count),
-    .albums-toolbar .app-sort-current,
-    .albums-toolbar .app-sort-chevron {
-        display: none;
-    }
-
-    .albums-filter-count {
-        position: absolute;
-        top: 2px;
-        right: 2px;
-    }
-
-    .albums-toolbar .app-sort-trigger {
-        justify-content: center;
-        padding-inline: 0;
     }
 }
