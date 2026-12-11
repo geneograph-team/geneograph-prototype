@@ -764,9 +764,9 @@
 
 .module-toolbar > .app-search-field {
     width: auto;
-    flex: 1 1 var(--search-field-max-width);
+    flex: 1 1 0;
     min-width: 160px;
-    max-width: var(--search-field-max-width);
+    max-width: none;
     height: 44px;
 }
 
