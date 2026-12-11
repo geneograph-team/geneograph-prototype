@@ -84,24 +84,19 @@ function renderStartupWithDiagnosticsBody()
     replaceSharedSearchMarkup(main, `
         <div class="page-grid startup-page">
           <section class="main-column">
-            <div class="header-row">
-              <div class="title"><h1 class="app-page-title">${text('library.welcome')}</h1><p>${text('library.welcomeSubtitle')}</p></div>
-            </div>
-            <div class="toolbar">
-              <div class="toolbar-left">
-                <label class="app-search-field" aria-label="${text('library.search')}">${icon.search}<input id="projectSearch" type="search" placeholder="${text('library.searchPlaceholder')}" value="${escapeHtml(state.search)}"></label>
-              </div>
-              <div class="toolbar-right">
-                ${renderAppSortControl({
-                    id: 'sortProjects',
-                    field: state.sort,
-                    direction: state.sortDirection,
-                    ariaLabel: projectsText('library.sort'),
-                    options: APP_SORT_OPTIONS.projects,
-                    className: 'projects-sort-field'
-                })}
-                <button class="toolbar-button ${state.viewMode === 'grid' ? 'active' : ''}" type="button" data-view="grid" aria-label="${text('library.gridView')}" aria-pressed="${state.viewMode === 'grid'}">${icon.grid}</button>
-                <button class="toolbar-button ${state.viewMode === 'list' ? 'active' : ''}" type="button" data-view="list" aria-label="${text('library.listView')}" aria-pressed="${state.viewMode === 'list'}">${icon.list}</button>
+            <div class="startup-toolbar module-toolbar">
+              <label class="app-search-field" aria-label="${text('library.search')}">${icon.search}<input id="projectSearch" type="search" placeholder="${text('library.searchPlaceholder')}" value="${escapeHtml(state.search)}"></label>
+              ${renderAppSortControl({
+                  id: 'sortProjects',
+                  field: state.sort,
+                  direction: state.sortDirection,
+                  ariaLabel: projectsText('library.sort'),
+                  options: APP_SORT_OPTIONS.projects,
+                  className: 'projects-sort-field'
+              })}
+              <div class="module-view-switch" role="group" aria-label="${text('library.viewMode')}">
+                <button class="toolbar-button ${state.viewMode === 'grid' ? 'active' : ''}" type="button" data-view="grid" aria-label="${text('library.gridView')}" title="${text('library.gridView')}" aria-pressed="${state.viewMode === 'grid'}">${icon.grid}</button>
+                <button class="toolbar-button ${state.viewMode === 'list' ? 'active' : ''}" type="button" data-view="list" aria-label="${text('library.listView')}" title="${text('library.listView')}" aria-pressed="${state.viewMode === 'list'}">${icon.list}</button>
               </div>
             </div>
             ${renderStartupProjectsHeading(projects.length, totalProjects, Boolean(searchQuery))}
