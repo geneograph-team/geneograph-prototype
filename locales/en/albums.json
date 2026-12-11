@@ -382,7 +382,8 @@
   "photoMenu": {
     "open": "Open",
     "delete": "Delete photo",
-    "saveCopy": "Save copy"
+    "saveCopy": "Save copy",
+    "inThisAlbum": "In this album"
   },
   "personMenu": {
     "showInTree": "Show in Family Tree",

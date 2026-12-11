@@ -344,7 +344,16 @@ function openGeneographObjectContextMenu(nodeId, clientX, clientY, surface = 'ca
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', geneoText(isConnection ? 'objectMenu.connectionActions' : 'objectMenu.objectActions'));
     menu.style.visibility = 'hidden';
-    menu.innerHTML = groups.map(group => `<div class="geneo-context-group" role="group" ${group.label ? `aria-label="${escapeHtml(geneoText('objectMenu.groups.' + group.label))}"` : ''}>${group.label ? `<div class="geneo-context-heading">${escapeHtml(geneoText('objectMenu.groups.' + group.label))}</div>` : ''}${group.actions.map(([action, label, glyph]) => `<button type="button" role="menuitem" data-geneo-object-action="${action}" class="${action === 'delete' ? 'danger' : ''}" ${['forward', 'front', 'backward', 'back'].includes(action) && !geneoLayerOrderPlan(action).length ? 'disabled' : ''}><span class="geneo-context-icon ${action}">${glyph || ''}</span><span>${escapeHtml(geneoText('objectMenu.actions.' + label))}</span></button>`).join('')}</div>`).join('');
+    menu.innerHTML = renderActionMenuGroups(groups.map(group => ({
+        label: group.label ? geneoText('objectMenu.groups.' + group.label) : '',
+        items: group.actions.map(([action, label, glyph]) => ({
+            action,
+            text: geneoText('objectMenu.actions.' + label),
+            icon: glyph,
+            danger: action === 'delete',
+            disabled: ['forward', 'front', 'backward', 'back'].includes(action) && !geneoLayerOrderPlan(action).length
+        }))
+    })), 'data-geneo-object-action');
     document.body.appendChild(menu);
     const bounds = menu.getBoundingClientRect();
     menu.style.left = `${Math.max(12, Math.min(clientX, window.innerWidth - bounds.width - 12))}px`;

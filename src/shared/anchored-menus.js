@@ -45,6 +45,26 @@ function positionAnchoredActionMenu(menu, anchor, { point = null, align = 'end',
     menu.style.visibility = 'visible';
 }
 
+// Builds grouped action-menu markup from
+// [{ label?, items: [{ action, text, icon, danger?, disabled? }] }].
+// Falsy items and empty groups are dropped, so a separator only ever sits
+// between two shown groups. Headings are visual only; the group's aria-label
+// carries the name for assistive technology.
+function renderActionMenuGroups(groups, actionAttribute)
+{
+    return groups
+        .map(group => ({ label: group?.label || '', items: (group?.items || []).filter(Boolean) }))
+        .filter(group => group.items.length)
+        .map(group =>
+        {
+            const label = escapeHtml(group.label);
+            const items = group.items.map(item =>
+                `<button type="button" role="menuitem" ${actionAttribute}="${escapeHtml(item.action)}"${item.danger ? ' class="danger"' : ''}${item.disabled ? ' disabled' : ''}><span class="app-action-menu-icon" aria-hidden="true">${item.icon || ''}</span><span>${escapeHtml(item.text)}</span></button>`).join('');
+            return `<div class="app-action-menu-group" role="group"${label ? ` aria-label="${label}"` : ''}>${label ? `<div class="app-action-menu-heading" aria-hidden="true">${label}</div>` : ''}${items}</div>`;
+        })
+        .join('<div class="app-action-menu-divider" role="separator"></div>');
+}
+
 function bindPageSizeControl(pageSizeSelect, root)
 {
     pageSizeSelect.hidden = true;

@@ -466,7 +466,8 @@
     max-width: calc(100vw - 24px);
 }
 
-.menu-popover.app-action-menu > button {
+.menu-popover.app-action-menu > button,
+.menu-popover.app-action-menu > .app-action-menu-group > button {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -476,7 +477,8 @@
     overflow-wrap: anywhere;
 }
 
-.menu-popover.app-action-menu > button:focus-visible {
+.menu-popover.app-action-menu > button:focus-visible,
+.menu-popover.app-action-menu > .app-action-menu-group > button:focus-visible {
     outline: 2px solid var(--brand-green-400);
     outline-offset: -2px;
     background: var(--surface-card-hover);
@@ -486,6 +488,44 @@
     width: 18px;
     height: 18px;
     flex: 0 0 18px;
+}
+
+/* Grouped action menus, built by renderActionMenuGroups(): optional group
+   heading, icon slot and a separator between non-empty groups. */
+.menu-popover .app-action-menu-group > button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+}
+
+.menu-popover .app-action-menu-group > button:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+.menu-popover .app-action-menu-divider {
+    height: 0;
+    margin: 5px 0;
+    border-top: 1px solid var(--border-default);
+}
+
+.menu-popover .app-action-menu-heading {
+    padding: 6px 10px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-tertiary);
+}
+
+.menu-popover .app-action-menu-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 18px;
+}
+
+.menu-popover .app-action-menu-icon svg {
+    width: 17px;
+    height: 17px;
 }
 
 /* Reusable checkbox accent and keyboard focus; each view owns dimensions. */

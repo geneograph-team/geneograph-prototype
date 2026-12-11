@@ -418,7 +418,8 @@
   "photoMenu": {
     "open": "Открыть",
     "delete": "Удалить фото",
-    "saveCopy": "Сохранить копию"
+    "saveCopy": "Сохранить копию",
+    "inThisAlbum": "В этом альбоме"
   },
   "personMenu": {
     "showInTree": "Показать в Семейном древе",

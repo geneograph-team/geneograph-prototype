@@ -1616,14 +1616,29 @@ function openAlbumPhotoMenu(
 
     mountAlbumsActionMenu(
         anchor,
-        `<button type="button" role="menuitem" data-photo-action="open">${escapeHtml(albumsText('photoMenu.open'))}</button>
-        <button type="button" role="menuitem" data-photo-action="edit">${escapeHtml(albumsText('detail.editPhoto'))}</button>
-        <button type="button" role="menuitem" data-photo-action="favorite">${escapeHtml(albumsText(photo.favorite ? 'card.removeFavourite' : 'card.markFavourite'))}</button>
-        <button type="button" role="menuitem" data-photo-action="people">${escapeHtml(albumsText('lightbox.tagPeople'))}</button>
-        <button type="button" role="menuitem" data-photo-action="album">${escapeHtml(albumsText('selection.addToAlbum'))}</button>
-        <button type="button" role="menuitem" data-photo-action="canvas">${escapeHtml(albumsText('selection.addToCanvas'))}</button>
-        ${inCurrentAlbum ? `<button type="button" role="menuitem" data-photo-action="remove-album">${escapeHtml(albumsText('selection.removeFromAlbum'))}</button>` : ''}
-        <button class="danger" type="button" role="menuitem" data-photo-action="delete">${escapeHtml(albumsText('photoMenu.delete'))}</button>`,
+        renderActionMenuGroups([
+            {
+                items: [
+                    { action: 'open', text: albumsText('photoMenu.open'), icon: icon.eye },
+                    { action: 'edit', text: albumsText('detail.editPhoto'), icon: icon.edit },
+                    { action: 'people', text: albumsText('lightbox.tagPeople'), icon: icon.people },
+                    { action: 'favorite', text: albumsText(photo.favorite ? 'card.removeFavourite' : 'card.markFavourite'), icon: icon.star }
+                ]
+            },
+            {
+                items: [
+                    { action: 'album', text: albumsText('selection.addToAlbum'), icon: icon.folder },
+                    { action: 'canvas', text: albumsText('selection.addToCanvas'), icon: icon.whiteboard }
+                ]
+            },
+            {
+                label: albumsText('photoMenu.inThisAlbum'),
+                items: inCurrentAlbum
+                    ? [{ action: 'remove-album', text: albumsText('selection.removeFromAlbum'), icon: icon.minus }]
+                    : []
+            },
+            { items: [{ action: 'delete', text: albumsText('photoMenu.delete'), icon: icon.trash, danger: true }] }
+        ], 'data-photo-action'),
         'data-photo-action',
         action =>
         {
@@ -1783,11 +1798,21 @@ function openAlbumsInspectorMenu(
 
     mountAlbumsActionMenu(
         anchor,
-        `<button type="button" role="menuitem" data-albums-inspector-action="edit">${escapeHtml(albumsText('detail.editPhoto'))}</button>
-        <button type="button" role="menuitem" data-albums-inspector-action="save-copy">${escapeHtml(albumsText('photoMenu.saveCopy'))}</button>
-        <button type="button" role="menuitem" data-albums-inspector-action="album">${escapeHtml(albumsText('selection.addToAlbum'))}</button>
-        <button type="button" role="menuitem" data-albums-inspector-action="canvas">${escapeHtml(albumsText('selection.addToCanvas'))}</button>
-        <button class="danger" type="button" role="menuitem" data-albums-inspector-action="delete">${escapeHtml(albumsText('photoMenu.delete'))}</button>`,
+        renderActionMenuGroups([
+            {
+                items: [
+                    { action: 'edit', text: albumsText('detail.editPhoto'), icon: icon.edit },
+                    { action: 'save-copy', text: albumsText('photoMenu.saveCopy'), icon: icon.download }
+                ]
+            },
+            {
+                items: [
+                    { action: 'album', text: albumsText('selection.addToAlbum'), icon: icon.folder },
+                    { action: 'canvas', text: albumsText('selection.addToCanvas'), icon: icon.whiteboard }
+                ]
+            },
+            { items: [{ action: 'delete', text: albumsText('photoMenu.delete'), icon: icon.trash, danger: true }] }
+        ], 'data-albums-inspector-action'),
         'data-albums-inspector-action',
         action =>
         {
