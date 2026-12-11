@@ -169,7 +169,7 @@
     "fileType": "File type",
     "allTypes": "All types",
     "fileLinksSaveFailed": "File connections could not be saved.",
-    "unknownDate": "Unknown date",
+    "unknownDate": "Date unknown",
     "unknownSize": "Unknown size",
     "unknownTimestamp": "Unknown",
     "sizeBytes": "{{value}} B",
@@ -508,7 +508,7 @@
     "applyFilters": "Apply filters",
     "anyDate": "Any date",
     "knownDate": "Known date",
-    "unknownDate": "Unknown date"
+    "unknownDate": "Date unknown"
   },
   "sort": {
     "toggleSection": "Toggle section",

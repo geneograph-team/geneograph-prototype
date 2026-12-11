@@ -247,10 +247,10 @@ function splitProfileName(person)
 
 function renderProfileInfoRow(label, value, { fullValue = false, userContent = false, multiline = false } = {})
 {
-    const tooltip = fullValue && value !== '-'
+    const tooltip = fullValue && value !== '—'
         ? ` tabindex="0" title="${escapeHtml(value)}"`
         : '';
-    const attributes = value === '-' ? ' class="profile-info-placeholder"' : tooltip;
+    const attributes = value === '—' ? ' class="profile-info-placeholder"' : tooltip;
     return `
         <div class="profile-info-row${multiline ? ' profile-info-row-multiline' : ''}">
           <span>${escapeHtml(label)}</span>
@@ -409,12 +409,12 @@ function renderProfileReadOnlyPanelContent(
         [peopleText('facts.baptismPlace'), baptismPlaceDisplay, { fullValue: true, userContent: true }]
     ].filter(([, value]) => value);
 
-    const firstDisplay = peopleDisplayPersonSegment(centralPerson, 'first', name.first) || '-';
-    const lastDisplay = peopleDisplayPersonSegment(centralPerson, 'last', name.surname) || '-';
-    const patronymDisplay = peopleDisplayPersonSegment(centralPerson, 'middle', name.patronym) || '-';
-    const maidenDisplay = peopleDisplayPersonSegment(centralPerson, 'maiden', details.maidenName) || '-';
-    const prefixDisplay = peopleDisplayPersonSegment(centralPerson, 'prefix', details.prefix) || '-';
-    const suffixDisplay = peopleDisplayPersonSegment(centralPerson, 'suffix', details.suffix) || '-';
+    const firstDisplay = peopleDisplayPersonSegment(centralPerson, 'first', name.first) || '—';
+    const lastDisplay = peopleDisplayPersonSegment(centralPerson, 'last', name.surname) || '—';
+    const patronymDisplay = peopleDisplayPersonSegment(centralPerson, 'middle', name.patronym) || '—';
+    const maidenDisplay = peopleDisplayPersonSegment(centralPerson, 'maiden', details.maidenName) || '—';
+    const prefixDisplay = peopleDisplayPersonSegment(centralPerson, 'prefix', details.prefix) || '—';
+    const suffixDisplay = peopleDisplayPersonSegment(centralPerson, 'suffix', details.suffix) || '—';
     const genderLabel = isFemale
         ? peopleText('common.female')
         : person.gender === 'male'
@@ -480,34 +480,34 @@ function renderProfileReadOnlyPanelContent(
             
             ${renderProfileInfoRow(
                 peopleText('profile.birthDate'),
-                birthLabel || '-'
+                birthLabel || '—'
             )}
 
             ${renderProfileInfoRow(
                 peopleText('common.birthPlace'),
-                birthPlaceDisplay || '-', { fullValue: true, userContent: true }
+                birthPlaceDisplay || '—', { fullValue: true, userContent: true }
             )}
 
             ${isDeceased
                 ? `
                 ${renderProfileInfoRow(
                     peopleText('profile.deathDate'),
-                    deathLabel || '-'
+                    deathLabel || '—'
                 )}
 
                 ${renderProfileInfoRow(
                     peopleText('common.deathPlace'),
-                    deathPlaceDisplay || '-', { fullValue: true, userContent: true }
+                    deathPlaceDisplay || '—', { fullValue: true, userContent: true }
                 )}
 
                 ${renderProfileInfoRow(
                     peopleText('profile.deathReason'),
-                    details.deathReason || '-', { fullValue: true, userContent: true }
+                    details.deathReason || '—', { fullValue: true, userContent: true }
                 )}
 
                 ${renderProfileInfoRow(
                     peopleText('facts.burialPlace'),
-                    burialPlaceDisplay || '-', { fullValue: true, userContent: true }
+                    burialPlaceDisplay || '—', { fullValue: true, userContent: true }
                 )}
               `
                 : ''}

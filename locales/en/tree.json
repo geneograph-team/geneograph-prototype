@@ -122,7 +122,7 @@
     "focusPerson": "Focus on this person",
     "born": "Born",
     "deceased": "Deceased",
-    "unknownDate": "Unknown date",
+    "unknownDate": "Date unknown",
     "ageSuffix": "({{age}} years)",
     "quickEdit": "Quick edit",
     "connectRelative": "Connect relative",

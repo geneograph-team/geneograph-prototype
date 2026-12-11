@@ -148,7 +148,7 @@ function relationMeta(
     return [
         relationshipLabel,
         birth
-    ].filter(Boolean).join(' - ');
+    ].filter(Boolean).join(' · ');
 }
 
 function partnerRelationshipDateSummary(family)

@@ -168,7 +168,7 @@ function generatePeopleSavedViewName(
     return entries
         .slice(0, 2)
         .map(([, , value]) => value)
-        .join(' - ');
+        .join(' · ');
 }
 
 function setPeopleSavedViewModalError(message = '', focusSelector = '')

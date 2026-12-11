@@ -229,7 +229,7 @@
     "updatedYesterday": "Updated yesterday",
     "updatedOn": "Updated {{date}}",
     "unknown": "Unknown",
-    "unknownDate": "Unknown date"
+    "unknownDate": "Date unknown"
   },
   "empty": {
     "noResults": "No results",

@@ -448,7 +448,7 @@ function generatePlaceSavedFilterName(filters = state.placesFilters)
 {
     const entries = activePlaceFilterEntries(filters);
     if (!entries.length) return placesText('savedFilters.customName');
-    return entries.slice(0, 2).map(([, , value]) => value).join(' - ');
+    return entries.slice(0, 2).map(([, , value]) => value).join(' · ');
 }
 
 // Saved filter name or description as displayed: unchanged sample text shows its translation.
