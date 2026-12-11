@@ -277,8 +277,7 @@ button {
     display: block;
 }
 
-.albums-detail-collapse svg,
-.notes-icon-button svg {
+.albums-detail-collapse svg {
     width: 16px;
     height: 16px;
 }

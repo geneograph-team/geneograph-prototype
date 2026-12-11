@@ -551,25 +551,8 @@
     color: var(--text-secondary);
 }
 
-.notes-editor-collapse {
-    width: 38px;
-    height: 38px;
-    padding: 0;
-    display: grid;
-    place-items: center;
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-secondary);
-}
-
-.notes-editor-collapse:hover {
-    border-color: var(--border-default);
-    background: var(--surface-card-hover);
-    color: var(--text-primary);
-}
-
-.notes-editor-collapse svg,
+/* The collapse, star and More buttons use the shared inspector header
+   button styles (people-collapse-button, albums-detail-action). */
 .notes-editor-back svg {
     width: 18px;
     height: 18px;
@@ -627,23 +610,6 @@
     background: var(--red);
     box-shadow:
         0 0 0 3px color-mix(in srgb, var(--gg-status-error-accent) 10%, transparent);
-}
-
-.notes-icon-button {
-    width: 38px;
-    height: 38px;
-}
-
-.notes-icon-button svg {
-    width: 17px;
-    height: 17px;
-    display: block;
-}
-
-.notes-icon-button.active {
-    border-color: var(--gg-status-favorite-outline);
-    background: var(--gg-status-favorite-subtle-container);
-    color: var(--gg-status-favorite-accent);
 }
 
 /* A one-line title field that wraps and grows, so long titles stay readable. */

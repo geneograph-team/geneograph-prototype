@@ -1845,7 +1845,7 @@ function renderNoteEditorContent(
                 </button>
 
                 <button
-                  class="notes-editor-collapse"
+                  class="notes-editor-collapse people-collapse-button people-sidebar-toggle-icon"
                   type="button"
                   id="notesToggleRight"
                   aria-expanded="true"
@@ -1869,7 +1869,7 @@ function renderNoteEditorContent(
                 </span>
 
                 <button
-                  class="control-icon-button notes-icon-button favourite-toggle ${
+                  class="albums-detail-action notes-icon-button favourite-toggle ${
                         note.favorite
                             ? 'active'
                             : ''
@@ -1883,7 +1883,7 @@ function renderNoteEditorContent(
                 </button>
 
                 <button
-                  class="control-icon-button notes-icon-button"
+                  class="albums-detail-action notes-icon-button"
                   type="button"
                   id="notesEditorMenuButton"
                   aria-haspopup="menu"
