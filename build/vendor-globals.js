@@ -26,6 +26,10 @@ globalThis.loadPostHog = () => import('posthog-js/no-external').then(module => m
 // The single-thread build: the default one starts Web Workers from stringified functions,
 // which do not survive minification.
 globalThis.loadXlsxReader = () => import('read-excel-file/universal-single-thread').then(module => module.default);
+// Writes canvas PDFs. jsPDF's own HTML and SVG helpers (html2canvas, canvg) become
+// separate chunks that the app never requests.
+globalThis.loadPdfWriter = () => Promise.all([import('jspdf'), import('svg2pdf.js')])
+    .then(([{ jsPDF }, { svg2pdf }]) => ({ jsPDF, svg2pdf }));
 globalThis.htmlToImage = htmlToImage;
 globalThis.i18next = i18next;
 globalThis.GENEO_I18N_RESOURCES = i18nResources;

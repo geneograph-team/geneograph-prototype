@@ -18,6 +18,7 @@
     "elkjs": "0.12.1",
     "html-to-image": "1.11.13",
     "i18next": "27.2.11",
+    "jspdf": "4.2.1",
     "mammoth": "1.13.1",
     "maplibre-gl": "6.16.0",
     "papaparse": "5.7.1",
@@ -25,7 +26,8 @@
     "pixi.js": "8.23.0",
     "posthog-js": "1.458.9",
     "quill": "2.0.3",
-    "read-excel-file": "9.3.26"
+    "read-excel-file": "9.3.26",
+    "svg2pdf.js": "2.9.0"
   },
   "devDependencies": {
     "@rollup/plugin-commonjs": "29.0.3",
