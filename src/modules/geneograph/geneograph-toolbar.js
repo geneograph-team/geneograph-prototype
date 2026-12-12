@@ -62,12 +62,6 @@ function activateGeneographConnectionToolWithDiagnosticsBody()
     refreshGeneographToolChrome({ action: null });
 }
 
-function exportGeneographBoard(anchor = null)
-{
-    openGeneographExportMenu(anchor || main.querySelector('[data-geneo-export]')
-        || main.querySelector('[data-geneo-toolbar-overflow]'));
-}
-
 function renderGeneoToolbarObjectButton(
     type,
     iconSvg,
@@ -1009,7 +1003,7 @@ function openGeneoToolbarOverflowMenu(
 
             if (action === 'export')
             {
-                exportGeneographBoard(anchor);
+                openGeneographExportDialog();
             }
         }
     );

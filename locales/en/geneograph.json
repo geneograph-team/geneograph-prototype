@@ -1176,12 +1176,6 @@
     }
   },
   "boardFiles": {
-    "menu": {
-      "label": "Export canvas",
-      "editableFile": "Editable canvas file",
-      "boardImage": "Canvas image",
-      "note": "Canvases stay in this demo until reload. Export again after making changes."
-    },
     "exported": "Editable canvas file downloaded. Export again after making changes.",
     "exportFailed": "Canvas export failed.",
     "imported": "Canvas imported. Export again after making changes.",
@@ -1219,18 +1213,8 @@
     }
   },
   "export": {
-    "title": "Export canvas image",
+    "title": "Export canvas",
     "format": "Format",
-    "png": "PNG",
-    "svg": "SVG",
-    "pngDescription": "Sharing and everyday use",
-    "svgDescription": "Large diagrams, scalable text and shapes",
-    "calculating": "Calculating image size…",
-    "exportPng": "Export PNG",
-    "exportSvg": "Export SVG",
-    "exporting": "Exporting…",
-    "preparingSvg": "Preparing SVG…",
-    "preparingPng": "Preparing PNG…",
     "attribution": "Created with GeneoGraph",
     "svgStarted": "SVG download started.",
     "pngStarted": "PNG download started.",
@@ -1238,18 +1222,42 @@
     "imageSize": "Image size",
     "svgNote": "Vector text and shapes stay sharp when enlarged. Photos and complex rich text are embedded as images.",
     "scaledWarning": "Large canvas scaled down to fit safely. For sharp text at deep zoom, choose SVG.",
-    "sizeFailed": "Could not calculate the canvas image size.",
+    "exportAs": "Export {{format}}",
+    "preparing": "Preparing the file…",
+    "previewLabel": "Preview of the {{format}} file",
+    "previewFailed": "The file is ready, but its preview could not be shown.",
+    "tryAgain": "Try again",
+    "fileSize": "File size",
+    "boardFileNote": "Canvases stay in this demo until reload. Export again after making changes.",
+    "formats": {
+      "ggboard": {
+        "name": "Editable canvas",
+        "description": "Reopen and keep editing in Geneograph, or send to another Geneograph user."
+      },
+      "png": {
+        "name": "Image",
+        "description": "Post online, send in a chat or add to slides."
+      },
+      "svg": {
+        "name": "Vector image",
+        "description": "Open in design tools. Stays sharp at any size."
+      }
+    },
+    "contents": {
+      "people": "People",
+      "images": "Images",
+      "notes": "Notes and text",
+      "otherObjects": "Other objects",
+      "connections": "Connections"
+    },
     "errors": {
-      "busy": "Export is already in progress.",
-      "noBoard": "Select a canvas before exporting.",
       "empty": "Add visible objects before exporting this canvas.",
       "capacity": "This canvas is too large to export as one PNG. Choose SVG instead.",
       "svgFailed": "The SVG could not be created. Check canvas images and try again, or export PNG.",
       "pngFailed": "The PNG could not be created. Try again or export SVG.",
       "localAssetsBlocked": "This browser blocks local image access for PNG export. Serve the prototype locally and try again.",
       "assetUnavailable": "A required canvas image or the logo is unavailable. Check the asset and try again.",
-      "changed": "The canvas changed during export. Export it again.",
-      "generic": "The canvas image could not be created. Try again or choose SVG."
+      "changed": "The canvas changed during export. Export it again."
     }
   },
   "note": {

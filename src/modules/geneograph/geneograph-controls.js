@@ -580,7 +580,7 @@ function bindGeneographCanvasAndViewControls(root, wrap, connectionTargetSelecto
         )
         ?.addEventListener(
             'click',
-            event => exportGeneographBoard(event.currentTarget)
+            openGeneographExportDialog
         );
 }
 

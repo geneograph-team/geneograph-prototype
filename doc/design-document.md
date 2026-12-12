@@ -224,9 +224,9 @@ Shapes and drawings have separate creation-strip settings, copied into new objec
 
 ### Board files and export
 
-`src/modules/geneograph/geneograph-board-files.js` validates and downloads editable `.ggboard` JSON and imports it into the current project. Board image export is a separate action. It covers the whole visible board, including content outside the editor viewport.
+`src/modules/geneograph/geneograph-board-files.js` validates and builds editable `.ggboard` JSON and imports it into the current project. Image exports cover the whole visible board, including content outside the editor viewport.
 
-The export dialog defaults to Standard PNG and displays PNG dimensions and scale before export. Standard retains the existing pixel budget. High resolution PNG requests 4× scale without a separate application pixel cap. An encoding failure prompts the user to try Standard PNG or SVG. Standalone SVG uses native vector geometry and text where supported, with embedded raster photos and raster captures for rich-text blocks that need browser layout to preserve their appearance.
+Every export starts from one **Export canvas** dialog (`geneograph-export-dialog.js`, #866): a preview on the left, and the editable file, PNG and SVG as a list on the right. It opens on the last exported format, PNG the first time. The chosen format is prepared once; the preview shows that file and Export downloads it, so the two cannot differ. One file is prepared at a time, a format the user has left is skipped, and a file prepared before the canvas changed is not downloaded. An empty canvas can still be exported as an editable file. PNG picks a safe bounded resolution and recommends SVG when a large canvas must be scaled down. Standalone SVG uses native vector geometry and text where supported, with embedded raster photos and raster captures for rich-text blocks that need browser layout to preserve their appearance.
 
 ## 8. Albums and Archive
 
@@ -275,7 +275,7 @@ Other important boundaries:
 | Import GEDCOM | Parses and validates UTF-8 GEDCOM 5.5.1 locally | Commits supported genealogy as a separate session project and reports skipped data. |
 | Edit a Geneograph board | Interactive objects, settings, and undo/redo | Current session unless an editable board file is downloaded. |
 | Export/import a Geneograph `.ggboard` | Real validated board JSON download and current-project import | Explicit file transfer, not automatic save. |
-| Export Geneograph PNG | Real browser-side image download | Static image only; it is not an editable board. |
+| Export Geneograph PNG or SVG | Real browser-side image download | Static image only; it is not an editable board. |
 | Add a browser-local Archive document | Real local preview/download path for supported formats | Imported contents are lost on reload. |
 | Use Places map / autocomplete | OpenFreeMap map tiles plus Geoapify / LocationIQ browser search on a hosted origin | No durable search cache; availability depends on external providers, allowed referrers and connectivity. Manual place entry remains usable without them. |
 | Use Publish wizard | Preview/simulated output interaction | No generated publication file. |

@@ -51,7 +51,7 @@ function createContext()
     vm.runInContext(section(records, 'normalizeGeneographBoardAsset', 'getGeneographBoardAsset'), context);
     vm.runInContext(`const GENEO_BOARD_FILE_FORMAT = 'geneograph-board'; const GENEO_BOARD_FILE_VERSION = 1; const GENEO_BOARD_FILE_MAX_BYTES = 100 * 1024 * 1024;`, context);
     vm.runInContext(section(boardFiles, 'geneoBoardFileError', 'geneoBoardFileErrorToast'), context);
-    vm.runInContext(section(boardFiles, 'geneoBoardImageData', 'downloadGeneographBoardFile').replace(/async\s*$/, ''), context);
+    vm.runInContext(section(boardFiles, 'geneoBoardImageData', 'renderGeneographBoardFileExport').replace(/async\s*$/, ''), context);
     vm.runInContext(section(archiveDialogs, 'archiveRetainBoardImages', 'openArchiveDeleteFileConfirm'), context);
     return { context, toasts, released };
 }

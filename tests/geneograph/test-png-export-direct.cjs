@@ -10,6 +10,10 @@ const exportSrc = fs.readFileSync(
     path.join(__dirname, '../../src/modules/geneograph/geneograph-export.js'),
     'utf8'
 );
+const dialogSrc = fs.readFileSync(
+    path.join(__dirname, '../../src/modules/geneograph/geneograph-export-dialog.js'),
+    'utf8'
+);
 
 async function runTest()
 {
@@ -17,7 +21,6 @@ async function runTest()
     let encodeCalls = 0;
     let throwRangeErrorOnCapture = false;
     let downloaded = null;
-    let toastMessage = '';
     const drawnOps = [];
     const createdCanvases = [];
 
@@ -211,12 +214,7 @@ async function runTest()
         location: { protocol: 'http:' },
         state: {},
         icon: { logo: '<svg></svg>' },
-        showToast(msg)
-        {
-            toastMessage = msg;
-        },
-        showActionToast() {},
-        hideToast() {},
+        showToast() {},
         trackUsageEvent() {},
         commitGeneoInlineEdit() {},
         selectedGeneographBoard: () => board,
@@ -323,14 +321,15 @@ async function runTest()
     currentConnections = [{ id: 'c1' }];
     const largeBoardNodes = currentNodes;
     createdCanvases.length = 0;
-    const pngResult = await ctx.runGeneographPngExport();
+    const pngResult = await ctx.renderGeneographPngExport();
     assert.equal(pngResult.ok, true, 'Direct PNG export succeeds');
     assert.equal(htmlToImageCalls, 0, 'Large board must not call htmlToImage.toCanvas');
     // encodeURIComponent is only called once for the small GeneoGraph attribution SVG logo.
     assert.equal(encodeCalls, 1, 'Large board must only serialize the small attribution logo SVG');
     assert.equal(drawnOps.includes('drawImage:canvas'), false, 'Direct PNG allocates a single full-board canvas including attribution');
-    assert.ok(downloaded && downloaded.download === 'QA Export Test.png', 'PNG download initiated');
-    assert.ok(toastMessage.includes('PNG'), 'Completion toast shown');
+    assert.equal(pngResult.blob.type, 'image/png', 'PNG file prepared');
+    assert.ok(pngResult.width > 0 && pngResult.height > 0, 'PNG reports its pixel size');
+    assert.equal(downloaded, null, 'Preparing a file does not download it');
     const panelDrawIndex = drawnOps.findIndex(op => Array.isArray(op) && op[0] === 'fallbackCard' && op[1] === 'panel-bg');
     const strokeIndex = drawnOps.findIndex(op => op === 'stroke');
     const cardDrawIndex = drawnOps.findIndex(op => Array.isArray(op) && op[0] === 'fallbackCard' && op[1] === 'n-0');
@@ -345,74 +344,115 @@ async function runTest()
     assert.ok(dimensions.width <= profile.maxSide && dimensions.height <= profile.maxSide,
         'Output stays within the selected side limit');
 
-    // Dialog presentation: labeled dimensions, format-specific action, retry and SVG fidelity note.
-    const radio = value => ({ value, checked: value === 'png', disabled: false,
-        addEventListener(_type, listener) { this.change = listener; } });
-    const radios = [radio('png'), radio('svg')];
-    const submit = { disabled: true, textContent: '' };
-    const cancel = { disabled: false };
-    const errorEl = { hidden: true, textContent: '' };
-    const status = new FakeElement('p');
-    status.replaceChildren = function (...children) { this.textContent = ''; this.children = children; };
-    const dialog = {
-        isConnected: true,
-        querySelector(selector)
-        {
-            if (selector === '[type="submit"]') return submit;
-            if (selector === '[data-close]') return cancel;
-            if (selector === '[data-geneo-export-error]') return errorEl;
-            if (selector === '[data-geneo-export-size]') return status;
-            if (selector === 'input[name="format"]:checked') return radios.find(input => input.checked);
-        },
-        querySelectorAll: () => radios,
-        addEventListener(_type, listener) { this.submit = listener; }
-    };
-    ctx.modalBackdrop = { querySelector: () => dialog };
-    let dialogMarkup = '';
-    ctx.openModal = markup => { dialogMarkup = markup; };
+    // Dialog: the previewed file is the downloaded file, exports run one at a time,
+    // and work that is no longer wanted never renders or downloads (#866).
+    const stored = new Map();
+    const events = [];
+    ctx.localStorage = { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) };
+    ctx.trackUsageEvent = (name, properties) => events.push([name, { ...properties }]);
     ctx.escapeHtml = String;
-    ctx.icon.check = '<svg aria-hidden="true"></svg>';
+    ctx.i18nFormatNumber = String;
+    ctx.formatMediaBytes = size => `${size} B`;
     ctx.state.language = 'en';
-    ctx.openGeneographVisualExport();
-    await new Promise(resolve => setImmediate(resolve));
-    assert.ok(dialogMarkup.includes('geneo-export-format-check'));
-    assert.ok(dialogMarkup.includes('>Format</legend>'));
-    assert.equal(submit.textContent, 'Export PNG');
-    assert.equal(submit.disabled, false);
-    assert.equal(status.children[0].children[0].textContent, 'Image size');
-    const englishSize = status.children[0].children[1].textContent;
-    assert.match(englishSize, /^[0-9,]+ × [0-9,]+ px$/);
-    assert.ok(englishSize.includes(','));
-    radios[0].checked = false;
-    radios[1].checked = true;
-    radios[1].change();
-    assert.equal(submit.textContent, 'Export SVG');
-    assert.equal(submit.disabled, true);
-    await new Promise(resolve => setImmediate(resolve));
-    assert.equal(submit.disabled, false);
-    assert.match(status.textContent, /Photos and complex rich text/);
-    const originalSvg = ctx.runGeneographSvgExport;
-    let finishExport;
-    ctx.runGeneographSvgExport = () => new Promise(resolve => { finishExport = resolve; });
-    const failed = dialog.submit({ preventDefault() {} });
-    assert.equal(submit.textContent, 'Exporting…');
-    assert.equal(radios[0].disabled, true);
-    finishExport({ ok: false, message: 'Test failure' });
-    await failed;
-    assert.equal(submit.textContent, 'Export SVG');
-    assert.equal(submit.disabled, false);
-    assert.equal(errorEl.hidden, false);
-    ctx.runGeneographSvgExport = originalSvg;
-    radios[1].checked = false;
-    radios[0].checked = true;
-    ctx.state.language = 'ru';
-    radios[0].change();
-    await new Promise(resolve => setImmediate(resolve));
-    assert.equal(submit.textContent, 'Экспорт PNG');
-    assert.equal(status.children[0].children[0].textContent, 'Размер изображения');
-    assert.equal(errorEl.hidden, true);
-    assert.equal(status.children[0].children[1].textContent, englishSize.replace(/,/g, '\u00a0'));
-    ctx.state.language = 'en';
+    ctx.setTimeout = callback => setImmediate(callback);
+    vm.runInContext(dialogSrc, ctx);
+    ctx.geneoExportPreviewCanvas = async () => new FakeElement('canvas');
+    const settle = async () => { for (let turn = 0; turn < 12; turn++) await new Promise(resolve => setImmediate(resolve)); };
+    const openDialog = () =>
+    {
+        let markup = '';
+        const part = () => ({ innerHTML: '', children: [], disabled: false, textContent: '',
+            replaceChildren(...children) { this.children = children; this.innerHTML = ''; },
+            querySelector: () => null });
+        const parts = { preview: part(), details: part(), submit: part() };
+        const form = {
+            isConnected: true, radios: [],
+            querySelector(selector)
+            {
+                if (selector === '[data-geneo-export-preview]') return parts.preview;
+                if (selector === '[data-geneo-export-details]') return parts.details;
+                if (selector === '[type="submit"]') return parts.submit;
+                if (selector === 'input[name="format"]:checked') return this.radios.find(input => input.checked);
+            },
+            querySelectorAll() { return this.radios; },
+            addEventListener(_type, listener) { this.submit = () => listener({ preventDefault() {} }); }
+        };
+        ctx.openModal = html =>
+        {
+            markup = html;
+            form.radios = [...html.matchAll(/name="format" value="(\w+)" (checked)?/g)].map(match => ({
+                value: match[1], checked: Boolean(match[2]), focus() {},
+                addEventListener(_type, listener) { this.change = listener; }
+            }));
+        };
+        ctx.modalBackdrop = { querySelector: () => form };
+        ctx.closeModal = () => { form.isConnected = false; };
+        ctx.openGeneographExportDialog();
+        return { form, ...parts, markup, choose(value)
+        {
+            form.radios.forEach(input => { input.checked = input.value === value; });
+            form.radios.find(input => input.checked).change();
+        } };
+    };
+    const renders = [];
+    const output = (format, extra) => ({ ok: true, revision: ctx.geneoExportBoardRevision(board),
+        blob: { type: format, size: 10 }, width: 20, height: 10, scale: 1, ...extra });
+    const realRenderers = { png: ctx.renderGeneographPngExport, svg: ctx.renderGeneographSvgExport };
+    ctx.renderGeneographPngExport = async () => { renders.push('png'); return output('png'); };
+    ctx.renderGeneographSvgExport = async () => { renders.push('svg'); return output('svg'); };
+    ctx.renderGeneographBoardFileExport = async () => { renders.push('ggboard'); return output('ggboard', { width: 0 }); };
+
+    let dialog = openDialog();
+    assert.deepEqual(dialog.form.radios.map(input => input.value), ['ggboard', 'png', 'svg']);
+    assert.equal(dialog.form.querySelector('input[name="format"]:checked').value, 'png', 'PNG is the first-time format');
+    assert.equal(dialog.submit.disabled, true, 'Export waits for the prepared file');
+    await settle();
+    assert.equal(dialog.submit.disabled, false);
+    assert.equal(dialog.submit.textContent, 'Export PNG');
+    assert.match(dialog.details.innerHTML, /20 × 10 px/);
+    dialog.choose('svg');
+    dialog.choose('ggboard');
+    await settle();
+    assert.deepEqual(renders, ['png', 'ggboard'], 'A format left before its turn is not rendered');
+    assert.equal(dialog.submit.textContent, 'Export .ggboard');
+    dialog.choose('png');
+    await settle();
+    assert.equal(renders.length, 2, 'A prepared format is reused');
+    dialog.choose('ggboard');
+    await settle();
+    dialog.form.submit();
+    assert.equal(downloaded?.download, 'QA Export Test.ggboard');
+    assert.deepEqual(events, [['board_exported', { format: 'ggboard' }]]);
+    assert.equal(dialog.form.isConnected, false, 'A finished export closes the dialog');
+
+    // The last exported format opens next time; closing early leaves nothing behind.
+    downloaded = null;
+    renders.length = 0;
+    dialog = openDialog();
+    assert.equal(dialog.form.querySelector('input[name="format"]:checked').value, 'ggboard');
+    dialog.form.isConnected = false;
+    await settle();
+    assert.deepEqual(renders, [], 'A closed dialog prepares nothing');
+    assert.equal(downloaded, null);
+
+    // A failure keeps the dialog usable, and a changed canvas is never downloaded.
+    events.length = 0;
+    ctx.renderGeneographPngExport = async () => ({ ok: false, message: 'Test failure' });
+    dialog = openDialog();
+    dialog.choose('png');
+    await settle();
+    assert.match(dialog.preview.innerHTML, /Test failure/);
+    assert.equal(dialog.submit.disabled, true);
+    assert.deepEqual(events, [['error_shown', { code: 'image_export_failed' }]]);
+    dialog.choose('svg');
+    await settle();
+    assert.equal(dialog.submit.disabled, false, 'Another format still works after a failure');
+    board.modifiedAt = 'edited-after-preparing';
+    dialog.form.submit();
+    assert.equal(downloaded, null, 'An outdated file is not downloaded');
+    assert.match(dialog.preview.innerHTML, /canvas changed/);
+    ctx.renderGeneographPngExport = realRenderers.png;
+    ctx.renderGeneographSvgExport = realRenderers.svg;
 
     const adaptive = vm.runInContext('GENEO_PNG_ADAPTIVE_PROFILE', ctx);
     assert.equal(adaptive.maxPixels, 33554432, 'Adaptive PNG enforces 32 MP finite pixel ceiling');
@@ -430,9 +470,9 @@ async function runTest()
     // Case 2: Large board (> 250 nodes) SVG export uses direct vector emitter without unsafe markup.
     downloaded = null;
     lastSerializedSvg = '';
-    const svgResult = await ctx.runGeneographSvgExport();
+    const svgResult = await ctx.renderGeneographSvgExport();
     assert.equal(svgResult.ok, true, 'Direct SVG export succeeds for large board');
-    assert.equal(downloaded?.download, 'QA Export Test.svg', 'SVG download initiated');
+    assert.equal(svgResult.blob.type, 'image/svg+xml', 'SVG file prepared');
     assert.ok(lastSerializedSvg.includes('viewBox='), 'SVG has valid viewBox');
     assert.ok(lastSerializedSvg.includes('M 10 10 L 80 80'), 'Direct SVG includes vector connector paths');
     assert.ok(lastSerializedSvg.includes('>1901<'), 'Direct SVG includes relationship date text');
@@ -450,11 +490,11 @@ async function runTest()
     // Provide DOM bounding measurement for small-board stage path.
     const measureOrig = ctx.geneoPngMeasure;
     ctx.geneoPngMeasure = () => ({ left: 264, top: 284, right: 476, bottom: 416 });
-    await ctx.runGeneographPngExport();
+    const fallbackResult = await ctx.renderGeneographPngExport();
     ctx.geneoPngMeasure = measureOrig;
 
     assert.equal(htmlToImageCalls, 1, 'Small board attempts htmlToImage first');
-    assert.ok(downloaded && downloaded.download === 'QA Export Test.png', 'RangeError fallback still exports PNG');
+    assert.equal(fallbackResult.ok, true, 'RangeError fallback still exports PNG');
     assert.ok(
         drawnOps.some(op => Array.isArray(op) && op[0] === 'setTransform' && op[5] < 0),
         'Fallback adjusts worldOriginX/Y from stage-local bounds cleanly'
@@ -464,14 +504,14 @@ async function runTest()
     // before download instead of mixing board revisions.
     currentNodes = largeBoardNodes;
     currentConnections = [{ id: 'c1' }];
-    for (const run of [ctx.runGeneographPngExport, ctx.runGeneographSvgExport])
+    for (const run of [ctx.renderGeneographPngExport, ctx.renderGeneographSvgExport])
     {
         downloaded = null;
         ctx.document.fonts = { get ready() { board.modifiedAt = `edited-${Math.random()}`; return Promise.resolve(); } };
         const result = await run();
         assert.equal(result.ok, false, 'Export stops when the board changes');
         assert.equal(result.messageKey, 'export.errors.changed');
-        assert.equal(downloaded, null, 'No mixed-revision file is downloaded');
+        assert.equal(result.blob, undefined, 'No mixed-revision file is returned');
     }
     ctx.document.fonts = { ready: Promise.resolve() };
 

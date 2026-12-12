@@ -4,43 +4,6 @@ const GENEO_BOARD_FILE_MAX_BYTES = 100 * 1024 * 1024;
 // Board-file identifiers are written into editor markup, so imports accept only the token shape the app creates.
 const GENEO_BOARD_FILE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/;
 
-function openGeneographExportMenu(anchor)
-{
-    if (!(anchor instanceof HTMLElement)) return;
-    if (document.getElementById('projectMenu') && menuLifecycleAnchor === anchor)
-    {
-        closeMenu();
-        return;
-    }
-    closeMenu();
-    const menu = document.createElement('div');
-    menu.id = 'projectMenu';
-    menu.className = 'menu-popover geneo-export-menu';
-    menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', geneoText('boardFiles.menu.label'));
-    menu.innerHTML = `
-        <button type="button" role="menuitem" data-geneo-export-file>${icon.export}<span>${escapeHtml(geneoText('boardFiles.menu.editableFile'))}</span></button>
-        <button type="button" role="menuitem" data-geneo-export-png>${icon.image}<span>${escapeHtml(geneoText('boardFiles.menu.boardImage'))}</span></button>
-        <p>${escapeHtml(geneoText('boardFiles.menu.note'))}</p>`;
-    document.body.appendChild(menu);
-    const rect = anchor.getBoundingClientRect();
-    const width = menu.offsetWidth;
-    const height = menu.offsetHeight;
-    menu.style.left = `${Math.max(8, Math.min(rect.right - width, innerWidth - width - 8))}px`;
-    menu.style.top = `${rect.bottom + height + 8 <= innerHeight ? rect.bottom + 6 : Math.max(8, rect.top - height - 6)}px`;
-    menu.querySelector('[data-geneo-export-file]').addEventListener('click', () =>
-    {
-        closeMenu();
-        downloadGeneographBoardFile();
-    });
-    menu.querySelector('[data-geneo-export-png]').addEventListener('click', () =>
-    {
-        closeMenu();
-        openGeneographVisualExport();
-    });
-    bindMenuLifecycle(anchor);
-}
-
 // Board file errors carry a stable code; the message is the localized catalog text.
 function geneoBoardFileError(code)
 {
@@ -216,29 +179,21 @@ async function buildGeneographBoardFile(board = selectedGeneographBoard())
     return json;
 }
 
-async function downloadGeneographBoardFile()
+async function renderGeneographBoardFileExport()
 {
-    const board = selectedGeneographBoard();
-    if (!board) return;
     try
     {
-        const json = await buildGeneographBoardFile(board);
-        const blob = new Blob([json], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = geneoPngFilename(geneoBoardDisplayTitle(board)).replace(/\.png$/, '.ggboard');
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-        geneoToast('boardFiles.exported');
-        trackUsageEvent('board_exported', { format: 'ggboard' });
+        const board = selectedGeneographBoard();
+        const revision = board && geneoExportBoardRevision(board);
+        const blob = new Blob([await buildGeneographBoardFile(board)], { type: 'application/json' });
+        geneoAssertExportBoardRevision(revision);
+        return { ok: true, revision, blob };
     }
     catch (error)
     {
-        geneoBoardFileErrorToast(error, 'boardFiles.exportFailed');
-        trackUsageEvent('error_shown', { code: 'board_export_failed' });
+        if (error.name === 'GeneoBoardFileError') return { ok: false, message: error.message };
+        console.error('Geneograph canvas file export failed:', error);
+        return geneoExportFailure(error, 'boardFiles.exportFailed');
     }
 }
 

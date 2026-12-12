@@ -162,7 +162,6 @@ const geneoTourSecondarySelectors = {
     'places-add-coordinates': '#modalBackdrop [data-place-coordinate-details]',
     'places-add-map': '[data-places-coordinate-bar]:not([hidden]) #placesConfirmMapEdit',
     'places-outro': '[data-topbar-help]',
-    'geneograph-export': '.geneo-editor-toolbar [data-geneo-export]',
     'geneograph-sockets-intro': geneoTourFamilySelector(geneoTourSeedTargets.couple),
     'geneograph-sockets-partners': geneoTourSocketSelector(geneoTourSeedTargets.silver, 'right'),
     'geneograph-sockets-children': geneoTourSocketSelector(geneoTourSeedTargets.silver, 'bottom'),
@@ -860,7 +859,7 @@ function geneoTourTarget(index)
         'geneograph-sockets-children': geneoTourSocketSelector(geneoTourSeedTargets.silver, 'top'),
         'geneograph-sockets-context': geneoTourNodeSelector(geneoTourSeedTargets.image),
         'geneograph-inspector': '.geneo-inspector:not(.collapsed)',
-        'geneograph-export': '#projectMenu.geneo-export-menu',
+        'geneograph-export': '.geneo-editor-toolbar [data-geneo-export]',
         'geneograph-to-albums': '.topnav [data-module="Albums"]'
     };
     const mobileGeneographTarget = innerWidth <= BREAKPOINTS.tablet && {
@@ -947,7 +946,7 @@ function geneoTourClosePreview()
     }
     if (geneoTourRuntime.ownedPreview === 'modal' && modalBackdrop.classList.contains('open'))
         closeModal({ force: true });
-    if (['geneograph-export', 'geneograph-toolbar-overflow'].includes(geneoTourRuntime.ownedPreview)) closeMenu();
+    if (geneoTourRuntime.ownedPreview === 'geneograph-toolbar-overflow') closeMenu();
     if (geneoTourRuntime.ownedPreview === 'tour-help') closeTopbarPopover();
     if (geneoTourRuntime.albumsModalSelection)
     {
@@ -978,19 +977,6 @@ function geneoTourOpenPreview(step)
             menuLifecycleController?.abort();
             menu.inert = true;
             geneoTourRuntime.ownedPreview = 'geneograph-toolbar-overflow';
-        }
-    }
-    if (step.id === 'geneograph-export')
-    {
-        const anchor = main.querySelector('[data-geneo-export]');
-        if (!anchor) return;
-        openGeneographExportMenu(anchor);
-        const menu = document.querySelector('#projectMenu.geneo-export-menu');
-        if (menu)
-        {
-            menuLifecycleController?.abort();
-            menu.inert = true;
-            geneoTourRuntime.ownedPreview = 'geneograph-export';
         }
     }
     if (['places-add-modal', 'places-add-coordinates', 'places-add-create'].includes(step.id))
@@ -1821,7 +1807,7 @@ function geneoTourPosition()
         return;
     }
     const rect = geneoTourTargetRect(target);
-    const padding = stepId === 'geneograph-export' ? 1 : stepId === 'places-add-modal' ? 2 : ['people-columns', 'people-filters', 'albums-filters', 'archive-filters',
+    const padding = stepId === 'places-add-modal' ? 2 : ['people-columns', 'people-filters', 'albums-filters', 'archive-filters',
         'notes-filters', 'places-filters', 'places-routes', 'places-actions',
         'places-add-coordinates'].includes(stepId) ? 2 : 8;
     const toHole = bounds => ({
@@ -1876,11 +1862,8 @@ function geneoTourPosition()
     {
         const sheetHeight = card.offsetHeight;
         const bottomSheetTop = innerHeight - sheetHeight;
-        const sheetTargets = stepId === 'geneograph-export' ? holes : [primary];
-        const topOverlap = sheetTargets.reduce((sum, hole) =>
-            sum + Math.max(0, Math.min(hole.bottom, sheetHeight) - hole.top), 0);
-        const bottomOverlap = sheetTargets.reduce((sum, hole) =>
-            sum + Math.max(0, hole.bottom - Math.max(hole.top, bottomSheetTop)), 0);
+        const topOverlap = Math.max(0, Math.min(primary.bottom, sheetHeight) - primary.top);
+        const bottomOverlap = Math.max(0, primary.bottom - Math.max(primary.top, bottomSheetTop));
         if (topOverlap > 0 && bottomOverlap > 0 && !geneoTourRuntime.mobileScrollAdjusted)
         {
             geneoTourRuntime.mobileScrollAdjusted = true;
@@ -1903,10 +1886,6 @@ function geneoTourPosition()
     const width = card.offsetWidth;
     const height = card.offsetHeight;
     const preferred = [];
-    if (stepId === 'geneograph-export' && secondary)
-        preferred.push([Math.min(x, secondary.left) - width - 12,
-            Math.max(12, Math.min(y, innerHeight - height - 12))],
-        [Math.min(x, innerWidth - width - 12), Math.max(bottom, secondary.bottom) + 12]);
     if (desktopConnected && meaningful(primary) && meaningful(secondary))
         preferred.push([Math.max(...holes.map(hole => hole.right)) + 12,
             Math.max(12, Math.min(y, innerHeight - height - 12))]);

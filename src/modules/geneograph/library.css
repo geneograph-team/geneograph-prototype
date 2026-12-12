@@ -316,28 +316,253 @@
         var(--text-tertiary);
 }
 
-.modal.geneo-visual-export-modal {
-    width: min(100%, 440px);
+/* Export canvas (#866): the prepared file on the left, formats on the right. */
+.modal.geneo-export-modal {
+    display: flex;
+    width: min(100%, 980px);
+    overflow: hidden;
 }
 
-.geneo-visual-export-modal .modal-body {
+.geneo-export-modal form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.geneo-export-modal .modal-body {
     display: grid;
-    gap: var(--space-3);
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: var(--space-5);
+    min-height: 0;
+    overflow-y: auto;
 }
 
-.geneo-visual-export-modal select {
+.geneo-export-preview {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    height: 420px;
+    padding: var(--space-4);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    background: var(--surface-workspace);
+}
+
+.geneo-export-preview canvas {
+    display: block;
+    max-width: 100%;
+    max-height: 386px;
+    outline: 1px solid var(--border-default);
+}
+
+.geneo-export-modal .button.primary:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+.geneo-export-message {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+    max-width: 320px;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.45;
+    text-align: center;
+}
+
+.geneo-export-message p {
+    margin: 0;
+}
+
+.geneo-export-file {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+    width: min(100%, 280px);
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.geneo-export-file .geneo-export-facts {
     width: 100%;
 }
 
-.geneo-visual-export-modal [data-geneo-export-size] {
-    margin: 0;
-    color: var(--text-secondary);
-    overflow-wrap: anywhere;
+.geneo-export-options {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    min-width: 0;
 }
 
-.geneo-visual-export-modal [data-geneo-export-size] strong {
+.geneo-export-formats {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.geneo-export-format {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 12px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    background: var(--surface-card);
+    cursor: pointer;
+    transition: border-color var(--ease), background-color var(--ease);
+}
+
+.geneo-export-format:hover {
+    background: var(--surface-card-hover);
+}
+
+.geneo-export-format input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.geneo-export-format:has(input:checked) {
+    border-color: var(--brand-green-300);
+    background: var(--surface-selected);
+}
+
+.geneo-export-format:has(input:focus-visible) {
+    outline: var(--control-focus-width) solid var(--control-focus-color);
+    outline-offset: 2px;
+}
+
+.geneo-export-format-icon {
+    display: grid;
+    flex: 0 0 40px;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+    background: var(--gg-accent-heritage-green-container);
+    color: var(--gg-accent-heritage-green-on-container);
+}
+
+[data-geneo-export-format="png"] .geneo-export-format-icon {
+    background: var(--gg-accent-creative-blue-container);
+    color: var(--gg-accent-creative-blue-on-container);
+}
+
+[data-geneo-export-format="svg"] .geneo-export-format-icon {
+    background: var(--gg-accent-investigation-purple-container);
+    color: var(--gg-accent-investigation-purple-on-container);
+}
+
+.geneo-export-format-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.geneo-export-format-copy {
+    display: grid;
+    flex: 1 1 auto;
+    gap: 2px;
+    min-width: 0;
+}
+
+.geneo-export-format-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px var(--space-2);
+    color: var(--text-primary);
+    font-size: 14px;
+}
+
+.geneo-export-format-tag {
+    padding: 1px 6px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.geneo-export-format-desc {
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.geneo-export-format-check {
+    display: grid;
+    flex: 0 0 18px;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    color: var(--brand-green-300);
+    visibility: hidden;
+}
+
+.geneo-export-format:has(input:checked) .geneo-export-format-check {
+    visibility: visible;
+}
+
+.geneo-export-format-check svg {
+    display: block;
+    width: 12px;
+    height: 12px;
+}
+
+.geneo-export-facts {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+}
+
+.geneo-export-facts > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.geneo-export-facts dt {
+    color: var(--text-secondary);
+}
+
+.geneo-export-facts dd {
+    margin: 0;
     color: var(--text-primary);
     font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.geneo-export-details p {
+    margin: var(--space-2) 0 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+@media (max-width: 900px) {
+    .geneo-export-modal .modal-body {
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+    }
+
+    .geneo-export-preview {
+        height: 260px;
+    }
+
+    .geneo-export-preview canvas {
+        max-height: 226px;
+    }
 }
 
 .geneo-board-create-modal,

@@ -1,8 +1,4 @@
 // PNG export renders a full-detail board snapshot independently of the viewport.
-const geneoPngExportRuntime = {
-    busy: false
-};
-
 const GENEO_PNG_PADDING = 48;
 const GENEO_PNG_ADAPTIVE_PROFILE = Object.freeze({
     maxScale: 2,
@@ -30,6 +26,18 @@ function geneoAssertExportBoardRevision(revision)
     throw error;
 }
 
+// Expected outcomes, such as an empty canvas, are not reported as failures.
+function geneoExportFailure(error, fallbackKey)
+{
+    const messageKey = error.kind === 'empty' ? 'export.errors.empty'
+        : error.kind === 'changed' ? 'export.errors.changed'
+            : error.kind === 'capacity' ? 'export.errors.capacity'
+                : error.kind === 'asset' ? location.protocol === 'file:' && error.phase === 'embed'
+                    ? 'export.errors.localAssetsBlocked' : 'export.errors.assetUnavailable'
+                    : fallbackKey;
+    return { ok: false, expected: ['empty', 'changed'].includes(error.kind), messageKey, message: geneoText(messageKey) };
+}
+
 function geneoPngAssetError(label, phase, cause)
 {
     const error = new Error(`Geneograph PNG asset ${phase}: ${label}`);
@@ -38,17 +46,6 @@ function geneoPngAssetError(label, phase, cause)
     error.resource = label;
     error.cause = cause;
     return error;
-}
-
-function geneoPngSetBusy(busy)
-{
-    geneoPngExportRuntime.busy = busy;
-    document.querySelectorAll('[data-geneo-export], [data-geneo-toolbar-action="export"]')
-        .forEach(button =>
-        {
-            button.disabled = busy;
-            button.setAttribute('aria-busy', String(busy));
-        });
 }
 
 function geneoPngRequiredPhotos(board, visibleNodes)
@@ -832,94 +829,6 @@ function geneoPngRenderDirectCanvas({
     return canvas;
 }
 
-function openGeneographVisualExport()
-{
-    const board = selectedGeneographBoard();
-    if (!board || geneoPngExportRuntime.busy) return;
-    openModal(`
-        <div class="modal geneo-visual-export-modal" role="dialog" aria-modal="true" aria-labelledby="geneoVisualExportTitle">
-            <div class="modal-header">
-                <h2 id="geneoVisualExportTitle">${escapeHtml(geneoText('export.title'))}</h2>
-                <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
-            </div>
-            <form data-geneo-visual-export>
-                <div class="modal-body">
-                    <fieldset class="geneo-export-format-group">
-                        <legend class="geneo-export-format-legend">${escapeHtml(geneoText('export.format'))}</legend>
-                        <div class="geneo-export-format-grid">
-                            <label class="geneo-export-format-card">
-                                <input type="radio" name="format" value="png" checked>
-                                <span class="geneo-export-format-heading">
-                                    <span class="geneo-export-format-title">${escapeHtml(geneoText('export.png'))}</span>
-                                    <span class="geneo-export-format-check" aria-hidden="true">${icon.check}</span>
-                                </span>
-                                <span class="geneo-export-format-desc">${escapeHtml(geneoText('export.pngDescription'))}</span>
-                            </label>
-                            <label class="geneo-export-format-card">
-                                <input type="radio" name="format" value="svg">
-                                <span class="geneo-export-format-heading">
-                                    <span class="geneo-export-format-title">${escapeHtml(geneoText('export.svg'))}</span>
-                                    <span class="geneo-export-format-check" aria-hidden="true">${icon.check}</span>
-                                </span>
-                                <span class="geneo-export-format-desc">${escapeHtml(geneoText('export.svgDescription'))}</span>
-                            </label>
-                        </div>
-                    </fieldset>
-                    <p id="geneoVisualExportSize" class="geneo-export-size" data-geneo-export-size role="status">${escapeHtml(geneoText('export.calculating'))}</p>
-                    <p class="geneo-export-error" data-geneo-export-error role="alert" hidden></p>
-                </div>
-                <div class="modal-footer">
-                    <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
-                    <button class="button primary" type="submit" disabled>${escapeHtml(geneoText('export.exportPng'))}</button>
-                </div>
-            </form>
-        </div>`);
-    const form = modalBackdrop.querySelector('[data-geneo-visual-export]');
-    if (!form) return;
-    const submit = form.querySelector('[type="submit"]');
-    const cancel = form.querySelector('[data-close]');
-    const errorEl = form.querySelector('[data-geneo-export-error]');
-    const radios = [...form.querySelectorAll('input[name="format"]')];
-    const selectedFormat = () => radios.find(input => input.checked)?.value || 'png';
-    const updateSubmitLabel = () => { submit.textContent = geneoText(selectedFormat() === 'svg' ? 'export.exportSvg' : 'export.exportPng'); };
-    const updateSize = () =>
-    {
-        updateSubmitLabel();
-        errorEl.hidden = true;
-        errorEl.textContent = '';
-        updateGeneographVisualExportSize(board, form, submit, selectedFormat());
-    };
-    radios.forEach(input => input.addEventListener('change', updateSize));
-    form.addEventListener('submit', async event =>
-    {
-        event.preventDefault();
-        if (submit.disabled || geneoPngExportRuntime.busy || selectedGeneographBoard()?.id !== board.id) return;
-        const format = selectedFormat();
-        errorEl.hidden = true;
-        errorEl.textContent = '';
-        radios.forEach(input => { input.disabled = true; });
-        submit.disabled = true;
-        if (cancel) cancel.disabled = true;
-        submit.textContent = geneoText('export.exporting');
-        const result = format === 'svg'
-            ? await runGeneographSvgExport({ suppressErrorToast: true })
-            : await runGeneographPngExport(GENEO_PNG_ADAPTIVE_PROFILE, { suppressErrorToast: true });
-        if (!form.isConnected) return;
-        if (result?.ok)
-        {
-            closeModal();
-            return;
-        }
-        radios.forEach(input => { input.disabled = false; });
-        if (cancel) cancel.disabled = false;
-        submit.disabled = false;
-        updateSubmitLabel();
-        errorEl.textContent = geneoText(result?.messageKey || 'export.errors.generic');
-        errorEl.hidden = false;
-    });
-    updateSize();
-}
-
 function geneoPngUsesDirectCanvas(board, nodes)
 {
     return nodes.length > GENEO_PNG_DIRECT_NODE_THRESHOLD
@@ -1083,6 +992,11 @@ async function geneoSvgProjectElement(parent, source, origin, clips)
         if (child.nodeType === 1) await geneoSvgProjectElement(parent, child, origin, clips);
         else if (child.nodeType === 3) geneoSvgText(parent, child, origin);
     }
+}
+
+function geneoExportFilename(board, extension)
+{
+    return geneoPngFilename(geneoBoardDisplayTitle(board)).replace(/\.png$/, `.${extension}`);
 }
 
 function geneoDownloadVisualExport(blob, filename)
@@ -1458,20 +1372,13 @@ async function geneoSvgRenderDirectBoard({
     for (const node of foregroundNodes) await drawNode(node);
 }
 
-async function runGeneographSvgExport({ suppressErrorToast = false } = {})
+async function renderGeneographSvgExport()
 {
-    if (geneoPngExportRuntime.busy) return { ok: false, messageKey: 'export.errors.busy' };
-    const originalBoard = selectedGeneographBoard();
-    if (!originalBoard) return { ok: false, messageKey: 'export.errors.noBoard' };
-    geneoPngSetBusy(true);
-    showActionToast({ message: geneoText('export.preparingSvg'), duration: 600000 });
     let host;
     let logoCanvas;
     try
     {
-        if (state.geneoInlineEditNodeId) commitGeneoInlineEdit(false);
         const board = selectedGeneographBoard();
-        if (board?.id !== originalBoard.id) throw new Error('Board changed before export.');
         const revision = geneoExportBoardRevision(board);
         const nodes = board.diagram.nodes.filter(geneoNodeEffectiveVisible);
         if (!nodes.length)
@@ -1561,25 +1468,15 @@ async function runGeneographSvgExport({ suppressErrorToast = false } = {})
             'font-weight': 600, 'dominant-baseline': 'central'
         }, attribution));
         geneoAssertExportBoardRevision(revision);
-        geneoDownloadVisualExport(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }),
-            geneoPngFilename(geneoBoardDisplayTitle(board)).replace(/\.png$/, '.svg'));
-        hideToast();
-        geneoToast('export.svgStarted');
-        trackUsageEvent('board_exported', { format: 'svg' });
-        return { ok: true };
+        return {
+            ok: true, revision, width, height,
+            blob: new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' })
+        };
     }
     catch (error)
     {
         if (!['empty', 'changed'].includes(error.kind)) console.error('Geneograph SVG export failed:', error);
-        hideToast();
-        const messageKey = error.kind === 'empty' ? 'export.errors.empty'
-            : error.kind === 'changed' ? 'export.errors.changed' : 'export.errors.svgFailed';
-        if (!suppressErrorToast)
-        {
-            geneoToast(messageKey);
-            trackUsageEvent('error_shown', { code: 'image_export_failed' });
-        }
-        return { ok: false, messageKey };
+        return geneoExportFailure(error, 'export.errors.svgFailed');
     }
     finally
     {
@@ -1589,105 +1486,19 @@ async function runGeneographSvgExport({ suppressErrorToast = false } = {})
             logoCanvas.width = 0;
             logoCanvas.height = 0;
         }
-        geneoPngSetBusy(false);
     }
 }
 
-async function updateGeneographVisualExportSize(board, form, submit, format)
+async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
 {
-    const status = form.querySelector('[data-geneo-export-size]');
-    const currentFormat = () => form.querySelector('input[name="format"]:checked')?.value || form.elements.namedItem('format')?.value;
-    let host;
-    submit.disabled = true;
-    status.textContent = geneoText('export.calculating');
-    try
-    {
-        await document.fonts.ready;
-        if (!form.isConnected || selectedGeneographBoard()?.id !== board.id || currentFormat() !== format) return;
-        const nodes = board.diagram.nodes.filter(geneoNodeEffectiveVisible);
-        if (!nodes.length)
-        {
-            status.textContent = geneoText('export.errors.empty');
-            return;
-        }
-        if (format === 'svg')
-        {
-            status.textContent = geneoText('export.svgNote');
-            submit.disabled = false;
-            return;
-        }
-        let bounds;
-        if (geneoPngUsesDirectCanvas(board, nodes))
-        {
-            const connectorEntries = [];
-            renderGeneographConnectors(null, { publish: false, collectEntries: connectorEntries });
-            bounds = geneoPngDirectBounds(board.diagram, nodes, connectorEntries);
-        }
-        else
-        {
-            const stage = geneoPngBuildStage(nodes, geneoCanvasRuntime.bounds || geneoDerivedCanvasBounds(board.diagram));
-            host = document.createElement('div');
-            host.className = 'geneo-export-host';
-            host.setAttribute('aria-hidden', 'true');
-            host.appendChild(stage);
-            document.body.appendChild(host);
-            syncGeneographPersonCardTextFit(stage, 1);
-            bounds = geneoPngMeasure(stage);
-        }
-        if (!form.isConnected || selectedGeneographBoard()?.id !== board.id || currentFormat() !== format) return;
-        const width = bounds.right - bounds.left + GENEO_PNG_PADDING * 2;
-        const height = bounds.bottom - bounds.top + GENEO_PNG_PADDING * 2;
-        const attribution = geneoText('export.attribution');
-        const profile = GENEO_PNG_ADAPTIVE_PROFILE;
-        const scale = geneoPngOutputScale(width, height, attribution, profile);
-        const dimensions = geneoPngDimensions(width, height, scale, attribution);
-        const sizeRow = document.createElement('span');
-        sizeRow.className = 'geneo-export-dimensions';
-        const label = document.createElement('span');
-        label.textContent = geneoText('export.imageSize');
-        const size = document.createElement('strong');
-        size.textContent = `${i18nFormatNumber(dimensions.width)} × ${i18nFormatNumber(dimensions.height)} px`;
-        sizeRow.append(label, size);
-        status.replaceChildren(sizeRow);
-        if (scale < GENEO_PNG_REDUCED_DETAIL_SCALE)
-        {
-            const warning = document.createElement('span');
-            warning.className = 'geneo-export-size-warning';
-            warning.textContent = geneoText('export.scaledWarning');
-            status.append(warning);
-        }
-        submit.disabled = false;
-    }
-    catch (error)
-    {
-        status.textContent = geneoText(error.kind === 'capacity' ? 'export.errors.capacity' : 'export.sizeFailed');
-    }
-    finally
-    {
-        host?.remove();
-    }
-}
-
-async function runGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE, { suppressErrorToast = false } = {})
-{
-    if (geneoPngExportRuntime.busy) return { ok: false, messageKey: 'export.errors.busy' };
-    const originalBoard = selectedGeneographBoard();
-    if (!originalBoard) return { ok: false, messageKey: 'export.errors.noBoard' };
-
-    geneoPngSetBusy(true);
-    showActionToast({ message: geneoText('export.preparingPng'), duration: 600000 });
     let host = null;
     let capturedCanvas = null;
     let finalCanvas = null;
 
     try
     {
-        if (state.geneoInlineEditNodeId) commitGeneoInlineEdit(false);
-        geneoPngSetBusy(true);
         const board = selectedGeneographBoard();
-        if (!board || board.id !== originalBoard.id) throw new Error('Board changed before export.');
         const revision = geneoExportBoardRevision(board);
-        const boardTitle = geneoBoardDisplayTitle(board);
         const attribution = geneoText('export.attribution');
         const visibleNodes = board.diagram.nodes.filter(geneoNodeEffectiveVisible);
         if (!visibleNodes.length)
@@ -1872,29 +1683,12 @@ async function runGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE, { su
 
         const blob = await geneoPngCanvasBlob(finalCanvas);
         geneoAssertExportBoardRevision(revision);
-        geneoDownloadVisualExport(blob, geneoPngFilename(boardTitle));
-        hideToast();
-        geneoToast(scale < 1 ? 'export.pngReduced' : 'export.pngStarted');
-        trackUsageEvent('board_exported', { format: 'png' });
-        return { ok: true, reduced: scale < 1 };
+        return { ok: true, revision, blob, width: finalWidth, height: finalHeight, scale };
     }
     catch (error)
     {
         if (!['empty', 'changed'].includes(error.kind)) console.error('Geneograph PNG export failed:', error);
-        hideToast();
-        const messageKey = error.kind === 'empty'
-            ? 'export.errors.empty'
-            : error.kind === 'asset'
-                ? location.protocol === 'file:' && error.phase === 'embed'
-                    ? 'export.errors.localAssetsBlocked' : 'export.errors.assetUnavailable'
-                : error.kind === 'capacity' ? 'export.errors.capacity'
-                    : error.kind === 'changed' ? 'export.errors.changed' : 'export.errors.pngFailed';
-        if (!suppressErrorToast)
-        {
-            geneoToast(messageKey);
-            trackUsageEvent('error_shown', { code: 'image_export_failed' });
-        }
-        return { ok: false, messageKey };
+        return geneoExportFailure(error, 'export.errors.pngFailed');
     }
     finally
     {
@@ -1909,6 +1703,5 @@ async function runGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE, { su
             finalCanvas.width = 0;
             finalCanvas.height = 0;
         }
-        geneoPngSetBusy(false);
     }
 }
