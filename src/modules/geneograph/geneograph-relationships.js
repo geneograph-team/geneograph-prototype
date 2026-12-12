@@ -470,11 +470,14 @@ function duplicateGeneographSelection()
 function geneoSetSelectedObjectsProperty(property, value)
 {
     const nodes = geneoObjectGroupNodes();
-    if (!nodes.length || nodes.every(node => node[property] === value)) return;
+    // Connections can be hidden but not locked.
+    const changed = [...nodes, ...(property === 'visible' ? selectedGeneographConnections() : [])]
+        .filter(item => item[property] !== value);
+    if (!changed.length) return;
     geneoPushHistory();
-    nodes.forEach(node => { node[property] = value; });
-    if (property === 'visible' && !value) selectGeneographCanvas();
+    changed.forEach(item => { item[property] = value; });
+    if (nodes.length && property === 'visible' && !value) selectGeneographCanvas();
     touchGeneographBoard();
-    renderGeneographEditorPreserveScroll();
+    renderGeneographEditorPreserveScroll({ preserveSidebarScroll: true });
 }
 

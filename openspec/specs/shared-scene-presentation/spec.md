@@ -72,6 +72,12 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 - **AND** a modified empty-canvas click SHALL preserve selection, and cancelling a marquee SHALL restore its initial selection
 - **AND** the temporary tool SHALL be resolved before native or accelerated hit dispatch, return to Pan when released, and modified selection SHALL NOT begin object, crop or connector-route editing
 
+#### Scenario: A user opens the context menu on a selected item
+
+- **WHEN** a user opens the context menu on a board object, connector or family bus that is already fully part of the selection
+- **THEN** the whole selection SHALL be kept and the actions SHALL apply to every eligible selected item, with connector-only selections offering no object-only actions
+- **AND** opening it on any other item SHALL first select that item alone
+
 #### Scenario: A user exports a board image
 
 - **WHEN** a user opens Board image export

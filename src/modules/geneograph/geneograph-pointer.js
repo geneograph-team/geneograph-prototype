@@ -287,52 +287,49 @@ function bindGeneoConnectionContextMenu(element, surface = 'canvas')
     });
 }
 
-function openGeneographObjectContextMenu(nodeId, clientX, clientY, surface = 'canvas', connectionIds = null)
+// The menu acts on the whole selection when its target is part of it; any other
+// target is selected alone first.
+function openGeneographObjectContextMenu(targetId, clientX, clientY, surface = 'canvas', connectionIds = null)
 {
     const targets = Array.isArray(connectionIds)
         ? [...new Set(connectionIds)].filter(id => Boolean(getGeneographConnection(id)))
         : null;
     const isConnection = Boolean(targets?.length);
-    const node = isConnection ? getGeneographConnection(nodeId) : getGeneographNode(nodeId);
-    if (!node) return;
+    if (!isConnection && !getGeneographNode(targetId)) return;
     closeGeneographObjectContextMenu();
     closeMenu();
-    if (isConnection)
-    {
-        // Context actions must not act on unrelated selected nodes or connections.
-        setGeneographSelection([], targets, { connectionId: nodeId });
-        refreshGeneographSelection('connectionSelection');
-    }
-    else
-    {
-        if (!geneoSelectedNodeIdSet().has(nodeId)) selectGeneographNode(nodeId);
-        if (state.selectedGeneoConnectionIds.length)
-            setGeneographNodeSelection([...geneoSelectedNodeIdSet()], nodeId);
-        refreshGeneographSelection(surface === 'sidebar' ? 'layerSelection' : 'canvasSelection');
-    }
-    const anchor = isConnection
+    const primary = isConnection ? { connectionId: targetId } : { nodeId: targetId };
+    const selectedNodeIds = geneoSelectedNodeIdSet();
+    const selectedConnectionIds = geneoSelectedConnectionIdSet();
+    const alreadySelected = isConnection
+        ? targets.every(id => selectedConnectionIds.has(id)) : selectedNodeIds.has(targetId);
+    if (alreadySelected) setGeneographSelection([...selectedNodeIds], [...selectedConnectionIds], primary);
+    else setGeneographSelection(isConnection ? [] : [targetId], targets || [], primary);
+    refreshGeneographSelection(surface === 'sidebar' ? 'layerSelection'
+        : isConnection ? 'connectionSelection' : 'canvasSelection');
+    const findAnchor = () => isConnection
         ? (surface === 'sidebar'
-            ? sidebar.querySelector(`[data-geneo-layer-connection="${CSS.escape(nodeId)}"]`)
-            : surface === 'inspector' ? main.querySelector(`[data-geneo-inspector-connection="${CSS.escape(nodeId)}"]`)
+            ? sidebar.querySelector(`[data-geneo-layer-connection="${CSS.escape(targetId)}"]`)
+            : surface === 'inspector' ? main.querySelector(`[data-geneo-inspector-connection="${CSS.escape(targetId)}"]`)
                 : main.querySelector(targets.length > 1
                 ? `[data-geneo-family-bus="${CSS.escape(targets.join(','))}"]`
-                : `[data-geneo-connection="${CSS.escape(nodeId)}"]`))
+                : `[data-geneo-connection="${CSS.escape(targetId)}"]`))
         : (surface === 'sidebar'
-            ? sidebar.querySelector(`[data-geneo-layer="${CSS.escape(nodeId)}"]`)
-            : main.querySelector(`.geneo-node[data-geneo-node="${CSS.escape(nodeId)}"]`));
-    if (!anchor) return;
-    const nodes = isConnection ? [] : geneoObjectGroupNodes();
-    const visible = isConnection
-        ? targets.some(id => getGeneographConnection(id)?.visible !== false)
-        : nodes.some(item => item.visible);
-    const locked = isConnection ? false : nodes.every(item => item.locked);
-    const groups = isConnection ? [
+            ? sidebar.querySelector(`[data-geneo-layer="${CSS.escape(targetId)}"]`)
+            : main.querySelector(`.geneo-node[data-geneo-node="${CSS.escape(targetId)}"]`));
+    const nodes = geneoObjectGroupNodes();
+    const connections = selectedGeneographConnections();
+    const connectionsOnly = !nodes.length;
+    const node = nodes.length === 1 && !connections.length ? nodes[0] : null;
+    const visible = nodes.some(item => item.visible) || connections.some(item => item.visible !== false);
+    const locked = nodes.every(item => item.locked);
+    const groups = connectionsOnly ? [
         { label: 'visibility', actions: [[visible ? 'hide' : 'show', visible ? 'hide' : 'show', visible ? icon.eyeOff : icon.eye]] },
-        { label: '', actions: [['delete', targets.length > 1 ? 'deleteConnections' : 'deleteConnection', icon.trash]] }
+        { label: '', actions: [['delete', connections.length > 1 ? 'deleteConnections' : 'deleteConnection', icon.trash]] }
     ] : [
-        ...(nodes.length === 1 && node.type === 'image' && resolveGeneographImageSource(node).available ? [{ label: '', actions: [['crop', 'cropImage', icon.image]] }] : []),
-        ...(nodes.length === 1 && geneoLinkedNote(node) ? [{ label: '', actions: [['open-note', 'openInNotes', icon.openlink], ['note-board-only', 'makeBoardOnly', icon.unlink]] }] : []),
-        ...(nodes.length === 1 && geneoStickyCanSaveAsNote(node) ? [{ label: '', actions: [['save-note', 'saveAsNote', icon.note]] }] : []),
+        ...(node?.type === 'image' && resolveGeneographImageSource(node).available ? [{ label: '', actions: [['crop', 'cropImage', icon.image]] }] : []),
+        ...(node && geneoLinkedNote(node) ? [{ label: '', actions: [['open-note', 'openInNotes', icon.openlink], ['note-board-only', 'makeBoardOnly', icon.unlink]] }] : []),
+        ...(node && geneoStickyCanSaveAsNote(node) ? [{ label: '', actions: [['save-note', 'saveAsNote', icon.note]] }] : []),
         { label: 'layerOrder', actions: [['forward', 'forward', icon.arrow], ['front', 'front', icon.doublechevronSidebar], ['backward', 'backward', icon.arrow], ['back', 'back', icon.doublechevronSidebar]] },
         { label: 'edit', actions: [['duplicate', 'duplicate', icon.copy], ['copy', 'copy', icon.copy], ['cut', 'cut', icon.cut], ...(geneoObjectClipboard?.boardId === selectedGeneographBoard()?.id ? [['paste', 'paste', icon.paste]] : [])] },
         { label: 'visibility', actions: [[visible ? 'hide' : 'show', visible ? 'hide' : 'show', visible ? icon.eyeOff : icon.eye], [locked ? 'unlock' : 'lock', locked ? 'unlock' : 'lock', locked ? icon.unlock : icon.lock]] },
@@ -342,7 +339,7 @@ function openGeneographObjectContextMenu(nodeId, clientX, clientY, surface = 'ca
     menu.id = 'projectMenu';
     menu.className = 'menu-popover geneo-object-context-menu';
     menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', geneoText(isConnection ? 'objectMenu.connectionActions' : 'objectMenu.objectActions'));
+    menu.setAttribute('aria-label', geneoText(connectionsOnly ? 'objectMenu.connectionActions' : 'objectMenu.objectActions'));
     menu.style.visibility = 'hidden';
     menu.innerHTML = renderActionMenuGroups(groups.map(group => ({
         label: group.label ? geneoText('objectMenu.groups.' + group.label) : '',
@@ -364,24 +361,7 @@ function openGeneographObjectContextMenu(nodeId, clientX, clientY, surface = 'ca
         const action = event.target.closest('[data-geneo-object-action]')?.dataset.geneoObjectAction;
         if (!action || event.target.closest('button')?.disabled) return;
         closeGeneographObjectContextMenu();
-        if (isConnection)
-        {
-            if (action === 'hide' || action === 'show')
-            {
-                const nextVisible = action === 'show';
-                const changed = targets.map(id => getGeneographConnection(id))
-                    .filter(item => item && (item.visible !== false) !== nextVisible);
-                if (changed.length)
-                {
-                    geneoPushHistory();
-                    changed.forEach(item => { item.visible = nextVisible; });
-                    touchGeneographBoard();
-                    renderGeneographEditorPreserveScroll({ preserveSidebarScroll: surface === 'sidebar' });
-                }
-            }
-            else if (action === 'delete') deleteGeneographSelection();
-        }
-        else if (['forward', 'front', 'backward', 'back'].includes(action)) geneoApplyLayerOrder(action);
+        if (['forward', 'front', 'backward', 'back'].includes(action)) geneoApplyLayerOrder(action);
         else if (action === 'crop') geneoBeginImageCrop(node);
         else if (action === 'open-note') return openGeneographStickyNote(node.id);
         else if (action === 'note-board-only') makeGeneographStickyBoardOnly(node.id);
@@ -395,17 +375,7 @@ function openGeneographObjectContextMenu(nodeId, clientX, clientY, surface = 'ca
         else if (action === 'delete') deleteGeneographSelection();
         requestAnimationFrame(() =>
         {
-            const restored = isConnection
-                ? (surface === 'sidebar'
-                    ? sidebar.querySelector(`[data-geneo-layer-connection="${CSS.escape(nodeId)}"]`)
-                    : surface === 'inspector' ? main.querySelector(`[data-geneo-inspector-connection="${CSS.escape(nodeId)}"]`)
-                        : main.querySelector(targets.length > 1
-                        ? `[data-geneo-family-bus="${CSS.escape(targets.join(','))}"]`
-                        : `[data-geneo-connection="${CSS.escape(nodeId)}"]`))
-                : (surface === 'sidebar'
-                    ? sidebar.querySelector(`[data-geneo-layer="${CSS.escape(nodeId)}"]`)
-                    : main.querySelector(`.geneo-node[data-geneo-node="${CSS.escape(nodeId)}"]`));
-            (restored || sidebar.querySelector('[data-geneo-layer-connection], [data-geneo-layer], button'))
+            (findAnchor() || sidebar.querySelector('[data-geneo-layer-connection], [data-geneo-layer], button'))
                 ?.focus({ preventScroll: true });
         });
     });
@@ -415,7 +385,7 @@ function openGeneographObjectContextMenu(nodeId, clientX, clientY, surface = 'ca
         const index = items.indexOf(document.activeElement);
         if (event.key === 'Escape')
         {
-            event.preventDefault(); event.stopPropagation(); closeGeneographObjectContextMenu(); anchor.focus();
+            event.preventDefault(); event.stopPropagation(); closeGeneographObjectContextMenu(); findAnchor()?.focus({ preventScroll: true });
         }
         else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key))
         {
