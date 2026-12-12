@@ -52,6 +52,10 @@ async function runTest()
         {
             this.attributes.set(k, String(v));
         },
+        getBoundingClientRect()
+        {
+            return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+        },
         appendChild(child)
         {
             this.children.push(child);
@@ -245,6 +249,7 @@ async function runTest()
             titleLine: node.title || node.id,
             personInfo: null
         }),
+        geneoTraceCardShape() {},
         geneoDrawFallbackCard(context, node)
         {
             drawnOps.push(['fallbackCard', node.id, node.type]);
@@ -289,7 +294,7 @@ async function runTest()
             baseURI: 'http://localhost/index.html',
             fonts: { ready: Promise.resolve() },
             documentElement: {},
-            body: { appendChild() {} },
+            body: { appendChild() {}, append() {} },
             createElement(tag)
             {
                 const el = new FakeElement(tag);
@@ -555,6 +560,30 @@ async function runTest()
     assert.ok(lastSerializedSvg.includes('>1901<'), 'Direct SVG includes relationship date text');
     assert.ok(lastSerializedSvg.includes('>Created with GeneoGraph<'), 'Direct SVG includes attribution text');
     assert.ok(!/<script|\son[a-z]+=/i.test(lastSerializedSvg), 'SVG output contains no script or inline event handlers');
+
+    // Notes, places and group titles on a large canvas use their full layout in both formats (#866).
+    const buildStage = ctx.geneoPngBuildStage, projectElement = ctx.geneoSvgProjectElement;
+    const projected = [];
+    ctx.geneoPngBuildStage = (nodes, _bounds, options) =>
+    {
+        assert.equal(options.connectors, false, 'lines are not laid out a second time');
+        return Object.assign(new FakeElement('div'), { children: nodes.map(node => ({ dataset: { geneoNode: node.id } })) });
+    };
+    ctx.geneoSvgProjectElement = async (_parent, element, origin) =>
+    {
+        projected.push([element.dataset.geneoNode, origin.left, origin.top]);
+    };
+    currentNodes = [...largeBoardNodes, { id: 'note', type: 'sticky', x: 10, y: 400, width: 200, height: 120 }];
+    drawnOps.length = 0;
+    assert.equal((await ctx.renderGeneographSvgExport()).ok, true);
+    assert.deepEqual(projected, [['panel-bg', 200, 200], ['note', 200, 200]], 'SVG places them in canvas coordinates');
+    projected.length = 0;
+    assert.equal((await ctx.renderGeneographPngExport()).ok, true);
+    assert.deepEqual(projected.map(([id]) => id), ['panel-bg', 'note'], 'PNG draws the same layout');
+    assert.ok(!drawnOps.some(op => op[0] === 'fallbackCard' && ['panel-bg', 'note'].includes(op[1])),
+        'they no longer use the simplified card');
+    ctx.geneoPngBuildStage = buildStage;
+    ctx.geneoSvgProjectElement = projectElement;
 
     // Case 3: Small board throwing RangeError inside htmlToImage.toCanvas falls back cleanly to direct canvas.
     htmlToImageCalls = 0;

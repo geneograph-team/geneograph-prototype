@@ -15,4 +15,4 @@ Founder, 12 Dec 2026: live preview with a list (mockup B); last used format, PNG
 
 ## Impact
 
-`geneograph-export-dialog.js` and `geneograph-export-pdf.js` (new), `jspdf`, `svg2pdf.js` and `assets/export-fonts/`, `geneograph-export.js`, `geneograph-board-files.js`, the toolbar, the product tour's export step, `geneograph` catalogs. The `.ggboard` format and the PNG and SVG output do not change.
+`geneograph-export-dialog.js` and `geneograph-export-pdf.js` (new), `jspdf`, `svg2pdf.js` and `assets/export-fonts/`, `geneograph-export.js`, `geneograph-board-files.js`, the toolbar, the product tour's export step, `geneograph` catalogs. The `.ggboard` format does not change. A later review of the exported files against the canvas restored note text sizes, photo crops, photo borders and name spacing, and gave notes on large canvases their full layout.

@@ -91,13 +91,13 @@ function geneoPngRequiredPhotos(board, visibleNodes)
     return photos;
 }
 
-function geneoPngBuildStage(nodes, bounds)
+function geneoPngBuildStage(nodes, bounds, { connectors = true } = {})
 {
     const stage = document.createElement('div');
     stage.className = 'geneo-canvas-stage';
     stage.style.width = `${bounds.width}px`;
     stage.style.height = `${bounds.height}px`;
-    stage.innerHTML = renderGeneographConnectors(null, { publish: false })
+    stage.innerHTML = (connectors ? renderGeneographConnectors(null, { publish: false }) : '')
         + geneoOrderedBoardNodes(nodes).map(node => renderGeneographObject(node, { snapshot: true })).join('');
     // Scene objects render catalog text; keep the legacy engine out of the snapshot.
     geneoPngRemoveEditorContent(stage);
@@ -687,35 +687,39 @@ function geneoPngDrawImageNode(context, node, descriptor, board, loadedImages)
     context.restore();
 }
 
-function geneoPngDrawDirectNode(context, node, board, personById, scale, descriptor, loadedImages, paintState)
+function geneoPngDrawDirectNode(context, node, board, personById, scale, descriptor, loadedImages, paintState, textLayers = new Map())
 {
     const person = node.personId ? personById.get(node.personId) : null;
     const info = descriptor || (typeof geneoCardPaintDescriptor === 'function'
         ? geneoCardPaintDescriptor(node, person, board.diagram)
         : null);
-    if (info?.shadowEnabled && info.fillColor !== 'transparent' && node.type !== 'drawing')
+    if (info?.shadowEnabled && !/^transparent$|, 0\)$/.test(info.fillColor) && node.type !== 'drawing')
     {
+        // The shadow stays outside the item, so it does not show through a translucent fill.
         context.save();
+        context.beginPath();
+        context.rect(node.x - 64, node.y - 64, node.width + 128, node.height + 128);
+        geneoTraceCardShape(context, node, info);
+        context.clip('evenodd');
         context.shadowColor = 'rgba(0, 0, 0, 0.16)';
         context.shadowBlur = 12 * scale;
         context.shadowOffsetY = 4 * scale;
-        context.fillStyle = info.fillColor;
-        context.beginPath?.();
-        if (typeof context.roundRect === 'function')
-        {
-            context.roundRect(node.x, node.y, node.width, node.height, info.radius || 0);
-        }
-        else
-        {
-            context.rect?.(node.x, node.y, node.width, node.height);
-        }
-        context.fill?.();
+        context.fillStyle = '#000000';
+        context.beginPath();
+        geneoTraceCardShape(context, node, info);
+        context.fill();
         context.restore();
+    }
+    const textLayer = textLayers.get(node.id);
+    if (textLayer)
+    {
+        context.drawImage(textLayer.image, textLayer.x, textLayer.y, textLayer.width, textLayer.height);
+        return;
     }
     if (typeof geneoDrawFallbackCard === 'function')
     {
         geneoDrawFallbackCard(context, node, Math.max(scale, 0.65), 'full', false, '',
-            person, board.diagram, info, paintState);
+            person, board.diagram, node.type === 'image' ? { ...info, titleLine: '' } : info, paintState);
     }
     if (node.type === 'image')
     {
@@ -762,6 +766,58 @@ function geneoPngDrawDirectNode(context, node, board, personById, scale, descrip
     }
 }
 
+// Large canvases skip the full page layout, except for items made of text: notes, places and
+// group titles keep their own sizes, wrapping and formatting. `project` receives each item's
+// element with the origin that turns its screen position into canvas coordinates.
+async function geneoExportTextItems(nodes, project)
+{
+    const items = nodes.filter(node => ['sticky', 'text', 'place', 'panel'].includes(node.type));
+    if (!items.length) return project(new Map(), null);
+    const bounds = geneoCanvasRuntime.bounds || geneoDerivedCanvasBounds(selectedGeneographDiagram());
+    const host = document.createElement('div');
+    host.className = 'geneo-export-host';
+    host.setAttribute('aria-hidden', 'true');
+    const stage = geneoPngBuildStage(items, bounds, { connectors: false });
+    host.append(stage);
+    document.body.append(host);
+    try
+    {
+        const rect = stage.getBoundingClientRect();
+        const origin = { left: rect.left - bounds.left, top: rect.top - bounds.top };
+        const elements = new Map([...stage.children].map(element => [element.dataset.geneoNode, element]));
+        await project(elements, origin);
+    }
+    finally
+    {
+        host.remove();
+    }
+}
+
+async function geneoPngTextLayers(nodes, scale)
+{
+    const layers = new Map();
+    await geneoExportTextItems(nodes, async (elements, origin) =>
+    {
+        for (const node of nodes)
+        {
+            const element = elements.get(node.id);
+            if (!element) continue;
+            // Borders reach past the item's edge.
+            const edge = 32;
+            const box = { x: node.x - edge, y: node.y - edge, width: node.width + edge * 2, height: node.height + edge * 2 };
+            const svg = geneoSvgElement('svg', {
+                width: box.width * scale, height: box.height * scale, viewBox: [box.x, box.y, box.width, box.height].join(' ')
+            });
+            const clips = geneoSvgElement('defs');
+            svg.append(clips);
+            await geneoSvgProjectElement(svg, element, origin, clips);
+            const source = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+            layers.set(node.id, { ...box, image: await geneoPngLoadImage(source, 'canvas note') });
+        }
+    });
+    return layers;
+}
+
 function geneoPngRenderDirectCanvas({
     board,
     visibleNodes,
@@ -773,6 +829,7 @@ function geneoPngRenderDirectCanvas({
     scale,
     background,
     loadedImages = new Map(),
+    textLayers = new Map(),
     canvasWidth = 0,
     canvasHeight = 0,
     offsetX = 0
@@ -804,7 +861,7 @@ function geneoPngRenderDirectCanvas({
 
     for (const node of panelNodes)
     {
-        geneoPngDrawDirectNode(context, node, board, personById, scale, null, loadedImages, paintState);
+        geneoPngDrawDirectNode(context, node, board, personById, scale, null, loadedImages, paintState, textLayers);
     }
 
     const uiPalette = typeof getComputedStyle === 'function' && typeof document !== 'undefined' && document.documentElement
@@ -819,7 +876,7 @@ function geneoPngRenderDirectCanvas({
 
     for (const node of foregroundNodes)
     {
-        geneoPngDrawDirectNode(context, node, board, personById, scale, null, loadedImages, paintState);
+        geneoPngDrawDirectNode(context, node, board, personById, scale, null, loadedImages, paintState, textLayers);
     }
 
     context.setTransform(1, 0, 0, 1, 0, 0);
@@ -1108,7 +1165,9 @@ async function geneoSvgRenderDirectBoard({
     clips,
     board,
     visibleNodes,
-    connectorEntries = []
+    connectorEntries = [],
+    elements,
+    origin
 })
 {
     const orderedNodes = typeof geneoOrderedBoardNodes === 'function'
@@ -1126,6 +1185,12 @@ async function geneoSvgRenderDirectBoard({
 
     const drawNode = async node =>
     {
+        const element = elements.get(node.id);
+        if (element)
+        {
+            await geneoSvgProjectElement(svg, element, origin, clips);
+            return;
+        }
         const person = node.personId ? personById.get(node.personId) : null;
         const info = typeof geneoCardPaintDescriptor === 'function'
             ? geneoCardPaintDescriptor(node, person, board.diagram)
@@ -1300,23 +1365,6 @@ async function geneoSvgRenderDirectBoard({
             return;
         }
 
-        if (info.titleLine)
-        {
-            const clipId = 'geneo-export-clip-' + clips.childElementCount;
-            const clip = geneoSvgElement('clipPath', { id: clipId });
-            clip.append(geneoSvgElement('rect', { x: node.x, y: node.y, width: node.width, height: node.height }));
-            clips.append(clip);
-            svg.append(geneoSvgElement('text', {
-                x: node.x + 8,
-                y: node.y + 6,
-                fill: info.textColor,
-                'font-family': 'Inter, system-ui, sans-serif',
-                'font-size': 13,
-                'font-weight': 650,
-                'dominant-baseline': 'hanging',
-                'clip-path': `url(#${clipId})`
-            }, info.titleLine));
-        }
     };
 
     for (const node of panelNodes) await drawNode(node);
@@ -1426,7 +1474,8 @@ async function buildGeneographExportSvg({ pdf = false } = {})
             svg.append(geneoSvgElement('rect', { x, y, width, height, fill: background }));
             clips = geneoSvgElement('defs');
             svg.append(clips);
-            await geneoSvgRenderDirectBoard({ svg, clips, board, visibleNodes: nodes, connectorEntries });
+            await geneoExportTextItems(nodes, (elements, origin) =>
+                geneoSvgRenderDirectBoard({ svg, clips, board, visibleNodes: nodes, connectorEntries, elements, origin }));
         }
         else
         {
@@ -1561,6 +1610,7 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
                 geneoPngLoadDirectImages(requiredPhotos),
                 geneoPngLogo()
             ]);
+            const textLayers = await geneoPngTextLayers(visibleNodes, scale);
             logo = loadedLogo;
             const capturedWidth = Math.max(1, Math.ceil(boardWidth * scale));
             capturedCanvas = geneoPngRenderDirectCanvas({
@@ -1574,6 +1624,7 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
                 scale,
                 background,
                 loadedImages,
+                textLayers,
                 canvasWidth: dimensions.width,
                 canvasHeight: dimensions.height,
                 offsetX: Math.max(0, (dimensions.width - capturedWidth) / 2)
@@ -1638,6 +1689,7 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
                 const connectorEntries = [];
                 renderGeneographConnectors(null, { publish: false, collectEntries: connectorEntries });
                 const loadedImages = await geneoPngLoadDirectImages(requiredPhotos);
+                const textLayers = await geneoPngTextLayers(visibleNodes, scale);
                 const capturedWidth = Math.max(1, Math.ceil(boardWidth * scale));
                 capturedCanvas = geneoPngRenderDirectCanvas({
                     board,
@@ -1650,6 +1702,7 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
                     scale,
                     background,
                     loadedImages,
+                    textLayers,
                     canvasWidth: dimensions.width,
                     canvasHeight: dimensions.height,
                     offsetX: Math.max(0, (dimensions.width - capturedWidth) / 2)

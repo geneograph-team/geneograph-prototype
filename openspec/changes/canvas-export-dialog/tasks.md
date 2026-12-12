@@ -10,6 +10,7 @@
 - [x] 2.3 All entry points use the dialog; old menu, dialog, styles and strings removed
 - [x] 2.4 English and Russian strings; tests
 - [ ] 2.5 Founder QA
+- [x] 2.6 Compare PNG, SVG and PDF with the canvas for every formatting option, and fix the differences
 
 ## 3. PDF: Canvas size and Fit to paper
 

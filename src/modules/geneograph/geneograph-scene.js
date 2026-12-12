@@ -1071,6 +1071,20 @@ function geneoCardPaintDescriptor(node, person, diagram, preview = false, detail
     };
 }
 
+function geneoTraceCardShape(context, { x, y, width, height }, { shape, radius })
+{
+    if (shape === 'ellipse') context.ellipse(x + width / 2, y + height / 2, width / 2, height / 2, 0, 0, Math.PI * 2);
+    else if (shape === 'diamond' || shape === 'triangle' || shape === 'hexagon')
+    {
+        const vertices = shape === 'diamond' ? [[.5, 0], [1, .5], [.5, 1], [0, .5]]
+            : shape === 'triangle' ? [[.5, 0], [1, 1], [0, 1]]
+                : [[.25, 0], [.75, 0], [1, .5], [.75, 1], [.25, 1], [0, .5]];
+        vertices.forEach(([px, py], index) => context[index ? 'lineTo' : 'moveTo'](x + width * px, y + height * py));
+        context.closePath();
+    }
+    else context.roundRect(x, y, width, height, radius);
+}
+
 function geneoDrawFallbackCard(context, node, zoom, tier, selected, selectionColor, person, diagram, descriptor = null, paintState = null)
 {
     const info = descriptor || geneoCardPaintDescriptor(node, person, diagram);
@@ -1107,17 +1121,7 @@ function geneoDrawFallbackCard(context, node, zoom, tier, selected, selectionCol
         context.stroke();
         return;
     }
-    const shape = info.shape;
-    if (shape === 'ellipse') context.ellipse(x + width / 2, y + height / 2, width / 2, height / 2, 0, 0, Math.PI * 2);
-    else if (shape === 'diamond' || shape === 'triangle' || shape === 'hexagon')
-    {
-        const vertices = shape === 'diamond' ? [[.5, 0], [1, .5], [.5, 1], [0, .5]]
-            : shape === 'triangle' ? [[.5, 0], [1, 1], [0, 1]]
-                : [[.25, 0], [.75, 0], [1, .5], [.75, 1], [.25, 1], [0, .5]];
-        vertices.forEach(([px, py], index) => context[index ? 'lineTo' : 'moveTo'](x + width * px, y + height * py));
-        context.closePath();
-    }
-    else context.roundRect(x, y, width, height, info.radius);
+    geneoTraceCardShape(context, node, info);
     context.fill();
     if (info.strokeEnabled) context.stroke();
     if (selected)
