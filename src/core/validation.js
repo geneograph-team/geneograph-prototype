@@ -1038,7 +1038,7 @@ function validateProjectDraftArchiveFiles(validation)
         const owner = 'archiveFiles/' + file.id;
         const referenceFields = Object.keys(references.archiveFiles);
         rejectUnknownFields(owner, file, ['id', 'projectId', 'name', 'originalName', 'kind', 'type', 'mimeType',
-            'sizeBytes', 'favorite', 'description', 'documentDate', 'personRegions',
+            'width', 'height', 'sizeBytes', 'favorite', 'description', 'documentDate', 'personRegions',
             'assetUrl', 'previewUrl', 'thumbnailUrl', 'addedAt', 'updatedAt',
             'size', 'added', 'updated', 'linkedSourceIds', ...referenceFields]);
         for (const field of referenceFields)
@@ -1053,6 +1053,10 @@ function validateProjectDraftArchiveFiles(validation)
                 errors.push(owner + '.' + field + ' must be text when set.');
         if (!Number.isSafeInteger(file.sizeBytes) || file.sizeBytes < 0)
             errors.push(owner + '.sizeBytes must be a nonnegative integer.');
+        // The canvas needs the pixel size of an image to crop and fit it.
+        for (const field of ['width', 'height'])
+            if (file.kind === 'img' && (!Number.isSafeInteger(file[field]) || file[field] < 1))
+                errors.push(owner + '.' + field + ' must be a positive integer.');
         if (Object.hasOwn(file, 'size')) errors.push(owner + ' contains retired file size label.');
         for (const field of ['addedAt', 'updatedAt'])
             if (typeof file[field] !== 'string' || !Number.isFinite(Date.parse(file[field])))

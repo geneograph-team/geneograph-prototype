@@ -1294,6 +1294,7 @@ function gedcomMapAttachments(map)
             const kind = photo ? 'img' : extension === 'pdf' ? 'pdf' : extension === 'csv' ? 'sheet' : 'doc';
             archiveFiles.push({ id, projectId, folderId: null, name: file.name, kind,
                 type: photo ? 'Image' : extension.toUpperCase(), mimeType: photo?.mimeType || file.type, sizeBytes: file.size,
+                ...(photo ? { width: photo.width, height: photo.height } : {}),
                 favorite: false, description: title || '', previewUrl: photo?.src || '',
                 linkedPersonIds: personIds, linkedEventIds: eventIds, linkedNoteIds: [],
                 documentPlaceId: null, linkedPlaceIds: [], addedAt: importedAt, updatedAt: importedAt });

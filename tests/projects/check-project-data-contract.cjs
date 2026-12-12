@@ -439,11 +439,13 @@ for (const field of ['.ops[0].retain', '.ops[1].attributes.header', '.ops[1].att
 const invalidArchiveShape = JSON.parse(before);
 const wrongArchive = invalidArchiveShape.archiveFiles[0];
 Object.assign(wrongArchive, { kind: 'folder', favorite: 1, previewUrl: null, anotherSize: '1 KB' });
+delete invalidArchiveShape.archiveFiles[1].width;
 delete wrongArchive.linkedNoteIds;
 const archiveShapeErrors = context.prepareProjectDraft(project, invalidArchiveShape).errors;
 for (const field of ['.kind is unsupported', '.favorite must be boolean', '.previewUrl must be text',
     '.linkedNoteIds is required', '.anotherSize is unexpected'])
     assert.ok(archiveShapeErrors.some(error => error.includes('archiveFiles/' + wrongArchive.id + field)), field);
+assert.ok(archiveShapeErrors.includes('archiveFiles/' + invalidArchiveShape.archiveFiles[1].id + '.width must be a positive integer.'));
 const invalidPhotoShape = JSON.parse(before);
 const malformedPhoto = invalidPhotoShape.media[0];
 Object.assign(malformedPhoto, { caption: false, favorite: 0, src: {}, updatedAt: null, unknown: 1 });

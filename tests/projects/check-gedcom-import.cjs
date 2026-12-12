@@ -998,6 +998,15 @@ async function verifyAttachments()
     const report = context.gedcomImportReport(draft);
     assert.equal(report.attachmentCount, 2);
     assertImportedCollections(draft);
+
+    // An event photo becomes an Archive image and keeps its pixel size.
+    const eventPhoto = parse(file(['0 @I1@ INDI', '1 DEAT', '2 OBJE', '3 FILE tree.ged.files/portrait.jpg']));
+    const eventReferences = context.gedcomAttachmentReferences(eventPhoto);
+    const eventDraft = context.mapGedcomImport(eventPhoto, project,
+        await context.matchGedcomAttachments(eventReferences, [portrait], () => true), eventReferences);
+    assert.deepEqual(Array.from(eventDraft.errors), []);
+    const { kind, width, height } = eventDraft.records.archiveFiles[0];
+    assert.deepEqual({ kind, width, height }, { kind: 'img', width: 1, height: 1 });
     assert.deepEqual(JSON.parse(JSON.stringify(report.rows)), [
         ['people', 2], ['facts', 1], ['photos', 1], ['archiveFiles', 1]
     ]);

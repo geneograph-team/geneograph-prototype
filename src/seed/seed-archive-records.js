@@ -263,7 +263,7 @@ sampleData.sources = [
 
 sampleData.archiveFiles = [
     {
-        id: 'af1', projectId: 'p1', folderId: 'delo44', name: 'pawford_household_register_2004.png', kind: 'img', type: 'Image', mimeType: 'image/png', sizeBytes: 2782928,
+        id: 'af1', projectId: 'p1', folderId: 'delo44', name: 'pawford_household_register_2004.png', kind: 'img', type: 'Image', mimeType: 'image/png', width: 1536, height: 1024, sizeBytes: 2782928,
         previewUrl: 'assets/documents/pawford-household-register-sample.png', favorite: true,
         description: 'Sample register table with four family names on separate lines.',
         documentDate: {"date":"2004","dateType":"Exact date","state":"known","calendar":"Gregorian","first":{"year":2004,"month":null,"day":null},"second":null,"originalText":"2004","dateLabel":"2004","sortDate":"20040000","date2":"","date2Label":"","sortDate2":"","placeId":null,"reason":""}, linkedPersonIds: ['barnaby', 'daisy', 'silver', 'luna'],
@@ -272,14 +272,14 @@ sampleData.archiveFiles = [
         addedAt: '2026-06-02T09:20:00Z', updatedAt: '2026-06-02T09:20:00Z'
     },
     {
-        id: 'af2', projectId: 'p1', folderId: 'albums-origin', name: 'unidentified_studio_portrait.jpg', kind: 'img', type: 'Image', mimeType: 'image/jpeg', sizeBytes: 156569,
+        id: 'af2', projectId: 'p1', folderId: 'albums-origin', name: 'unidentified_studio_portrait.jpg', kind: 'img', type: 'Image', mimeType: 'image/jpeg', width: 1280, height: 960, sizeBytes: 156569,
         previewUrl: 'assets/photos/unidentified-studio-portrait.jpg', favorite: false,
         description: 'Unidentified studio portrait awaiting a person link and date.',
         documentDate: {"state":"empty","dateType":"Exact date","calendar":"Gregorian","first":{"year":null,"month":null,"day":null},"second":null,"originalText":"","date":"","dateLabel":"","sortDate":"","date2":"","date2Label":"","sortDate2":""}, linkedPersonIds: [], linkedEventIds: [], linkedNoteIds: [], documentPlaceId: null, linkedPlaceIds: [],
         addedAt: '2026-06-02T08:40:00Z', updatedAt: '2026-06-02T08:40:00Z'
     },
     {
-        id: 'af3', projectId: 'p1', folderId: 'opis3', name: 'pawford_register_index_page_12.png', kind: 'img', type: 'Image', mimeType: 'image/png', sizeBytes: 2592368,
+        id: 'af3', projectId: 'p1', folderId: 'opis3', name: 'pawford_register_index_page_12.png', kind: 'img', type: 'Image', mimeType: 'image/png', width: 1536, height: 1024, sizeBytes: 2592368,
         previewUrl: 'assets/documents/pawford-register-index-sample.png', favorite: false,
         description: 'Name index pointing to the household register page.',
         documentDate: {"state":"empty","dateType":"Exact date","calendar":"Gregorian","first":{"year":null,"month":null,"day":null},"second":null,"originalText":"","date":"","dateLabel":"","sortDate":"","date2":"","date2Label":"","sortDate2":""}, linkedPersonIds: ['barnaby', 'silver'],
@@ -288,7 +288,7 @@ sampleData.archiveFiles = [
         addedAt: '2026-06-01T14:10:00Z', updatedAt: '2026-06-01T14:10:00Z'
     },
     {
-        id: 'af4', projectId: 'p1', folderId: 'interviews', name: 'daisy_letter_to_luna_2006.png', kind: 'img', type: 'Image', mimeType: 'image/png', sizeBytes: 2619679,
+        id: 'af4', projectId: 'p1', folderId: 'interviews', name: 'daisy_letter_to_luna_2006.png', kind: 'img', type: 'Image', mimeType: 'image/png', width: 1536, height: 1024, sizeBytes: 2619679,
         previewUrl: 'assets/documents/daisy-letter-sample.png', favorite: false,
         description: 'Sample family letter from Daisy to Luna about preserving photographs.',
         documentDate: {"date":"12.04.2006","dateType":"Exact date","state":"known","calendar":"Gregorian","first":{"year":2006,"month":4,"day":12},"second":null,"originalText":"12 Apr 2006","dateLabel":"12 Apr 2006","sortDate":"20060412","date2":"","date2Label":"","sortDate2":"","placeId":null,"reason":""}, linkedPersonIds: ['daisy', 'luna'],
@@ -297,7 +297,7 @@ sampleData.archiveFiles = [
         addedAt: '2026-05-28T12:00:00Z', updatedAt: '2026-05-28T12:00:00Z'
     },
     {
-        id: 'af5', projectId: 'p1', folderId: 'certificates', name: 'silver_luna_marriage_record_2023.png', kind: 'img', type: 'Image', mimeType: 'image/png', sizeBytes: 2427635,
+        id: 'af5', projectId: 'p1', folderId: 'certificates', name: 'silver_luna_marriage_record_2023.png', kind: 'img', type: 'Image', mimeType: 'image/png', width: 1536, height: 1024, sizeBytes: 2427635,
         previewUrl: 'assets/documents/silver-luna-marriage-record-sample.png', favorite: true,
         description: 'Sample marriage extract for Silver and Luna in Meowbridge.',
         documentDate: {"date":"18.08.2023","dateType":"Exact date","state":"known","calendar":"Gregorian","first":{"year":2023,"month":8,"day":18},"second":null,"originalText":"18 Aug 2023","dateLabel":"18 Aug 2023","sortDate":"20230818","date2":"","date2Label":"","sortDate2":"","placeId":null,"reason":""}, linkedPersonIds: ['silver', 'luna'],
@@ -306,7 +306,7 @@ sampleData.archiveFiles = [
         addedAt: '2026-05-19T10:00:00Z', updatedAt: '2026-05-19T10:00:00Z'
     },
     {
-        id: 'af7', projectId: 'p1', folderId: 'fond12', name: 'silver_birth_announcement_1998.png', kind: 'img', type: 'Image', mimeType: 'image/png', sizeBytes: 2379200,
+        id: 'af7', projectId: 'p1', folderId: 'fond12', name: 'silver_birth_announcement_1998.png', kind: 'img', type: 'Image', mimeType: 'image/png', width: 1536, height: 1024, sizeBytes: 2379200,
         previewUrl: 'assets/documents/silver-birth-announcement-sample-v2.png', favorite: false,
         description: 'Sample birth announcement for Silver Whiskerfield.',
         documentDate: {"date":"03.03.1998","dateType":"Exact date","state":"known","calendar":"Gregorian","first":{"year":1998,"month":3,"day":3},"second":null,"originalText":"03 Mar 1998","dateLabel":"03 Mar 1998","sortDate":"19980303","date2":"","date2Label":"","sortDate2":"","placeId":null,"reason":""}, linkedPersonIds: ['silver'],
@@ -315,7 +315,7 @@ sampleData.archiveFiles = [
         addedAt: '2026-03-29T10:00:00Z', updatedAt: '2026-03-29T10:00:00Z'
     },
     {
-        id: 'af-birth-sample', projectId: 'p1', folderId: 'fond12', name: 'daisy_birth_record_1949.png', kind: 'img', type: 'Image', mimeType: 'image/png', sizeBytes: 2347971,
+        id: 'af-birth-sample', projectId: 'p1', folderId: 'fond12', name: 'daisy_birth_record_1949.png', kind: 'img', type: 'Image', mimeType: 'image/png', width: 1448, height: 1086, sizeBytes: 2347971,
         previewUrl: 'assets/documents/daisy-birth-record-sample.png', favorite: false,
         description: 'Illustrative birth-record extract for Daisy Whiskerfield.',
         documentDate: {"date":"03.06.1949","dateType":"Exact date","state":"known","calendar":"Gregorian","first":{"year":1949,"month":6,"day":3},"second":null,"originalText":"03 Jun 1949","dateLabel":"03 Jun 1949","sortDate":"19490603","date2":"","date2Label":"","sortDate2":"","placeId":null,"reason":""}, linkedPersonIds: ['daisy'], personRegions: { daisy: { x: 0.14, y: 0.36, width: 0.72, height: 0.12 } },
