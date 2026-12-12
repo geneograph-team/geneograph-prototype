@@ -1161,13 +1161,19 @@
 
 .geneo-node-sticky .geneo-rich-text-editor-shell .ql-editor {
     padding: 0;
+}
 
+/* The editor and the saved note share their text sizes. The saved note's class is built
+   in code as geneo-<type>-copy, so a search for the full name finds only these rules. */
+.geneo-node-sticky .geneo-rich-text-editor-shell .ql-editor,
+.geneo-sticky-copy {
     font-size: var(--geneo-node-font-size, 15px);
     font-weight: 600;
     line-height: 1.45;
 }
 
-.geneo-node-sticky .geneo-rich-text-editor-shell .ql-editor h2 {
+.geneo-node-sticky .geneo-rich-text-editor-shell .ql-editor h2,
+.geneo-sticky-copy h2 {
     margin:
         .45em 0 .25em;
 
@@ -1176,7 +1182,8 @@
     line-height: 1.25;
 }
 
-.geneo-node-sticky .geneo-rich-text-editor-shell .ql-editor h3 {
+.geneo-node-sticky .geneo-rich-text-editor-shell .ql-editor h3,
+.geneo-sticky-copy h3 {
     margin:
         .4em 0 .2em;
 
@@ -1560,7 +1567,14 @@
     box-shadow: none;
 }
 
-.geneo-node-text .geneo-rich-text-editor-shell .ql-editor {
+.geneo-text-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+}
+
+.geneo-node-text .geneo-rich-text-editor-shell .ql-editor,
+.geneo-text-copy {
     padding: 8px;
 
     font-size: var(--geneo-node-font-size, 18px);
@@ -1568,7 +1582,8 @@
     line-height: 1.35;
 }
 
-.geneo-node-text .geneo-rich-text-editor-shell .ql-editor h2 {
+.geneo-node-text .geneo-rich-text-editor-shell .ql-editor h2,
+.geneo-text-copy h2 {
     margin:
         .3em 0 .18em;
 
@@ -1577,7 +1592,8 @@
     line-height: 1.15;
 }
 
-.geneo-node-text .geneo-rich-text-editor-shell .ql-editor h3 {
+.geneo-node-text .geneo-rich-text-editor-shell .ql-editor h3,
+.geneo-text-copy h3 {
     margin:
         .3em 0 .18em;
 

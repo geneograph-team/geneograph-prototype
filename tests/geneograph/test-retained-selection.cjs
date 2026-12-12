@@ -201,4 +201,11 @@ assert.ok(geneoCanvasCss.includes('.geneo-node-person[data-geneo-canvas-overlay]
 assert.ok(geneoCanvasCss.includes('.geneo-node-person.selected .geneo-person-avatar:hover > .geneo-avatar-action'),
     'Geneograph reveals avatar action only on avatar hover');
 
+// Saved notes build their class from the item type, so their size rules look unused.
+assert.ok(geneoCanvasRenderSrc.includes('geneo-${escapeHtml(') && geneoCanvasRenderSrc.includes(')}-copy'),
+    'saved notes build their text class from the item type');
+for (const type of ['sticky', 'text'])
+    assert.match(geneoCanvasCss, new RegExp('\\.geneo-' + type + '-copy \\{[^}]*font-size: var\\(--geneo-node-font-size'),
+        type + ' notes keep their chosen text size on the canvas and in exports');
+
 console.log('Geneograph selection retains cards, connectors, viewport and focus, refreshes the inspector and handles, and falls back on diagram replacement.');
