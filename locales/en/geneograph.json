@@ -325,6 +325,8 @@
     "openInPlaces": "Open in Places",
     "makeBoardOnly": "Make canvas-only",
     "opacity": "Opacity",
+    "photoOpacity": "Photo opacity",
+    "borderOpacity": "Border opacity",
     "editCardContent": "Edit card content",
     "collapse": "Collapse inspector",
     "open": "Open inspector",

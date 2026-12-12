@@ -2111,8 +2111,8 @@ function renderGeneoNodeRadiusControl(node)
 function renderGeneoImageOpacityControl(node)
 {
     if (node.type !== 'image') return '';
-    const id = `geneoImageOpacity-${node.id}`;
-    return `<div class="geneo-person-card-radius-row geneo-node-radius-row"><label class="geneo-field" for="${escapeHtml(id)}"><span class="geneo-setting-label">${escapeHtml(geneoText('inspector.opacity'))}</span><span class="geneo-selection-help">0–100%</span></label><input class="geneo-input" id="${escapeHtml(id)}" type="number" min="0" max="100" step="1" value="${node.appearance.imageOpacity ?? 100}" data-geneo-image-opacity="${escapeHtml(node.id)}"></div>`;
+    const label = geneoText('inspector.photoOpacity');
+    return renderGeneoOpacityRow(label, `<label class="geneo-paint-opacity-number"><input type="number" min="0" max="100" step="1" value="${node.appearance.imageOpacity ?? 100}" data-geneo-image-opacity="${escapeHtml(node.id)}" aria-label="${escapeHtml(label)}"><span aria-hidden="true">%</span></label>`);
 }
 
 function renderGeneoNodeFontSizeControl(node)

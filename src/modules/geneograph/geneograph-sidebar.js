@@ -794,6 +794,8 @@ function resolveGeneoPaintTarget(reference)
         // written as an individual node override instead.
         paint: person && !hasPaintOverride ? structuredClone(effectivePaint) : node.appearance[property],
         supportsOpacity: true,
+        // An image also has a photo opacity, so its border opacity is spelled out.
+        opacityLabel: node.type === 'image' ? geneoText('inspector.borderOpacity') : '',
         supportsNone: property !== 'text',
         resettable: property === 'text',
         defaultPaint: inheritedPaint || defaults[property]
@@ -839,6 +841,11 @@ function geneoPaintSwatchLabel(target, paint)
     });
 }
 
+function renderGeneoOpacityRow(label, field)
+{
+    return `<div class="geneo-person-card-radius-row geneo-node-radius-row"><div class="geneo-field"><span class="geneo-setting-label">${escapeHtml(label)}</span><span class="geneo-selection-help">0–100%</span></div>${field}</div>`;
+}
+
 function renderGeneoPaintControl(reference)
 {
     const target = resolveGeneoPaintTarget(reference);
@@ -846,6 +853,11 @@ function renderGeneoPaintControl(reference)
 
     const paint = target.paint;
     const disabled = !paint.enabled;
+    const opacityInput = `<input type="number" min="0" max="100" step="1" value="${paint.opacity}"
+        data-geneo-paint-opacity-number ${disabled ? 'disabled' : ''}
+        aria-label="${escapeHtml(target.opacityLabel || geneoText('paint.opacityOf', { label: target.label }))}">`;
+    const opacityField = `<label class="geneo-paint-opacity-number">${opacityInput}<span aria-hidden="true">%</span></label>`;
+    const inlineOpacity = target.supportsOpacity && !target.opacityLabel;
 
     const action = target.supportsNone
         ? `
@@ -891,9 +903,7 @@ function renderGeneoPaintControl(reference)
             ${action}
           </div>
 
-          <div class="geneo-paint-controls ${
-                target.supportsOpacity ? '' : 'is-color-only'
-            }">
+          <div class="geneo-paint-controls ${inlineOpacity ? '' : 'is-color-only'}">
             <button
               class="geneo-paint-swatch"
               type="button"
@@ -917,28 +927,9 @@ function renderGeneoPaintControl(reference)
               aria-label="${escapeHtml(geneoText('paint.hexColorOf', { label: target.label }))}"
               ${disabled ? 'disabled' : ''}>
 
-            ${
-                target.supportsOpacity
-                    ? `
-                  <label class="geneo-paint-opacity-number">
-                    <input
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="1"
-                      value="${paint.opacity}"
-                      data-geneo-paint-opacity-number
-                      aria-label="${escapeHtml(
-                            geneoText('paint.opacityOf', { label: target.label })
-                        )}"
-                      ${disabled ? 'disabled' : ''}>
-
-                    <span aria-hidden="true">%</span>
-                  </label>
-                `
-                    : ''
-            }
+            ${inlineOpacity ? opacityField : ''}
           </div>
+          ${target.opacityLabel ? renderGeneoOpacityRow(target.opacityLabel, opacityField) : ''}
         </div>
       `;
 }
