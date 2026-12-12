@@ -314,6 +314,7 @@
     "fontSize": "Font size",
     "align": "Align",
     "layout": "Layout",
+    "positionAndSize": "Position & size",
     "andCountMore": "and {{count}} more",
     "dragASelectedObjectOrConnector": "Drag a selected object or connector to move the selection.",
     "imageDetails": "Image details",

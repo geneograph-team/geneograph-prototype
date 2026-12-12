@@ -316,6 +316,7 @@
     "fontSize": "Размер шрифта",
     "align": "Выровнять",
     "layout": "Расположение",
+    "positionAndSize": "Положение и размер",
     "andCountMore": "и ещё {{count}}",
     "dragASelectedObjectOrConnector": "Перетащите выбранный объект или соединитель, чтобы переместить всё выделение.",
     "imageDetails": "Сведения об изображении",

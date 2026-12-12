@@ -1878,7 +1878,7 @@ function renderGeneographNodeLayoutSection(
           ),
 
         id: 'layout',
-        title: 'Position & size',
+        title: geneoText('inspector.positionAndSize'),
 
         content: `
           <div class="geneo-layout-grid">
