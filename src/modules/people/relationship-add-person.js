@@ -414,6 +414,7 @@ function commitAddPersonModalCreate(options = {})
     {
         treeProjectViewState(newPerson.projectId).focusPersonId = newPerson.id;
         state.treeCenterTargetId = newPerson.id;
+        state.treeCenterWithId = connectionResult?.ok ? connectionIntent.anchorPersonId : '';
         renderFamilyTreePreserveScroll();
     }
     else

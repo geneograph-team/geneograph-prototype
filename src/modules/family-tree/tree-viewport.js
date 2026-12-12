@@ -165,6 +165,18 @@ function fitTreeViewport()
     flushTreeViewport(runtime);
 }
 
+// Centers these cards together above the zoom bar, zooming out only when they do not fit.
+function showTreeOccurrences(runtime, entries)
+{
+    const boxes = entries.filter(Boolean).map(entry => entry.bounds);
+    if (!boxes.length) return;
+    const bounds = { left: Math.min(...boxes.map(box => box.left)), right: Math.max(...boxes.map(box => box.right)),
+        top: Math.min(...boxes.map(box => box.top)), bottom: Math.max(...boxes.map(box => box.bottom)) };
+    const { x, y, k } = sceneFit(bounds, runtime.canvas.clientWidth, runtime.canvas.clientHeight,
+        { bottom: SCENE_ZOOM_BAR_SPACE, maxScale: runtime.transform.k });
+    setTreeViewport(runtime, x, y, k);
+}
+
 // The first view of a tree: the focus person at 100%, or on narrow screens the
 // whole tree when it stays readable and the focus person at that scale otherwise.
 function openTreeViewport(runtime, personId)

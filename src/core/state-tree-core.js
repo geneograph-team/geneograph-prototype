@@ -12,6 +12,7 @@ const state = {
     treeProjectViews: {},
     treeCenterTargetId: 'silver',
     treeCenterScale: null,
+    treeCenterWithId: '',
     treeInspectorCollapsed: false,
     inspectorSections: {
         insights: false,

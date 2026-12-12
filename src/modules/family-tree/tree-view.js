@@ -454,6 +454,8 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
     updateTreeViewportLimits(runtime);
     const centerTarget = state.treeCenterTargetId;
     const centerScale = state.treeCenterScale;
+    const centerWith = runtime.scene.primaryByPerson.get(state.treeCenterWithId);
+    state.treeCenterWithId = '';
     state.treeCenterTargetId = '';
     state.treeCenterScale = null;
     const parentalAnchor = runtime.parentalAnchor;
@@ -466,6 +468,8 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
         setTreeViewport(runtime, x + (parentalAnchor.left - anchoredCard.bounds.left) * k,
             y + (parentalAnchor.top - anchoredCard.bounds.top) * k, k);
     }
+    else if (centerTarget && centerWith)
+        showTreeOccurrences(runtime, [runtime.scene.primaryByPerson.get(centerTarget), centerWith]);
     else if (centerTarget && (runtime.hasScene || centerScale !== null || treeViewState.canvasScroll))
         centerTreeOnOccurrence(runtime.scene.primaryByPerson.get(centerTarget), false, centerScale);
     else if (centerTarget) openTreeViewport(runtime, centerTarget);
