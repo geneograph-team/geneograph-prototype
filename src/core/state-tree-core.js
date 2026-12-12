@@ -1874,27 +1874,23 @@ sampleData.notifications = [
     {
         id: 'unsorted-photos',
         kind: 'unsortedPhotos',
-        tone: 'green',
         icon: icon.image
     },
     {
         id: 'places-review',
         kind: 'placesReview',
-        tone: 'blue',
         icon: icon.mapPin
     },
     {
         id: 'rupert-death-next-step',
         kind: 'noteNextStep',
         noteId: 'note-rupert-death',
-        tone: 'purple',
         icon: icon.checklist
     },
     {
         id: 'luna-interview-source',
         kind: 'newSource',
         sourceId: 'as4',
-        tone: 'green',
         icon: icon.archive
     }
 ].map(notification => ({

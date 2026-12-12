@@ -5213,8 +5213,7 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
     padding: var(--space-4);
     border-bottom: 1px solid var(--border-default);
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
+    align-items: center;
     gap: var(--space-3);
 }
 
@@ -5222,6 +5221,10 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
     margin: 0 0 4px;
     font-size: 16px;
     line-height: 1.2;
+}
+
+.topbar-popover-row:disabled strong {
+    color: inherit;
 }
 
 .topbar-popover-header p {
@@ -5261,15 +5264,15 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
     color: var(--text-primary);
 }
 
-.topbar-popover-row.help-center-unavailable,
-.topbar-popover-row.help-center-unavailable:hover {
+.topbar-popover-row:disabled,
+.topbar-popover-row:disabled:hover {
     background: transparent;
     border-color: transparent;
     color: var(--text-tertiary);
     cursor: default;
 }
 
-.topbar-popover-row.help-center-unavailable .topbar-popover-icon {
+.topbar-popover-icon {
     color: var(--text-tertiary);
     border-color: var(--border-default);
     background: var(--surface-card);
@@ -5279,44 +5282,19 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
     width: 34px;
     height: 34px;
     border-radius: 9px;
-    border: 1px solid color-mix(in srgb, var(--gg-primary) 17%, transparent);
-    background: color-mix(in srgb, var(--gg-primary) 11%, transparent);
-    color: var(--brand-green-300);
+    border: 1px solid var(--border-default);
+    background: var(--surface-card-hover);
+    color: inherit;
     display: grid;
     place-items: center;
-    font-weight: 900;
     flex: 0 0 auto;
 }
 
-.topbar-topic-icon svg,
+.topbar-popover-icon svg,
 .global-settings-nav-icon svg {
     width: 16px;
     height: 16px;
     display: block;
-}
-
-.topbar-popover-icon.warn {
-    color: var(--gg-status-warning-accent);
-    background: var(--gg-status-warning-subtle-container);
-    border-color: var(--gg-status-warning-outline);
-}
-
-.topbar-popover-icon.blue {
-    color: var(--blue);
-    background: color-mix(in srgb, var(--gg-accent-creative-blue-accent) 12%, transparent);
-    border-color: color-mix(in srgb, var(--gg-accent-creative-blue-accent) 24%, transparent);
-}
-
-.topbar-popover-icon.purple {
-    color: var(--purple);
-    background: color-mix(in srgb, var(--gg-accent-investigation-purple-accent) 13%, transparent);
-    border-color: color-mix(in srgb, var(--gg-accent-investigation-purple-accent) 25%, transparent);
-}
-
-.topbar-popover-icon.red {
-    color: var(--gg-status-error-accent);
-    background: color-mix(in srgb, var(--gg-status-error-accent) 12%, transparent);
-    border-color: color-mix(in srgb, var(--gg-status-error-accent) 25%, transparent);
 }
 
 .topbar-popover-copy {
@@ -5361,17 +5339,6 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
     justify-content: space-between;
     gap: var(--space-2);
     background: color-mix(in srgb, var(--gg-text) 1.8%, transparent);
-}
-
-.help-popover-footer {
-    justify-content: flex-end;
-}
-
-.topbar-popover-footer .button,
-.topbar-popover-header .button {
-    min-height: 34px;
-    padding: 0 12px;
-    letter-spacing: .01em;
 }
 
 .profile-popover-avatar {
@@ -5834,33 +5801,6 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
     background: var(--surface-card-hover);
     border-color: var(--border-strong);
     color: var(--text-primary);
-}
-
-.profile-popover-head {
-    padding: var(--space-4);
-    border-bottom: 1px solid var(--border-default);
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1fr);
-    gap: var(--space-3);
-    align-items: center;
-}
-
-.profile-popover-head strong {
-    display: block;
-    color: var(--text-primary);
-}
-
-.profile-popover-head span {
-    display: block;
-    color: var(--text-tertiary);
-    font-size: 12px;
-    margin-top: 2px;
-}
-
-.topbar-divider {
-    height: 1px;
-    background: var(--border-default);
-    margin: 6px 4px;
 }
 
 .global-settings-panel>h3 {

@@ -1099,99 +1099,71 @@ function geneographLandingUrl(path = '')
     return `https://geneograph.com/${i18nLanguageConfig().websitePath}${path}`;
 }
 
+// Help, Notifications and Profile share one header, row and footer (#783).
+function renderTopbarPopoverHeader(title, lines, lead = '')
+{
+    return `<div class="topbar-popover-header">${lead}<div><h2>${escapeHtml(title)}</h2>${lines.map(line => `<p>${escapeHtml(line)}</p>`).join('')}</div></div>`;
+}
+
+function renderTopbarPopoverRow({ iconSvg, title, description, attributes = '', arrow = true })
+{
+    return `<button class="topbar-popover-row" type="button" ${attributes}>
+            <span class="topbar-popover-icon" aria-hidden="true">${iconSvg}</span>
+            <span class="topbar-popover-copy"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(description)}</span></span>
+            ${arrow ? `<span class="topbar-popover-arrow" aria-hidden="true">${icon.chevron}</span>` : ''}
+        </button>`;
+}
+
 function renderHelpPopover()
 {
-    return `<div class="topbar-popover-header"><div><h2>${escapeHtml(i18nT('common:helpPopover.heading'))}</h2><p>${escapeHtml(i18nT('common:helpPopover.description'))}</p></div></div>
+    const text = key => i18nT(`common:helpPopover.${key}`);
+    return `${renderTopbarPopoverHeader(text('heading'), [text('description')])}
         <div class="topbar-popover-list">
-            <button class="topbar-popover-row" type="button" data-help-tour>
-                <span class="topbar-popover-icon topbar-topic-icon" aria-hidden="true">${icon.compass}</span>
-                <span class="topbar-popover-copy"><strong>${escapeHtml(i18nT('common:helpPopover.takeTour'))}</strong><span>${escapeHtml(i18nT('common:helpPopover.tourDescription'))}</span></span>
-                <span class="topbar-popover-arrow">${icon.chevron}</span>
-            </button>
-            <button class="topbar-popover-row help-center-unavailable" type="button" disabled>
-                <span class="topbar-popover-icon topbar-topic-icon" aria-hidden="true">${icon.file}</span>
-                <span class="topbar-popover-copy"><strong>${escapeHtml(i18nT('common:helpPopover.helpCenterTitle'))}</strong><span>${escapeHtml(i18nT('common:helpPopover.comingLater'))}</span></span>
-            </button>
+            ${renderTopbarPopoverRow({ iconSvg: icon.compass, title: text('takeTour'), description: text('tourDescription'), attributes: 'data-help-tour' })}
+            ${renderTopbarPopoverRow({ iconSvg: icon.file, title: text('helpCenterTitle'), description: text('comingLater'), attributes: 'disabled', arrow: false })}
         </div>
-        <div class="topbar-popover-footer help-popover-footer">
-            <a class="topbar-text-button external-link" href="${geneographLandingUrl('contact/')}" target="_blank" rel="noopener noreferrer" data-help-support><span class="external-link-text">${escapeHtml(i18nT('common:helpPopover.contactSupport'))}</span><span class="external-link-icon" aria-hidden="true">${icon.openlink}</span></a>
+        <div class="topbar-popover-footer">
+            <a class="topbar-text-button external-link" href="${geneographLandingUrl('contact/')}" target="_blank" rel="noopener noreferrer" data-help-support><span class="external-link-text">${escapeHtml(text('contactSupport'))}</span><span class="external-link-icon" aria-hidden="true">${icon.openlink}</span></a>
         </div>`;
 }
 
 function renderNotificationsPopover()
 {
-    const rows = projectNotifications().map(item => `<button class="topbar-popover-row" type="button" data-notification-id="${escapeHtml(item.id)}"><span class="topbar-popover-icon topbar-topic-icon ${item.tone === 'warn' ? 'warn' : item.tone === 'blue' ? 'blue' : item.tone === 'purple' ? 'purple' : ''}" aria-hidden="true">${item.icon}</span><span class="topbar-popover-copy"><strong>${escapeHtml(appShellNotificationText(item, 'title'))}</strong><span>${escapeHtml(appShellNotificationText(item, 'meta'))}</span></span><span class="topbar-popover-arrow">${icon.chevron}</span></button>`).join('');
-    const summary = state.unreadNotifications ? i18nT('common:notificationsPopover.unreadCount', { count: state.unreadNotifications }) : i18nT('common:notificationsPopover.noUnread');
-    return `<div class="topbar-popover-header"><div><h2>${escapeHtml(i18nT('common:notificationsPopover.heading'))}</h2><p>${escapeHtml(summary)}</p></div><button class="topbar-text-button" type="button" data-notifications-read>${escapeHtml(i18nT('common:notificationsPopover.markAllRead'))}</button></div><div class="topbar-popover-list">${rows}</div><div class="topbar-popover-footer"><button class="topbar-text-button" type="button" ${unavailableActionAttributes(i18nT('common:notificationsPopover.centerUnavailable'))}>${escapeHtml(i18nT('common:notificationsPopover.viewAll'))}</button></div>`;
+    const text = (key, values) => i18nT(`common:notificationsPopover.${key}`, values);
+    const rows = projectNotifications().map(item => renderTopbarPopoverRow({
+        iconSvg: item.icon,
+        title: appShellNotificationText(item, 'title'),
+        description: appShellNotificationText(item, 'meta'),
+        attributes: `data-notification-id="${escapeHtml(item.id)}"`
+    })).join('');
+    const summary = state.unreadNotifications ? text('unreadCount', { count: state.unreadNotifications }) : text('noUnread');
+    return `${renderTopbarPopoverHeader(text('heading'), [summary])}
+        <div class="topbar-popover-list">${rows}</div>
+        <div class="topbar-popover-footer">
+            <button class="topbar-text-button" type="button" data-notifications-read>${escapeHtml(text('markAllRead'))}</button>
+            <button class="topbar-text-button" type="button" ${unavailableActionAttributes(text('centerUnavailable'))}>${escapeHtml(text('viewAll'))}</button>
+        </div>`;
 }
 
 function renderProfilePopover()
 {
+    const text = key => i18nT(`common:profilePopover.${key}`);
+    const avatar = initials => `<div class="profile-popover-avatar" aria-hidden="true">${initials}</div>`;
     if (!state.userSignedIn)
     {
-        return `<div class="profile-popover-head">
-          <div class="profile-popover-avatar">IN</div>
-          <div>
-            <strong>${escapeHtml(i18nT('common:profilePopover.accountTitle'))}</strong>
-            <span>${escapeHtml(i18nT('common:profilePopover.notSignedIn'))}</span>
-          </div>
-        </div>
+        return `${renderTopbarPopoverHeader(text('accountTitle'), [text('notSignedIn')], avatar('IN'))}
         <div class="topbar-popover-list">
-          <button class="topbar-popover-row" type="button" data-profile-action="sign-in">
-            <span class="topbar-popover-icon topbar-topic-icon" aria-hidden="true">${icon.profile}</span>
-            <span class="topbar-popover-copy">
-              <strong>${escapeHtml(i18nT('common:profilePopover.signIn'))}</strong>
-              <span>${escapeHtml(i18nT('common:profilePopover.connectAccount'))}</span>
-            </span>
-            <span class="topbar-popover-arrow" aria-hidden="true">${icon.chevron}</span>
-          </button>
-          <button class="topbar-popover-row" type="button" ${unavailableActionAttributes(i18nT('common:profilePopover.createAccountUnavailable'))}>
-            <span class="topbar-popover-icon topbar-topic-icon blue" aria-hidden="true">${icon.plus}</span>
-            <span class="topbar-popover-copy">
-              <strong>${escapeHtml(i18nT('common:profilePopover.createAccount'))}</strong>
-              <span>${escapeHtml(i18nT('common:profilePopover.createVisualOnly'))}</span>
-            </span>
-            <span class="topbar-popover-arrow" aria-hidden="true">${icon.chevron}</span>
-          </button>
+            ${renderTopbarPopoverRow({ iconSvg: icon.profile, title: text('signIn'), description: text('connectAccount'), attributes: 'data-profile-action="sign-in"' })}
+            ${renderTopbarPopoverRow({ iconSvg: icon.plus, title: text('createAccount'), description: text('createVisualOnly'), attributes: unavailableActionAttributes(text('createAccountUnavailable')) })}
         </div>`;
     }
 
-    return `<div class="profile-popover-head">
-        <div class="profile-popover-avatar">SW</div>
-        <div>
-          <strong>${escapeHtml(i18nT('common:profilePopover.sampleUserName'))}</strong>
-          <span>silver@example.com</span>
-            <span>${escapeHtml(i18nT('common:profilePopover.signedInStatus'))}</span>
-          </span>
-        </div>
-      </div>
-      <div class="topbar-popover-list">
-        <button class="topbar-popover-row" type="button" ${unavailableActionAttributes(i18nT('common:profilePopover.myAccountUnavailable'))}>
-          <span class="topbar-popover-icon topbar-topic-icon" aria-hidden="true">${icon.profile}</span>
-          <span class="topbar-popover-copy">
-            <strong>${escapeHtml(i18nT('common:profilePopover.myAccount'))}</strong>
-            <span>${escapeHtml(i18nT('common:profilePopover.myAccountDescription'))}</span>
-          </span>
-          <span class="topbar-popover-arrow" aria-hidden="true">${icon.chevron}</span>
-        </button>
-        <button class="topbar-popover-row" type="button" data-profile-action="account-settings">
-          <span class="topbar-popover-icon topbar-topic-icon blue" aria-hidden="true">${icon.settings}</span>
-          <span class="topbar-popover-copy">
-            <strong>${escapeHtml(i18nT('common:profilePopover.accountSettings'))}</strong>
-            <span>${escapeHtml(i18nT('common:profilePopover.accountSettingsDescription'))}</span>
-          </span>
-          <span class="topbar-popover-arrow" aria-hidden="true">${icon.chevron}</span>
-        </button>
-        <div class="topbar-divider"></div>
-        <button class="topbar-popover-row" type="button" data-profile-action="sign-out">
-          <span class="topbar-popover-icon topbar-topic-icon warn" aria-hidden="true">${icon.warning}</span>
-          <span class="topbar-popover-copy">
-            <strong>${escapeHtml(i18nT('common:profilePopover.signOut'))}</strong>
-            <span>${escapeHtml(i18nT('common:profilePopover.visualActionOnly'))}</span>
-          </span>
-          <span class="topbar-popover-arrow" aria-hidden="true">${icon.chevron}</span>
-        </button>
-      </div>`;
+    return `${renderTopbarPopoverHeader(text('sampleUserName'), ['silver@example.com', text('signedInStatus')], avatar('SW'))}
+        <div class="topbar-popover-list">
+            ${renderTopbarPopoverRow({ iconSvg: icon.profile, title: text('myAccount'), description: text('myAccountDescription'), attributes: unavailableActionAttributes(text('myAccountUnavailable')) })}
+            ${renderTopbarPopoverRow({ iconSvg: icon.settings, title: text('accountSettings'), description: text('accountSettingsDescription'), attributes: 'data-profile-action="account-settings"' })}
+            ${renderTopbarPopoverRow({ iconSvg: icon.signOut, title: text('signOut'), description: text('visualActionOnly'), attributes: 'data-profile-action="sign-out"', arrow: false })}
+        </div>`;
 }
 
 function bindTopbarPopover(popover, type)
