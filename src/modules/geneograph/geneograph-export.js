@@ -926,7 +926,12 @@ function geneoSvgText(parent, node, origin)
             start = index;
             line = null;
         }
-        line ||= rect;
+        if (!line)
+        {
+            // Collapsed leading whitespace takes no space on the canvas, so it is not exported.
+            line = rect;
+            start = index;
+        }
     }
     flush(start, value.length, line);
 }

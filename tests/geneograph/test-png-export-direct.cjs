@@ -467,6 +467,29 @@ async function runTest()
     assert.throws(() => ctx.geneoSvgRasterSource('https://example.test/image.png'));
     assert.throws(() => ctx.geneoSvgRasterSource('data:image/svg+xml;base64,AAAA'));
 
+    // Collapsed leading whitespace has no width on the canvas and must not push SVG text aside (#866).
+    const originalGetComputedStyle = ctx.getComputedStyle;
+    const originalCreateRange = ctx.document.createRange;
+    const exportedText = (textContent, whiteSpace) =>
+    {
+        const texts = [];
+        ctx.getComputedStyle = () => ({ whiteSpace });
+        ctx.document.createRange = () => ({
+            setStart(_node, index) { this.index = index; }, setEnd() {},
+            getBoundingClientRect()
+            {
+                const collapsed = whiteSpace === 'normal' && textContent[this.index] === '\n';
+                return { left: this.index * 10, top: 0, width: collapsed ? 0 : 10, height: 20 };
+            }
+        });
+        ctx.geneoSvgText({ append: text => texts.push(text.textContent) }, { textContent, parentElement: {} }, { left: 0, top: 0 });
+        return texts;
+    };
+    assert.deepEqual(exportedText('\nAB', 'normal'), ['AB']);
+    assert.deepEqual(exportedText('  AB', 'pre-wrap'), ['  AB'], 'Preserved spaces stay');
+    ctx.getComputedStyle = originalGetComputedStyle;
+    ctx.document.createRange = originalCreateRange;
+
     // Case 2: Large board (> 250 nodes) SVG export uses direct vector emitter without unsafe markup.
     downloaded = null;
     lastSerializedSvg = '';
