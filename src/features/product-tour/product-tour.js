@@ -285,16 +285,17 @@ function maybeOfferGeneoProductTour()
 
 // The tour leaves the current workspace, so unsaved Projects settings, Archive
 // file and Albums photo edits go through the same leave guards as navigation.
-function startGeneoProductTour()
+// A module name starts the tour at that module's first step.
+function startGeneoProductTour({ module = '' } = {})
 {
     if (geneoTourRuntime.active || modalBackdrop.classList.contains('open')) return false;
     if (!validProjectById(GENEO_TOUR_PROJECT_ID)) return false;
     let started = false;
-    runAfterWorkspaceLeaveGuard(() => { started = startGeneoProductTourCommit(); });
+    runAfterWorkspaceLeaveGuard(() => { started = startGeneoProductTourCommit(module); });
     return started;
 }
 
-function startGeneoProductTourCommit()
+function startGeneoProductTourCommit(module = '')
 {
     if (geneoTourRuntime.active || modalBackdrop.classList.contains('open')) return false;
     geneoTourRuntime.origin = geneoTourCaptureOrigin();
@@ -305,6 +306,12 @@ function startGeneoProductTourCommit()
     document.addEventListener('keydown', geneoTourOnKeydown, true);
     closeMenu();
     closeTopbarPopover();
+    if (module)
+    {
+        geneoTourRuntime.index = -1;
+        geneoTourMoveTo(geneoTourSteps.findIndex(step => step.module === module));
+        return true;
+    }
     geneoTourRuntime.transitioning = true;
     state.activeModule = 'Projects';
     state.projectOpen = false;

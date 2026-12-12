@@ -109,6 +109,41 @@ function resolveProjectContinuation()
     return { ...normalized, project, icon: projectModuleIcon(normalized.module) };
 }
 
+// The canvas last opened in each project, kept beside the project continuation.
+// Only IDs are stored, so a canvas that is renamed stays current and one that is
+// archived, deleted or not loaded after a reload is simply not offered.
+const LAST_OPENED_CANVAS_STORAGE_KEY = 'geneograph.lastOpenedCanvas';
+
+function readLastOpenedCanvasIds()
+{
+    try
+    {
+        const stored = JSON.parse(localStorage.getItem(LAST_OPENED_CANVAS_STORAGE_KEY));
+        return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+    }
+    catch (error)
+    {
+        return {};
+    }
+}
+
+function rememberLastOpenedCanvas(board)
+{
+    try
+    {
+        localStorage.setItem(LAST_OPENED_CANVAS_STORAGE_KEY,
+            JSON.stringify({ ...readLastOpenedCanvasIds(), [board.projectId]: board.id }));
+    }
+    catch (error)
+    {}
+}
+
+function resolveLastOpenedCanvas(projectId = currentProjectId())
+{
+    const id = readLastOpenedCanvasIds()[projectId];
+    return getProjectBoards(projectId).find(board => board.id === id) || null;
+}
+
 function formatContinuationOpenedAt(value)
 {
     return formatProjectDateLabel(value, 'lastOpened');

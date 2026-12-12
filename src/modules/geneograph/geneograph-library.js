@@ -25,6 +25,8 @@ function renderGeneographHomeWithDiagnosticsBody()
     const sectionDescription =
         libraryContext.description;
 
+    const showRail = state.geneoLibraryView === 'all' && !state.geneoBoardSearch.trim();
+
     sidebar.innerHTML = `
         <nav
           class="
@@ -208,6 +210,9 @@ function renderGeneographHomeWithDiagnosticsBody()
             </div>
           </div>
 
+          ${filtered.length <= GENEO_LIBRARY_ART_MAX_CARDS ? GENEO_LIBRARY_ART_SVG : ''}
+
+          <div class="geneo-library-layout ${showRail ? 'has-rail' : ''}">
           <div
             class="
               geneo-board-section
@@ -246,6 +251,8 @@ function renderGeneographHomeWithDiagnosticsBody()
             ${renderGeneographBoardCollection(
                 filtered
             )}
+          </div>
+          ${showRail ? renderGeneographLibraryRail() : ''}
           </div>
         </section>
       `);
@@ -513,6 +520,70 @@ function filteredGeneographBoardsWithDiagnosticsBody()
         getFallback:
           board => board.title
     });
+}
+
+// Original decorative artwork: overlapping arcs with a few faded cards, a sticky
+// note and the lines between them. A well-filled library leaves no room for it.
+const GENEO_LIBRARY_ART_MAX_CARDS = 6;
+const GENEO_LIBRARY_ART_SVG = `
+    <svg class="geneo-library-art" viewBox="0 0 900 560" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
+      <g class="geneo-library-art-arcs">
+        <path class="is-green" d="M120 560C180 330 400 190 620 210C760 222 850 290 900 360V560Z"/>
+        <path class="is-slate" d="M360 560C400 400 540 300 700 310C790 316 860 350 900 390V560Z"/>
+        <path class="is-gold" d="M560 560C590 430 690 350 800 340C840 336 874 340 900 348V560Z"/>
+        <path class="is-edge" d="M60 560C130 290 380 140 630 160C760 170 850 230 900 300"/>
+        <path class="is-edge" d="M470 560C500 440 610 260 900 240"/>
+      </g>
+      <g class="geneo-library-art-lines">
+        <path d="M260 390H315V308H370"/>
+        <path d="M315 390V470H370"/>
+        <path class="is-dashed" d="M520 470C566 470 584 494 630 490"/>
+      </g>
+      <g class="geneo-library-art-cards">
+        <g transform="translate(110 360)"><rect width="150" height="60" rx="9"/><circle cx="30" cy="30" r="15"/><path d="M58 24H126M58 38H104"/></g>
+        <g transform="translate(370 278)"><rect width="150" height="60" rx="9"/><circle cx="30" cy="30" r="15"/><path d="M58 24H120M58 38H98"/></g>
+        <g transform="translate(370 440)"><rect width="150" height="60" rx="9"/><circle cx="30" cy="30" r="15"/><path d="M58 24H130M58 38H108"/></g>
+      </g>
+      <g class="geneo-library-art-note" transform="translate(632 440) rotate(4 46 46)">
+        <path d="M0 0H92V66L66 92H0Z"/><path class="is-fold" d="M92 66H66V92"/><path class="is-text" d="M14 22H76M14 38H68M14 54H50"/>
+      </g>
+      <g class="geneo-library-art-dots"><circle cx="315" cy="390" r="5"/><circle cx="520" cy="470" r="5"/></g>
+    </svg>`;
+
+function renderGeneographLibraryRail()
+{
+    const text = (key, values) => escapeHtml(geneoText(`library.rail.${key}`, values));
+    const board = resolveLastOpenedCanvas();
+    const title = board ? geneoBoardDisplayTitle(board) : '';
+    return `
+        <aside class="geneo-library-rail" aria-label="${text('label')}">
+          <section class="right-card geneo-continue" aria-labelledby="geneoContinueHeading">
+            <h2 id="geneoContinueHeading">${text('continueTitle')}</h2>
+            ${board ? `
+              <div class="geneo-continue-preview" aria-hidden="true">${renderGeneographBoardPreview(board, 'wide')}</div>
+              <div class="geneo-library-rail-body">
+                <strong class="geneo-continue-title" title="${escapeHtml(title)}" data-user-content>${escapeHtml(title)}</strong>
+                <button class="button secondary full" type="button" data-geneo-open-board="${escapeHtml(board.id)}" aria-label="${text('continueActionFor', { title })}">
+                  <span>${text('continueAction')}</span>${icon.chevron}
+                </button>
+              </div>` : `
+              <div class="geneo-library-rail-body geneo-continue-empty">
+                <span aria-hidden="true">${icon.whiteboard}</span>
+                <p>${text('continueEmpty')}</p>
+              </div>`}
+          </section>
+          <section class="right-card geneo-discover" aria-labelledby="geneoDiscoverHeading">
+            <h2 id="geneoDiscoverHeading">${text('discoverTitle')}</h2>
+            <div class="geneo-library-rail-body">
+              <p>${text('discoverBody')}</p>
+              <div class="geneo-discover-links">
+                ${validProjectById(GENEO_TOUR_PROJECT_ID) ? `<button type="button" data-geneo-library-tour>${icon.compass}<span>${text('discoverTour')}</span>${icon.chevron}</button>` : ''}
+                <a href="${geneographLandingUrl('help/')}" target="_blank" rel="noopener noreferrer">${icon.file}<span>${escapeHtml(i18nT('common:helpPopover.helpCenterTitle'))}</span>${icon.openlink}</a>
+              </div>
+            </div>
+          </section>
+        </aside>
+      `;
 }
 
 function renderGeneographNewBoardTile()
@@ -2210,6 +2281,7 @@ function bindGeneographHome()
         'geneoBoardSearch',
         renderGeneographHome
     );
+    main.querySelector('[data-geneo-library-tour]')?.addEventListener('click', () => startGeneoProductTour({ module: 'Geneograph' }));
     main.querySelector('[data-geneo-clear-search]')?.addEventListener('click', () =>
     {
         state.geneoBoardSearch = '';
@@ -2394,6 +2466,9 @@ function openGeneographBoardWithDiagnosticsBody(id)
         redo: []
     };
     render();
+    const openedBoard = selectedGeneographBoard();
+    // The product tour opens the sample canvas on its own; that is not the user's last canvas.
+    if (openedBoard?.id === id && !geneoTourRuntime.active) rememberLastOpenedCanvas(openedBoard);
 }
 
 function deleteGeneographBoard(

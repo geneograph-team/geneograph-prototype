@@ -739,6 +739,16 @@
     "noteChangedSkipped": "The note changed in Notes, so this step was skipped."
   },
   "library": {
+    "rail": {
+      "label": "Continue and discover",
+      "continueTitle": "Continue where you left off",
+      "continueAction": "Continue editing",
+      "continueActionFor": "Continue editing {{title}}",
+      "continueEmpty": "Open a canvas to continue here later.",
+      "discoverTitle": "Discover Geneograph",
+      "discoverBody": "Use a canvas to work through a family question: set people, photos and notes side by side, then draw how they connect.",
+      "discoverTour": "Take the Geneograph tour"
+    },
     "navigationLabel": "Geneograph navigation",
     "navigation": "Navigation",
     "allBoards": "All canvases",
