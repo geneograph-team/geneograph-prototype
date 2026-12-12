@@ -1985,6 +1985,36 @@
     vertical-align: -2px;
 }
 
+/* A quiet note (#858): amber icon and text without a box, see renderInlineNotice(). */
+.inline-notice {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.inline-notice[hidden] {
+    display: none;
+}
+
+.inline-notice > span:first-child {
+    display: inline-flex;
+    flex: 0 0 16px;
+    color: var(--gg-status-warning-accent);
+}
+
+.inline-notice svg {
+    width: 16px;
+    height: 16px;
+}
+
+.modal-footer > .inline-notice {
+    margin-right: auto;
+}
+
 /* Unavailable prototype actions (#784): one disabled look for every control
    that carries unavailableActionAttributes(). Bordered buttons also take the
    disabled surface; text links and menu rows keep their own background. */

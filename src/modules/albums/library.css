@@ -1017,7 +1017,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     display: none;
 }
 
-.geneo-image-album-choice p {
+.geneo-image-album-choice p:not(.inline-notice) {
     margin: 0;
     font-size: 13px;
 }
@@ -1172,12 +1172,8 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     font-size: 12px;
 }
 
-.person-photo-picker-notice {
-    padding: var(--space-3);
-    border: 1px solid color-mix(in srgb, var(--gg-primary) 20%, transparent);
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--gg-primary) 8%, transparent);
-    color: var(--text-secondary);
+[data-person-photo-project-results] > .inline-notice {
+    margin-bottom: var(--space-4);
 }
 
 .person-photo-empty {
@@ -1464,27 +1460,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     font-size: 13px;
     font-weight: 750;
 }
-.albums-photo-upload-notice {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0 auto 0 0;
-    color: var(--text-secondary);
-    font-size: 12px;
-    line-height: 1.4;
-}
-
-.albums-photo-upload-notice > span:first-child {
-    display: inline-flex;
-    flex: 0 0 16px;
-    color: var(--gg-status-warning-accent);
-}
-
-.albums-photo-upload-notice svg {
-    width: 16px;
-    height: 16px;
-}
-
 .person-photos-adder-footer .modal-footer-actions { margin-left: auto; }
 
 .person-photos-adder-footer .button:disabled {

@@ -164,7 +164,7 @@ function renderPersonPhotoProjectResults()
         </div></div>`;
     }
 
-    return `${selectedIsUntagged ? `<div class="person-photo-picker-notice">${escapeHtml(albumsText('personPhoto.willBeTagged', { name: personName }))}</div>` : ''}
+    return `${selectedIsUntagged ? renderInlineNotice(albumsText('personPhoto.willBeTagged', { name: personName })) : ''}
         <div class="rp-results rp-photo-grid">${photos.map(photo => renderPersonPhotoCandidate(photo, person)).join('')}</div>`;
 }
 

@@ -345,7 +345,6 @@ function renderGeneographImageUploadPanel()
 {
     const picker = state.geneoImagePicker;
     const drafts = picker.uploadDrafts || [];
-    const replacing = ['replace', 'avatar'].includes(picker.mode);
     const adding = picker.mode === 'add';
     const albums = adding ? getProjectAlbums(geneoImagePickerProjectId()).filter(album => !album.deleted) : [];
 
@@ -353,111 +352,30 @@ function renderGeneographImageUploadPanel()
         PHOTO_UPLOAD_MAX_BYTES / (1024 * 1024)
     );
 
-    const promptTitle = replacing
-        ? drafts.length
-            ? geneoText('imagePicker.chooseDifferentImage')
-            : geneoText('imagePicker.dropImage')
-        : drafts.length
-            ? geneoText('imagePicker.addMoreImages')
-            : geneoText('imagePicker.dropImages');
-
-    const chooseLabel = replacing
-        ? drafts.length
-            ? geneoText('imagePicker.chooseDifferentImage')
-            : geneoText('imagePicker.chooseImage')
-        : drafts.length
-            ? geneoText('imagePicker.chooseMoreImages')
-            : geneoText('imagePicker.chooseImages');
-
-    if (adding || replacing)
-    {
-            const detail = geneoText('imagePicker.fileLimit', { mb: maxMegabytes });
-        return `
-          <div class="person-photo-picker-notice">${escapeHtml(adding
-                ? geneoText('imagePicker.noAlbumHint')
-                : geneoText('pickers.thisUploadWillBeStoredOnly'))}</div>
-          <div class="person-photos-adder-upload-panel">
-            <div class="person-photo-upload-dropzone person-photos-adder-upload-dropzone upload-dropzone ${drafts.length ? 'has-drafts' : ''}"
-              data-geneo-image-dropzone role="button" tabindex="0" aria-label="${escapeHtml(adding ? i18nT('shared:mediaPicker.choosePhotos') : geneoText('imagePicker.chooseImage'))}">
-              <input type="file" accept="${PHOTO_UPLOAD_ALLOWED_TYPES.join(',')}" ${adding ? 'multiple' : ''} data-geneo-image-file hidden>
-              ${renderUploadDropzonePrompt(adding ? drafts.length ? i18nT('shared:mediaPicker.addMorePhotos') : i18nT('shared:mediaPicker.choosePhotos')
-                : drafts.length ? geneoText('imagePicker.chooseDifferentImage') : geneoText('imagePicker.chooseImage'), detail)}
-            </div>
-            ${renderGeneographImageUploadErrors()}
-            ${drafts.length ? `<div class="rp-upload-tiles" aria-label="${escapeHtml(geneoText('imagePicker.selectedImages'))}">${drafts.map(renderGeneographImageUploadDraft).join('')}</div>` : ''}
-            ${adding ? `<div class="geneo-image-album-choice">
-              <label><input type="checkbox" data-geneo-image-add-to-album
-                ${picker.addUploadsToAlbum ? 'checked' : ''} ${albums.length ? '' : 'disabled'}>
-                ${escapeHtml(geneoText('pickers.addToAlbum'))}</label>
-              ${albums.length ? `<select data-geneo-image-album aria-label="${escapeHtml(geneoText('imagePicker.chooseAlbum'))}"
-                ${picker.addUploadsToAlbum ? '' : 'hidden disabled'}>
-                <option value="">${escapeHtml(geneoText('imagePicker.chooseAlbum'))}</option>
-                ${albums.map(album => `<option value="${escapeHtml(album.id)}" ${picker.uploadAlbumId === album.id ? 'selected' : ''}>${escapeHtml(albumDisplayField(album, 'name'))}</option>`).join('')}
-              </select>` : `<p>${escapeHtml(geneoText('imagePicker.createAlbumFirst'))}</p>`}
-            </div>` : ''}
-          </div>`;
-    }
-
+    const detail = geneoText('imagePicker.fileLimit', { mb: maxMegabytes });
     return `
-        <div class="person-photo-picker-notice">
-          ${
-                replacing
-                    ? geneoText('pickers.thisUploadWillBeStoredOnly')
-                    : geneoText('imagePicker.uploadsLocalHint')
-            }
+      <div class="person-photos-adder-upload-panel">
+        ${adding ? '' : renderInlineNotice(geneoText('imagePicker.notInAlbums'))}
+        <div class="person-photo-upload-dropzone person-photos-adder-upload-dropzone upload-dropzone ${drafts.length ? 'has-drafts' : ''}"
+          data-geneo-image-dropzone role="button" tabindex="0" aria-label="${escapeHtml(adding ? i18nT('shared:mediaPicker.choosePhotos') : geneoText('imagePicker.chooseImage'))}">
+          <input type="file" accept="${PHOTO_UPLOAD_ALLOWED_TYPES.join(',')}" ${adding ? 'multiple' : ''} data-geneo-image-file hidden>
+          ${renderUploadDropzonePrompt(adding ? drafts.length ? i18nT('shared:mediaPicker.addMorePhotos') : i18nT('shared:mediaPicker.choosePhotos')
+            : drafts.length ? geneoText('imagePicker.chooseDifferentImage') : geneoText('imagePicker.chooseImage'), detail)}
         </div>
-
-        <div class="person-photos-adder-upload-panel">
-          <div
-            class="
-              person-photo-upload-dropzone
-              person-photos-adder-upload-dropzone
-              ${drafts.length ? 'has-drafts' : ''}
-            "
-            data-geneo-image-dropzone>
-
-            <input
-              type="file"
-              accept="${PHOTO_UPLOAD_ALLOWED_TYPES.join(',')}"
-              ${replacing ? '' : 'multiple'}
-              data-geneo-image-file
-              hidden>
-
-            <div class="person-photo-upload-prompt">
-              ${icon.import}
-
-              <strong>${promptTitle}</strong>
-
-              <p>${escapeHtml(geneoText('imagePicker.fileLimit', { mb: maxMegabytes }))}</p>
-
-              <button
-                class="button primary"
-                type="button"
-                data-geneo-image-choose-file>
-                ${chooseLabel}
-              </button>
-            </div>
-          </div>
-
-          ${renderGeneographImageUploadErrors()}
-
-          ${
-                drafts.length
-                    ? `
-                <div
-                  class="
-                    person-photo-candidate-grid
-                    person-photos-adder-upload-grid
-                  ">
-                  ${drafts
-                        .map(renderGeneographImageUploadDraft)
-                        .join('')}
-                </div>
-              `
-                    : ''
-            }
-        </div>
-      `;
+        ${renderGeneographImageUploadErrors()}
+        ${drafts.length ? `<div class="rp-upload-tiles" aria-label="${escapeHtml(geneoText('imagePicker.selectedImages'))}">${drafts.map(renderGeneographImageUploadDraft).join('')}</div>` : ''}
+        ${adding ? `<div class="geneo-image-album-choice">
+          <label><input type="checkbox" data-geneo-image-add-to-album
+            ${picker.addUploadsToAlbum ? 'checked' : ''} ${albums.length ? '' : 'disabled'}>
+            ${escapeHtml(geneoText('pickers.addToAlbum'))}</label>
+          ${renderInlineNotice(geneoText('imagePicker.noAlbumHint'), picker.addUploadsToAlbum ? 'hidden' : '')}
+          ${albums.length ? `<select data-geneo-image-album aria-label="${escapeHtml(geneoText('imagePicker.chooseAlbum'))}"
+            ${picker.addUploadsToAlbum ? '' : 'hidden disabled'}>
+            <option value="">${escapeHtml(geneoText('imagePicker.chooseAlbum'))}</option>
+            ${albums.map(album => `<option value="${escapeHtml(album.id)}" ${picker.uploadAlbumId === album.id ? 'selected' : ''}>${escapeHtml(albumDisplayField(album, 'name'))}</option>`).join('')}
+          </select>` : `<p>${escapeHtml(geneoText('imagePicker.createAlbumFirst'))}</p>`}
+        </div>` : ''}
+      </div>`;
 }
 
 function renderGeneographAddImageResults()
@@ -1509,6 +1427,7 @@ function bindGeneographImagePickerModal()
     albumCheckbox?.addEventListener('change', () =>
     {
         state.geneoImagePicker.addUploadsToAlbum = albumCheckbox.checked;
+        modalBackdrop.querySelector('.geneo-image-album-choice .inline-notice').hidden = albumCheckbox.checked;
         if (albumSelect)
         {
             albumSelect.hidden = !albumCheckbox.checked;
@@ -1523,13 +1442,6 @@ function bindGeneographImagePickerModal()
     });
 
     bindUploadDropzoneChooser(modalBackdrop.querySelector('[data-geneo-image-dropzone]'), fileInput);
-
-    modalBackdrop
-        .querySelector('[data-geneo-image-choose-file]')
-        ?.addEventListener('click', () =>
-        {
-            fileInput?.click();
-        });
 
     fileInput?.addEventListener('change', () =>
     {

@@ -109,7 +109,7 @@
                 <div data-upload-errors hidden></div>
                 <div class="rp-upload-tiles" data-rp-upload-tiles aria-label="${escapeHtml(i18nT('shared:mediaPicker.selectedPhotos'))}" hidden></div>
             </div>
-            <div class="modal-footer"><p class="archive-document-import-notice"><span aria-hidden="true">${icon.warning}</span><span>${escapeHtml(i18nT('shared:mediaPicker.temporaryFilesNotice'))}</span></p><button type="button" class="button secondary" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button type="button" class="button primary" data-rp-upload-confirm disabled>${escapeHtml(i18nT('shared:mediaPicker.addPhotos'))}</button></div>
+            <div class="modal-footer">${renderInlineNotice(i18nT('shared:mediaPicker.temporaryFilesNotice'))}<button type="button" class="button secondary" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button type="button" class="button primary" data-rp-upload-confirm disabled>${escapeHtml(i18nT('shared:mediaPicker.addPhotos'))}</button></div>
         </form>`, root =>
         {
             const form = root.matches('[data-rp-photo-upload]') ? root : root.querySelector('[data-rp-photo-upload]');

@@ -349,10 +349,7 @@ function renderAddPhotosModal(addPhotos)
               </div>
             </div>
             <div class="modal-footer person-photos-adder-footer">
-              <p class="albums-photo-upload-notice">
-                <span aria-hidden="true">${icon.warning}</span>
-                <span>${escapeHtml(i18nT('shared:mediaPicker.temporaryFilesNotice'))}</span>
-              </p>
+              ${renderInlineNotice(i18nT('shared:mediaPicker.temporaryFilesNotice'))}
               <div class="modal-footer-actions">
                 <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
                 <button class="button primary" type="button" data-albums-photo-upload-save ${photoCount ? '' : 'disabled'}>${escapeHtml(albumsText('upload.add', { count: photoCount }))}</button>

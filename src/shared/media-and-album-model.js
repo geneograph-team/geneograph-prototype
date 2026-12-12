@@ -4,6 +4,12 @@ function renderUploadDropzonePrompt(title, detail)
     return `<span class="upload-dropzone-icon" aria-hidden="true">${icon.import}</span><span class="upload-dropzone-copy"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(detail)}</span></span>`;
 }
 
+// A quiet note with an amber icon, for something to know before acting.
+function renderInlineNotice(text, attributes = '')
+{
+    return `<p class="inline-notice" ${attributes}><span aria-hidden="true">${icon.warning}</span><span>${escapeHtml(text)}</span></p>`;
+}
+
 function bindUploadDropzoneChooser(dropzone, input)
 {
     if (!dropzone || !input || dropzone.dataset.uploadChooserBound) return;
