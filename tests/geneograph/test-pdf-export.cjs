@@ -1,0 +1,117 @@
+// PDF canvas export (#866): page layouts for every paper and orientation, sheet
+// overlap and labels, font choice, reuse of one drawing, and dialog notes.
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const source = file => fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph', file), 'utf8');
+const ctx = vm.createContext({
+    console: { ...console, error() {} },
+    geneoText: (key, options) => options ? `${key} ${JSON.stringify(options)}` : key,
+    i18nFormatNumber: String,
+    GENEO_PNG_REDUCED_DETAIL_SCALE: 0.75,
+    localStorage: { getItem: () => null, setItem() {} }
+});
+vm.runInContext(source('geneograph-export-pdf.js'), ctx);
+vm.runInContext(source('geneograph-export-dialog.js'), ctx);
+const constant = name => vm.runInContext(name, ctx);
+const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 0.01, `${message}: ${actual} ≠ ${expected}`);
+
+// Canvas size: one page exactly as large as the canvas, up to the PDF page limit.
+let layout = ctx.geneoPdfLayout({ mode: 'canvas' }, 4000, 1500);
+assert.deepEqual([layout.page.width, layout.page.height, layout.columns * layout.rows], [3000, 1125, 1]);
+layout = ctx.geneoPdfLayout({ mode: 'canvas' }, 40000, 10000);
+near(layout.page.width, 14400, 'Oversized canvas stops at the largest page');
+near(layout.page.height, 3600, 'and keeps its proportions');
+assert.match(ctx.geneoPdfExportNotes({ layout, textSize: 10, textPictures: 0 })[0], /scaledWarning {"percent":"48"}/);
+
+// Fit and Split: the whole canvas is on the printable area for every choice.
+const overlap = constant('GENEO_PDF_OVERLAP');
+for (const [width, height] of [[4268, 1478], [900, 3000], [16488, 8548], [200, 100]])
+    for (const paper of ['a4', 'a3', 'letter'])
+        for (const orientation of ['auto', 'portrait', 'landscape'])
+            for (const mode of ['fit', 'split'])
+            {
+                const name = [width, height, paper, orientation, mode].join(' ');
+                const result = ctx.geneoPdfLayout({ mode, paper, orientation }, width, height);
+                const [short, long] = constant('GENEO_PDF_PAPERS')[paper];
+                assert.deepEqual([result.page.width, result.page.height].sort((a, b) => a - b), [short, long], name);
+                if (orientation !== 'auto') assert.equal(result.orientation, orientation, name);
+                assert.equal(result.page.width > result.page.height, result.orientation === 'landscape', name);
+                if (mode === 'fit') assert.equal(result.columns * result.rows, 1, name);
+                else assert.ok(result.scale >= constant('GENEO_PDF_SPLIT_SCALE') - 1e-6, name + ' stays readable');
+                for (const [count, step, area, offset, size] of [
+                    [result.columns, result.stepX, result.area.width, result.offsetX, width],
+                    [result.rows, result.stepY, result.area.height, result.offsetY, height]
+                ])
+                {
+                    near(area - step, overlap, name + ' neighbours share a strip');
+                    assert.ok(offset > -0.01 && offset + size * result.scale < (count - 1) * step + area + 0.01, name + ' is not cropped');
+                }
+            }
+const auto = ctx.geneoPdfLayout({ mode: 'split', paper: 'a4', orientation: 'auto' }, 16488, 8548);
+for (const orientation of ['portrait', 'landscape'])
+{
+    const fixed = ctx.geneoPdfLayout({ mode: 'split', paper: 'a4', orientation }, 16488, 8548);
+    assert.ok(auto.columns * auto.rows <= fixed.columns * fixed.rows, 'Automatic uses the fewest pages');
+}
+
+// Advice appears only where it applies.
+const notes = (mode, textSize, textPictures = 0) => [...ctx.geneoPdfExportNotes({
+    layout: ctx.geneoPdfLayout({ mode, paper: 'a4', orientation: 'auto' }, 4268, 1478), textSize, textPictures
+})].map(note => note.split(' ')[0].replace('export.pdf.', ''));
+assert.deepEqual(notes('fit', 3), ['smallTextOnPage']);
+assert.deepEqual(notes('fit', 9), []);
+assert.deepEqual(notes('split', 9), ['splitNote']);
+assert.deepEqual(notes('canvas', 12, 2), ['pictureText']);
+
+assert.deepEqual([['400', false], ['650', false], ['bold', false], ['800', false], ['400', true], ['700', true]]
+    .map(([weight, italic]) => ctx.geneoPdfFontName(weight, italic)),
+['Inter-Regular', 'Inter-SemiBold', 'Inter-Bold', 'Inter-ExtraBold', 'Inter-Italic', 'Inter-BoldItalic']);
+for (const name of ['Regular', 'Italic', 'SemiBold', 'SemiBoldItalic', 'Bold', 'BoldItalic', 'ExtraBold', 'ExtraBoldItalic'])
+    assert.ok(fs.existsSync(path.join(__dirname, `../../src/assets/export-fonts/Inter-${name}.ttf`)), name);
+const latin = { characterToGlyph: code => code < 0x500 ? 5 : 0 };
+assert.equal(ctx.geneoPdfFontCovers(latin, 'Анна\u00a0\u200bWhite'), true);
+assert.equal(ctx.geneoPdfFontCovers(latin, 'Anna 家'), false);
+
+// One drawing serves every option: each write replaces the pages of the last one.
+const { jsPDF } = require('jspdf');
+const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+doc.addFont = () => {};
+doc.advancedAPI();
+doc.beginFormObject(0, 0, 4268, 1478, doc.unitMatrix);
+doc.rect(0, 0, 4268, 1478, 'F');
+doc.endFormObject('canvas');
+doc.compatAPI();
+const labels = [];
+doc.setFont = () => doc;
+const text = doc.text;
+doc.text = (value, x, y) => { labels.push([value, x, y]); return text.call(doc, 'sheet', x, y); };
+const drawing = { doc, width: 4268, height: 1478 };
+const write = options => ctx.writeGeneographPdf(drawing, ctx.geneoPdfLayout(options, 4268, 1478));
+write({ mode: 'split', paper: 'a4', orientation: 'landscape' });
+assert.equal(doc.getNumberOfPages(), 6);
+assert.equal(labels.length, 6);
+assert.match(labels[4][0], /sheetLabel {"row":2,"column":2,"page":5,"pages":6}/);
+assert.ok(labels.every(([, , y]) => y > 595.28 - 28.35 && y < 595.28), 'Labels stay in the margin');
+write({ mode: 'fit', paper: 'a3', orientation: 'portrait' });
+assert.equal(doc.getNumberOfPages(), 1);
+assert.equal(labels.length, 6, 'A single page has no sheet label');
+const output = doc.output();
+assert.match(output, /^%PDF-/);
+assert.equal((output.match(/\/Subtype \/Form/g) || []).length, 1, 'The canvas is stored once');
+
+(async () =>
+{
+    // A failed or outdated drawing is dropped, so Try again starts over.
+    ctx.geneoExportFailure = (error, key) => ({ ok: false, messageKey: error.kind === 'changed' ? 'changed' : key });
+    ctx.geneoAssertExportBoardRevision = () => { throw Object.assign(new Error('changed'), { kind: 'changed' }); };
+    ctx.geneoPdfPagePicture = async () => ({});
+    const session = { pdfDrawing: { ...drawing, textSize: 16, pictures: 0, revision: {} }, pdfPicture: null };
+    const result = await ctx.renderGeneographPdfExport({ mode: 'canvas' }, session);
+    assert.deepEqual([result.ok, result.messageKey, session.pdfDrawing, session.pdfPicture], [false, 'changed', null, null]);
+    ctx.createGeneographPdfDrawing = async () => { throw new Error('offline'); };
+    assert.equal((await ctx.renderGeneographPdfExport({ mode: 'canvas' }, session)).messageKey, 'export.errors.pdfFailed');
+    console.log('PDF export layout, sheets, fonts, notes and reuse checks passed.');
+})().catch(error => { console.error(error); process.exitCode = 1; });

@@ -14,11 +14,18 @@ const GENEO_EXPORT_FORMATS = Object.freeze({
         render: () => renderGeneographPngExport(),
         completed: output => output.scale < 1 ? 'export.pngReduced' : 'export.pngStarted'
     },
+    pdf: {
+        tag: 'PDF', icon: () => icon.file, errorCode: 'image_export_failed',
+        render: session => renderGeneographPdfExport(geneoPdfExportOptions, session), completed: () => 'export.pdfStarted'
+    },
     svg: {
         tag: 'SVG', icon: () => icon.shape, errorCode: 'image_export_failed',
         render: () => renderGeneographSvgExport(), completed: () => 'export.svgStarted'
     }
 });
+
+// Kept until the page reloads.
+let geneoPdfExportOptions = { mode: 'canvas', paper: 'a4', orientation: 'auto' };
 
 function geneoLastExportFormat()
 {
@@ -41,13 +48,13 @@ function rememberGeneographExportFormat(format)
 // turn comes, because the user switched or closed the dialog, is skipped.
 let geneoExportQueue = Promise.resolve();
 
-function prepareGeneographExport(format, isWanted)
+function prepareGeneographExport(format, isWanted, session)
 {
     const prepared = geneoExportQueue.then(async () =>
     {
         // Lets the dialog paint first, and settles quick switches between formats.
         await new Promise(resolve => setTimeout(resolve, 60));
-        return isWanted() ? GENEO_EXPORT_FORMATS[format].render() : null;
+        return isWanted() ? GENEO_EXPORT_FORMATS[format].render(session) : null;
     });
     geneoExportQueue = prepared.catch(() => {});
     return prepared;
@@ -67,6 +74,26 @@ function renderGeneographExportFormat(format, checked)
         </span>
         <span class="geneo-export-format-check" aria-hidden="true">${icon.check}</span>
     </label>`;
+}
+
+function renderGeneographPdfOptions(hidden)
+{
+    const field = (name, label, options) => `<label class="geneo-field" data-geneo-export-pdf-field="${name}">
+        <span class="geneo-setting-label">${escapeHtml(label)}</span>
+        <span class="common-select-shell">
+            <select class="common-select" name="${name}">${options.map(([value, text]) =>
+                `<option value="${value}" ${geneoPdfExportOptions[name] === value ? 'selected' : ''}>${escapeHtml(text)}</option>`).join('')}</select>
+            <span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span>
+        </span>
+    </label>`;
+    return `<div class="geneo-export-pdf-options" data-geneo-export-pdf ${hidden ? 'hidden' : ''}>
+        ${field('mode', geneoText('export.pdf.page'),
+            GENEO_PDF_PAGE_MODES.map(mode => [mode, geneoText(`export.pdf.modes.${mode}`)]))}
+        ${field('paper', geneoText('export.pdf.paper'),
+            Object.keys(GENEO_PDF_PAPERS).map(paper => [paper, geneoText(`export.pdf.papers.${paper}`)]))}
+        ${field('orientation', geneoText('export.pdf.orientation'),
+            GENEO_PDF_ORIENTATIONS.map(value => [value, geneoText(`export.pdf.orientations.${value}`)]))}
+    </div>`;
 }
 
 function renderGeneographExportFacts(facts)
@@ -121,11 +148,40 @@ function renderGeneographExportDetails(format, output)
     const facts = [];
     if (output.width)
         facts.push([geneoText('export.imageSize'), `${i18nFormatNumber(output.width)} × ${i18nFormatNumber(output.height)} px`]);
+    if (format === 'pdf') facts.push(...geneoPdfExportFacts(output));
     facts.push([geneoText('export.fileSize'), formatMediaBytes(output.blob.size)]);
-    const note = format === 'ggboard' ? 'export.boardFileNote'
-        : format === 'svg' ? 'export.svgNote'
-            : output.scale < GENEO_PNG_REDUCED_DETAIL_SCALE ? 'export.scaledWarning' : '';
-    return renderGeneographExportFacts(facts) + (note ? `<p>${escapeHtml(geneoText(note))}</p>` : '');
+    const notes = format === 'ggboard' ? [geneoText('export.boardFileNote')]
+        : format === 'svg' ? [geneoText('export.svgNote')]
+            : format === 'pdf' ? geneoPdfExportNotes(output)
+                : output.scale < GENEO_PNG_REDUCED_DETAIL_SCALE ? [geneoText('export.scaledWarning')] : [];
+    return renderGeneographExportFacts(facts) + notes.map(note => `<p>${escapeHtml(note)}</p>`).join('');
+}
+
+function geneoPdfExportFacts({ layout })
+{
+    const { mode, paper, orientation, page, columns, rows } = layout;
+    const centimeters = points => i18nFormatNumber(Math.round(points / 72 * 25.4) / 10);
+    const facts = [[geneoText('export.pdf.pageSize'), mode === 'canvas'
+        ? geneoText('export.pdf.centimeters', { width: centimeters(page.width), height: centimeters(page.height) })
+        : `${geneoText(`export.pdf.papers.${paper}`)}, ${geneoText(`export.pdf.orientations.${orientation}`).toLowerCase()}`]];
+    if (mode === 'split') facts.push([geneoText('export.pdf.pages'), geneoText('export.pdf.pageGrid', {
+        pages: i18nFormatNumber(columns * rows), columns: i18nFormatNumber(columns), rows: i18nFormatNumber(rows)
+    })]);
+    return facts;
+}
+
+function geneoPdfExportNotes({ layout, textSize, textPictures })
+{
+    const notes = [];
+    if (layout.mode === 'canvas' && layout.scale < GENEO_PDF_POINTS_PER_PIXEL)
+        notes.push(geneoText('export.pdf.scaledWarning', {
+            percent: i18nFormatNumber(Math.floor(layout.scale / GENEO_PDF_POINTS_PER_PIXEL * 100))
+        }));
+    if (layout.mode === 'fit' && textSize < GENEO_PDF_READABLE_TEXT)
+        notes.push(geneoText('export.pdf.smallTextOnPage', { size: i18nFormatNumber(Math.round(textSize * 10) / 10) }));
+    if (layout.columns * layout.rows > 1) notes.push(geneoText('export.pdf.splitNote'));
+    if (textPictures) notes.push(geneoText('export.pdf.pictureText'));
+    return notes;
 }
 
 function openGeneographExportDialog()
@@ -142,13 +198,16 @@ function openGeneographExportDialog()
                     <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
                 </div>
                 <div class="modal-body">
-                    <div class="geneo-export-preview" data-geneo-export-preview></div>
+                    <div class="geneo-export-result">
+                        <div class="geneo-export-preview" data-geneo-export-preview></div>
+                        <div class="geneo-export-details" data-geneo-export-details role="status"></div>
+                    </div>
                     <div class="geneo-export-options">
                         <fieldset class="geneo-export-formats" aria-label="${escapeHtml(geneoText('export.format'))}">
                             ${Object.keys(GENEO_EXPORT_FORMATS).map(format =>
                                 renderGeneographExportFormat(format, format === initialFormat)).join('')}
                         </fieldset>
-                        <div class="geneo-export-details" data-geneo-export-details role="status"></div>
+                        ${renderGeneographPdfOptions(initialFormat !== 'pdf')}
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -161,9 +220,13 @@ function openGeneographExportDialog()
     const preview = form.querySelector('[data-geneo-export-preview]');
     const details = form.querySelector('[data-geneo-export-details]');
     const submit = form.querySelector('[type="submit"]');
+    const pdfOptions = form.querySelector('[data-geneo-export-pdf]');
     const outputs = new Map();
+    const session = {};
     const selectedFormat = () => form.querySelector('input[name="format"]:checked').value;
-    const isShown = format => form.isConnected && selectedFormat() === format;
+    const outputKey = () => selectedFormat() === 'pdf'
+        ? ['pdf', ...Object.values(geneoPdfExportOptions)].join() : selectedFormat();
+    const isShown = key => form.isConnected && outputKey() === key;
 
     const showError = (format, { message, messageKey, expected }) =>
     {
@@ -180,26 +243,33 @@ function openGeneographExportDialog()
     const showFormat = async () =>
     {
         const format = selectedFormat();
+        const key = outputKey();
+        pdfOptions.hidden = format !== 'pdf';
+        ['paper', 'orientation'].forEach(name =>
+        {
+            pdfOptions.querySelector(`[data-geneo-export-pdf-field="${name}"]`).hidden = geneoPdfExportOptions.mode === 'canvas';
+        });
         submit.disabled = true;
         submit.textContent = geneoText('export.exportAs', { format: GENEO_EXPORT_FORMATS[format].tag });
         preview.innerHTML = `<p class="geneo-export-message">${escapeHtml(geneoText('export.preparing'))}</p>`;
         details.replaceChildren();
-        if (!outputs.has(format))
+        if (!outputs.has(key))
         {
-            const output = await prepareGeneographExport(format, () => isShown(format) && !outputs.has(format));
-            if (output?.ok) outputs.set(format, output);
-            else if (output && isShown(format)) showError(format, output);
+            const output = await prepareGeneographExport(format, () => isShown(key) && !outputs.has(key), session);
+            if (output?.ok) outputs.set(key, output);
+            else if (output && isShown(key)) showError(format, output);
         }
-        const output = outputs.get(format);
-        if (!output || !isShown(format)) return;
+        const output = outputs.get(key);
+        if (!output || !isShown(key)) return;
         if (format !== 'ggboard' && !output.preview)
         {
             try { output.preview = await geneoExportPreviewCanvas(output); }
             catch (error) { console.error('Canvas export preview failed:', error); }
-            if (!isShown(format)) return;
+            if (!isShown(key)) return;
         }
         if (output.preview)
         {
+            output.preview.classList.toggle('is-pages', format === 'pdf');
             output.preview.setAttribute('role', 'img');
             output.preview.setAttribute('aria-label', geneoText('export.previewLabel', { format: GENEO_EXPORT_FORMATS[format].tag }));
             preview.replaceChildren(output.preview);
@@ -211,11 +281,16 @@ function openGeneographExportDialog()
     };
 
     form.querySelectorAll('input[name="format"]').forEach(input => input.addEventListener('change', showFormat));
+    pdfOptions.querySelectorAll('select').forEach(select => select.addEventListener('change', () =>
+    {
+        geneoPdfExportOptions = { ...geneoPdfExportOptions, [select.name]: select.value };
+        showFormat();
+    }));
     form.addEventListener('submit', event =>
     {
         event.preventDefault();
         const format = selectedFormat();
-        const output = outputs.get(format);
+        const output = outputs.get(outputKey());
         if (submit.disabled || !output) return;
         try
         {
@@ -224,6 +299,8 @@ function openGeneographExportDialog()
         catch (error)
         {
             outputs.clear();
+            session.pdfDrawing = null;
+            session.pdfPicture = null;
             submit.disabled = true;
             showError(format, geneoExportFailure(error));
             return;

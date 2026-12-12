@@ -30,7 +30,7 @@ The hosted demo at `https://demo.geneograph.com` measures use without cookies, b
 | `sample_project_opened` | The Whiskerfield sample project is opened | — |
 | `view_switched` | An open project shows another workspace module | `view`: `projects`, `family_tree`, `people`, `albums`, `archive`, `notes`, `places`, `geneograph`, `publish` |
 | `file_imported` | A GEDCOM import or `.ggboard` board import completes | `format`: `gedcom`, `ggboard` |
-| `board_exported` | A board is exported as an editable file or image | `format`: `ggboard`, `png`, `svg` |
+| `board_exported` | A board is exported as an editable file, image or PDF | `format`: `ggboard`, `png`, `pdf`, `svg` |
 | `language_changed` | The interface language changes | `language`: `en`, `ru`, `uk` |
 | `error_shown` | An import or export failure is shown | `code`: `gedcom_import_failed`, `board_import_failed`, `board_export_failed`, `image_export_failed` |
 

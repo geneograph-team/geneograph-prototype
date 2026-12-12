@@ -1238,6 +1238,10 @@
         "name": "Image",
         "description": "Post online, send in a chat or add to slides."
       },
+      "pdf": {
+        "name": "Document",
+        "description": "Print it or share it as a document that opens anywhere."
+      },
       "svg": {
         "name": "Vector image",
         "description": "Open in design tools. Stays sharp at any size."
@@ -1250,6 +1254,35 @@
       "otherObjects": "Other objects",
       "connections": "Connections"
     },
+    "pdf": {
+      "page": "Page",
+      "modes": {
+        "canvas": "Canvas size",
+        "fit": "Fit to one page",
+        "split": "Split into pages"
+      },
+      "paper": "Paper",
+      "papers": {
+        "a4": "A4",
+        "a3": "A3",
+        "letter": "Letter"
+      },
+      "orientation": "Orientation",
+      "orientations": {
+        "auto": "Automatic",
+        "portrait": "Portrait",
+        "landscape": "Landscape"
+      },
+      "pageSize": "Page size",
+      "centimeters": "{{width}} × {{height}} cm",
+      "pages": "Pages",
+      "pageGrid": "{{pages}} ({{columns}} × {{rows}})",
+      "sheetLabel": "Row {{row}}, column {{column}} · Page {{page}} of {{pages}}",
+      "splitNote": "Neighbouring pages repeat a 1 cm strip. Row and column numbers are in the margin.",
+      "smallTextOnPage": "Text will print at about {{size}} pt, too small to read. Choose Split into pages or larger paper.",
+      "scaledWarning": "This canvas is larger than a PDF page can be, so it is scaled to {{percent}}%.",
+      "pictureText": "Some text uses characters the PDF font does not have. It is added as a picture: it looks right but cannot be selected."
+    },
     "errors": {
       "empty": "Add visible objects before exporting this canvas.",
       "capacity": "This canvas is too large to export as one PNG. Choose SVG instead.",
@@ -1257,8 +1290,10 @@
       "pngFailed": "The PNG could not be created. Try again or export SVG.",
       "localAssetsBlocked": "This browser blocks local image access for PNG export. Serve the prototype locally and try again.",
       "assetUnavailable": "A required canvas image or the logo is unavailable. Check the asset and try again.",
-      "changed": "The canvas changed during export. Export it again."
-    }
+      "changed": "The canvas changed during export. Export it again.",
+      "pdfFailed": "The PDF could not be created. Try again or export PNG."
+    },
+    "pdfStarted": "PDF download started."
   },
   "note": {
     "nowBoardOnly": "Sticky is now canvas-only.",

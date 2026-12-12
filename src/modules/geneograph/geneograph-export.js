@@ -890,7 +890,8 @@ function geneoSvgRasterSource(source)
     return source;
 }
 
-function geneoSvgText(parent, node, origin)
+// `words` writes every word separately, which keeps justified lines in place.
+function geneoSvgText(parent, node, origin, { decoration, words = false } = {})
 {
     const value = node.textContent;
     if (!value.trim()) return;
@@ -899,7 +900,7 @@ function geneoSvgText(parent, node, origin)
     const textStyle = {
         fill: style.color, 'font-family': style.fontFamily, 'font-size': style.fontSize,
         'font-weight': style.fontWeight, 'font-style': style.fontStyle,
-        'letter-spacing': style.letterSpacing, 'text-decoration': style.textDecorationLine,
+        'letter-spacing': style.letterSpacing, 'text-decoration': decoration ?? style.textDecorationLine,
         'dominant-baseline': 'central', 'xml:space': 'preserve'
     };
     const flush = (start, end, rect) =>
@@ -917,7 +918,7 @@ function geneoSvgText(parent, node, origin)
         range.setEnd(node, index + 1);
         const rect = range.getBoundingClientRect();
         if (!rect.width) continue;
-        if (line && Math.abs(line.top - rect.top) > 1)
+        if (line && (Math.abs(line.top - rect.top) > 1 || words && /\s/.test(value[index - 1])))
         {
             flush(start, index, line);
             start = index;
@@ -933,7 +934,16 @@ function geneoSvgText(parent, node, origin)
     flush(start, value.length, line);
 }
 
-async function geneoSvgProjectElement(parent, source, origin, clips)
+function geneoSvgClip(clips, rect)
+{
+    const id = 'geneo-export-clip-' + clips.childElementCount;
+    const clip = geneoSvgElement('clipPath', { id });
+    clip.append(geneoSvgElement('rect', rect));
+    clips.append(clip);
+    return id;
+}
+
+async function geneoSvgProjectElement(parent, source, origin, clips, pdf = false)
 {
     const style = getComputedStyle(source);
     if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return;
@@ -952,6 +962,13 @@ async function geneoSvgProjectElement(parent, source, origin, clips)
         && [...source.children].some(child => child.localName !== 'p' || child.childElementCount
             || child.getAttribute('style') || child.className))
     {
+        if (pdf)
+        {
+            const group = geneoSvgElement('g', { 'clip-path': `url(#${geneoSvgClip(clips, box)})` });
+            parent.append(group);
+            geneoPdfProjectRichText(group, source, origin);
+            return;
+        }
         const bitmap = await htmlToImage.toPng(source, { pixelRatio: 2, fontEmbedCSS: '' });
         parent.append(geneoSvgElement('image', { ...box, href: geneoSvgRasterSource(bitmap) }));
         return;
@@ -974,11 +991,7 @@ async function geneoSvgProjectElement(parent, source, origin, clips)
     }
     if (rect.width && rect.height && (style.overflowX === 'hidden' || style.overflowX === 'clip' || radius && source.localName === 'img'))
     {
-        const id = 'geneo-export-clip-' + clips.childElementCount;
-        const clip = geneoSvgElement('clipPath', { id });
-        clip.append(geneoSvgElement('rect', { ...box, rx: radius }));
-        clips.append(clip);
-        const group = geneoSvgElement('g', { 'clip-path': 'url(#' + id + ')' });
+        const group = geneoSvgElement('g', { 'clip-path': `url(#${geneoSvgClip(clips, { ...box, rx: radius })})` });
         parent.append(group);
         parent = group;
     }
@@ -991,7 +1004,7 @@ async function geneoSvgProjectElement(parent, source, origin, clips)
     }
     for (const child of source.childNodes)
     {
-        if (child.nodeType === 1) await geneoSvgProjectElement(parent, child, origin, clips);
+        if (child.nodeType === 1) await geneoSvgProjectElement(parent, child, origin, clips, pdf);
         else if (child.nodeType === 3) geneoSvgText(parent, child, origin);
     }
 }
@@ -1374,7 +1387,9 @@ async function geneoSvgRenderDirectBoard({
     for (const node of foregroundNodes) await drawNode(node);
 }
 
-async function renderGeneographSvgExport()
+// The scene shared by the SVG and PDF exports. PDF keeps formatted notes as text and
+// always draws the full cards; large SVG exports use the simplified direct renderer.
+async function buildGeneographExportSvg({ pdf = false } = {})
 {
     let host;
     let logoCanvas;
@@ -1393,7 +1408,7 @@ async function renderGeneographSvgExport()
         const background = geneoPaintCssColor(board.diagram.canvas.backgroundPaint);
         let x, y, width, height, brand, svg, clips;
 
-        if (geneoPngUsesDirectCanvas(board, nodes))
+        if (!pdf && geneoPngUsesDirectCanvas(board, nodes))
         {
             const connectorEntries = [];
             renderGeneographConnectors(null, { publish: false, collectEntries: connectorEntries });
@@ -1443,7 +1458,7 @@ async function renderGeneographSvgExport()
                 const rank = element => element.matches('.geneo-node-panel') ? 0 : element.matches('.geneo-connections') ? 1 : 2;
                 return rank(a) - rank(b);
             });
-            for (const element of ordered) await geneoSvgProjectElement(svg, element, origin, clips);
+            for (const element of ordered) await geneoSvgProjectElement(svg, element, origin, clips, pdf);
         }
 
         const palette = getComputedStyle(document.documentElement);
@@ -1470,15 +1485,7 @@ async function renderGeneographSvgExport()
             'font-weight': 600, 'dominant-baseline': 'central'
         }, attribution));
         geneoAssertExportBoardRevision(revision);
-        return {
-            ok: true, revision, width, height,
-            blob: new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' })
-        };
-    }
-    catch (error)
-    {
-        if (!['empty', 'changed'].includes(error.kind)) console.error('Geneograph SVG export failed:', error);
-        return geneoExportFailure(error, 'export.errors.svgFailed');
+        return { svg, revision, width, height, title: geneoBoardDisplayTitle(board) };
     }
     finally
     {
@@ -1488,6 +1495,23 @@ async function renderGeneographSvgExport()
             logoCanvas.width = 0;
             logoCanvas.height = 0;
         }
+    }
+}
+
+async function renderGeneographSvgExport()
+{
+    try
+    {
+        const { svg, revision, width, height } = await buildGeneographExportSvg();
+        return {
+            ok: true, revision, width, height,
+            blob: new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' })
+        };
+    }
+    catch (error)
+    {
+        if (!['empty', 'changed'].includes(error.kind)) console.error('Geneograph SVG export failed:', error);
+        return geneoExportFailure(error, 'export.errors.svgFailed');
     }
 }
 

@@ -1,7 +1,7 @@
 ## 1. Trial PDF
 
 - [x] 1.1 Sample PDFs from a representative and a 1,000-person canvas, with size, time and bundle cost
-- [ ] 1.2 Founder review and approval of the dependency
+- [x] 1.2 Founder review and approval of the dependency
 
 ## 2. Export canvas dialog
 
@@ -13,8 +13,10 @@
 
 ## 3. PDF: Canvas size and Fit to paper
 
-- [ ] 3.1 Implementation, tests and checks in independent readers
+- [x] 3.1 Implementation, tests and checks in PDF.js and the Windows PDF engine
+- [x] 3.2 Formatted notes as text, pictures with a notice for scripts outside Inter, advice for small text and oversized canvases
+- [ ] 3.3 Founder QA, including a print
 
 ## 4. PDF: Split into pages
 
-- [ ] 4.1 Overlapping, labelled pages for A4, A3 and Letter
+- [x] 4.1 Overlapping, labelled pages for A4, A3 and Letter

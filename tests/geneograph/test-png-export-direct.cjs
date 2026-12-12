@@ -10,6 +10,10 @@ const exportSrc = fs.readFileSync(
     path.join(__dirname, '../../src/modules/geneograph/geneograph-export.js'),
     'utf8'
 );
+const pdfSrc = fs.readFileSync(
+    path.join(__dirname, '../../src/modules/geneograph/geneograph-export-pdf.js'),
+    'utf8'
+);
 const dialogSrc = fs.readFileSync(
     path.join(__dirname, '../../src/modules/geneograph/geneograph-export-dialog.js'),
     'utf8'
@@ -26,6 +30,7 @@ async function runTest()
 
     function FakeElement(tagName)
     {
+        this.classList = { toggle() {} };
         this.tagName = tagName;
         this.style = {};
         this.children = [];
@@ -355,6 +360,7 @@ async function runTest()
     ctx.formatMediaBytes = size => `${size} B`;
     ctx.state.language = 'en';
     ctx.setTimeout = callback => setImmediate(callback);
+    vm.runInContext(pdfSrc, ctx);
     vm.runInContext(dialogSrc, ctx);
     ctx.geneoExportPreviewCanvas = async () => new FakeElement('canvas');
     const settle = async () => { for (let turn = 0; turn < 12; turn++) await new Promise(resolve => setImmediate(resolve)); };
@@ -365,12 +371,21 @@ async function runTest()
             replaceChildren(...children) { this.children = children; this.innerHTML = ''; },
             querySelector: () => null });
         const parts = { preview: part(), details: part(), submit: part() };
+        const selects = ['mode', 'paper', 'orientation'].map(name => ({
+            name, addEventListener(_type, listener) { this.change = listener; }
+        }));
+        const pdfFields = {};
+        const pdfOptions = {
+            querySelector: selector => pdfFields[selector] ||= {},
+            querySelectorAll: () => selects
+        };
         const form = {
             isConnected: true, radios: [],
             querySelector(selector)
             {
                 if (selector === '[data-geneo-export-preview]') return parts.preview;
                 if (selector === '[data-geneo-export-details]') return parts.details;
+                if (selector === '[data-geneo-export-pdf]') return pdfOptions;
                 if (selector === '[type="submit"]') return parts.submit;
                 if (selector === 'input[name="format"]:checked') return this.radios.find(input => input.checked);
             },
@@ -388,7 +403,13 @@ async function runTest()
         ctx.modalBackdrop = { querySelector: () => form };
         ctx.closeModal = () => { form.isConnected = false; };
         ctx.openGeneographExportDialog();
-        return { form, ...parts, markup, choose(value)
+        const choosePdf = (name, value) =>
+        {
+            const select = selects.find(item => item.name === name);
+            select.value = value;
+            select.change();
+        };
+        return { form, ...parts, markup, pdfOptions, choosePdf, choose(value)
         {
             form.radios.forEach(input => { input.checked = input.value === value; });
             form.radios.find(input => input.checked).change();
@@ -403,7 +424,7 @@ async function runTest()
     ctx.renderGeneographBoardFileExport = async () => { renders.push('ggboard'); return output('ggboard', { width: 0 }); };
 
     let dialog = openDialog();
-    assert.deepEqual(dialog.form.radios.map(input => input.value), ['ggboard', 'png', 'svg']);
+    assert.deepEqual(dialog.form.radios.map(input => input.value), ['ggboard', 'png', 'pdf', 'svg']);
     assert.equal(dialog.form.querySelector('input[name="format"]:checked').value, 'png', 'PNG is the first-time format');
     assert.equal(dialog.submit.disabled, true, 'Export waits for the prepared file');
     await settle();
@@ -434,6 +455,39 @@ async function runTest()
     await settle();
     assert.deepEqual(renders, [], 'A closed dialog prepares nothing');
     assert.equal(downloaded, null);
+
+    // PDF page options each prepare their own file and reuse it when chosen again.
+    const pdfRenders = [];
+    let pdfSession;
+    ctx.renderGeneographPdfExport = async (options, session) =>
+    {
+        pdfRenders.push(Object.values(options).join(' '));
+        assert.ok(!pdfSession || pdfSession === session, 'One drawing is shared while the dialog is open');
+        pdfSession = session;
+        return output('pdf', { width: 0, textSize: 12, textPictures: 0, preview: new FakeElement('canvas'),
+            layout: ctx.geneoPdfLayout(options, 4268, 1478) });
+    };
+    dialog = openDialog();
+    assert.equal(dialog.pdfOptions.hidden, true, 'PDF options show only for PDF');
+    dialog.choose('pdf');
+    await settle();
+    assert.equal(dialog.pdfOptions.hidden, false);
+    assert.equal(dialog.submit.textContent, 'Export PDF');
+    assert.match(dialog.details.innerHTML, /112.9 × 39.1 cm/);
+    dialog.choosePdf('paper', 'a3');
+    dialog.choosePdf('mode', 'split');
+    await settle();
+    assert.deepEqual(pdfRenders, ['canvas a4 auto', 'split a3 auto'], 'Options passed over are not rendered');
+    assert.match(dialog.details.innerHTML, /2 \(2 × 1\)/);
+    dialog.choosePdf('mode', 'canvas');
+    dialog.choosePdf('paper', 'a4');
+    await settle();
+    assert.equal(pdfRenders.length, 2, 'A prepared page option is reused');
+    dialog.form.submit();
+    assert.equal(downloaded?.download, 'QA Export Test.pdf');
+    assert.deepEqual(events.at(-1), ['board_exported', { format: 'pdf' }]);
+    downloaded = null;
+    stored.set('geneograph.exportFormat', 'ggboard');
 
     // A failure keeps the dialog usable, and a changed canvas is never downloaded.
     events.length = 0;

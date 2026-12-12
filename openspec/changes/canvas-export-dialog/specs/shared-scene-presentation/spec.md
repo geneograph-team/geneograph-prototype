@@ -2,12 +2,12 @@
 
 ### Requirement: One dialog exports a canvas
 
-Every canvas export entry point SHALL open one Export canvas dialog that offers the editable `.ggboard` file, PNG and SVG as a labelled single choice with a non-color selection indicator and a format-specific export action. It SHALL open on the last exported format, or PNG when there is none.
+Every canvas export entry point SHALL open one Export canvas dialog that offers the editable `.ggboard` file, PNG, PDF and SVG as a labelled single choice with a non-color selection indicator and a format-specific export action. It SHALL open on the last exported format, or PNG when there is none.
 
 #### Scenario: A user previews and exports a format
 
 - **WHEN** a user chooses a format
-- **THEN** the dialog SHALL prepare that file, show it (a picture for PNG and SVG, a contents summary for the editable file) with its file size and, for images, its locale-formatted pixel dimensions, and Export SHALL download that same file
+- **THEN** the dialog SHALL prepare that file, show it (a picture for PNG and SVG, the pages on paper for PDF, a contents summary for the editable file) with its file size and, for images, its locale-formatted pixel dimensions, and Export SHALL download that same file
 - **AND** PNG SHALL choose a safe bounded resolution automatically and recommend SVG when a large canvas requires significant downscaling
 - **AND** SVG SHALL keep standalone vector geometry and text where supported, with embedded raster photos and complex rich-text captures
 
@@ -21,7 +21,22 @@ Every canvas export entry point SHALL open one Export canvas dialog that offers 
 #### Scenario: A canvas has no visible objects
 
 - **WHEN** a user exports an empty canvas
-- **THEN** PNG and SVG SHALL explain that there is nothing to show, and the editable file SHALL remain available
+- **THEN** PNG, PDF and SVG SHALL explain that there is nothing to show, and the editable file SHALL remain available
+
+### Requirement: A canvas exports to a vector PDF
+
+PDF export SHALL draw the whole visible canvas, including formatted notes, as vector shapes and selectable text with embedded fonts and photos. It SHALL offer Canvas size, Fit to one page and Split into pages, with A4, A3 and Letter in automatic, portrait or landscape orientation for the last two. The PDF libraries and fonts SHALL load only when a PDF is prepared.
+
+#### Scenario: A user splits a canvas into pages
+
+- **WHEN** a user chooses Split into pages
+- **THEN** the canvas SHALL be spread over pages at a readable scale without cropping, neighbouring pages SHALL repeat a strip, and each page SHALL show its row, column and number in the margin
+- **AND** the preview SHALL show every page
+
+#### Scenario: A PDF cannot keep everything as it is on the canvas
+
+- **WHEN** one page would print text too small to read, the canvas exceeds the largest PDF page, or text uses characters the PDF font lacks
+- **THEN** the dialog SHALL say so: respectively suggesting Split into pages, stating the reduced scale, or stating that this text is placed as a picture
 
 ## MODIFIED Requirements
 

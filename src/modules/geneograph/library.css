@@ -357,6 +357,10 @@
     outline: 1px solid var(--border-default);
 }
 
+.geneo-export-preview canvas.is-pages {
+    outline: 0;
+}
+
 .geneo-export-modal .button.primary:disabled {
     opacity: .5;
     cursor: default;
@@ -391,6 +395,7 @@
     width: 100%;
 }
 
+.geneo-export-result,
 .geneo-export-options {
     display: grid;
     align-content: start;
@@ -456,6 +461,11 @@
     color: var(--gg-accent-creative-blue-on-container);
 }
 
+[data-geneo-export-format="pdf"] .geneo-export-format-icon {
+    background: var(--gg-accent-chronicle-copper-container);
+    color: var(--gg-accent-chronicle-copper-on-container);
+}
+
 [data-geneo-export-format="svg"] .geneo-export-format-icon {
     background: var(--gg-accent-investigation-purple-container);
     color: var(--gg-accent-investigation-purple-on-container);
@@ -517,6 +527,21 @@
     display: block;
     width: 12px;
     height: 12px;
+}
+
+.geneo-export-pdf-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+}
+
+.geneo-export-pdf-options[hidden],
+.geneo-export-pdf-options .geneo-field[hidden] {
+    display: none;
+}
+
+.geneo-export-pdf-options .geneo-field:first-child {
+    grid-column: 1 / -1;
 }
 
 .geneo-export-facts {

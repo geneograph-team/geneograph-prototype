@@ -38,7 +38,7 @@ const USAGE_EVENTS = Object.freeze({
     sample_project_opened: {},
     view_switched: { view: Object.values(USAGE_VIEWS) },
     file_imported: { format: ['gedcom', 'ggboard'] },
-    board_exported: { format: ['ggboard', 'png', 'svg'] },
+    board_exported: { format: ['ggboard', 'png', 'pdf', 'svg'] },
     language_changed: { language: ['en', 'ru', 'uk'] },
     error_shown: { code: ['gedcom_import_failed', 'board_import_failed', 'board_export_failed', 'image_export_failed'] }
 });
