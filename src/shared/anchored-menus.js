@@ -46,8 +46,7 @@ function positionAnchoredActionMenu(menu, anchor, { point = null, align = 'end',
 }
 
 // Builds grouped action-menu markup from
-// [{ label?, items: [{ action, text, icon, danger?, disabled?, unavailable? }] }].
-// unavailable is the reason an action is not offered yet (#784).
+// [{ label?, items: [{ action, text, icon, danger?, disabled? }] }].
 // Falsy items and empty groups are dropped, so a separator only ever sits
 // between two shown groups. Headings are visual only; the group's aria-label
 // carries the name for assistive technology.
@@ -60,7 +59,7 @@ function renderActionMenuGroups(groups, actionAttribute)
         {
             const label = escapeHtml(group.label);
             const items = group.items.map(item =>
-                `<button type="button" role="menuitem" ${actionAttribute}="${escapeHtml(item.action)}"${item.danger ? ' class="danger"' : ''}${item.disabled ? ' disabled' : ''}${item.unavailable ? ` ${unavailableActionAttributes(item.unavailable)}` : ''}><span class="app-action-menu-icon" aria-hidden="true">${item.icon || ''}</span><span>${escapeHtml(item.text)}</span></button>`).join('');
+                `<button type="button" role="menuitem" ${actionAttribute}="${escapeHtml(item.action)}"${item.danger ? ' class="danger"' : ''}${item.disabled ? ' disabled' : ''}><span class="app-action-menu-icon" aria-hidden="true">${item.icon || ''}</span><span>${escapeHtml(item.text)}</span></button>`).join('');
             return `<div class="app-action-menu-group" role="group"${label ? ` aria-label="${label}"` : ''}>${label ? `<div class="app-action-menu-heading" aria-hidden="true">${label}</div>` : ''}${items}</div>`;
         })
         .join('<div class="app-action-menu-divider" role="separator"></div>');

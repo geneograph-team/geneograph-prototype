@@ -2604,10 +2604,7 @@ function openGeneographBoardMenu(
 
     menu.setAttribute('role', 'menu');
     menu.innerHTML = renderActionMenuGroups([
-        { items: [
-            { action: 'edit', icon: icon.edit, text: geneoText('boardMenu.edit') },
-            { action: 'duplicate', icon: icon.copy, text: geneoText('boardMenu.duplicate'), unavailable: geneoText('boardMenu.duplicateUnavailable') }
-        ] },
+        { items: [{ action: 'edit', icon: icon.edit, text: geneoText('boardMenu.edit') }] },
         { items: [
             { action: 'archive', icon: icon.archive, text: geneoText(board.archived ? 'boardMenu.unarchive' : 'boardMenu.archive') },
             { action: 'delete', icon: icon.trash, text: geneoText('boardMenu.delete'), danger: true }

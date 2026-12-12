@@ -830,11 +830,9 @@
   },
   "boardMenu": {
     "edit": "Edit",
-    "duplicate": "Duplicate",
     "archive": "Archive",
     "unarchive": "Unarchive",
     "delete": "Delete canvas",
-    "duplicateUnavailable": "Duplicating canvases is not available yet.",
     "archived": "Canvas archived.",
     "unarchived": "Canvas unarchived."
   },
