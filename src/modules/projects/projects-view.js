@@ -114,7 +114,20 @@ function renderStartupWithDiagnosticsBody()
       `);
     bindProjectControls();
     bindStartupRightColumn();
+    placeStartupContinuation();
 }
+
+// Continue leads the side column. On narrow screens that column is below the
+// projects, so Continue moves above them.
+function placeStartupContinuation()
+{
+    const card = main.querySelector('.startup-continue');
+    if (!card) return;
+    if (window.innerWidth <= 900) main.querySelector('.startup-toolbar').before(card);
+    else main.querySelector('.startup-page .right-column').prepend(card);
+}
+
+window.addEventListener('resize', placeStartupContinuation);
 
 function renderStartupContinuation(context)
 {

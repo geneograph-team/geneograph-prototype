@@ -245,15 +245,31 @@ function openMobileSurface(kind)
         drawer.className = 'mobile-module-drawer';
         drawer.setAttribute('role', 'dialog');
         drawer.setAttribute('aria-modal', 'true');
-        drawer.setAttribute('aria-label', i18nT('common:modules.modules'));
+        drawer.setAttribute('aria-label', i18nT('common:modules.menu'));
         const icons = { 'Family Tree': icon.tree, People: icon.people, Geneograph: icon.whiteboard, Albums: icon.image, Archive: icon.archive, Notes: icon.note, Places: icon.mapPin };
-        drawer.innerHTML = `<div class="mobile-drawer-heading"><strong>${escapeHtml(i18nT('common:modules.modules'))}</strong><button type="button" data-mobile-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
+        drawer.innerHTML = `<div class="mobile-drawer-heading"><strong>${escapeHtml(i18nT('common:modules.menu'))}</strong><button type="button" data-mobile-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
             <nav aria-label="${escapeHtml(i18nT('common:modules.modules'))}">
                 <button type="button" data-mobile-destination="library" ${!state.projectOpen ? 'aria-current="page"' : ''}>${icon.home}<span>${escapeHtml(i18nT('common:modules.allProjects'))}</span></button>
                 ${state.projectOpen ? `<button type="button" data-mobile-destination="overview" ${state.activeModule === 'Projects' ? 'aria-current="page"' : ''}>${icon.grid}<span>${escapeHtml(i18nT('common:modules.projectOverview'))}</span></button>
                     ${modules.map(module => `<button type="button" data-mobile-destination="${escapeHtml(module)}" ${state.activeModule === module ? 'aria-current="page"' : ''}>${icons[module] || icon.grid}<span>${escapeHtml(appShellModuleLabel(module))}</span></button>`).join('')}` : ''}
-            </nav>`;
+            </nav>
+            <div class="mobile-drawer-actions" role="group" aria-label="${escapeHtml(i18nT('common:modules.moreActions'))}">
+                <button type="button" data-mobile-action="create">${icon.plus}<span>${escapeHtml(i18nT('projects:library.createTree'))}</span></button>
+                <button type="button" data-mobile-action="import">${icon.import}<span>${escapeHtml(i18nT('projects:library.importGedcom'))}</span></button>
+                ${state.projectOpen ? `<button type="button" data-mobile-action="notifications">${icon.bell}<span>${escapeHtml(i18nT('common:topbar.notifications'))}</span>${state.unreadNotifications
+                    ? `<span class="nav-count">${escapeHtml(i18nT('common:notificationsPopover.unreadCount', { count: state.unreadNotifications }))}</span>` : ''}</button>` : ''}
+                <button type="button" data-mobile-action="help">${icon.help}<span>${escapeHtml(i18nT('common:topbar.help'))}</span></button>
+            </div>`;
         document.body.appendChild(drawer);
+        drawer.querySelectorAll('[data-mobile-action]').forEach(button => button.addEventListener('click', event =>
+        {
+            event.stopPropagation();
+            const action = button.dataset.mobileAction;
+            closeMobileSurface();
+            if (action === 'create') runAfterWorkspaceLeaveGuard(openCreateModal);
+            else if (action === 'import') runAfterWorkspaceLeaveGuard(openImportModal);
+            else openTopbarPopover(action, topbar.querySelector('[data-mobile-menu]'));
+        }));
         drawer.querySelector('[data-mobile-close]').addEventListener('click', () => closeMobileSurface());
         drawer.querySelectorAll('[data-mobile-destination]').forEach(button => button.addEventListener('click', () =>
         {
@@ -964,7 +980,7 @@ function renderTopbar()
     const signedLabel = state.userSignedIn ? 'SW' : 'IN';
     const currentModuleLabel = appShellModuleLabel(state.activeModule);
     topbar.innerHTML = `
-        ${showModules ? `<button class="mobile-menu-trigger" type="button" data-mobile-menu aria-label="${escapeHtml(i18nT('common:modules.modules'))}" title="${escapeHtml(i18nT('common:modules.modules'))}" aria-haspopup="dialog" aria-expanded="false">${icon.menu}</button>` : ''}
+        <button class="mobile-menu-trigger" type="button" data-mobile-menu aria-label="${escapeHtml(i18nT('common:modules.menu'))}" title="${escapeHtml(i18nT('common:modules.menu'))}" aria-haspopup="dialog" aria-expanded="false">${icon.menu}${showModules && state.unreadNotifications ? '<span class="topbar-dot" aria-hidden="true"></span>' : ''}</button>
         ${showModules ? `<div class="app-navigation-controls" role="group" aria-label="${escapeHtml(i18nT('common:nav.appNavigation'))}">
           <button type="button" data-app-navigation="back" aria-label="${escapeHtml(i18nT('common:nav.back'))}" title="${escapeHtml(i18nT('common:nav.back'))}" disabled>${icon.arrow}</button>
           <button type="button" data-app-navigation="forward" aria-label="${escapeHtml(i18nT('common:nav.forward'))}" title="${escapeHtml(i18nT('common:nav.forward'))}" disabled>${icon.arrow}</button>

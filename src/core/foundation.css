@@ -3393,6 +3393,15 @@ button.app-chip:disabled,
     display: none;
 }
 
+.mobile-menu-trigger {
+    position: relative;
+}
+
+/* The unread mark moves here only where the bell itself is hidden. */
+.mobile-menu-trigger .topbar-dot {
+    display: none;
+}
+
 .mobile-drawer-heading button:hover,
 .mobile-menu-trigger:hover,
 .mobile-sections-trigger:hover,
@@ -3409,13 +3418,24 @@ button.app-chip:disabled,
     height: 20px;
 }
 
-.mobile-module-drawer nav {
+.mobile-module-drawer nav,
+.mobile-drawer-actions {
     display: grid;
     gap: 4px;
     margin-top: 12px;
 }
 
-.mobile-module-drawer nav button {
+.mobile-drawer-actions {
+    padding-top: 12px;
+    border-top: 1px solid var(--border-default);
+}
+
+.mobile-drawer-actions .nav-count {
+    margin-left: auto;
+}
+
+.mobile-module-drawer nav button,
+.mobile-drawer-actions button {
     display: flex;
     align-items: center;
     gap: 14px;
@@ -3430,7 +3450,8 @@ button.app-chip:disabled,
     font: inherit;
 }
 
-.mobile-module-drawer nav button svg {
+.mobile-module-drawer nav button svg,
+.mobile-drawer-actions button svg {
     width: 20px;
     height: 20px;
     flex: 0 0 20px;
@@ -3442,7 +3463,8 @@ button.app-chip:disabled,
     color: var(--brand-green-300);
 }
 
-.mobile-module-drawer nav button:not([aria-current="page"]):hover {
+.mobile-module-drawer nav button:not([aria-current="page"]):hover,
+.mobile-drawer-actions button:hover {
     background: var(--surface-card-hover);
     color: var(--text-primary);
 }
@@ -3684,6 +3706,10 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
 @media (max-width: 400px) {
     .topbar [data-topbar-notifications] {
         display: none;
+    }
+
+    .mobile-menu-trigger .topbar-dot {
+        display: block;
     }
 
     .top-actions {
@@ -5965,6 +5991,10 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
 
     .startup-page .right-column {
         padding-top: 0;
+    }
+
+    .startup-page .startup-continue {
+        margin-bottom: var(--space-5);
     }
 
     .project-hero-layout {
