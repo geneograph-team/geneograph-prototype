@@ -79,6 +79,10 @@ function openProjectCoverModal(
         position: selectedPosition
     };
 
+    const currentPhotoSource = () => selectedPhoto.coverImageSrc
+        || selectedPhoto.uploadDraft?.src
+        || selectedPhoto.imageSrc
+        || (selectedPhoto.photoId ? getPhoto(selectedPhoto.photoId, { projectId: project.id })?.src : '') || '';
     const initialPreviewStyle =
         projectHeroPreviewStyleAttribute(
             selectedCover,
@@ -130,66 +134,7 @@ function openProjectCoverModal(
 
 
 
-            <div
-              class="project-cover-options"
-              role="group"
-              aria-label="${text('cover.style')}">
-              <button
-                class="project-cover-option ${
-                    selectedCover === 'paper'
-                        ? 'active'
-                        : ''
-                }"
-                type="button"
-                data-project-cover-choice="paper"
-                aria-pressed="${
-                    selectedCover === 'paper'
-                        ? 'true'
-                        : 'false'
-                }">
-                ${text('cover.styles.paper')}
-              </button>
-
-              <button
-                class="project-cover-option ${
-                    selectedCover === 'tree'
-                        ? 'active'
-                        : ''
-                }"
-                type="button"
-                data-project-cover-choice="tree"
-                aria-pressed="${
-                    selectedCover === 'tree'
-                        ? 'true'
-                        : 'false'
-                }">
-                ${text('cover.styles.tree')}
-              </button>
-
-              <button
-                class="project-cover-option ${selectedCover === 'golden-tree' ? 'active' : ''}"
-                type="button"
-                data-project-cover-choice="golden-tree"
-                aria-pressed="${selectedCover === 'golden-tree'}">
-                ${text('cover.styles.goldenTree')}
-              </button>
-
-              <button
-                class="project-cover-option ${
-                    selectedCover === 'photo'
-                        ? 'active'
-                        : ''
-                }"
-                type="button"
-                data-project-cover-choice="photo"
-                aria-pressed="${
-                    selectedCover === 'photo'
-                        ? 'true'
-                        : 'false'
-                }">
-                ${text('cover.styles.photo')}
-              </button>
-            </div>
+            ${renderProjectCoverOptions(selectedCover, currentPhotoSource())}
           </div>
 
           <div class="modal-footer">
@@ -219,10 +164,6 @@ function openProjectCoverModal(
         modalBackdrop.querySelector(
             '[data-project-cover-preview]'
         );
-    const currentPhotoSource = () => selectedPhoto.coverImageSrc
-        || selectedPhoto.uploadDraft?.src
-        || selectedPhoto.imageSrc
-        || (selectedPhoto.photoId ? getPhoto(selectedPhoto.photoId, { projectId: project.id })?.src : '') || '';
     const activeSource = () => projectCoverPresetImageSource(selectedCover)
         || (selectedCover === 'photo' ? currentPhotoSource() : '');
     const positioner = bindProjectCoverPositioner(preview, {
@@ -272,12 +213,7 @@ function openProjectCoverModal(
                                 selectedPhoto = choice;
                                 selectedCover = 'photo';
                                 selectedPosition = normalizeProjectCoverPosition(choice.position);
-                                modalBackdrop.querySelectorAll('[data-project-cover-choice]').forEach(option =>
-                                {
-                                    const active = option.dataset.projectCoverChoice === 'photo';
-                                    option.classList.toggle('active', active);
-                                    option.setAttribute('aria-pressed', String(active));
-                                });
+                                syncProjectCoverOptions(modalBackdrop, selectedCover, currentPhotoSource());
                                 updateProjectCoverPreview(preview, 'photo', activeSource(), selectedPosition);
                                 positioner();
                             }
@@ -289,28 +225,7 @@ function openProjectCoverModal(
                         nextCover;
                     selectedPosition = { x: 50, y: 50 };
 
-                    modalBackdrop
-                        .querySelectorAll(
-                            '[data-project-cover-choice]'
-                        )
-                        .forEach(option =>
-                        {
-                            const active =
-                                option.dataset
-                                    .projectCoverChoice
-                    === selectedCover;
-
-                            option.classList.toggle(
-                                'active',
-                                active
-                            );
-
-                            option.setAttribute(
-                                'aria-pressed',
-                                String(active)
-                            );
-                        });
-
+                    syncProjectCoverOptions(modalBackdrop, selectedCover, currentPhotoSource());
                     updateProjectCoverPreview(
                         preview,
                         selectedCover,

@@ -26,7 +26,8 @@
       "partialLanguage": "{{language}} (partial translation)"
     },
     "tour": {
-      "group": "Product tour",
+      "group": "Help",
+      "label": "Product tour",
       "description": "Explore the sample project across GeneoGraph.",
       "action": "Take the tour"
     }

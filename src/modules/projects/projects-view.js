@@ -623,7 +623,11 @@ function projectSettingsCoverSource(draft)
     if (!draft) return '';
     const presetSource = projectCoverPresetImageSource(draft.cover);
     if (presetSource) return presetSource;
-    if (draft.cover !== 'photo') return '';
+    return draft.cover === 'photo' ? projectSettingsPhotoSource(draft) : '';
+}
+
+function projectSettingsPhotoSource(draft)
+{
     return draft.coverSelection.coverImageSrc
         || draft.coverSelection.uploadDraft?.src
         || draft.coverSelection.imageSrc
@@ -733,6 +737,7 @@ function renderProjectSettings(project)
     const coverStyleAttr = projectHeroPreviewStyleAttribute(coverStyle, projectSettingsCoverSource(draft), draft.coverSelection.position);
     const comingLater = `<span class="project-settings-coming-later">${text('comingLater')}</span>`;
     return `<div class="project-settings-page">
+        <div class="title"><h1 class="app-page-title">${text('sidebar.settings')}</h1><p data-user-content>${escapeHtml(projectDisplayField(project, 'name'))}</p></div>
         <div class="project-settings-section-one">
           <section class="project-settings-section project-settings-card project-settings-identity-card">
             <h3>${text('settings.identity.title')}</h3>
@@ -751,12 +756,7 @@ function renderProjectSettings(project)
             <div class="project-settings-cover-heading"><h3>${text('cover.title')}</h3><button class="project-cover-reset" type="button" id="projectCoverReset" hidden>${text('cover.resetPosition')}</button></div>
             <div class="project-settings-section-body">
               <div class="project-cover-preview ${coverStyle === 'tree' ? 'tree' : 'has-image-cover'}" id="projectCoverPreview" style="${coverStyleAttr}" role="group" aria-label="${text('cover.positionHint')}"></div>
-              <div class="project-cover-options" role="group" aria-label="${text('cover.style')}">
-                <button class="project-cover-option ${coverStyle === 'paper' ? 'active' : ''}" type="button" data-cover-style="paper">${text('cover.styles.paper')}</button>
-                <button class="project-cover-option ${coverStyle === 'tree' ? 'active' : ''}" type="button" data-cover-style="tree">${text('cover.styles.tree')}</button>
-                <button class="project-cover-option ${coverStyle === 'golden-tree' ? 'active' : ''}" type="button" data-cover-style="golden-tree">${text('cover.styles.goldenTree')}</button>
-                <button class="project-cover-option ${coverStyle === 'photo' ? 'active' : ''}" type="button" data-cover-photo>${text('cover.styles.photo')}</button>
-              </div>
+              ${renderProjectCoverOptions(coverStyle, projectSettingsPhotoSource(draft))}
             </div>
           </section>
         </div>
@@ -823,24 +823,21 @@ function bindProjectSettingsControls()
         },
         resetButton: main.querySelector('#projectCoverReset')
     });
-    main.querySelectorAll('[data-cover-style]').forEach(button => button.addEventListener('click', () =>
+    main.querySelectorAll('[data-project-cover-choice]').forEach(button => button.addEventListener('click', () =>
     {
-        captureProjectSettingsFields();
-        projectSettingsDraft.cover = button.dataset.coverStyle;
-        projectSettingsDraft.coverSelection.position = { x: 50, y: 50 };
-        renderOpenProject();
+        const cover = button.dataset.projectCoverChoice;
+        const apply = selection =>
+        {
+            captureProjectSettingsFields();
+            projectSettingsDraft.cover = cover;
+            projectSettingsDraft.coverSelection = selection;
+            renderOpenProject();
+            main.querySelector(`[data-project-cover-choice="${cover}"]`)?.focus({ preventScroll: true });
+        };
+        if (cover === 'photo')
+            openProjectCoverPhotoPicker(currentProjectId(), { selection: projectSettingsDraft.coverSelection, onSelect: apply });
+        else apply({ ...projectSettingsDraft.coverSelection, position: { x: 50, y: 50 } });
     }));
-    main.querySelector('[data-cover-photo]')?.addEventListener('click', () =>
-        openProjectCoverPhotoPicker(currentProjectId(), {
-            selection: projectSettingsDraft.coverSelection,
-            onSelect: selection =>
-            {
-                captureProjectSettingsFields();
-                projectSettingsDraft.cover = 'photo';
-                projectSettingsDraft.coverSelection = selection;
-                renderOpenProject();
-            }
-        }));
 }
 
 
@@ -897,7 +894,7 @@ function saveProjectSettings()
         if (!commitProjectCoverSelection(project.id, draft.coverSelection, { changes }))
         {
             showToast(projectsText('toasts.chooseCoverPhoto'));
-            main.querySelector('[data-cover-photo]')?.focus();
+            main.querySelector('[data-project-cover-choice="photo"]')?.focus();
             return false;
         }
     }

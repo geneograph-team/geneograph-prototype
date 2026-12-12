@@ -296,6 +296,41 @@ function projectCoverStyleAttribute(
     return `--cover:url('${projectCoverCssUrl('assets/covers/full-tree-project-cover.png')}');background-color:var(--surface-card);background-size:contain;background-position:center;`;
 }
 
+const PROJECT_COVER_OPTION_LABELS = { paper: 'paper', tree: 'tree', 'golden-tree': 'goldenTree', photo: 'photo' };
+
+// Cover choices with a thumbnail of each cover, shared by Project settings and the cover dialog.
+function renderProjectCoverOptions(selected, photoSource = '')
+{
+    const options = Object.entries(PROJECT_COVER_OPTION_LABELS).map(([style, labelKey]) =>
+    {
+        const active = style === selected;
+        return `<button class="project-cover-option ${active ? 'active' : ''}" type="button" data-project-cover-choice="${style}" aria-pressed="${active}">
+                <span class="project-cover-option-thumb" aria-hidden="true" style="${projectCoverOptionThumbStyle(style, photoSource)}">${style === 'photo' ? icon.image : ''}</span>
+                <span>${escapeHtml(i18nT(`projects:cover.styles.${labelKey}`))}</span>
+            </button>`;
+    }).join('');
+    return `<div class="project-cover-options" role="group" aria-label="${escapeHtml(i18nT('projects:cover.style'))}">${options}</div>`;
+}
+
+function projectCoverOptionThumbStyle(style, photoSource)
+{
+    const source = style === 'photo' ? photoSource
+        : projectCoverPresetImageSource(style) || 'assets/covers/full-tree-project-cover.png';
+    return source ? `background-image:url('${projectCoverCssUrl(source)}')` : '';
+}
+
+function syncProjectCoverOptions(root, selected, photoSource = '')
+{
+    root.querySelectorAll('[data-project-cover-choice]').forEach(option =>
+    {
+        const active = option.dataset.projectCoverChoice === selected;
+        option.classList.toggle('active', active);
+        option.setAttribute('aria-pressed', String(active));
+    });
+    root.querySelector('[data-project-cover-choice="photo"] .project-cover-option-thumb').style.cssText =
+        projectCoverOptionThumbStyle('photo', photoSource);
+}
+
 function updateProjectCoverPreview(
     preview,
     coverStyle,
