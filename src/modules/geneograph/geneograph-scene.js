@@ -1959,7 +1959,10 @@ function geneoUpdateScenePortraits(scene, demand, scale)
         const size = (isImage ? Math.max(node.width, node.height) : Math.min(node.width, node.height, lease.targetSize)) * scale;
         const tier = isImage && size > 512 ? (size > 1024 ? 2048 : 1024) : portraitThumbnailTier(size);
         const keyForTier = lease.base + ':' + tier;
-        if (lease.requestKey === keyForTier) continue;
+        // A preview refused for lack of memory is asked for again once it fits.
+        const waiting = lease.requestKey === keyForTier && lease.refused;
+        if (lease.requestKey === keyForTier && !(waiting && !lease.pending && scene.portraitCache.hasRoom(waiting))) continue;
+        lease.refused = null;
         lease.requestKey = keyForTier;
         lease.pending?.();
         lease.pending = null;
@@ -2005,55 +2008,74 @@ function geneoUpdateScenePortraits(scene, demand, scale)
             });
         }
         const cache = scene.portraitCache ??= createPortraitThumbnailCache();
-        lease.pending = cache.subscribe(keyForTier,
-            { source: lease.source, crop: lease.crop, region: lease.region, aspect: lease.aspect, tier, sourcePixels: lease.sourcePixels },
-            url =>
-            {
-                if (!url)
+        const currentTier = lease.currentKey?.startsWith(lease.base + ':') ? Number(lease.currentKey.slice(lease.base.length + 1)) : 0;
+        const requestTier = requestedTier =>
+        {
+            const requestedKey = lease.base + ':' + requestedTier;
+            // Small previews, and those that replace a larger one, may use the last of the memory.
+            const spare = requestedTier > portraitThumbnailLimits.tiers[1] && currentTier < requestedTier;
+            lease.pending = cache.subscribe(requestedKey,
+                { source: lease.source, crop: lease.crop, region: lease.region, aspect: lease.aspect, tier: requestedTier, sourcePixels: lease.sourcePixels, spare },
+                (url, refused) =>
                 {
-                    publishOriginal('decode-failed');
-                    return;
-                }
-                const ready = new Image();
-                ready.src = url;
-                ready.decode().then(() =>
-                {
-                    const liveScene = isCurrentAsyncOwner();
-                    if (!liveScene) return;
-                    if (portrait)
+                    if (!url && refused)
                     {
-                        portrait.publish(ready);
-                        if (isImage)
+                        if (!isCurrentAsyncOwner()) return;
+                        lease.pending = null;
+                        lease.refused = refused;
+                        const smaller = requestedTier / 2;
+                        if (smaller >= portraitThumbnailLimits.tiers[0] && smaller > currentTier) requestTier(smaller);
+                        return;
+                    }
+                    if (!url)
+                    {
+                        publishOriginal('decode-failed');
+                        return;
+                    }
+                    const ready = new Image();
+                    ready.src = url;
+                    ready.decode().then(() =>
+                    {
+                        const liveScene = isCurrentAsyncOwner();
+                        if (!liveScene) return;
+                        if (portrait)
                         {
-                            geneoSetImageMediaState(liveScene, key, {
-                                status: 'ready',
-                                reason: 'ready',
-                                sourceKey: lease.sourceKey,
-                                cropKey: lease.cropKey,
-                                readyTextureKey: ready.src
-                            });
-                            liveScene.lastCardsPlanKey = null;
+                            portrait.publish(ready);
+                            if (isImage)
+                            {
+                                geneoSetImageMediaState(liveScene, key, {
+                                    status: 'ready',
+                                    reason: 'ready',
+                                    sourceKey: lease.sourceKey,
+                                    cropKey: lease.cropKey,
+                                    readyTextureKey: ready.src
+                                });
+                                liveScene.lastCardsPlanKey = null;
+                            }
+                            liveScene.lastPublishedSig = null;
+                            liveScene.frame?.request?.();
                         }
-                        liveScene.lastPublishedSig = null;
-                        liveScene.frame?.request?.();
-                    }
-                    else
-                    {
-                        image.src = url;
-                        image.closest('.person-avatar-media')?.setAttribute('data-geneo-portrait-ready', '');
-                    }
-                    lease.current?.();
-                    lease.currentKey = keyForTier;
-                    lease.currentSourceKey = lease.sourceKey || '';
-                    lease.current = lease.pending;
-                    lease.pending = null;
-                }).catch(() => publishOriginal('decode-failed'));
-            });
-        if (!lease.pending) publishOriginal('cache-budget');
+                        else
+                        {
+                            image.src = url;
+                            image.closest('.person-avatar-media')?.setAttribute('data-geneo-portrait-ready', '');
+                        }
+                        lease.current?.();
+                        lease.currentKey = requestedKey;
+                        lease.currentSourceKey = lease.sourceKey || '';
+                        lease.current = lease.pending;
+                        lease.pending = null;
+                    }).catch(() => publishOriginal('decode-failed'));
+                });
+            if (!lease.pending) lease.refused ||= {};
+        };
+        requestTier(tier);
     }
+    let released = false;
     for (const [image, lease] of leases)
     {
         if (requested.has(image)) continue;
+        released = true;
         lease.token = null;
         leases.delete(image);
         if (image.clear) image.clear();
@@ -2065,6 +2087,9 @@ function geneoUpdateScenePortraits(scene, demand, scale)
         lease.current?.();
         lease.pending?.();
     }
+    // The memory just released can serve a refused preview, so the next frame must not be skipped.
+    scene.portraitRetry = released && [...leases.values()].some(lease => lease.refused);
+    if (scene.portraitRetry) scene.frame?.request?.();
 }
 
 function geneoPresentSceneCards(scene, visible, pinned, camera, nativeOnly = new Set())
@@ -2664,7 +2689,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
                 ? GeneoPixiRenderer.hasDirtyVisibleViews(scene, visibleNodes)
                 : GeneoPixiRenderer.hasDirtyViews?.(scene)));
         scene.lastPublishedSig = (!scene.pendingCardHydration && !scene.pendingEdgeHydration && !postPixiDirty
-            && !draft?.previewDirty && !scene.selectionOnly && Boolean(pixiPresented || !pixiPass)
+            && !draft?.previewDirty && !scene.selectionOnly && !scene.portraitRetry && Boolean(pixiPresented || !pixiPass)
             && (scene.objectGeometryRevision || 0) === geomRev && scene.connectionEntries === preConnEntries)
             ? publishSig
             : null;

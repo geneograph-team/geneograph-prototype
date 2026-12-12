@@ -1364,6 +1364,7 @@ async function runImageLifecyclePixiRegressionTests()
         geneoImageCropMetrics: (_node, _source, crop) => crop || null,
         portraitThumbnailSource: photo => (thumbSupport.has(photo.src) ? thumbSupport.get(photo.src) : photo.src),
         portraitThumbnailTier: size => (size > 512 ? 1024 : 512),
+        portraitThumbnailLimits: { tiers: [128, 256, 512] },
         createPortraitThumbnailCache: () => ({
             subscribe(key, request, ready)
             {
@@ -2292,6 +2293,7 @@ async function runUndoRedoRetentionRegressionTests()
         geneoImageCropMetrics: () => null,
         portraitThumbnailSource: p => p.src,
         portraitThumbnailTier: () => 512,
+        portraitThumbnailLimits: { tiers: [128, 256, 512] },
         createPortraitThumbnailCache: () => ({
             subscribe(key, req, ready)
             {

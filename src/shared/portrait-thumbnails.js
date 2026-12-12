@@ -99,12 +99,20 @@ function createPortraitThumbnailCache(generate = generatePortraitThumbnail)
         stats.decoded -= entry.decoded || 0;
     }
 
-    function makeRoom(count, encoded, decoded, except)
+    const evictable = entry => !entry.listeners.size && !entry.running;
+
+    // A spare request leaves a quarter of the memory for the previews that need it most.
+    function fits(count, encoded, decoded, spare)
     {
-        while (entries.size + count > limits.entries || stats.encoded + encoded > limits.encodedBytes
-            || stats.decoded + decoded > limits.decodedBytes)
+        const share = spare ? .75 : 1;
+        return count <= limits.entries && encoded <= limits.encodedBytes * share && decoded <= limits.decodedBytes * share;
+    }
+
+    function makeRoom(count, encoded, decoded, except, spare = false)
+    {
+        while (!fits(entries.size + count, stats.encoded + encoded, stats.decoded + decoded, spare))
         {
-            const oldest = [...entries.values()].find(entry => entry !== except && !entry.listeners.size && !entry.running);
+            const oldest = [...entries.values()].find(entry => entry !== except && evictable(entry));
             if (!oldest) return false;
             remove(oldest);
         }
@@ -132,10 +140,13 @@ function createPortraitThumbnailCache(generate = generatePortraitThumbnail)
                     remove(entry);
                     return;
                 }
-                if (!makeRoom(0, result.blob.size, result.bytes, entry))
+                if (!makeRoom(0, result.blob.size, result.bytes, entry, entry.request.spare))
                 {
-                    entry.listeners.forEach(listener => listener(null));
+                    // Not a failed image: the listener can take a smaller preview or wait for room.
+                    const listeners = [...entry.listeners];
+                    const refused = { encoded: result.blob.size, decoded: result.bytes, spare: entry.request.spare };
                     remove(entry);
+                    listeners.forEach(listener => listener(null, refused));
                     return;
                 }
                 entry.url = URL.createObjectURL(result.blob);
@@ -164,6 +175,18 @@ function createPortraitThumbnailCache(generate = generatePortraitThumbnail)
         stats,
         entries,
         hasReady(key) { return Boolean(entries.get(key)?.url); },
+        hasRoom({ encoded = 0, decoded = 0, spare = false })
+        {
+            let count = 1;
+            for (const entry of entries.values())
+            {
+                if (evictable(entry)) continue;
+                count++;
+                encoded += entry.encoded || 0;
+                decoded += entry.decoded || 0;
+            }
+            return fits(count, encoded, decoded, spare);
+        },
         subscribe(key, request, listener)
         {
             let entry = entries.get(key);

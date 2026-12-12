@@ -39,8 +39,41 @@ async function testLargeSourcesDecodeOneAtATime()
     cache.dispose();
 }
 
+async function testFullMemoryRefusesWithoutFailing()
+{
+    const tile = limits.decodedBytes / 4;
+    const cache = context.createPortraitThumbnailCache(async request => ({ blob: { size: 10 }, bytes: request.bytes }));
+    const answers = new Map();
+    const subscribe = (key, bytes, spare) => cache.subscribe(key, { bytes, spare },
+        (url, refused) => answers.set(key, url ? 'ready' : refused ? 'refused' : 'failed'));
+    const releases = [];
+    for (const key of ['a', 'b', 'c', 'd'])
+    {
+        releases.push(subscribe(key, tile, true));
+        await settle();
+    }
+    assert.deepEqual([...answers.values()], ['ready', 'ready', 'ready', 'refused'], 'spare previews stop at three quarters');
+    assert.equal(cache.stats.failures, 0, 'a refusal is not a decode failure');
+    assert.equal(cache.entries.has('d'), false, 'a refused preview can be requested again');
+    subscribe('smallest', tile / 2, false);
+    await settle();
+    assert.equal(answers.get('smallest'), 'ready', 'the remaining quarter serves the smallest previews');
+    assert.ok(cache.stats.decoded <= limits.decodedBytes);
+
+    const refused = { decoded: tile, spare: true };
+    assert.equal(cache.hasRoom(refused), false);
+    releases[0]();
+    releases[1]();
+    assert.equal(cache.hasRoom(refused), true, 'released previews count as free memory');
+    subscribe('d', tile, true);
+    await settle();
+    assert.equal(answers.get('d'), 'ready');
+    cache.dispose();
+}
+
 (async () =>
 {
     await testLargeSourcesDecodeOneAtATime();
+    await testFullMemoryRefusesWithoutFailing();
     console.log('Portrait thumbnail checks passed.');
 })();

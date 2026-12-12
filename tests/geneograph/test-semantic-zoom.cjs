@@ -11,6 +11,7 @@ let decoded = [];
 const context = installI18n(vm.createContext({
     assert,
     Image: class { decode() { return new Promise(resolve => decoded.push(resolve)); } },
+    portraitThumbnailLimits: { tiers: [128, 256, 512] },
     createPortraitThumbnailCache: () => ({ subscribe(key, request, ready)
     {
         const job = { key, request, ready, released: false };
