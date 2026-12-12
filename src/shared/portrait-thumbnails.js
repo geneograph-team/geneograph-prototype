@@ -4,11 +4,14 @@ const portraitThumbnailLimits = Object.freeze({
     entries: 200,
     encodedBytes: 24 * 1024 * 1024,
     decodedBytes: 48 * 1024 * 1024,
-    sourcePixels: 16 * 1024 * 1024,
+    sourcePixels: 110 * 1000 * 1000,
+    // Decoding needs four bytes per pixel, so larger sources decode one at a time.
+    largeSourcePixels: 16 * 1024 * 1024,
     concurrent: 2
 });
 
 let portraitThumbnailJobs = 0;
+let portraitThumbnailLargeJobs = 0;
 const portraitThumbnailSchedulers = new Set();
 
 function portraitThumbnailTier(size, dpr = window.devicePixelRatio || 1)
@@ -108,14 +111,19 @@ function createPortraitThumbnailCache(generate = generatePortraitThumbnail)
         return true;
     }
 
+    const isLarge = request => request.sourcePixels > limits.largeSourcePixels;
+
     function pump()
     {
         while (!disposed && portraitThumbnailJobs < limits.concurrent)
         {
-            const entry = [...entries.values()].find(item => item.request && !item.running);
+            const entry = [...entries.values()].find(item => item.request && !item.running
+                && !(portraitThumbnailLargeJobs && isLarge(item.request)));
             if (!entry) break;
+            const large = isLarge(entry.request);
             entry.running = true;
             portraitThumbnailJobs++;
+            if (large) portraitThumbnailLargeJobs++;
             stats.jobs++;
             Promise.resolve().then(() => generate(entry.request)).then(result =>
             {
@@ -145,6 +153,7 @@ function createPortraitThumbnailCache(generate = generatePortraitThumbnail)
                 entry.running = false;
                 entry.request = null;
                 portraitThumbnailJobs--;
+                if (large) portraitThumbnailLargeJobs--;
                 portraitThumbnailSchedulers.forEach(schedule => schedule());
             });
         }
