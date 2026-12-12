@@ -232,15 +232,6 @@
         padding: var(--space-4);
     }
 
-    .albums-selection-bar {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .albums-selection-actions {
-        justify-content: flex-start;
-    }
-
     .albums-justified-grid,
     .albums-justified-grid.is-measuring {
         display: grid;

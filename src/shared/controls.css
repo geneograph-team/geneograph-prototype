@@ -1311,6 +1311,17 @@
 
 .bulk-toolbar-actions .button { white-space: nowrap; }
 
+/* A bar that folds like a module toolbar puts its actions under the count last. */
+.module-toolbar.bulk-toolbar.fold-wrap { gap: var(--space-2); }
+
+.module-toolbar.bulk-toolbar.fold-wrap:not(.is-measuring) .bulk-toolbar-actions {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    gap: var(--space-1);
+}
+
+.module-toolbar.bulk-toolbar.fold-wrap .button { padding-inline: 12px; }
+
 /* The summary inside delete confirmations (Notes, Archive): same quiet error treatment as upload errors. */
 .delete-summary {
     display: grid;
