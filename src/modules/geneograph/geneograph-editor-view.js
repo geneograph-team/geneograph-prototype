@@ -1331,6 +1331,7 @@ function destroyGeneographRichTextEditor()
                 'text-change',
                 handler
             );
+            instance.off('editor-change', syncGeneographRichTextToolbars);
         }
     });
 
@@ -1393,6 +1394,9 @@ function destroyGeneographRichTextEditor()
 
     geneoRichTextRuntime.draftText =
         '';
+
+    geneoRichTextRuntime.toolbarRange =
+        { index: 0, length: 0 };
 
     geneoRichTextRuntime.syncing =
         false;
@@ -1516,6 +1520,25 @@ function bindGeneographRichTextSessionGuards(
         keydownHandler,
         true
     );
+}
+
+// The canvas and inspector editors show one draft, but Quill empties the toolbar
+// of an editor without focus, so a heading there would read as Normal. Both
+// toolbars describe the last selection, whichever editor holds it.
+function syncGeneographRichTextToolbars()
+{
+    const instances = Object.values(geneoRichTextRuntime.instances).filter(Boolean);
+    const range = instances.map(instance => instance.getSelection()).find(Boolean);
+    if (range) geneoRichTextRuntime.toolbarRange = range;
+    instances.filter(instance => !instance.hasFocus()).forEach(instance =>
+    {
+        const end = Math.max(0, instance.getLength() - 1);
+        const index = Math.min(geneoRichTextRuntime.toolbarRange.index, end);
+        instance.getModule('toolbar').update({
+            index, length: Math.min(geneoRichTextRuntime.toolbarRange.length, end - index)
+        });
+        instance.theme.pickers.forEach(picker => picker.update());
+    });
 }
 
 function initializeGeneographRichTextEditor(
@@ -1856,6 +1879,7 @@ function initializeGeneographRichTextEditor(
 
             geneoRichTextRuntime.syncing =
                 false;
+            syncGeneographRichTextToolbars();
         };
 
     surfaces.forEach(surface =>
@@ -1941,6 +1965,7 @@ function initializeGeneographRichTextEditor(
             'text-change',
             textChangeHandler
         );
+        instance.on('editor-change', syncGeneographRichTextToolbars);
 
         instance.root.addEventListener(
             'focus',
@@ -1957,6 +1982,9 @@ function initializeGeneographRichTextEditor(
             {
                 state.geneoInlineEditSurface =
                     surface.key;
+                // Format the text the toolbar describes, not this editor's old caret.
+                if (!instance.hasFocus())
+                    instance.setSelection(geneoRichTextRuntime.toolbarRange, 'silent');
             }
         );
     });

@@ -1864,6 +1864,8 @@ const geneoRichTextRuntime = {
     draftDelta: null,
     draftText: '',
 
+    toolbarRange: { index: 0, length: 0 },
+
     syncing: false,
     fallbackActive: false
 };
