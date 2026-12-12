@@ -212,6 +212,7 @@
     "textHint": "Click empty canvas or a panel to place a text block."
   },
   "sidebar": {
+    "skipToTools": "Skip to canvas tools",
     "hidden": "Hidden",
     "locateOnCanvas": "Locate on canvas",
     "noStroke": "No stroke",

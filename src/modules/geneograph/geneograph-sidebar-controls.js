@@ -107,6 +107,7 @@ function bindGeneographSidebarControls({ listOnly = false } = {})
     }
     if (!listOnly)
     {
+        sidebar.querySelector('[data-geneo-skip-to-tools]')?.addEventListener('click', focusGeneographToolbar);
         sidebar.querySelector('[data-geneo-all-boards]')?.addEventListener('click', () =>
         {
             if (typeof appPerf !== 'undefined') appPerf.geneoGestureEnd?.('canceled');

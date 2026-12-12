@@ -1400,6 +1400,36 @@ html.geneo-fullscreen .geneo-editor {
     gap: 0;
 }
 
+.geneo-skip-to-tools {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
+    min-height: 40px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    font: inherit;
+    font-weight: 700;
+}
+
+.geneo-skip-to-tools:focus-visible {
+    outline: 2px solid var(--brand-green-300);
+    outline-offset: -2px;
+}
+
+.geneo-skip-to-tools:not(:focus) {
+    clip-path: inset(50%);
+    pointer-events: none;
+}
+
+@media (max-width: 900px) {
+    .geneo-skip-to-tools {
+        display: none;
+    }
+}
+
 .geneo-sidebar-section-body {
     position: relative;
     display: grid;

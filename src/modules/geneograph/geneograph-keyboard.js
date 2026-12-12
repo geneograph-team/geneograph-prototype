@@ -173,6 +173,8 @@ function ensureGeneographKeyboardBinding()
             }
             else deleteGeneographSelection(); return;
         }
+        // Arrows belong to the toolbar or menu that holds focus, not to the selection.
+        if (event.defaultPrevented || event.target.closest?.('[role="toolbar"], [role="menu"]')) return;
         const selectedNodes = selectedGeneographNodes();
         const selectedConnections = selectedGeneographConnections();
         if ((!selectedNodes.length && !selectedConnections.length) || !['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)) return;

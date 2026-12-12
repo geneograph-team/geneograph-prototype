@@ -85,6 +85,12 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 - **AND** Escape SHALL clear an ordinary selection only when nothing else is open or in progress to cancel
 - **AND** Shift+F10 or the menu key SHALL open the board context menu for the selection even when its card does not hold focus, leaving the native menu elsewhere
 
+#### Scenario: A user reaches the board tools with the keyboard
+
+- **WHEN** a user tabs into the board editor past the module navigation
+- **THEN** the first stop SHALL offer to skip the board items list and move focus to the toolbar, which SHALL stay one tab stop with Left, Right, Home and End between its visible, enabled tools
+- **AND** focus SHALL stay on a visible tool after a menu choice, a dialog or a width change, and arrow keys pressed there SHALL NOT move selected objects
+
 #### Scenario: A user nudges a selection
 
 - **WHEN** a user presses an arrow key with a movable selection

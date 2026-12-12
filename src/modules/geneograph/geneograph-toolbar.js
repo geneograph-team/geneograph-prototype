@@ -197,6 +197,8 @@ function openGeneoPersonGenderMenu(anchor)
         if (!button) return;
         state.geneoPersonGender = button.dataset.geneoPersonGender;
         closeMenu();
+        // The Add person dialog returns here when it closes.
+        returnFocusToGeneoTool('[data-geneo-person-main]');
         addGeneographObject('person');
     });
     bindMenuLifecycle(anchor);
@@ -283,6 +285,7 @@ function openGeneoConnectionPurposeMenu(anchor, activateTool = false)
         if (activateTool)
         {
             renderGeneographEditorPreserveScroll();
+            returnFocusToGeneoTool('[data-geneo-connection-main]');
             return;
         }
         anchor.innerHTML = `${option.dataset.purpose === 'visual' ? icon.link : icon.tree}${icon.chevron}`;
@@ -680,6 +683,7 @@ function openGeneoContentMenu(
             activateGeneographPlacementTool(
                 kind
             );
+            returnFocusToGeneoTool('[data-geneo-content-main]');
         }
     );
 
@@ -779,9 +783,7 @@ function openGeneoShapeMenu(anchor)
         closeMenu();
         if (state.geneoTool === 'shape') refreshGeneographToolChrome();
         else activateGeneographPlacementTool('shape');
-        if (lastInteractionWasKeyboard) requestAnimationFrame(() =>
-            (main.querySelector('[data-geneo-shape-main]:not([tabindex="-1"])')
-                || main.querySelector('[data-geneo-toolbar-overflow]'))?.focus({ preventScroll: true }));
+        returnFocusToGeneoTool('[data-geneo-shape-main]');
     });
     bindMenuLifecycle(anchor);
 }
@@ -1081,6 +1083,21 @@ function syncGeneoToolbarTabStops(
     );
 }
 
+function focusGeneographToolbar()
+{
+    geneoVisibleToolbarButtons(main.querySelector('.geneo-editor-toolbar'))
+        .find(button => button.tabIndex === 0)?.focus();
+}
+
+// After a keyboard choice in a tool menu, the tool itself, or the overflow button
+// while the tool is inside it, takes the focus the closed menu held.
+function returnFocusToGeneoTool(selector)
+{
+    if (!lastInteractionWasKeyboard) return;
+    [selector, '[data-geneo-toolbar-overflow]'].map(item => main.querySelector(item))
+        .find(button => button?.getClientRects().length)?.focus({ preventScroll: true });
+}
+
 function bindGeneographToolbarDensity()
 {
     const toolbar =
@@ -1095,6 +1112,7 @@ function bindGeneographToolbarDensity()
 
     const updateDensity = width =>
     {
+        const focused = toolbar.contains(document.activeElement) ? document.activeElement : null;
         const left = toolbar.querySelector('.geneo-editor-toolbar-left');
         const right = toolbar.querySelector('.geneo-editor-toolbar-right');
         const objects = toolbar.querySelector('.geneo-toolbar-objects');
@@ -1141,6 +1159,8 @@ function bindGeneographToolbarDensity()
             }
         }
         syncGeneoToolbarTabStops(toolbar);
+        // A tool that moved into the overflow menu hands its focus to the tab stop.
+        if (focused && !focused.getClientRects().length) focusGeneographToolbar();
     };
 
     updateDensity(
