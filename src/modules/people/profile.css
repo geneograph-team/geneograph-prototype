@@ -480,6 +480,11 @@
     border-top: 1px solid var(--border-default);
 }
 
+/* Keeps the last row, and its selected outline, clear of the next divider. */
+.profile-connected-category:not(:last-child) > .profile-connected-category-head + div {
+    padding-bottom: var(--space-3);
+}
+
 /* Same height as the preview head, so the first category title and divider line up with the preview title and divider (#751). */
 .profile-connected-category-head {
     display: flex;
