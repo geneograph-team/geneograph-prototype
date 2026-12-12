@@ -683,19 +683,17 @@
     }
 }
 
+/* The arrow sits on top of the row, so every row has the same outline. */
 .geneo-layer-panel-head {
-    display: grid;
-    grid-template-columns: 24px minmax(0, 1fr);
-    align-items: center;
-    padding-left: calc(var(--layer-depth, 0) * 18px);
-}
-
-.geneo-layer-panel-head .geneo-layer-row {
-    min-width: 0;
-    padding-left: 7px;
+    position: relative;
 }
 
 .geneo-layer-disclosure {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: calc(5px + var(--layer-depth, 0) * 18px);
+    transform: translateY(-50%);
     width: 24px;
     height: 28px;
     padding: 0;
