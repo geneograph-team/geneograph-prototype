@@ -327,7 +327,7 @@ function openGeneographObjectContextMenu(targetId, clientX, clientY, surface = '
         { label: 'visibility', actions: [[visible ? 'hide' : 'show', visible ? 'hide' : 'show', visible ? icon.eyeOff : icon.eye]] },
         { label: '', actions: [['delete', connections.length > 1 ? 'deleteConnections' : 'deleteConnection', icon.trash]] }
     ] : [
-        ...(node?.type === 'image' && resolveGeneographImageSource(node).available ? [{ label: '', actions: [['crop', 'cropImage', icon.image]] }] : []),
+        ...(node?.type === 'image' && !geneoImageCropBlocker(node) ? [{ label: '', actions: [['crop', 'cropImage', icon.crop]] }] : []),
         ...(node && geneoLinkedNote(node) ? [{ label: '', actions: [['open-note', 'openInNotes', icon.openlink], ['note-board-only', 'makeBoardOnly', icon.unlink]] }] : []),
         ...(node && geneoStickyCanSaveAsNote(node) ? [{ label: '', actions: [['save-note', 'saveAsNote', icon.note]] }] : []),
         { label: 'layerOrder', actions: [['forward', 'forward', icon.arrow], ['front', 'front', icon.doublechevronSidebar], ['backward', 'backward', icon.arrow], ['back', 'back', icon.doublechevronSidebar]] },

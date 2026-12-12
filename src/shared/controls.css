@@ -2040,3 +2040,9 @@
     color: var(--text-secondary);
     pointer-events: none;
 }
+
+/* Row actions sit at the right edge, so their reason opens leftwards. */
+.relation-actions [data-unavailable-reason][aria-disabled="true"]:focus-visible::after {
+    right: 0;
+    left: auto;
+}

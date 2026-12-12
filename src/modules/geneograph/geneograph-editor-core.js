@@ -190,10 +190,24 @@ function geneoFinishImageCrop(apply, { render = true, restoreFocus = true } = {}
     if (restoreFocus) requestAnimationFrame(() => main.querySelector(`[data-geneo-node="${CSS.escape(runtime.nodeId)}"]`)?.focus({ preventScroll: true }));
 }
 
-function geneoBeginImageCrop(node)
+// Why an image cannot be cropped now, or '' when it can. Locking only protects an
+// image from moving and resizing, so a locked image can still be cropped.
+function geneoImageCropBlocker(node)
 {
     const source = resolveGeneographImageSource(node);
-    if (!source.available || !source.photo?.src || !(source.width > 0 && source.height > 0)) return;
+    if (!source.available || !source.photo?.src) return geneoText('inspector.cropMissing');
+    if (!(source.width > 0 && source.height > 0)) return geneoText('inspector.cropUnknownSize');
+    return geneoNodeEffectiveVisible(node) ? '' : geneoText('inspector.cropHidden');
+}
+
+function geneoBeginImageCrop(node)
+{
+    if (geneoImageCropBlocker(node)) return;
+    if (geneoImageCropRuntime?.nodeId === node.id)
+    {
+        main.querySelector('[data-geneo-image-crop-handle="se"]')?.focus({ preventScroll: true });
+        return;
+    }
     selectGeneographNode(node.id);
     geneoImageCropRuntime = {
         boardId: selectedGeneographBoard().id,
@@ -203,6 +217,11 @@ function geneoBeginImageCrop(node)
         drag: null
     };
     renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
+    // The inspector and the sidebar can start a crop while the image is scrolled out of view.
+    const view = main.querySelector('[data-geneo-canvas-viewport]')?.getBoundingClientRect();
+    const frame = main.querySelector(`[data-geneo-node="${CSS.escape(node.id)}"]`)?.getBoundingClientRect();
+    if (view && frame && (frame.right < view.left || frame.left > view.right || frame.bottom < view.top || frame.top > view.bottom))
+        centerGeneographViewportOn({ x: node.x + node.width / 2, y: node.y + node.height / 2 });
     requestAnimationFrame(() => main.querySelector('[data-geneo-image-crop-handle="se"]')?.focus({ preventScroll: true }));
 }
 

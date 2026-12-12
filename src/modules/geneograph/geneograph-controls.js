@@ -1071,6 +1071,12 @@ function bindGeneographInspectorActions(root)
             }
         });
 
+    root.querySelector('[data-geneo-crop-image]')?.addEventListener('click', () =>
+    {
+        const node = selectedGeneographNode();
+        if (node?.type === 'image') geneoBeginImageCrop(node);
+    });
+
     root.querySelector('[data-geneo-open-archive-image]')?.addEventListener('click', event =>
     {
         const fileId = event.currentTarget.dataset.geneoOpenArchiveImage;

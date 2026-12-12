@@ -1809,6 +1809,7 @@ function renderGeneographImageSourceSection(node)
         .join(' · ');
 
     const replace = { data: 'data-geneo-replace-image', label: geneoText('inspector.replaceImage'), icon: icon.edit };
+    const crop = { data: 'data-geneo-crop-image', label: geneoText('objectMenu.actions.cropImage'), icon: icon.crop, unavailable: geneoImageCropBlocker(node) };
     const content = source.available
         ? renderGeneographRecordLinkRow({
             leadingHtml: `<span class="geneo-image-source-preview" aria-hidden="true">${renderPhotoThumbnail(source.photo, { label: source.displayName })}<span class="geneo-image-missing-placeholder geneo-image-load-fallback">${icon.image}</span></span>`,
@@ -1817,6 +1818,7 @@ function renderGeneographImageSourceSection(node)
             label: geneoText('inspector.imageActions'),
             actions: [
                 replace,
+                crop,
                 ...(source.ref?.scope === 'project' ? [{ data: `data-geneo-open-project-photo="${escapeHtml(source.ref.id)}"`, label: geneoText('inspector.openInAlbums'), icon: icon.openlink }] : []),
                 ...(source.ref?.scope === 'archive' ? [{ data: `data-geneo-open-archive-image="${escapeHtml(source.ref.id)}"`, label: geneoText('inspector.openInArchive'), icon: icon.openlink }] : [])
             ]
@@ -1829,7 +1831,7 @@ function renderGeneographImageSourceSection(node)
                 : source.ref?.scope === 'project' ? 'inspector.projectPhotoMissing'
                     : source.ref?.scope === 'archive' ? 'inspector.archiveImageMissing' : 'inspector.noImageSelected'),
             label: geneoText('inspector.imageActions'),
-            actions: [replace]
+            actions: [replace, crop]
         });
 
     return renderGeneographInspectorSection({
@@ -2033,7 +2035,7 @@ function renderGeneographRecordLinkRow({ iconHtml = '', leadingHtml = '', title,
           </div>
           <div class="relation-actions" aria-label="${escapeHtml(label)}">
             ${actions.map(action => `<button class="relation-action-button ${action.danger ? 'danger' : ''}" type="button" ${action.data}
-              aria-label="${escapeHtml(`${action.label}: ${title}`)}" title="${escapeHtml(action.label)}">${action.icon}</button>`).join('')}
+              aria-label="${escapeHtml(`${action.label}: ${title}`)}" ${action.unavailable ? unavailableActionAttributes(action.unavailable) : `title="${escapeHtml(action.label)}"`}>${action.icon}</button>`).join('')}
           </div>
         </div>`;
 }
