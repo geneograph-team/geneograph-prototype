@@ -293,6 +293,18 @@ function geneoGenderLabel(gender)
     return i18nT('people:common.' + (['male', 'female'].includes(gender) ? gender : 'unknown'));
 }
 
+// An item's outline is its border, but a pencil drawing is itself a stroke.
+function geneoPaintSubject(property, types)
+{
+    return property === 'stroke' && !types.includes('drawing') ? 'border' : property;
+}
+
+function geneoStrokeFieldLabel(field, types)
+{
+    const subject = geneoPaintSubject('stroke', types);
+    return geneoText(field === 'width' ? `editor.${subject}Width` : `controls.${subject}Pattern`);
+}
+
 function geneoPaintSubjectLabel(subject)
 {
     return geneoText('paint.subjects.' + subject);

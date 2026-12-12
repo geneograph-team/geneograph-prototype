@@ -649,7 +649,8 @@ function geneoBulkPaintTarget(scope, property)
         || (!connections && (!['fill', 'stroke', 'text'].includes(property)
             || items.some(node => scope === 'person-multi' ? node.type !== 'person'
                 : !geneoBulkNodeSupports(node, property))))) return null;
-    const target = { scope, id: '', property, items, subject: connections ? 'connection' : property, label: connections ? geneoText('sidebar.connectionColor') : geneoPaintSubjectLabel(property),
+    const subject = connections ? 'connection' : geneoPaintSubject(property, items.map(item => item.type));
+    const target = { scope, id: '', property, items, subject, label: connections ? geneoText('sidebar.connectionColor') : geneoPaintSubjectLabel(subject),
         supportsOpacity: true, supportsNone: property !== 'text', resettable: false,
         defaultPaint: connections ? selectedGeneographDiagram().connectionDefaults.line
             : { color: '#FFFFFF', opacity: 100, enabled: true } };
@@ -715,7 +716,8 @@ function resolveGeneoPaintTarget(reference)
     {
         const appearance = geneoCreationToolSettings(id).appearance;
         if (id === 'drawing' && property === 'fill') return null;
-        return { scope, id, property, subject: property, label: geneoPaintSubjectLabel(property), paint: appearance[property],
+        const subject = geneoPaintSubject(property, [id]);
+        return { scope, id, property, subject, label: geneoPaintSubjectLabel(subject), paint: appearance[property],
             supportsOpacity: true, supportsNone: true, resettable: false,
             defaultPaint: geneoNodeDefaults(id).appearance[property] };
     }
@@ -738,8 +740,9 @@ function resolveGeneoPaintTarget(reference)
     {
         const appearance = selectedGeneographDiagram()?.cardAppearanceDefaults?.[id];
         if (!appearance || !['fill', 'stroke', 'text'].includes(property)) return null;
+        const subject = geneoPaintSubject(property, ['person']);
         return {
-            scope, id, property, subject: property, label: geneoPaintSubjectLabel(property),
+            scope, id, property, subject, label: geneoPaintSubjectLabel(subject),
             paint: appearance[property],
             supportsOpacity: true, supportsNone: property !== 'text', resettable: false,
             defaultPaint: geneoDefaultCardAppearances()[id][property]
@@ -780,7 +783,7 @@ function resolveGeneoPaintTarget(reference)
         ? node.type === 'text' ? 'background' : 'fill'
         : property === 'text'
             ? node.type === 'panel' ? 'titleText' : 'text'
-            : 'stroke';
+            : geneoPaintSubject(property, [node.type]);
     const person = node.type === 'person';
     const inheritedPaint = person ? geneoPersonGenderAppearance(node)?.[property] : null;
     const effectivePaint = person ? geneoResolveVisibleNodeAppearance(node)?.[property] : null;

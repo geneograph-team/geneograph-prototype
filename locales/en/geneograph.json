@@ -240,6 +240,7 @@
     "arrowheads": "Arrowheads",
     "connect": "Connect",
     "strokePattern": "Stroke pattern",
+    "borderPattern": "Border pattern",
     "relationshipNotUpdated": "The relationship could not be updated.",
     "personUnlinked": "Link to Family Tree removed."
   },
@@ -271,6 +272,7 @@
     "resetToBoardDefaults": "Reset to canvas defaults",
     "closeConnectionSettings": "Close connection settings",
     "strokeWidth": "Stroke width",
+    "borderWidth": "Border width",
     "shapeType": "Shape type",
     "resetToDefault": "Reset to default",
     "closeSettings": "Close settings",
@@ -560,6 +562,7 @@
     "subjects": {
       "fill": "Fill",
       "stroke": "Stroke",
+      "border": "Border",
       "text": "Text",
       "titleText": "Title text",
       "background": "Background",
@@ -569,6 +572,7 @@
     "removeSubject": {
       "fill": "Remove fill",
       "stroke": "Remove stroke",
+      "border": "Remove border",
       "text": "Remove text color",
       "titleText": "Remove title text color",
       "background": "Remove background",
@@ -578,6 +582,7 @@
     "restoreSubject": {
       "fill": "Restore fill",
       "stroke": "Restore stroke",
+      "border": "Restore border",
       "text": "Restore text color",
       "titleText": "Restore title text color",
       "background": "Restore background",
@@ -587,6 +592,7 @@
     "resetSubject": {
       "fill": "Reset fill color to default",
       "stroke": "Reset stroke color to default",
+      "border": "Reset border color to default",
       "text": "Reset text color to default",
       "titleText": "Reset title text color to default",
       "background": "Reset background color to default",

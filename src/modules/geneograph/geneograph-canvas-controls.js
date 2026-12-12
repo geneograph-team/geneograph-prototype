@@ -370,7 +370,7 @@ function refreshGeneoCreationToolUi(tool, previewPaint = null)
         const paint = appearance[property];
         swatch.setAttribute('style', geneoPaintSwatchStyle(paint));
         swatch.classList.toggle('is-none', !paint.enabled);
-        swatch.setAttribute('aria-label', `${geneoPaintSubjectLabel(property)}: ${paint.enabled ? paint.color : geneoText('sidebar.none')}`);
+        swatch.setAttribute('aria-label', `${geneoPaintSubjectLabel(geneoPaintSubject(property, [tool]))}: ${paint.enabled ? paint.color : geneoText('sidebar.none')}`);
     });
     const width = panel?.querySelector('[data-geneo-creation-width]');
     if (width) width.value = appearance.strokeWidth;
@@ -398,13 +398,13 @@ function openGeneoCreationPatternMenu(anchor, tool)
     menu.id = 'projectMenu';
     menu.className = 'menu-popover tool-options-menu';
     menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', geneoText('controls.strokePattern'));
+    menu.setAttribute('aria-label', geneoStrokeFieldLabel('pattern', [tool]));
     menu.innerHTML = ['solid', 'dashed'].map(value => `<button type="button" role="menuitemradio" aria-label="${escapeHtml(geneoPatternLabel(value))}" aria-checked="${pattern === value}" data-geneo-creation-pattern-option="${value}">${renderGeneoConnectionLineSample(value)}</button>`).join('');
     document.body.appendChild(menu);
     const rect = anchor.getBoundingClientRect();
     menu.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 12))}px`;
     menu.style.top = `${rect.bottom + menu.offsetHeight + 7 <= window.innerHeight - 12 ? rect.bottom + 7 : Math.max(12, rect.top - menu.offsetHeight - 7)}px`;
-    if (window.innerWidth <= BREAKPOINTS.tablet) mountMobileChoiceSheet(menu, anchor, geneoText('controls.strokePattern'));
+    if (window.innerWidth <= BREAKPOINTS.tablet) mountMobileChoiceSheet(menu, anchor, geneoStrokeFieldLabel('pattern', [tool]));
     menu.addEventListener('click', event =>
     {
         const option = event.target.closest('[data-geneo-creation-pattern-option]');

@@ -771,13 +771,13 @@ function renderGeneoPersonAppearanceControls({ scope, id, appearance, radius })
         })).join('')}
         ${boardDefault ? '' : renderGeneoContrastWarning(getGeneographNode(id))}
         <div class="geneo-card-default-dimensions">
-          <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoText('editor.strokeWidth'))}</span>
+          <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoStrokeFieldLabel('width', ['person']))}</span>
             <input class="geneo-input" type="number" min="1" max="12" step="1"
               value="${appearance.strokeWidth}" ${boardDefault
                 ? `data-geneo-card-default-stroke-width="${id}"`
                 : 'data-geneo-stroke-width="node"'}>
           </label>
-          <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoText('controls.strokePattern'))}</span>
+          <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoStrokeFieldLabel('pattern', ['person']))}</span>
             <span class="common-select-shell">
               <select class="common-select" ${boardDefault
                 ? `data-geneo-card-default-stroke-pattern="${id}"`
@@ -1075,7 +1075,7 @@ function renderGeneographPersonMultiAppearance(nodes)
         const color = geneoSharedPersonPaintValue(nodes, property, 'color');
         const opacity = geneoSharedPersonPaintValue(nodes, property, 'opacity');
         const enabled = geneoSharedPersonPaintValue(nodes, property, 'enabled');
-        const label = geneoPaintSubjectLabel(property);
+        const label = geneoPaintSubjectLabel(geneoPaintSubject(property, ['person']));
         return `<div class="geneo-paint-row geneo-person-multi-paint-row ${enabled === false ? 'is-none' : ''}"
           data-geneo-person-multi-paint-row="${property}" data-geneo-paint-scope="person-multi" data-geneo-paint-property="${property}">
           <div class="geneo-paint-row-heading">
@@ -1113,12 +1113,12 @@ function renderGeneographPersonMultiAppearance(nodes)
         content: `<div class="geneo-person-appearance-controls">
           ${['fill', 'stroke', 'text'].map(paintRow).join('')}
           <div class="geneo-card-default-dimensions">
-            <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoText('editor.strokeWidth'))}</span>
+            <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoStrokeFieldLabel('width', ['person']))}</span>
               <input class="geneo-input" type="number" min="1" max="12" step="1"
                 value="${width ?? ''}" placeholder="${escapeHtml(geneoText('sidebar.mixed'))}"
                 data-geneo-person-multi-appearance="strokeWidth">
             </label>
-            <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoText('controls.strokePattern'))}</span>
+            <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoStrokeFieldLabel('pattern', ['person']))}</span>
               <span class="common-select-shell">
                 <select class="common-select" data-geneo-person-multi-appearance="strokePattern"
                   ${visible.every(appearance => !appearance.stroke.enabled) ? 'disabled' : ''}>
@@ -1358,6 +1358,7 @@ function geneoBulkNodeAppearanceIsDefault(node)
 
 function renderGeneographGenericMultiAppearance(nodes)
 {
+    const types = nodes.map(node => node.type);
     const shared = (property, field = '') => geneoSharedConnectionValue(nodes,
         node => geneoBulkNodeValue(node, property, field));
     const paintRow = property =>
@@ -1366,7 +1367,7 @@ function renderGeneographGenericMultiAppearance(nodes)
         const color = shared(property, 'color');
         const opacity = shared(property, 'opacity');
         const enabled = shared(property, 'enabled');
-        const label = geneoPaintSubjectLabel(property);
+        const label = geneoPaintSubjectLabel(geneoPaintSubject(property, types));
         return `<div class="geneo-paint-row geneo-person-multi-paint-row ${enabled === false ? 'is-none' : ''}" data-geneo-paint-scope="node-multi" data-geneo-paint-property="${property}">
           <div class="geneo-paint-row-heading"><span class="geneo-paint-heading-copy"><span class="geneo-paint-label">${escapeHtml(label)}</span>
             ${enabled === null ? `<span class="geneo-paint-state">${escapeHtml(geneoText('sidebar.mixed'))}</span>` : ''}
@@ -1395,10 +1396,10 @@ function renderGeneographGenericMultiAppearance(nodes)
         content: `<div class="geneo-person-appearance-controls geneo-bulk-node-appearance">
           ${['fill', 'stroke', 'text'].map(paintRow).join('')}
           <div class="geneo-card-default-dimensions">
-            <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoText('editor.strokeWidth'))}</span>
+            <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoStrokeFieldLabel('width', types))}</span>
               <input class="geneo-input" type="number" min="1" max="12" step="1" value="${width ?? ''}"
                 placeholder="${escapeHtml(geneoText('sidebar.mixed'))}" data-geneo-bulk-appearance="strokeWidth"></label>
-            <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoText('controls.strokePattern'))}</span>
+            <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoStrokeFieldLabel('pattern', types))}</span>
               <span class="common-select-shell"><select class="common-select" data-geneo-bulk-appearance="strokePattern">
                 ${pattern === null ? `<option value="" selected>${escapeHtml(geneoText('sidebar.mixed'))}</option>` : ''}
                 <option value="solid" ${pattern === 'solid' ? 'selected' : ''}>${escapeHtml(geneoText('inspector.solid'))}</option>
