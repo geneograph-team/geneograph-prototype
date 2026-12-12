@@ -1420,6 +1420,19 @@ button {
     }
 }
 
+/* Past 1920 px cards grow with the row instead of adding narrow columns. */
+@media (min-width: 1921px) {
+    .project-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 3000px) {
+    .project-grid {
+        grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    }
+}
+
 .project-grid .project-card {
     min-width: 0;
     display: grid;
