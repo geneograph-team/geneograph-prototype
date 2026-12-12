@@ -548,6 +548,11 @@ function bindGeneographCanvasAndViewControls(root, wrap, connectionTargetSelecto
     {
         if (button.dataset.geneoZoom === 'fit')
         {
+            fitGeneographViewport();
+            return;
+        }
+        if (button.dataset.geneoZoom === 'center')
+        {
             centerGeneographViewportOn(geneoContentCenter());
             return;
         }

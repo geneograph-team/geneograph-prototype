@@ -2380,18 +2380,19 @@ function openGeneographBoardWithDiagnosticsBody(id)
     state.geneoLayerRename = null;
     cancelGeneographZoomFrame();
     geneoCanvasRuntime = createGeneoCanvasRuntime(id);
+    if (!savedViewport) geneoCanvasRuntime.fitOnOpen = { center: null };
     if (!savedViewport && window.innerWidth <= 900)
     {
         const nodes = selectedGeneographDiagram()?.nodes || [];
         const panel = nodes.find(node => node.id === 'gn-panel') || nodes.find(node => node.type === 'panel');
         const household = panel ? nodes.filter(node => node.parentPanelId === panel.id) : [];
         const focus = household.length ? household : panel ? [panel] : [];
-        geneoCanvasRuntime.initialMobileCenter = focus.length
+        geneoCanvasRuntime.fitOnOpen.center = focus.length
             ? {
                 x: (Math.min(...focus.map(node => node.x)) + Math.max(...focus.map(node => node.x + node.width))) / 2,
                 y: (Math.min(...focus.map(node => node.y)) + Math.max(...focus.map(node => node.y + node.height))) / 2
             }
-            : geneoContentCenter();
+            : null;
     }
     geneoHistoryRuntime = {
         boardId: id,

@@ -14,13 +14,18 @@ function sceneViewport(transform, width, height, margin = 0)
         (width + 2 * margin) / transform.k, (height + 2 * margin) / transform.k);
 }
 
-function sceneFit(bounds, width, height, { margin = 16, maxScale = 1.8 } = {})
+// Space the zoom bar covers at the bottom of a canvas, kept clear by Fit.
+const SCENE_ZOOM_BAR_SPACE = 88;
+// The smallest opening scale: person cards still show a given name and surname.
+const SCENE_READABLE_SCALE = .31;
+
+function sceneFit(bounds, width, height, { margin = 16, bottom = margin, maxScale = 1.8 } = {})
 {
     const k = Math.max(Number.EPSILON, Math.min(maxScale,
         Math.max(1, width - 2 * margin) / Math.max(1, bounds.right - bounds.left),
-        Math.max(1, height - 2 * margin) / Math.max(1, bounds.bottom - bounds.top)));
+        Math.max(1, height - margin - bottom) / Math.max(1, bounds.bottom - bounds.top)));
     return { k, x: (width - (bounds.left + bounds.right) * k) / 2,
-        y: (height - (bounds.top + bounds.bottom) * k) / 2 };
+        y: (height + margin - bottom - (bounds.top + bounds.bottom) * k) / 2 };
 }
 
 function scenePathBounds(points)

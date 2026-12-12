@@ -934,6 +934,22 @@ function geneoSelectionFocusCenter(diagram = selectedGeneographDiagram())
     };
 }
 
+// Fits all board content above the zoom bar. A board opening for the first time
+// stays at a readable scale, centered on `openingCenter` when it cannot fit.
+function fitGeneographViewport({ opening = false, openingCenter = null } = {})
+{
+    const wrap = main.querySelector('[data-geneo-canvas-wrap]');
+    if (!wrap) return false;
+    const margin = 16;
+    const content = geneoContentBounds();
+    const fit = sceneFit(content, wrap.clientWidth, wrap.clientHeight, { margin, bottom: SCENE_ZOOM_BAR_SPACE, maxScale: 1 });
+    const readable = !opening || fit.k >= SCENE_READABLE_SCALE;
+    const zoom = readable ? Math.max(3, Math.floor(fit.k * 100)) : SCENE_READABLE_SCALE * 100;
+    const center = !readable && openingCenter || geneoContentCenter();
+    setGeneographZoom(zoom, { center });
+    return centerGeneographViewportOn({ x: center.x, y: center.y + (SCENE_ZOOM_BAR_SPACE - margin) * 50 / zoom });
+}
+
 function centerGeneographViewportOn(point)
 {
     if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return false;

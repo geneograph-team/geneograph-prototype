@@ -149,9 +149,69 @@ function disposeTreeRenderer()
     runtime.shell.remove();
 }
 
+function treeSceneFit(runtime)
+{
+    return sceneFit(runtime.scene.bounds, runtime.canvas.clientWidth, runtime.canvas.clientHeight,
+        { bottom: SCENE_ZOOM_BAR_SPACE, maxScale: 1 });
+}
+
+// Fit: the whole visible tree inside the canvas, above the zoom bar.
+function fitTreeViewport()
+{
+    const runtime = treeRenderRuntime;
+    if (!runtime?.scene) return;
+    const { x, y, k } = updateTreeViewportLimits(runtime);
+    setTreeViewport(runtime, x, y, k);
+    flushTreeViewport(runtime);
+}
+
+// The first view of a tree: the focus person at 100%, or on narrow screens the
+// whole tree when it stays readable and the focus person at that scale otherwise.
+function openTreeViewport(runtime, personId)
+{
+    const entry = runtime.scene.primaryByPerson.get(personId);
+    const narrow = window.innerWidth <= 900;
+    const fit = treeSceneFit(runtime);
+    if (narrow && fit.k >= SCENE_READABLE_SCALE) setTreeViewport(runtime, fit.x, fit.y, fit.k);
+    else
+    {
+        centerTreeOnOccurrence(entry, false, narrow ? SCENE_READABLE_SCALE : null);
+        clearTreeViewportEdges(runtime);
+    }
+}
+
+// Moves the view up or down by the least that keeps Focus controls whole at the
+// top edge and cards out from under the zoom bar.
+function clearTreeViewportEdges(runtime)
+{
+    const { x, y, k } = runtime.transform;
+    const { canvas, scene } = runtime;
+    const reach = 200;
+    const canvasRect = canvas.getBoundingClientRect();
+    const barRect = canvas.querySelector('.tree-zoom').getBoundingClientRect();
+    const bar = { left: barRect.left - canvasRect.left, right: barRect.right - canvasRect.left,
+        top: barRect.top - canvasRect.top, bottom: barRect.bottom - canvasRect.top };
+    const near = entries => entries.map(({ bounds }) => ({ left: bounds.left * k + x, right: bounds.right * k + x,
+        top: bounds.top * k + y, bottom: bounds.bottom * k + y }));
+    const controls = near(scene.controls).filter(box => box.right > 0 && box.left < canvasRect.width
+        && box.bottom > -reach && box.top < reach);
+    const cards = near(scene.cards).filter(box => box.right > bar.left && box.left < bar.right
+        && box.bottom > bar.top - reach && box.top < bar.bottom + reach);
+    const hidden = shift => controls.filter(box => box.top + shift < 0 && box.bottom + shift > 0).length
+        + cards.filter(box => box.bottom + shift > bar.top && box.top + shift < bar.bottom).length;
+    let best = 0, least = hidden(0);
+    for (let step = 4; step <= reach && least; step += 4)
+        for (const shift of [step, -step])
+        {
+            const count = hidden(shift);
+            if (count < least) { least = count; best = shift; }
+        }
+    if (best) setTreeViewport(runtime, x, y + best, k);
+}
+
 function updateTreeViewportLimits(runtime)
 {
-    const fit = sceneFit(runtime.scene.bounds, runtime.canvas.clientWidth, runtime.canvas.clientHeight);
+    const fit = treeSceneFit(runtime);
     runtime.behavior.scaleExtent([Math.min(.03, fit.k, runtime.transform.k), 1.8]);
     return fit;
 }

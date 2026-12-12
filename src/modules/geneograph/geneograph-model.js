@@ -117,10 +117,12 @@ function renderGeneograph()
         }
         const center = geneoCurrentViewportCenter()
           || geneoSavedViewport(board?.id)?.center
-          || geneoCanvasRuntime.initialMobileCenter
           || geneoContentCenter();
+        const fitOnOpen = geneoCanvasRuntime.fitOnOpen;
+        geneoCanvasRuntime.fitOnOpen = null;
         renderGeneographEditor();
         scheduleGeneographViewportRestore(center);
+        if (fitOnOpen) fitGeneographViewport({ opening: true, openingCenter: fitOnOpen.center });
     }
     else
     {
