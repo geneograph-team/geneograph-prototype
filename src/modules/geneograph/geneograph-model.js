@@ -53,6 +53,16 @@ function geneoNodeTextSource(node, board = selectedGeneographBoard())
     return { text: String(node?.text || ''), textFormat: node?.textFormat || '', textDelta: node?.textDelta || null };
 }
 
+// A note without formatting is drawn as plain lines, with no space between paragraphs.
+function geneoHasFormattedText(node, board = selectedGeneographBoard())
+{
+    if (!node || (node.type !== 'text' && node.type !== 'sticky')) return false;
+    const source = geneoNodeTextSource(node, board);
+    return source.textFormat === 'quill-delta-v1' && Array.isArray(source.textDelta?.ops)
+        && source.textDelta.ops.some(op => (typeof op?.insert !== 'string')
+            || (op?.attributes && Object.keys(op.attributes).length > 0));
+}
+
 // Text and sticky node content as displayed on the board.
 function geneoNodeDisplayText(node, board = selectedGeneographBoard())
 {

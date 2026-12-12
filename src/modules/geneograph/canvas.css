@@ -62,7 +62,7 @@
 .geneo-canvas-reset .button { width: 100%; }
 .geneo-node.geneo-object-dimmed { opacity: .38; }
 .geneo-node.geneo-object-dimmed:is(.selected, :focus-visible, :focus-within),
-.geneo-export-snapshot .geneo-node.geneo-object-dimmed { opacity: 1; }
+.geneo-export-host .geneo-node.geneo-object-dimmed { opacity: 1; }
 
 .geneo-background-pattern button:hover {
     background: var(--surface-card-hover);
@@ -551,6 +551,13 @@
     text-overflow: ellipsis;
     letter-spacing: normal;
     pointer-events: none;
+}
+
+.geneo-chart-occurrence {
+    position: absolute;
+    display: block;
+    font-weight: 600;
+    text-align: center;
 }
 
 .geneo-chart-divider {
@@ -1057,6 +1064,10 @@
 .geneo-rich-text-inspector-preview p {
     margin:
         0 0 .55em;
+}
+
+.geneo-rich-text-copy.is-plain p {
+    margin: 0;
 }
 
 .geneo-rich-text-copy ul,
@@ -2595,6 +2606,32 @@
     z-index: -1;
     visibility: visible;
     pointer-events: none;
+}
+
+/* The canvas centres a border on the item's edge and draws the photo over its inner half. */
+.geneo-export-host .geneo-node-image:not(.stroke-none) {
+    outline: calc(var(--geneo-node-stroke-width) / 2) var(--geneo-node-stroke-style) var(--geneo-node-stroke);
+}
+
+.geneo-export-host .geneo-node-image:not(.stroke-none) .geneo-node-content {
+    position: absolute;
+    inset: calc(-1 * var(--geneo-node-stroke-width));
+    width: auto;
+    height: auto;
+}
+
+/* PNG draws both parts; only the outer one may show, or their dashes would not line up. */
+.geneo-export-snapshot .geneo-node-image:not(.stroke-none) {
+    border-color: transparent;
+}
+
+/* The canvas draws the pin in the text color and the sticky without a folded corner. */
+.geneo-export-host .geneo-place-node-icon {
+    color: inherit;
+}
+
+.geneo-export-host .geneo-node-sticky.has-paper-fill .geneo-node-content::after {
+    content: none;
 }
 
 .geneo-export-snapshot {

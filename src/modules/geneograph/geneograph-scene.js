@@ -110,7 +110,7 @@ function geneoDrawFallbackPerson(context, node, person, paint, diagram, descript
     }
     if (info.chartRows)
     {
-        for (const row of info.chartRows)
+        for (const row of geneoExportChartRows(info.chartRows))
         {
             context.textAlign = row.align;
             context.textBaseline = 'middle';
@@ -155,6 +155,36 @@ function geneoChartMeasureText(text, size, weight)
     if (!geneoChartMeasureContext?.measureText) return Array.from(text).length * size * .6;
     geneoChartMeasureContext.font = weight + ' ' + size + 'px Inter, system-ui, sans-serif';
     return geneoChartMeasureContext.measureText(text).width;
+}
+
+// Exports draw cards in the page font, which is narrower than the canvas font. A name and
+// the maiden name or date beside it keep their gap by using the widths of that font.
+let geneoExportMeasureContext;
+function geneoExportChartRows(rows)
+{
+    geneoExportMeasureContext ??= document.createElement('canvas').getContext('2d');
+    const measure = row =>
+    {
+        geneoExportMeasureContext.font = row.weight + ' ' + row.size + 'px Inter, system-ui, sans-serif';
+        return geneoExportMeasureContext.measureText(row.text).width;
+    };
+    const placed = rows.map(row => ({ ...row }));
+    placed.forEach((row, index) =>
+    {
+        const previous = placed[index - 1];
+        if (!row.inlineWithPrev || !previous) return;
+        const gap = row.inlineGap ?? row.customGap ?? Math.max(6, Math.round(previous.size * 0.32));
+        if (row.align === 'right')
+        {
+            previous.x = row.x - measure(row) - gap;
+            return;
+        }
+        const width = measure(previous);
+        if (row.pairAlign === 'center')
+            previous.x = row.laneLeft + Math.max(0, (row.laneWidth - width - gap - measure(row)) / 2);
+        row.x = previous.x + width + gap;
+    });
+    return placed;
 }
 
 function geneoFormatDetailsEventDate(vital, compact = false)
@@ -2507,14 +2537,6 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
     }
     if (diagTrace) appPerf.count(diagTrace, 'scenePasses', 1, true);
 
-    const hasFormattedRichText = node =>
-    {
-        if (!node || (node.type !== 'text' && node.type !== 'sticky')) return false;
-        const source = geneoNodeTextSource(node, scene.board);
-        return source.textFormat === 'quill-delta-v1' && Array.isArray(source.textDelta?.ops)
-            && source.textDelta.ops.some(op => (typeof op?.insert !== 'string')
-                || (op?.attributes && Object.keys(op.attributes).length > 0));
-    };
     let visibleNodes;
     const queryScene = () =>
     {
@@ -2550,7 +2572,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
                 details.set(key, detail);
                 scene.cardPaintCache?.delete(key);
             }
-            if (hasFormattedRichText(node))
+            if (geneoHasFormattedText(node, scene.board))
                 nativeOnly.add(key);
         };
         for (const entry of visibleNodes) checkDetail(entry.key, entry.node);
@@ -2561,7 +2583,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
 
     const pixiPass = typeof GeneoPixiRenderer !== 'undefined' && GeneoPixiRenderer.beginScenePass(scene);
     const richCandidates = pixiPass && typeof GeneoPixiRenderer.prepareRichText === 'function'
-        ? visibleNodes.filter(entry => hasFormattedRichText(entry.node)
+        ? visibleNodes.filter(entry => geneoHasFormattedText(entry.node, scene.board)
             && draft?.diagram !== scene.diagram
             && entry.key !== state.geneoInlineEditNodeId && entry.key !== card?.dataset.geneoNode
             && geneoNodeEffectiveVisible(entry.node))

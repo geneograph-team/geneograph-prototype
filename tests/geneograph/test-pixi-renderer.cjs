@@ -318,6 +318,7 @@ const geneoDisplayOwnerStubs = {
     geneoBoardSampleText: (_collection, _item, _field, value) => String(value ?? ''),
     geneoNodeDisplayText: node => String(node?.text || ''),
     geneoNodeTextSource: node => ({ text: String(node?.text || ''), textFormat: node?.textFormat || '', textDelta: node?.textDelta || null }),
+    geneoHasFormattedText: node => Boolean(node?.textDelta?.ops?.some(op => Object.keys(op.attributes || {}).length)),
     geneoPersonDisplayNames: person => ({ first: '', middle: '', last: '', maiden: '', ...(person?.names || {}) })
 };
 

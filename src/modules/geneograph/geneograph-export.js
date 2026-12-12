@@ -958,9 +958,7 @@ async function geneoSvgProjectElement(parent, source, origin, clips, pdf = false
         parent.append(geometry);
         return;
     }
-    if (source.matches('.geneo-rich-text-copy') && rect.width && rect.height
-        && [...source.children].some(child => child.localName !== 'p' || child.childElementCount
-            || child.getAttribute('style') || child.className))
+    if (source.matches('.geneo-rich-text-copy:not(.is-plain)') && rect.width && rect.height)
     {
         if (pdf)
         {
@@ -1278,7 +1276,7 @@ async function geneoSvgRenderDirectBoard({
             }
             if (pi.chartRows)
             {
-                for (const row of pi.chartRows)
+                for (const row of geneoExportChartRows(pi.chartRows))
                     svg.append(geneoSvgElement('text', {
                         x: row.x, y: row.y, fill: row.color, 'font-family': 'Inter, system-ui, sans-serif',
                         'font-size': row.size, 'font-weight': row.weight,

@@ -496,6 +496,7 @@ new Function('assert', presentationSrc + '\n'
     + sceneSrc.slice(sceneSrc.indexOf('const GENEO_PERSON_DETAIL_STAGES'), sceneSrc.indexOf('function geneoDrawFallbackPerson'))
     + sceneSrc.slice(sceneSrc.indexOf('function geneoUpdateSceneGraphicsStatus('), sceneSrc.indexOf('function geneoMountSceneVisibility('))
     + sceneSrc.slice(sceneSrc.indexOf('function geneoPresentSceneVisibility(')) + '\n' + `
+const geneoHasFormattedText = () => false;
 const wrap = { clientWidth: 1200, clientHeight: 800, scrollLeft: 100, scrollTop: 50 };
 const stage = {
     contains: () => false,

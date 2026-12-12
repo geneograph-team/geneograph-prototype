@@ -471,8 +471,19 @@ function renderGeneographAvatarAction(node, person, location = 'card')
 }
 
 // Native pinned cards and snapshots consume the same measured Chart rows as Pixi.
-function geneoChartNativeRows(info, node)
+// On the canvas Pixi paints the duplicate-card badge, so only snapshots include it.
+function geneoChartNativeRows(info, node, snapshot = false)
 {
+    const badge = snapshot ? info.occurrence : null;
+    const badgeHtml = badge
+        ? '<span class="geneo-chart-occurrence" style="' + escapeHtml([
+            'left:calc(' + (badge.x - node.x) + 'px - var(--geneo-chart-border-offset))',
+            'top:calc(' + (badge.y - node.y) + 'px - var(--geneo-chart-border-offset))',
+            'width:' + badge.width + 'px', 'height:' + badge.height + 'px', 'line-height:' + badge.height + 'px',
+            'border-radius:' + badge.height / 2 + 'px', 'font-size:' + badge.size + 'px',
+            'background:' + badge.fill, 'color:' + badge.ink
+        ].join(';')) + '">' + escapeHtml(badge.text) + '</span>'
+        : '';
     const dividerHtml = info.divider
         ? '<span class="geneo-chart-divider" style="' + escapeHtml([
             'left:calc(' + (info.divider.x1 - node.x) + 'px - var(--geneo-chart-border-offset))',
@@ -481,7 +492,7 @@ function geneoChartNativeRows(info, node)
             'background:' + info.divider.color
         ].join(';')) + '"></span>'
         : '';
-    return dividerHtml + info.chartRows.map(row =>
+    return dividerHtml + badgeHtml + (snapshot ? geneoExportChartRows(info.chartRows) : info.chartRows).map(row =>
     {
         const left = row.x - node.x - (row.align === 'center' ? row.available / 2 : row.align === 'right' ? row.available : 0);
         const style = [
@@ -582,7 +593,7 @@ function renderGeneographPersonNode(
         const style = Object.entries(geneoChartNativeAvatarStyle(chartInfo, node))
             .map(([key, value]) => '--geneo-chart-' + key + ':' + value).join(';');
         return '<div class="geneo-person-node-content geneo-chart-card-content" style="' + escapeHtml(style) + '">'
-            + avatar + '<div class="geneo-chart-rows" aria-hidden="true">' + geneoChartNativeRows(chartInfo, node) + '</div></div>';
+            + avatar + '<div class="geneo-chart-rows" aria-hidden="true">' + geneoChartNativeRows(chartInfo, node, snapshot) + '</div></div>';
     }
 
     const names = geneoPersonDisplayNames(person);
@@ -965,6 +976,7 @@ function renderGeneographNodeContent(
               geneo-${escapeHtml(
                     node.type
                 )}-copy
+              ${geneoHasFormattedText(node) ? '' : 'is-plain'}
             ">
             ${geneographRichTextDisplayHtml(
                 node

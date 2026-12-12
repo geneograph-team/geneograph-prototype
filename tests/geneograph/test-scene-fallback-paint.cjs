@@ -21,6 +21,7 @@ const context = new Proxy({getLineDash: () => []}, {
     },
     set(target, name, value) { target[name] = value; return true; }
 });
+const document = { createElement: () => ({ getContext: () => ({ measureText: text => ({ width: text.length * 10 }) }) }) };
 const geneoResolveVisibleNodeAppearance = () => ({ fill: 'fill', stroke: { enabled: true }, text: 'ink', strokeWidth: 1 });
 const geneoPaintCssColor = value => typeof value === 'string' ? value : 'border';
 const geneoNodeCornerRadius = () => 0;
@@ -65,6 +66,16 @@ showLinkIndicator = true;
 assert.equal(status({}), 'board');
 assert.equal(status({ treePersonId:'linked' }), 'linked');
 for (const id of ['missing','deleted','other']) assert.equal(status({ treePersonId:id }), 'attention');
+// A maiden name keeps its gap when the export font is narrower than the canvas font.
+const pair = { size: 16, weight: 650, inlineGap: 6, laneLeft: 0, laneWidth: 200 };
+assert.deepEqual(geneoExportChartRows([
+    { ...pair, text: 'Ada Brown', x: 0, align: 'left' },
+    { ...pair, text: '(Gray)', x: 150, align: 'left', inlineWithPrev: true, pairAlign: 'center' }
+]).map(row => row.x), [22, 118], 'a centred pair stays centred and close together');
+assert.deepEqual(geneoExportChartRows([
+    { ...pair, text: 'Ada Brown', x: 120, align: 'right' },
+    { ...pair, text: '(Gray)', x: 200, align: 'right', inlineWithPrev: true }
+]).map(row => row.x), [134, 200], 'a right-aligned pair ends at the card edge');
 for (const type of ['text', 'sticky'])
     assert.equal(geneoCardPaintDescriptor({...shape, type, text:'Note', appearance:{fontSize:40}}, null, {}).fontSize, 40,
         type + ' keeps its authored font size');
