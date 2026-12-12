@@ -280,7 +280,7 @@ Other important boundaries:
 
 ## 11. Responsive design and accessibility
 
-The workspace spans desktop and narrow layouts. Toolbars may overflow, inspectors compress, and long modal result lists should retain reachable actions. On phones, creation strips remain one horizontally scrollable row. Use flexible columns for inspector fields, avoid clipping translated labels, and keep touch targets usable without overlapping canvas controls.
+The workspace spans desktop and narrow layouts, which change at the [shared breakpoints](code-style.md#css-and-localization). Toolbars may overflow, inspectors compress, and long modal result lists should retain reachable actions. On phones, creation strips remain one horizontally scrollable row. Use flexible columns for inspector fields, avoid clipping translated labels, and keep touch targets usable without overlapping canvas controls.
 
 Semantic buttons, labeled icon actions, focus indicators, accessible names, selected/pressed states, Escape dismissal, and focus return are part of the interaction contract. Native button rows are preferred for searchable modal choices. Hover-only affordances need a keyboard and touch path. Canvas operations and visual connection feedback must not steal socket clicks or prevent pan. Respect reduced-motion behavior where provided. English and Russian both need layout and keyboard checks.
 

@@ -1,3 +1,9 @@
+/* Viewport breakpoints: 390, 600, 900, 1180 and 1920, and no others.
+   "N and below" is max-width: N px; "above N" is min-width: N + 1 px. Media
+   queries cannot read custom properties, so the numbers are written out;
+   scripts use BREAKPOINTS in core/runtime-config.js, and
+   tests/shared/test-breakpoints.cjs checks both. A component that must adapt
+   between these widths uses a container query or fluid sizes. */
 :root {
     color-scheme: dark;
     --surface-app: var(--gg-background);

@@ -1,5 +1,11 @@
 const modules = ['Family Tree', 'People', 'Geneograph', 'Albums', 'Archive', 'Notes', 'Places']; ///Publish module is temp disabled, add 'Publish' to turn it on when needed
 
+// Viewport widths where layouts change, in CSS px: each name means "this wide and
+// below"; "above" is `> BREAKPOINTS.x` here and `min-width: x + 1px` in CSS.
+// CSS media queries repeat the numbers (see foundation.css); tests/shared/test-breakpoints.cjs
+// rejects any other width.
+const BREAKPOINTS = Object.freeze({ phone: 390, narrow: 600, tablet: 900, laptop: 1180, desktop: 1920 });
+
 // Browser libraries are installed by npm; every consumer resolves this one
 // document-relative base. The bundle build rewrites only this declaration.
 const VENDOR_BASE = '../node_modules/';
