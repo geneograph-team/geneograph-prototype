@@ -351,6 +351,8 @@ function openGeneographObjectContextMenu(targetId, clientX, clientY, surface = '
             disabled: ['forward', 'front', 'backward', 'back'].includes(action) && !geneoLayerOrderPlan(action).length
         }))
     })), 'data-geneo-object-action');
+    // The menu key also raises a native context menu on key release.
+    menu.addEventListener('contextmenu', event => event.preventDefault());
     document.body.appendChild(menu);
     const bounds = menu.getBoundingClientRect();
     menu.style.left = `${Math.max(12, Math.min(clientX, window.innerWidth - bounds.width - 12))}px`;
@@ -409,6 +411,28 @@ function openGeneographObjectContextMenu(targetId, clientX, clientY, surface = '
     }, { signal });
     window.addEventListener('resize', closeGeneographObjectContextMenu, { signal });
     menu.querySelector('[role="menuitem"]:not(:disabled)')?.focus();
+}
+
+// Keyboard entry for a selection whose card or line does not hold focus.
+function openGeneographSelectionContextMenu()
+{
+    const wrap = main.querySelector('[data-geneo-canvas-wrap]');
+    const stage = main.querySelector('[data-geneo-stage]');
+    const node = selectedGeneographNode();
+    const connection = node ? null : selectedGeneographConnection();
+    if (!wrap || !stage || (!node && !connection)) return false;
+    const points = connection ? geneoConnectionPoints(connection) : [];
+    const point = node ? { x: node.x, y: node.y } : points[Math.floor(points.length / 2)] || { x: 0, y: 0 };
+    const view = wrap.getBoundingClientRect();
+    const origin = stage.getBoundingClientRect();
+    const bounds = geneoCanvasRuntime.bounds || { left: 0, top: 0 };
+    const zoom = state.geneoZoom / 100;
+    const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+    openGeneographObjectContextMenu((node || connection).id,
+        clamp(origin.left + (point.x - bounds.left) * zoom + 12, view.left + 12, view.right - 12),
+        clamp(origin.top + (point.y - bounds.top) * zoom + 12, view.top + 12, view.bottom - 12),
+        'canvas', connection ? [connection.id] : null);
+    return true;
 }
 
 function deleteGeneographSelection({ detachFamilies = false } = {})

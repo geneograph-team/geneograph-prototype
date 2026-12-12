@@ -212,6 +212,17 @@ function setGeneographSelection(nodeIds = [], connectionIds = [], primary = {}, 
     state.selectedGeneoConnectionId = validConnectionIds.includes(primary.connectionId) ? primary.connectionId : validConnectionIds.at(-1) || null;
     state.selectedGeneoWaypointIndex = null;
 }
+// Takes what a marquee over the whole canvas would, without anything locked.
+function selectAllGeneographObjects()
+{
+    const diagram = selectedGeneographDiagram();
+    if (!diagram) return;
+    const nodes = diagram.nodes.filter(node => geneoNodeEffectiveVisible(node) && !geneoNodeEffectiveLocked(node));
+    const connections = diagram.connections.filter(connection => geneoConnectionEffectiveVisible(connection)
+        && ![connection.source, connection.target].some(reference =>
+            geneoConnectionReferenceNodes(reference).some(geneoNodeEffectiveLocked)));
+    setGeneographSelection(geneoMarqueeRootIds(nodes), connections.map(connection => connection.id));
+}
 function setGeneographNodeSelection(nodeIds, primaryId = '')
 {
     setGeneographSelection(nodeIds, [], { nodeId: primaryId });

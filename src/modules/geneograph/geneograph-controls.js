@@ -510,6 +510,10 @@ function bindGeneographCanvasAndViewControls(root, wrap, connectionTargetSelecto
     wrap?.addEventListener('pointerdown', event =>
     {
         geneoPrepareCanvasSelectionPointer(event);
+        // A canvas click takes the keyboard back from the toolbar, side panels and other cards.
+        const focused = document.activeElement;
+        if (focused && !focused.contains(event.target) && !focused.closest('input,textarea,select,[contenteditable="true"]'))
+            focused.blur();
         if (typeof clearGeneographBoundsShrink === 'function') clearGeneographBoundsShrink(geneoCanvasRuntime);
         const pendingExpansion = Boolean(
             geneoCanvasRuntime.edgeExpansionFrame

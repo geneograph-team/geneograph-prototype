@@ -78,6 +78,18 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 - **THEN** the whole selection SHALL be kept and the actions SHALL apply to every eligible selected item, with connector-only selections offering no object-only actions
 - **AND** opening it on any other item SHALL first select that item alone
 
+#### Scenario: A user selects with the keyboard
+
+- **WHEN** a user presses Ctrl/Cmd+A in the board editor outside a text field or dialog, on any keyboard layout
+- **THEN** every visible, unlocked object and every visible connector between unlocked objects SHALL be selected by the marquee rules, without a history entry
+- **AND** Escape SHALL clear an ordinary selection only when nothing else is open or in progress to cancel
+- **AND** Shift+F10 or the menu key SHALL open the board context menu for the selection even when its card does not hold focus, leaving the native menu elsewhere
+
+#### Scenario: A user nudges a selection
+
+- **WHEN** a user presses an arrow key with a movable selection
+- **THEN** it SHALL move one grid cell, or five with Shift, while snapping is on, and 1 or 10 pixels while it is off
+
 #### Scenario: A user exports a board image
 
 - **WHEN** a user opens Board image export

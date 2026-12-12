@@ -3,6 +3,14 @@
 function ensureGeneographKeyboardBinding()
 {
     if (geneoKeyboardBound) return; geneoKeyboardBound = true;
+    // Escape closes an open menu first. Some menus are gone by the time the main
+    // handler runs, so this is noted before any of them reacts.
+    let escapeClosesMenu = false;
+    document.addEventListener('keydown', event =>
+    {
+        if (event.key === 'Escape')
+            escapeClosesMenu = Boolean(state.geneoItemFilterOpen || document.querySelector('#projectMenu, #relativePopover'));
+    }, true);
     document.addEventListener('keydown', event =>
     {
         if (event.key === 'Shift')
@@ -39,9 +47,20 @@ function ensureGeneographKeyboardBinding()
         }
         const editable = event.target.closest('input,textarea,select,[contenteditable="true"]');
         if (editable) return;
-        if (event.ctrlKey || event.metaKey)
+        // Non-Latin layouts report their own letters; the physical key names the shortcut.
+        const shortcut = (event.ctrlKey || event.metaKey) && !event.altKey
+            ? (/^[a-z]$/i.test(event.key) ? event.key : event.code.replace(/^Key/, '')).toLowerCase() : '';
+        if (shortcut)
         {
-            const key = event.key.toLowerCase();
+            const key = shortcut;
+            if (key === 'a')
+            {
+                event.preventDefault();
+                if (geneoPointerState || geneoImageCropRuntime) return;
+                selectAllGeneographObjects();
+                refreshGeneographSelection('canvasSelection');
+                return;
+            }
             if (key === 'c' && selectedGeneographNodes().length)
             {
                 event.preventDefault(); copyGeneographSelection(); return;
@@ -55,11 +74,11 @@ function ensureGeneographKeyboardBinding()
                 event.preventDefault(); closeGeneographObjectContextMenu(); pasteGeneographObjects(); return;
             }
         }
-        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z')
+        if (shortcut === 'z')
         {
             event.preventDefault(); event.shiftKey ? redoGeneographChange() : undoGeneographChange(); return;
         }
-        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y')
+        if (shortcut === 'y')
         {
             event.preventDefault(); redoGeneographChange(); return;
         }
@@ -127,6 +146,22 @@ function ensureGeneographKeyboardBinding()
         {
             event.preventDefault(); clearGeneographConnectionClick(); return;
         }
+        if (event.key === 'Escape')
+        {
+            if (event.defaultPrevented || escapeClosesMenu || geneoPointerState
+                || !(state.selectedGeneoNodeIds.length || state.selectedGeneoConnectionIds.length)) return;
+            event.preventDefault();
+            selectGeneographCanvas();
+            refreshGeneographSelection('canvasSelection');
+            return;
+        }
+        if (event.key === 'ContextMenu' || event.shiftKey && event.key === 'F10')
+        {
+            // Focused cards, lines and rows open their own menu; this covers a selection without focus.
+            if (event.target !== document.body && !event.target.closest?.('[data-geneo-canvas-wrap]')) return;
+            if (openGeneographSelectionContextMenu()) event.preventDefault();
+            return;
+        }
         if (event.key === 'Delete' || event.key === 'Backspace')
         {
             if (Number.isInteger(state.selectedGeneoWaypointIndex))
@@ -145,8 +180,8 @@ function ensureGeneographKeyboardBinding()
         const movingConnections = geneoConnectionMoveSnapshot(moving, selectedConnections);
         if (!moving.length && !movingConnections.length) return;
         event.preventDefault(); geneoPushHistory();
-        const requested = event.shiftKey ? 10 : 1;
-        const amount = selectedGeneographDiagram().canvas.snapToGrid ? GENEO_GRID_SIZE : requested;
+        const amount = selectedGeneographDiagram().canvas.snapToGrid
+            ? GENEO_GRID_SIZE * (event.shiftKey ? 5 : 1) : event.shiftKey ? 10 : 1;
         const dx = event.key === 'ArrowLeft' ? -amount : event.key === 'ArrowRight' ? amount : 0;
         const dy = event.key === 'ArrowUp' ? -amount : event.key === 'ArrowDown' ? amount : 0;
         applyGeneographSelectionTranslation({ nodes: moving, connections: movingConnections }, dx, dy);
