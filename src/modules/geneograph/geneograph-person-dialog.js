@@ -115,7 +115,7 @@ function renderGeneographPersonModal(
 
                   <div class="field" data-geneo-maiden-name ${gender === 'female' ? '' : 'hidden'}>
                     <label for="geneoPersonMaidenName">${escapeHtml(i18nT('people:editor.maidenName'))}</label>
-                    <input id="geneoPersonMaidenName" value="${escapeHtml(displayNames.maiden)}">
+                    <input id="geneoPersonMaidenName" value="${escapeHtml(displayNames.maiden)}" placeholder="${escapeHtml(i18nT('people:editor.maidenNamePlaceholder'))}">
                   </div>
                 </div>
               </section>
