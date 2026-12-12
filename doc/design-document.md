@@ -163,6 +163,15 @@ The directory keeps one project-scoped query context keyed by input revisions, r
 
 On the large projects, warm directory preparation changed from 32,405 detailed records and five relationship graph builds to 25 detailed rows, one selected inspector and zero graph builds. Profile prepares one display record and builds no directory graph. Changing the preview on the stress fixture took 4–5 ms and left the table mounted. A separate warm stress sample spent about 15 ms in filtering/sorting and 2 ms generating desktop and mobile rows. Avatar markup was under 2 ms in that sample, which had no portrait images. Portrait decode costs were not measured.
 
+**500 rows per page (#808).** Headless Edge on Windows, 1440 px, warm directory on the 6,481-person stress fixture, medians of five runs including forced layout, excluding paint. Scrolling stayed at the display rate at both sizes, with no frame over 33 ms.
+
+| Action | 100 rows | 500 rows |
+| --- | ---: | ---: |
+| Render or change page | 64 ms | 173 ms |
+| Sort | 49 ms | 131 ms |
+| Select one row | 8 ms | 5 ms |
+| Select all visible | 19 ms | 32 ms |
+
 ### Family Tree
 
 Family Tree is the structured relationship view. It uses layout and connector logic to render people, partner groups, parents, children, and family junctions. Card actions open the established person and relationship workflows. The tree and People/Profile views refer to the same underlying records. Tree geometry and relationship constraints are implementation-owned in `src/modules/family-tree/`; do not copy dimensions from the 2026-08 snapshot.

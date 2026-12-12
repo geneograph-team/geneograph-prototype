@@ -122,13 +122,13 @@ for (const [filters, text, sort] of [
     assert.deepEqual(query(first.records, filters, text, sort), query(legacy, filters, text, sort));
 }
 
-for (const rowsPerPage of [10, 25, 50, 100])
+for (const rowsPerPage of [10, 25, 50, 100, 500])
 {
     state.peopleRowsPerPage = rowsPerPage;
     counts.display = 0;
     renderPeople();
-    assert.equal(counts.display, rowsPerPage);
-    assert.equal(displayedRows.length, rowsPerPage);
+    assert.equal(counts.display, Math.min(rowsPerPage, 135));
+    assert.equal(displayedRows.length, Math.min(rowsPerPage, 135));
 }
 state.peopleRowsPerPage = 25;
 renderPeople();
