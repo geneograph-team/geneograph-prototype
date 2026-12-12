@@ -989,8 +989,8 @@ const beforeRejectedImageImports = JSON.stringify(sample);
 const beforeRejectedImageImportState = JSON.stringify(context.state);
 for (const [invalidFile, expectedError] of [
     [imageOnlyLegacyFile, /This is not a supported Geneograph canvas file\./],
-    [missingImageRefFile, /A board image reference is invalid\./],
-    [invalidImageRefFile, /A board image reference is invalid\./]
+    [missingImageRefFile, /A canvas image reference is invalid\./],
+    [invalidImageRefFile, /A canvas image reference is invalid\./]
 ])
 {
     assert.throws(() => context.validateGeneographBoardFile(invalidFile), expectedError);
