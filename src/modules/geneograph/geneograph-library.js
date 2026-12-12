@@ -520,36 +520,16 @@ function filteredGeneographBoardsWithDiagnosticsBody()
     });
 }
 
-// Original decorative artwork in the spirit of the website cover: wide arcs, an
-// old map and faded portraits, here tied together by canvas lines and a sticky
-// note. A well-filled library leaves no room for it.
+// Original decorative artwork in the spirit of the website cover: overlapping
+// arcs in the corner. A well-filled library leaves no room for it.
 const GENEO_LIBRARY_ART_MAX_CARDS = 6;
 const GENEO_LIBRARY_ART_SVG = `
-    <svg class="geneo-library-art" viewBox="0 0 900 560" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
-      <defs><clipPath id="geneoLibraryArtMap"><circle cx="800" cy="670" r="290"/></clipPath></defs>
-      <g class="geneo-library-art-arcs">
-        <path class="is-green" d="M120 560C180 330 400 190 620 210C760 222 850 290 900 360V560Z"/>
-        <path class="is-edge" d="M60 560C130 290 380 140 630 160C760 170 850 230 900 300"/>
-        <circle class="is-copper" cx="610" cy="690" r="270"/>
-        <circle class="is-map" cx="800" cy="670" r="290"/>
-      </g>
-      <g class="geneo-library-art-map" clip-path="url(#geneoLibraryArtMap)">
-        <path d="M500 520L590 478L650 502L724 440L800 462L900 410M590 478L612 560M650 502L668 560M650 502L640 420M724 440L748 520L820 560M748 520L668 560M800 462L842 516L900 500M842 516L820 560M724 440L706 380"/>
-        <path class="is-river" d="M560 560C600 520 650 548 690 512S752 480 786 500S850 470 900 452"/>
-      </g>
-      <g class="geneo-library-art-lines">
-        <path d="M252 372C290 372 290 330 330 330"/>
-        <path d="M434 340C486 340 470 466 520 466"/>
-        <path class="is-dashed" d="M520 466C562 466 584 494 630 490"/>
-      </g>
-      <g class="geneo-library-art-portraits">
-        <g transform="translate(146 318) rotate(-7 52 68)"><rect class="is-paper" width="104" height="136" rx="9"/><rect class="is-print" x="9" y="9" width="86" height="118" rx="5"/><path class="is-person" d="M52 30C67 30 73 42 72 56C71 74 62 86 52 86S33 74 32 56C31 42 37 30 52 30Z"/><path class="is-person" d="M20 127C22 101 36 92 52 92S82 101 84 127Z"/></g>
-        <g transform="translate(330 258) rotate(6 52 68)"><rect class="is-paper" width="104" height="136" rx="9"/><rect class="is-print" x="9" y="9" width="86" height="118" rx="5"/><path class="is-person" d="M52 26C70 22 80 36 75 52C73 72 64 86 52 86S32 74 31 56C29 38 38 27 52 26Z"/><path class="is-person" d="M20 127C22 101 36 92 52 92S82 101 84 127Z"/></g>
-      </g>
-      <g class="geneo-library-art-note" transform="translate(632 440) rotate(4 46 46)">
-        <path d="M0 0H92V66L66 92H0Z"/><path class="is-fold" d="M92 66H66V92"/><path class="is-text" d="M14 22H76M14 38H68M14 54H50"/>
-      </g>
-      <g class="geneo-library-art-dots"><circle cx="252" cy="372" r="5"/><circle cx="434" cy="340" r="5"/><circle cx="520" cy="466" r="5"/></g>
+    <svg class="geneo-library-art" viewBox="0 0 900 560" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">
+      <circle class="is-green" cx="900" cy="560" r="420"/>
+      <circle class="is-copper" cx="760" cy="620" r="250"/>
+      <circle class="is-slate" cx="980" cy="380" r="230"/>
+      <circle class="is-line" cx="640" cy="560" r="160"/>
+      <circle class="is-line is-faint" cx="820" cy="470" r="300"/>
     </svg>`;
 
 function renderGeneographLibraryRail()

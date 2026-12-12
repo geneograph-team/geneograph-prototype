@@ -1024,69 +1024,37 @@
     z-index: -1;
     width: min(62vw, 900px);
     height: auto;
-    opacity: .55;
+    opacity: .75;
     pointer-events: none;
-    -webkit-mask-image: linear-gradient(to top left, #000 35%, transparent 78%);
-    mask-image: linear-gradient(to top left, #000 35%, transparent 78%);
+    -webkit-mask-image: radial-gradient(95% 95% at 100% 100%, #000, rgb(0 0 0 / .55) 75%, transparent);
+    mask-image: radial-gradient(95% 95% at 100% 100%, #000, rgb(0 0 0 / .55) 75%, transparent);
 }
 
-.geneo-library-art-arcs .is-green { fill: color-mix(in srgb, var(--gg-accent-heritage-green-accent) 12%, transparent); }
-.geneo-library-art-arcs .is-copper { fill: color-mix(in srgb, var(--gg-accent-chronicle-copper-accent) 26%, transparent); }
+.geneo-library-art circle { fill: none; }
 
-.geneo-library-art-arcs .is-map {
-    fill: var(--gg-accent-sepia-gold-subtle-container);
-    stroke: color-mix(in srgb, var(--gg-accent-sepia-gold-accent) 45%, transparent);
-}
-
-.geneo-library-art-map path {
-    fill: none;
-    stroke: color-mix(in srgb, var(--gg-accent-sepia-gold-accent) 50%, transparent);
-}
-
-.geneo-library-art-map .is-river {
-    stroke: color-mix(in srgb, var(--gg-accent-evidence-slate-accent) 60%, transparent);
-    stroke-width: 7;
-    stroke-linecap: round;
-}
-
-.geneo-library-art-arcs .is-edge {
-    fill: none;
-    stroke: color-mix(in srgb, var(--gg-accent-heritage-green-accent) 32%, transparent);
-}
-
-.geneo-library-art-lines path {
-    fill: none;
+.geneo-library-art .is-green {
     stroke: var(--gg-accent-heritage-green-accent);
-    stroke-width: 1.5;
-    stroke-linejoin: round;
-    opacity: .6;
+    stroke-width: 90;
+    opacity: .55;
 }
 
-.geneo-library-art-lines .is-dashed { stroke-dasharray: 5 6; }
-
-.geneo-library-art-portraits .is-paper {
-    fill: var(--gg-accent-sepia-gold-container);
-    stroke: color-mix(in srgb, var(--gg-accent-sepia-gold-accent) 50%, transparent);
-}
-
-.geneo-library-art-portraits .is-print { fill: color-mix(in srgb, var(--gg-accent-sepia-gold-accent) 30%, transparent); }
-.geneo-library-art-portraits .is-person { fill: color-mix(in srgb, var(--gg-accent-sepia-gold-on-container) 45%, transparent); }
-
-.geneo-library-art-note .is-text {
-    fill: none;
-    stroke: var(--text-tertiary);
-    stroke-width: 5;
-    stroke-linecap: round;
+.geneo-library-art .is-copper {
+    fill: var(--gg-accent-chronicle-copper-accent);
     opacity: .45;
 }
 
-.geneo-library-art-note path {
-    fill: var(--gg-accent-sepia-gold-container);
-    stroke: color-mix(in srgb, var(--gg-accent-sepia-gold-accent) 45%, transparent);
+.geneo-library-art .is-slate {
+    fill: var(--gg-accent-evidence-slate-accent);
+    opacity: .4;
 }
 
-.geneo-library-art-note .is-fold { fill: color-mix(in srgb, var(--gg-accent-sepia-gold-accent) 30%, transparent); }
-.geneo-library-art-dots circle { fill: var(--gg-accent-heritage-green-accent); }
+.geneo-library-art .is-line {
+    stroke: var(--gg-accent-sepia-gold-accent);
+    stroke-width: 2;
+    opacity: .6;
+}
+
+.geneo-library-art .is-faint { opacity: .35; }
 
 @media (max-width: 1180px) {
     .geneo-library-layout.has-rail {
@@ -1101,7 +1069,7 @@
 
     .geneo-library-art {
         width: 480px;
-        opacity: .35;
+        opacity: .45;
     }
 }
 
