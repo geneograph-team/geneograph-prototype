@@ -260,6 +260,9 @@ function collectGenealogyDateField(fieldId, options = {})
         placeId: cleanDatePlaceId(model.placeId),
         reason: model.reason || ''
     };
+    // Reading the field back in another language is not an edit: the same date keeps its recorded wording.
+    if (value.state === 'known' && model.originalText && ['dateType', 'calendar', 'date', 'date2'].every(key => (model[key] || '') === (value[key] || '')))
+        value.originalText = model.originalText;
     const startId = ({ addPersonDeath: 'addPersonBirth', geneoPersonDeath: 'geneoPersonBirth' })[fieldId]
         || (/To(?:Date)?$/.test(fieldId) ? fieldId.replace(/To(Date)?$/, 'From$1') : /EndDate$/.test(fieldId) ? fieldId.replace(/EndDate$/, 'StartDate') : '');
     const startRoot = startId ? document.querySelector(`[data-genealogy-date-field="${CSS.escape(startId)}"]`) : null;
