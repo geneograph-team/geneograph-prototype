@@ -174,16 +174,13 @@ function geneoPngRemoveEditorContent(stage)
                 element.removeAttribute(attribute.name);
                 return;
             }
-            let value = attribute.value;
-            identifiers.forEach((newId, oldId) =>
+            let value = attribute.value.replace(/url\(#([^)]+)\)/g,
+                (reference, id) => identifiers.has(id) ? `url(#${identifiers.get(id)})` : reference);
+            if ((attribute.name === 'href' || attribute.name === 'xlink:href')
+                && value.startsWith('#') && identifiers.has(value.slice(1)))
             {
-                value = value.replaceAll(`url(#${oldId})`, `url(#${newId})`);
-                if ((attribute.name === 'href' || attribute.name === 'xlink:href')
-                    && value === `#${oldId}`)
-                {
-                    value = `#${newId}`;
-                }
-            });
+                value = `#${identifiers.get(value.slice(1))}`;
+            }
             if (value !== attribute.value) element.setAttribute(attribute.name, value);
         });
     });
