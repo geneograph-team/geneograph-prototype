@@ -1124,12 +1124,10 @@ function bindGeneographToolbarDensity()
             const fits = () => contentWidth(left) + contentWidth(right)
                 + (width > 900 && toolbar.querySelector('.geneo-tool-group.is-icon-only:not([data-geneo-icon-only]):not([data-geneo-hidden])')
                     ? 84 : 0) <= available + 1;
-            for (const id of GENEO_TOOLBAR_ORDER_RIGHT_TO_LEFT)
-            {
-                if (fits()) break;
-                if (id === 'history' || (width <= 900 && id === 'connect')) continue;
-                geneoToolbarControl(toolbar, id)?.setAttribute('data-geneo-icon-only', '');
-            }
+            // Tools keep their labels together or drop them together (#840).
+            if (!fits())
+                for (const id of GENEO_TOOLBAR_ORDER_RIGHT_TO_LEFT.filter(id => id !== 'history'))
+                    geneoToolbarControl(toolbar, id)?.setAttribute('data-geneo-icon-only', '');
             const overflowOrder = width <= 900
                 ? GENEO_TOOLBAR_ORDER_RIGHT_TO_LEFT.filter(id => !['history', 'modes', 'connect'].includes(id)).concat('history')
                 : GENEO_TOOLBAR_ORDER_RIGHT_TO_LEFT;

@@ -1220,6 +1220,9 @@
 
     .geneo-editor-toolbar [data-tool-split="content"] {
         gap: 6px;
+        overflow: visible;
+        border: 0;
+        background: transparent;
     }
 
     .geneo-editor-toolbar [data-tool-split="content"] .tool-split-main,
