@@ -308,8 +308,8 @@
   "delete": {
     "title": "Delete note?",
     "links": "Links to this note will also be removed.",
-    "boardCopies_one": "{{count}} board keeps a board-only copy as a sticky.",
-    "boardCopies_other": "{{count}} boards keep a board-only copy as a sticky."
+    "boardCopies_one": "{{count}} canvas keeps a canvas-only copy as a sticky.",
+    "boardCopies_other": "{{count}} canvases keep a canvas-only copy as a sticky."
   },
   "preview": {
     "openNote": "Open note"

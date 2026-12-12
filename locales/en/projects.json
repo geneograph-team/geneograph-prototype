@@ -349,9 +349,9 @@
       "sources_other": "{{count}} sources"
     },
     "shortcuts": {
-      "familyTree": "Structured relationship canvas",
+      "familyTree": "Structured relationship chart",
       "people": "Browse and clean records",
-      "geneograph": "Visual research boards",
+      "geneograph": "Visual research canvases",
       "albums": "Photos and albums",
       "archive": "Files and sources",
       "notes": "Capture research notes"
@@ -362,7 +362,7 @@
   "sync": {
     "title": "Sync status",
     "localTitle": "All files are stored locally",
-    "localMessage": "Your projects, photos, archive files, notes, and boards stay on this device.",
+    "localMessage": "Your projects, photos, archive files, notes, and canvases stay on this device.",
     "enableHint": "Enable cloud sync to protect your files.",
     "offlineTitle": "Offline project",
     "offlineMessage": "Cloud sync is not available yet. This project has no cloud backup.",
@@ -530,13 +530,13 @@
       "viewReport": "View GEDCOM import report"
     },
     "sync": {
-      "treeToBoard": "Tree synced to board",
-      "boardToTree": "Board synced to Tree",
+      "treeToBoard": "Tree synced to canvas",
+      "boardToTree": "Canvas synced to Tree",
       "both": "Tree and Geneograph synced",
       "open": "Open synced view"
     },
     "boardImport": {
-      "fallback": "Imported board"
+      "fallback": "Imported canvas"
     },
     "verbs": {
       "added": "Added {{items}}",
@@ -611,17 +611,17 @@
         "deleted": "Place deleted"
       },
       "board": {
-        "created": "Board created",
-        "updated": "Board updated",
-        "imported": "Board imported",
-        "duplicated": "Board duplicated",
-        "renamed": "Board renamed",
-        "deleted": "Board deleted"
+        "created": "Canvas created",
+        "updated": "Canvas updated",
+        "imported": "Canvas imported",
+        "duplicated": "Canvas duplicated",
+        "renamed": "Canvas renamed",
+        "deleted": "Canvas deleted"
       },
       "boardCollection": {
-        "created": "Board collection created",
-        "renamed": "Board collection renamed",
-        "deleted": "Board collection deleted"
+        "created": "Canvas collection created",
+        "renamed": "Canvas collection renamed",
+        "deleted": "Canvas collection deleted"
       }
     },
     "units": {
@@ -645,10 +645,10 @@
       "noteCollection_other": "{{count}} note collections",
       "place_one": "{{count}} place",
       "place_other": "{{count}} places",
-      "board_one": "{{count}} board",
-      "board_other": "{{count}} boards",
-      "boardCollection_one": "{{count}} board collection",
-      "boardCollection_other": "{{count}} board collections"
+      "board_one": "{{count}} canvas",
+      "board_other": "{{count}} canvases",
+      "boardCollection_one": "{{count}} canvas collection",
+      "boardCollection_other": "{{count}} canvas collections"
     }
   }
 }

@@ -819,7 +819,7 @@
   "boardCollections": {
     "board-col-research-theory": {
       "name": "Research theory",
-      "description": "Boards for hypotheses, theories and unresolved research questions."
+      "description": "Canvases for hypotheses, theories and unresolved research questions."
     },
     "board-col-tree-design": {
       "name": "Tree design",

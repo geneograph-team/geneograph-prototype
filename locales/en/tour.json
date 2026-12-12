@@ -181,35 +181,35 @@
     },
     "geneograph-welcome": {
       "title": "Welcome to Geneograph",
-      "body": "Use visual boards to explore family relationships, connect evidence, and work through research ideas."
+      "body": "Use canvases to explore family relationships, connect evidence, and work through research ideas."
     },
     "geneograph-navigation": {
-      "title": "Board navigation",
-      "body": "Use the navigation menu to view all boards, favourites, boards not in collection, or archived boards."
+      "title": "Canvas navigation",
+      "body": "Use the navigation menu to view all canvases, favourites, canvases not in collection, or archived canvases."
     },
     "geneograph-collections": {
-      "title": "Organize boards",
-      "body": "Create collections to group related boards without changing what is on them."
+      "title": "Organize canvases",
+      "body": "Create collections to group related canvases without changing what is on them."
     },
     "geneograph-create-actions": {
-      "title": "Create a board",
-      "body": "Create a new board here, or import an editable .ggboard file to continue working on a saved board."
+      "title": "Create a canvas",
+      "body": "Create a new canvas here, or import an editable .ggboard file to continue working on a saved canvas."
     },
     "geneograph-create-modal": {
-      "title": "Set up a board",
-      "body": "Give the board a name, add an optional description, and choose its collections."
+      "title": "Set up a canvas",
+      "body": "Give the canvas a name, add an optional description, and choose its collections."
     },
     "geneograph-card": {
-      "title": "Open the sample board",
-      "body": "This card shows the sample board and its details. Open it to explore the editor."
+      "title": "Open the sample canvas",
+      "body": "This card shows the sample canvas and its details. Open it to explore the editor."
     },
     "geneograph-editor-welcome": {
-      "title": "Explore the board editor",
-      "body": "Build out your board by arranging people, connections, and research materials however you need."
+      "title": "Explore the canvas editor",
+      "body": "Build out your canvas by arranging people, connections, and research materials however you need."
     },
     "geneograph-all-boards": {
-      "title": "Return to all boards",
-      "body": "All Boards opens the board library. Your edits save automatically."
+      "title": "Return to all canvases",
+      "body": "All canvases opens the canvas library. Your edits save automatically."
     },
     "geneograph-layers": {
       "title": "Find and manage items",
@@ -220,8 +220,8 @@
       "body": "Here you can see a few items already placed on the canvas, including a panel and person cards."
     },
     "geneograph-topbar": {
-      "title": "Board toolbar",
-      "body": "The toolbar helps you navigate the board and add the different kinds of items you need."
+      "title": "Canvas toolbar",
+      "body": "The toolbar helps you navigate the canvas and add the different kinds of items you need."
     },
     "geneograph-modes": {
       "title": "Select, move, or draw",
@@ -237,11 +237,11 @@
     },
     "geneograph-other-objects": {
       "title": "Add visual context",
-      "body": "Use supporting elements to organize the board and make relationships and ideas easier to follow."
+      "body": "Use supporting elements to organize the canvas and make relationships and ideas easier to follow."
     },
     "geneograph-sockets-intro": {
       "title": "Understand connections",
-      "body": "Each object has four connection sockets: top, right, bottom, and left. Lines attach to these points so objects stay connected as you arrange the board."
+      "body": "Each object has four connection sockets: top, right, bottom, and left. Lines attach to these points so objects stay connected as you arrange the canvas."
     },
     "geneograph-sockets-partners": {
       "title": "Connect partners",
@@ -256,15 +256,15 @@
       "body": "Images, notes and other objects can connect through any of their sockets."
     },
     "geneograph-current-board": {
-      "title": "Board details",
-      "body": "The board name appears here. Use Edit board to change its name, description, or collections."
+      "title": "Canvas details",
+      "body": "The canvas name appears here. Use Edit canvas to change its name, description, or collections."
     },
     "geneograph-inspector": {
       "title": "Adjust the canvas and objects",
       "body": "Use this panel to change canvas settings. When you select an object, the panel switches to settings for that object."
     },
     "geneograph-export": {
-      "title": "Export your board",
+      "title": "Export your canvas",
       "body": "Save a copy you can keep editing, or save a picture to share. The demo loses changes when you reload, so save again after editing."
     },
     "geneograph-to-albums": {

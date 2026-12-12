@@ -10,7 +10,7 @@ sampleData.boardCollections = [
           'Research theory',
 
         description:
-          'Boards for hypotheses, theories and unresolved research questions.'
+          'Canvases for hypotheses, theories and unresolved research questions.'
     },
 
     {

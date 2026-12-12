@@ -988,7 +988,7 @@ assert.ok(!invalidImageRefFile.board.diagram.assets.some(asset => asset.id === i
 const beforeRejectedImageImports = JSON.stringify(sample);
 const beforeRejectedImageImportState = JSON.stringify(context.state);
 for (const [invalidFile, expectedError] of [
-    [imageOnlyLegacyFile, /This is not a supported Geneograph board file\./],
+    [imageOnlyLegacyFile, /This is not a supported Geneograph canvas file\./],
     [missingImageRefFile, /A board image reference is invalid\./],
     [invalidImageRefFile, /A board image reference is invalid\./]
 ])
@@ -1005,13 +1005,13 @@ unsupportedBoardFile.board.diagram.themeProvenanceVersion = 0;
 assert.throws(() => context.importGeneographBoardPayload(unsupportedBoardFile, project.id), /invalid theme color settings/);
 const legacyFamilyFile = structuredClone(currentBoardFile);
 legacyFamilyFile.board.diagram.families[0].marriageType = 'Religious';
-assert.throws(() => context.importGeneographBoardPayload(legacyFamilyFile, project.id), /supported Geneograph board file/);
+assert.throws(() => context.importGeneographBoardPayload(legacyFamilyFile, project.id), /supported Geneograph canvas file/);
 const legacyImageFile = structuredClone(currentBoardFile);
 legacyImageFile.board.diagram.nodes.find(node => node.type === 'image').title = 'Old image title';
-assert.throws(() => context.importGeneographBoardPayload(legacyImageFile, project.id), /supported Geneograph board file/);
+assert.throws(() => context.importGeneographBoardPayload(legacyImageFile, project.id), /supported Geneograph canvas file/);
 const legacyPaintFile = structuredClone(currentBoardFile);
 legacyPaintFile.board.diagram.nodes[0].appearance.strokeType = 'solid';
-assert.throws(() => context.importGeneographBoardPayload(legacyPaintFile, project.id), /supported Geneograph board file/);
+assert.throws(() => context.importGeneographBoardPayload(legacyPaintFile, project.id), /supported Geneograph canvas file/);
 // A board file never links a sticky to a project note (#756).
 const linkedNoteFile = structuredClone(currentBoardFile);
 Object.assign(linkedNoteFile.board.diagram.nodes.find(node => node.type === 'sticky'),

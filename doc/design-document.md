@@ -190,6 +190,8 @@ The Tree and Geneograph share scene-presentation primitives while retaining sepa
 
 ### Board workspace
 
+The interface calls a Geneograph document a **canvas** (Russian: холст) everywhere; code, data and this guide call the same record a board.
+
 Geneograph has a board collection and editor. Boards support free-form placement, pan and zoom, selection and multi-selection, resizing, layering, grouping via panels, an inspector, and undo/redo for editor operations. Supported board objects include person cards, images, places, sticky notes, text, shapes, drawings, panels, and connections. A board may reference project entities or contain board-local content. The editor is a research composition surface, not a substitute for the structured Family Tree.
 
 The toolbar exposes navigation/edit tools and split controls for Connect, Person, Notes & text, and Shapes. Connect, Draw, and Shapes can show short creation-setting strips under the toolbar. A strip changes subsequent creations on the current board; it does not rewrite existing objects or Canvas defaults. Its temporary state resets on board switch or reload.

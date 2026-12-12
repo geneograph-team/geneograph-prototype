@@ -714,7 +714,7 @@ function normalizeGeneographBoardRecord(board)
 {
         board.id = String(board.id || createRuntimeId('board'));
         board.projectId = String(board.projectId || '');
-        board.title = String(board.title || 'Untitled board').trim() || 'Untitled board';
+        board.title = String(board.title || 'Untitled canvas').trim() || 'Untitled canvas';
         board.description = String(board.description || '').trim();
         board.collectionIds = normalizeGeneographIdArray(board.collectionIds);
         board.favorite = Boolean(board.favorite);
