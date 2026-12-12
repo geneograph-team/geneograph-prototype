@@ -2134,7 +2134,7 @@
         auto minmax(0, 1fr) auto;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 600px) {
     .notes-related-modal {
         width:
             calc(100vw - 16px);
@@ -2473,7 +2473,7 @@
     }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
 
     .notes-shell {
         height: calc(100dvh - var(--topbar-h));
@@ -2524,7 +2524,7 @@
     }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 600px) {
     .notes-editor-header {
         padding: var(--space-4);
     }

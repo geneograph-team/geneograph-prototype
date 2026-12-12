@@ -17,7 +17,7 @@
 
 /* Below laptop width the inspector floats over the canvas instead of
    taking a column from it, so the board keeps most of the width. */
-@media (max-width: 1279px) {
+@media (max-width: 1180px) {
     .geneo-editor-main,
     .geneo-editor-main.inspector-collapsed {
         grid-template-columns: minmax(0, 1fr);
@@ -273,7 +273,7 @@ html.geneo-panels-hidden .geneo-editor-main {
     }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 600px) {
     body.mobile-details-open .geneo-inspector-header:has(.geneo-inspector-header-actions) {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -535,7 +535,7 @@ html.geneo-panels-hidden .geneo-editor-main {
 @container (max-width: 330px) {
     .geneo-person-card-options { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 480px) {
+@media (max-width: 600px) {
     .geneo-person-card-options { grid-template-columns: minmax(0, 1fr); }
 }
 

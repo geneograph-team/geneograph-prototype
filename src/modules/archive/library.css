@@ -5,7 +5,7 @@
 
     display: grid;
     grid-template-columns:
-        minmax(0, 1fr) var(--inspector-width);
+        minmax(0, 1fr) clamp(350px, 38.5vw - 104px, var(--inspector-width));
 
     background:
         var(--surface-workspace);
@@ -384,7 +384,7 @@
 }
 
 /* On narrow widths the chips move to their own line under the count and toggle. */
-@media (max-width: 640px) {
+@media (max-width: 600px) {
     .archive-filter-results-chips {
         order: 3;
         flex-basis: 100%;

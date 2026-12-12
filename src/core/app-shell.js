@@ -21,7 +21,7 @@ function appShellModuleLabel(moduleName)
 
 function mountPlacesMobileDetailsClose()
 {
-    if (mobileSurface !== 'details' || innerWidth > 900)
+    if (mobileSurface !== 'details' || innerWidth > BREAKPOINTS.tablet)
     {
         return;
     }
@@ -185,7 +185,7 @@ function handleMobileSurfaceKeydown(event)
 
 function openMobileSurface(kind)
 {
-    if (window.innerWidth > (kind === 'details' ? 1180 : 900)) return;
+    if (window.innerWidth > (kind === 'details' ? BREAKPOINTS.laptop : BREAKPOINTS.tablet)) return;
     if (kind === 'details') expandMobileDetailTarget();
     if (mobileSurface === kind)
     {
@@ -310,7 +310,7 @@ function openMobileSurface(kind)
 
 window.addEventListener('resize', () =>
 {
-    if (window.innerWidth > (mobileSurface === 'details' ? 1180 : 900)) closeMobileSurface(false);
+    if (window.innerWidth > (mobileSurface === 'details' ? BREAKPOINTS.laptop : BREAKPOINTS.tablet)) closeMobileSurface(false);
 });
 
 sidebar.addEventListener('click', event =>

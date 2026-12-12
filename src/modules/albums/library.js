@@ -737,7 +737,7 @@ function renderAlbumsPreserveViewport({
     if (toolbarModeChanged) reuseGrid = true;
 
     const scrollSelector =
-        innerWidth <= 900
+        innerWidth <= BREAKPOINTS.tablet
             ? '.albums-main'
             : '.albums-content';
 
@@ -1005,7 +1005,7 @@ function renderAlbumsWithDiagnosticsBody({ reuseGrid = false, refreshPhotoId = '
         main.querySelector('.albums-main');
     const previousDetailScrollTop = main.querySelector('.albums-detail')?.scrollTop || 0;
     const mobileScrollTop =
-        innerWidth <= 900
+        innerWidth <= BREAKPOINTS.tablet
         && previousMain?.dataset.albumsScrollKey === scrollKey
             ? previousMain.scrollTop
             : 0;
@@ -1093,7 +1093,7 @@ function renderAlbumsWithDiagnosticsBody({ reuseGrid = false, refreshPhotoId = '
     {
         const nextDetail = main.querySelector('.albums-detail');
         if (nextDetail) nextDetail.scrollTop = previousDetailScrollTop;
-        if (innerWidth <= 900 && mobileScrollTop)
+        if (innerWidth <= BREAKPOINTS.tablet && mobileScrollTop)
             main.querySelector('.albums-main').scrollTop = mobileScrollTop;
     });
     albumsPhase('binding', () =>

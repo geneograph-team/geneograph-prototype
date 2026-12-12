@@ -1460,7 +1460,7 @@
 [data-albums-photo-upload].rp-upload-staging .person-photos-adder-upload-panel {
     width: 100%;
 }
-@media (max-width: 540px) {
+@media (max-width: 600px) {
     .rp-upload-staging .rp-upload-tiles { grid-template-columns: 1fr; }
 }
 

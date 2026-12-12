@@ -53,7 +53,7 @@ const root = {
     }
 };
 const context = vm.createContext({
-    state, innerWidth: 1280, CSS: { escape: value => String(value) },
+    state, innerWidth: 1280, BREAKPOINTS: { phone: 390, narrow: 600, tablet: 900, laptop: 1180, desktop: 1920 }, CSS: { escape: value => String(value) },
     main: { querySelector: selector => selector === '.archive-shell' ? root : root.querySelector(selector), contains: () => false },
     document: { activeElement: null }, archiveDragItem: null,
     archiveFileById: id => files.find(file => file.id === id),

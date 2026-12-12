@@ -686,7 +686,7 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
         modalMode = 'preview';
         refresh();
         modal.querySelector('.photo-people-body').scrollTop = 0;
-        modal.querySelector(innerWidth <= 760 ? '[data-close]' : '[data-lightbox-tag]')?.focus({ preventScroll: true });
+        modal.querySelector(innerWidth <= BREAKPOINTS.tablet ? '[data-close]' : '[data-lightbox-tag]')?.focus({ preventScroll: true });
     };
     const focusActiveArea = () => {
         modal.querySelector('.photo-people-body').scrollTop = 0;
@@ -951,7 +951,7 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
     const initialFocus = modal.querySelector(
         modalMode === 'preview' && activeRegionPersonId
             ? regions[activeRegionPersonId] ? '[data-face-region-box]' : '[data-photo-people-add-region]'
-            : modalMode === 'preview' || innerWidth <= 900
+            : modalMode === 'preview' || innerWidth <= BREAKPOINTS.tablet
                 ? '[data-close]'
                 : '[data-photo-people-search]'
     );

@@ -2630,7 +2630,7 @@ function renderArchiveItemActionsMarkup(itemMenu)
             ]
             : [favoriteItem(source.favorite), menuItem('edit', 'dialogs.source.editTitle', icon.edit)];
     const groups = [
-        !menuInInspector && folder && innerWidth <= 900 ? [menuItem('details', 'details.details', icon.info)] : [],
+        !menuInInspector && folder && innerWidth <= BREAKPOINTS.tablet ? [menuItem('details', 'details.details', icon.info)] : [],
         menuInInspector ? [] : headerItems,
         [menuItem('delete', file ? 'actions.deleteFile' : folder ? 'actions.deleteFolder' : 'actions.deleteSource', icon.trash, true)]
     ];

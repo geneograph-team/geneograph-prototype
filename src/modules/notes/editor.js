@@ -396,7 +396,7 @@ function captureNotesInteractionState()
 
     const browser =
         main.querySelector(
-            window.matchMedia('(max-width: 900px)').matches
+            window.matchMedia(`(max-width: ${BREAKPOINTS.tablet}px)`).matches
                 ? '.notes-browser-pane'
                 : '.notes-browser-scroll'
         );
@@ -501,7 +501,7 @@ function restoreNotesInteractionState(
 
     const browser =
         main.querySelector(
-            window.matchMedia('(max-width: 900px)').matches
+            window.matchMedia(`(max-width: ${BREAKPOINTS.tablet}px)`).matches
                 ? '.notes-browser-pane'
                 : '.notes-browser-scroll'
         );
@@ -698,7 +698,7 @@ function renderNotesPreservingInteraction(
     const snapshot =
         captureNotesInteractionState();
     const mobileBrowser =
-        window.matchMedia('(max-width: 900px)').matches
+        window.matchMedia(`(max-width: ${BREAKPOINTS.tablet}px)`).matches
             ? main.querySelector('.notes-browser-pane')
             : null;
     const browserKey = [

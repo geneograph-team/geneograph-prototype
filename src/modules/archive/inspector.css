@@ -545,7 +545,7 @@
     color: var(--red);
 }
 
-@media (max-width: 680px) {
+@media (max-width: 600px) {
     .archive-source-modal {
         max-height: calc(100vh - (var(--space-4) * 2));
     }

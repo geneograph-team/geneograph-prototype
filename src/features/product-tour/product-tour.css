@@ -62,31 +62,23 @@ body.geneo-tour-tree-relationship-actions .tree-inspector
     margin-top: 0;
 }
 
-@media (min-width: 1260px) and (max-width: 1280px) {
-    .geneo-tour.is-modal-stop.is-places-add-modal .geneo-tour-card {
-        width: 248px;
-    }
-}
-
-@media (min-width: 641px) {
+@media (min-width: 601px) {
     .geneo-tour.is-places-add-map .geneo-tour-card {
         padding: var(--space-2);
     }
 }
 
-@media (min-width: 741px) and (max-width: 800px) {
+@media (min-width: 601px) and (max-width: 900px) {
     .geneo-tour.is-places-routes .geneo-tour-card {
         width: 300px;
     }
-}
 
-@media (min-width: 741px) and (max-width: 850px) {
     .geneo-tour.is-places-filters .geneo-tour-card {
         width: 240px;
     }
 }
 
-@media (min-width: 851px) and (max-width: 1000px) {
+@media (min-width: 901px) and (max-width: 1180px) {
     .geneo-tour.is-places-filters .geneo-tour-card {
         width: 300px;
     }
@@ -99,6 +91,11 @@ body.geneo-tour-tree-relationship-actions .tree-inspector
 .geneo-tour.is-modal-stop .geneo-tour-card {
     width: min(280px, calc(100vw - 24px));
     padding: var(--space-4);
+}
+
+/* This window leaves less room beside it, so the card narrows with the screen. */
+.geneo-tour.is-modal-stop.is-places-add-modal .geneo-tour-card {
+    width: min(clamp(248px, 50vw - 392px, 280px), calc(100vw - 24px));
 }
 
 .geneo-tour.is-module-map .geneo-tour-card {
@@ -356,7 +353,7 @@ body.geneo-tour-tree-relationship-actions .tree-inspector
     font-weight: 650;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 600px) {
     .geneo-tour-map-list {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: none;
@@ -559,7 +556,7 @@ body.geneo-tour-tree-relationship-actions .tree-inspector
     outline-offset: 2px;
 }
 
-@media (max-width: 1180px) and (min-width: 641px) {
+@media (max-width: 1180px) and (min-width: 601px) {
     body.geneo-tour-people-preview .people-person-sidebar {
         display: block;
         position: fixed;
@@ -592,7 +589,7 @@ body.geneo-tour-geneo-toolbar .geneo-editor-toolbar [data-geneo-toolbar-item] {
     display: inline-flex;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
     body.geneo-tour-archive-inspector .archive-shell .archive-inspector {
         display: block;
         position: fixed;
@@ -605,7 +602,7 @@ body.geneo-tour-geneo-toolbar .geneo-editor-toolbar [data-geneo-toolbar-item] {
     }
 }
 
-@media (max-width: 980px) {
+@media (max-width: 900px) {
     body.geneo-tour-albums-inspector .albums-shell .albums-detail {
         display: block;
         position: fixed;
@@ -786,7 +783,7 @@ body.geneo-tour-geneo-toolbar .geneo-editor-toolbar [data-geneo-toolbar-item] {
     }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 600px) {
     body.geneo-tour-archive-sidebar .workspace .sidebar {
         width: min(300px, 100vw);
     }
@@ -829,7 +826,7 @@ body.geneo-tour-geneo-toolbar .geneo-editor-toolbar [data-geneo-toolbar-item] {
     }
 }
 
-@media (max-width: 640px) and (max-height: 420px) {
+@media (max-width: 600px) and (max-height: 420px) {
     .geneo-tour:not(.is-centered):not(.is-unanchored) .geneo-tour-card {
         max-height: 62vh;
         padding: var(--space-3);

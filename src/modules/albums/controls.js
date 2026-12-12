@@ -128,7 +128,7 @@ function bindAlbumsCardControls(root = main)
                 state.selectedPhotoId =
                     photoId;
 
-                const mobile = innerWidth <= 900;
+                const mobile = innerWidth <= BREAKPOINTS.tablet;
 
                 albumsAction('selection', () => renderAlbumsPreserveViewport({
                     focusPhotoId: mobile ? '' : photoId,

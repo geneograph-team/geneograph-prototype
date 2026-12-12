@@ -232,7 +232,7 @@
     outline-offset: 2px;
 }
 
-@media (max-width: 540px) {
+@media (max-width: 600px) {
     .archive-document-modal,
     .archive-document-import {
         width: 100vw;

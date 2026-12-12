@@ -404,7 +404,7 @@ function openGeneoCreationPatternMenu(anchor, tool)
     const rect = anchor.getBoundingClientRect();
     menu.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 12))}px`;
     menu.style.top = `${rect.bottom + menu.offsetHeight + 7 <= window.innerHeight - 12 ? rect.bottom + 7 : Math.max(12, rect.top - menu.offsetHeight - 7)}px`;
-    if (window.innerWidth <= 900) mountMobileChoiceSheet(menu, anchor, geneoText('controls.strokePattern'));
+    if (window.innerWidth <= BREAKPOINTS.tablet) mountMobileChoiceSheet(menu, anchor, geneoText('controls.strokePattern'));
     menu.addEventListener('click', event =>
     {
         const option = event.target.closest('[data-geneo-creation-pattern-option]');
@@ -421,7 +421,7 @@ function bindGeneoConnectionControls(root = main)
     const toolPanel = root.matches?.('[data-geneo-connection-panel]') ? root : root.querySelector('[data-geneo-connection-panel]');
     const connectButton = main.querySelector('[data-geneo-connection-main]');
     const editor = main.querySelector('.geneo-editor');
-    if (toolPanel && connectButton && editor && window.innerWidth > 900)
+    if (toolPanel && connectButton && editor && window.innerWidth > BREAKPOINTS.tablet)
     {
         const left = connectButton.getBoundingClientRect().left - editor.getBoundingClientRect().left;
         toolPanel.style.left = `${Math.max(12, Math.min(left, editor.clientWidth - toolPanel.offsetWidth - 12))}px`;
@@ -589,7 +589,7 @@ function bindGeneoCreationToolControls()
     {
         const tool = panel.dataset.geneoCreationPanel;
         const anchor = main.querySelector(tool === 'drawing' ? '[data-geneo-tool="pencil"]' : '[data-geneo-shape-main]');
-        if (editor && anchor && window.innerWidth > 900)
+        if (editor && anchor && window.innerWidth > BREAKPOINTS.tablet)
         {
             const left = anchor.getBoundingClientRect().left - editor.getBoundingClientRect().left;
             panel.style.left = `${Math.max(12, Math.min(left, editor.clientWidth - panel.offsetWidth - 12))}px`;

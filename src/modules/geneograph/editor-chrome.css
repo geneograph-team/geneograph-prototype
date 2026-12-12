@@ -292,7 +292,7 @@
     }
 }
 
-@media (max-width: 540px) {
+@media (max-width: 600px) {
     .geneo-transfer-modal {
         width: 100%;
         max-height: 100dvh;
@@ -980,7 +980,7 @@
     line-height: 1.45;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 600px) {
     .geneo-export-format-grid {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -1258,7 +1258,7 @@
     .geneo-connection-tool-panel { position: absolute; top: 58px; left: 8px !important; width: calc(100% - 16px); max-width: none; padding: 6px; }
 }
 
-@media (max-width: 540px) {
+@media (max-width: 600px) {
     .geneo-connection-arrow-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

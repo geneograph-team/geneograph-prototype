@@ -706,7 +706,7 @@
     white-space: nowrap;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 600px) {
     .shared-filter-year-controls {
         gap:
             6px;
@@ -776,7 +776,7 @@
     display: none;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 600px) {
     .people-filter-grid {
         grid-template-columns: 1fr;
     }
@@ -1037,7 +1037,7 @@
 }
 
 /* On a phone the chosen person sits above the search. */
-@media (max-width: 480px) {
+@media (max-width: 600px) {
     .shared-filter-combobox.has-identity {
         flex-wrap: wrap;
     }

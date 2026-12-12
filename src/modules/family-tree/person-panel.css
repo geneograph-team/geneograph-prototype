@@ -383,7 +383,7 @@ button.timeline-evidence-name:hover, button.timeline-evidence-name:focus-visible
 
 .timeline-edit-fact svg { width: 14px; height: 14px; }
 
-@media (max-width: 540px) {
+@media (max-width: 600px) {
     .timeline-date .timeline-edit-fact {
         flex-direction: column;
         align-items: flex-end;
@@ -517,7 +517,7 @@ button.timeline-evidence-name:hover, button.timeline-evidence-name:focus-visible
 
 .timeline-item:not(:last-child)::after { grid-area: 2 / 2 / 3 / 3; bottom: calc(-1 * var(--space-5)); }
 
-@media (max-width: 540px) {
+@media (max-width: 600px) {
     .timeline {
         --timeline-date-w: 48px;
         --timeline-node: 36px;

@@ -111,7 +111,7 @@
 .archive-unified-image-modal .modal-header > div { min-width: 0; }
 .archive-unified-image-modal .modal-header h2 { overflow-wrap: anywhere; }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
     .albums-tag-people-modal .photo-people-body { display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
     .albums-tag-people-modal .photo-people-workspace { order: -1; display: flex; flex-direction: column; flex: none; overflow: visible; border-bottom: 1px solid var(--border-default); }
     .albums-tag-people-modal .photo-people-sidebar { flex: none; overflow: visible; border: 0; padding: var(--space-3); }
@@ -130,7 +130,7 @@
     .albums-tag-people-modal .photo-people-footer { flex: 0 0 auto; }
 }
 
-@media (max-width: 540px) {
+@media (max-width: 600px) {
     #modalBackdrop:has(.albums-tag-people-modal) { padding: 0; }
     .albums-tag-people-modal.albums-lightbox-modal { width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
     .albums-tag-people-modal.is-preview .photo-people-footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -143,20 +143,15 @@
     .archive-unified-image-modal.is-preview .albums-preview-done { grid-column: 2; grid-row: 2; }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 600px) {
     .albums-lightbox-people-header { padding: var(--space-2) var(--space-3); }
     .albums-lightbox-people-list { display: flex; gap: var(--space-2); overflow: auto; }
     .albums-lightbox-tag { margin: var(--space-2); }
 }
 
-@media (max-width: 1380px) {
-    .geneo-toolbar-button[data-geneo-templates] {
-        display: none;
-    }
-}
 
 
-@media (max-width: 980px) {
+@media (max-width: 900px) {
 
     .albums-shell,
     .albums-shell.detail-collapsed {
@@ -223,7 +218,7 @@
 
 }
 
-@media (max-width: 720px) {
+@media (max-width: 600px) {
     .geneo-board-grid {
         grid-template-columns: 1fr;
     }
@@ -269,7 +264,7 @@
     }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 390px) {
     .albums-justified-grid,
     .albums-justified-grid.is-measuring {
         grid-template-columns: 1fr;

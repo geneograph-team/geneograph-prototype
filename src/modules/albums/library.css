@@ -13,7 +13,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 
     display: grid;
     grid-template-columns:
-        minmax(0, 1fr) var(--inspector-width);
+        minmax(0, 1fr) clamp(320px, 50vw - 130px, var(--inspector-width));
 
     background:
         var(--surface-workspace);
@@ -314,7 +314,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     text-align: center;
 }
 
-@media (max-width: 540px) {
+@media (max-width: 600px) {
     .albums-breadcrumb-leading-icon {
         display: none;
     }
@@ -1376,7 +1376,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 .upload-dropzone[role="button"].is-dragging,
 .upload-dropzone[role="button"].dragging { border-color: var(--brand-green-500); background: color-mix(in srgb, var(--gg-primary) 8%, transparent); }
 .upload-dropzone[role="button"]:focus-visible { outline: 2px solid var(--brand-green-300); outline-offset: 3px; }
-@media (max-width: 540px) {
+@media (max-width: 600px) {
     .upload-dropzone[role="button"] { padding: var(--space-4); gap: var(--space-3); }
 }
 
@@ -1492,7 +1492,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     cursor: not-allowed;
 }
 
-@media (max-width: 620px) {
+@media (max-width: 600px) {
     .person-photos-adder-footer {
         align-items: stretch;
         flex-direction: column;
@@ -1534,7 +1534,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     }
 }
 
-@media (max-width: 540px) {
+@media (max-width: 600px) {
     #modalBackdrop > .person-photos-adder-modal {
         display: flex;
         flex-direction: column;
@@ -1672,7 +1672,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
     .person-photo-project-controls {
         grid-template-columns: 1fr;
         gap: var(--space-3);
@@ -1706,7 +1706,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 600px) {
     .person-photo-picker-modal {
         width:
             calc(100vw - 16px);

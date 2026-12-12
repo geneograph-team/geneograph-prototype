@@ -16,7 +16,7 @@ function archiveDiagnosticContext(trace, path)
     if (!trace) return;
     const layout = archiveDiagnosticLayout();
     const presentation = layout === 'sources' ? 'sources' : layout === 'image' ? 'viewer'
-        : matchMedia('(max-width: 900px)').matches ? 'mobile' : 'desktop';
+        : matchMedia(`(max-width: ${BREAKPOINTS.tablet}px)`).matches ? 'mobile' : 'desktop';
     appPerf.archiveContext(trace, layout, presentation, path);
 }
 
@@ -130,7 +130,7 @@ function archiveDiagnosticBindRoot(root, existing = false)
         });
     };
     scroller?.addEventListener('scroll', scroll, { passive: true });
-    const pageScroll = () => { if (matchMedia('(max-width: 900px)').matches) scroll(); };
+    const pageScroll = () => { if (matchMedia(`(max-width: ${BREAKPOINTS.tablet}px)`).matches) scroll(); };
     window.addEventListener('scroll', pageScroll, { passive: true });
     archiveDiagnosticCleanup = () =>
     {

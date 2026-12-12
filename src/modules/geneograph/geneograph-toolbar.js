@@ -190,7 +190,7 @@ function openGeneoPersonGenderMenu(anchor)
             data-geneo-person-gender="${gender}"><span>${escapeHtml(geneoGenderLabel(gender))}</span></button>`;
     }).join('');
     document.body.appendChild(menu);
-    if (window.innerWidth <= 900) mountMobileChoiceSheet(menu, anchor, geneoText('editor.choosePersonGender'));
+    if (window.innerWidth <= BREAKPOINTS.tablet) mountMobileChoiceSheet(menu, anchor, geneoText('editor.choosePersonGender'));
     anchor.setAttribute('aria-expanded', 'true');
     menu.addEventListener('click', event => {
         const button = event.target.closest('[data-geneo-person-gender]');
@@ -262,7 +262,7 @@ function openGeneoConnectionPurposeMenu(anchor, activateTool = false)
     const rect = anchor.getBoundingClientRect();
     menu.style.left = `${Math.max(12, Math.min(rect.left, innerWidth - menu.offsetWidth - 12))}px`;
     menu.style.top = `${rect.bottom + menu.offsetHeight + 7 <= innerHeight - 12 ? rect.bottom + 7 : Math.max(12, rect.top - menu.offsetHeight - 7)}px`;
-    if (innerWidth <= 900) mountMobileChoiceSheet(menu, anchor, geneoText('editor.connectionType'));
+    if (innerWidth <= BREAKPOINTS.tablet) mountMobileChoiceSheet(menu, anchor, geneoText('editor.connectionType'));
     anchor.setAttribute('aria-expanded', 'true');
     menu.addEventListener('click', event =>
     {
@@ -397,7 +397,7 @@ function openGeneoConnectionStyleMenu(anchor, choice = 'pattern', scope = 'tool'
     menu.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 12))}px`;
     menu.style.top = `${rect.bottom + menu.offsetHeight + 7 <= window.innerHeight - 12
         ? rect.bottom + 7 : Math.max(12, rect.top - menu.offsetHeight - 7)}px`;
-    if (window.innerWidth <= 900) mountMobileChoiceSheet(menu, anchor, label);
+    if (window.innerWidth <= BREAKPOINTS.tablet) mountMobileChoiceSheet(menu, anchor, label);
     anchor.setAttribute('aria-expanded', 'true');
     menu.addEventListener('click', event =>
     {
@@ -718,7 +718,7 @@ function renderGeneoShapeSplitTool()
             class="tool-split-main"
             type="button"
             data-geneo-shape-main
-            aria-haspopup="${window.innerWidth <= 900 ? 'dialog' : 'false'}"
+            aria-haspopup="${window.innerWidth <= BREAKPOINTS.tablet ? 'dialog' : 'false'}"
             aria-expanded="false"
             aria-pressed="${
                 active
@@ -768,7 +768,7 @@ function openGeneoShapeMenu(anchor)
     document.body.appendChild(menu);
     menu.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 12))}px`;
     menu.style.top = `${rect.bottom + menu.offsetHeight + 7 <= window.innerHeight - 12 ? rect.bottom + 7 : Math.max(12, rect.top - menu.offsetHeight - 7)}px`;
-    if (window.innerWidth <= 900) mountMobileChoiceSheet(menu, anchor, geneoText('itemFilter.types.shape'));
+    if (window.innerWidth <= BREAKPOINTS.tablet) mountMobileChoiceSheet(menu, anchor, geneoText('itemFilter.types.shape'));
     anchor.setAttribute('aria-expanded', 'true');
     menu.addEventListener('click', event =>
     {
@@ -788,7 +788,7 @@ function openGeneoShapeMenu(anchor)
 
 function geneoToolbarOverflowItems(toolbar)
 {
-    const mobile = window.innerWidth <= 900;
+    const mobile = window.innerWidth <= BREAKPOINTS.tablet;
     const groups = [
         ['history', [['undo', 'editor.undo', icon.undo], ['redo', 'editor.redo', icon.redo]]],
         ['modes', [['select', 'editor.select', icon.cursorSelect], ['pan', 'editor.pan', icon.pan], ['pencil', 'editor.pencil', icon.edit]]],
@@ -993,7 +993,7 @@ function openGeneoToolbarOverflowMenu(
 
             if (action === 'shape')
             {
-                if (window.innerWidth <= 900) openGeneoShapeMenu(anchor);
+                if (window.innerWidth <= BREAKPOINTS.tablet) openGeneoShapeMenu(anchor);
                 else activateGeneographPlacementTool('shape');
                 return;
             }

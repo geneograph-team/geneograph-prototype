@@ -161,7 +161,7 @@
     height: 18px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
     .notes-people-modal:not(.archive-person-area-modal) {
         width: min(100%, calc(100vw - 24px));
         height: min(800px, calc(100dvh - 24px));
@@ -252,7 +252,7 @@
     display: grid;
 
     grid-template-columns:
-        320px minmax(0, 1fr);
+        clamp(240px, 36vw, 320px) minmax(0, 1fr);
 
     overflow: hidden;
 }
@@ -769,7 +769,7 @@
     filter: none;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 600px) {
     .notes-events-modal {
         width:
             min(100%,

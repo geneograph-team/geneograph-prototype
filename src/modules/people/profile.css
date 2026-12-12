@@ -166,7 +166,7 @@
 .repeatable-fact-list { min-width: 0; }
 .repeatable-fact-error { color: var(--danger, var(--gg-status-error-accent)); }
 .repeatable-fact-entry input { scroll-margin-top: 100px; }
-@media (max-width: 540px) {
+@media (max-width: 600px) {
     .repeatable-fact-dates { grid-template-columns: 1fr; }
 }
 
@@ -905,7 +905,7 @@
 
 /* Responsive Profile layout */
 
-@media (max-width: 1420px) {
+@container people-profile (max-width: 1072px) {
     .profile-readonly-grid.profile-readonly-grid-tabbed.main {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -923,7 +923,7 @@
     }
 }
 
-@media (max-width: 1280px) {
+@container people-profile (max-width: 942px) {
     .person-profile__top,
     .person-profile__bottom {
         grid-template-columns: 1fr;
@@ -948,12 +948,7 @@
     }
 }
 
-@media (min-width: 761px) and (max-width: 1280px) {
-    .person-profile {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-template-rows: auto auto auto auto;
-    }
-
+@container people-profile (min-width: 705px) and (max-width: 942px) {
     .person-profile__top {
         display: contents;
     }
@@ -986,7 +981,7 @@
     }
 }
 
-@media (max-width: 760px) {
+@container people-profile (max-width: 704px) {
     .profile-connected-layout {
         grid-template-columns: minmax(0, 1fr);
     }

@@ -236,7 +236,7 @@ for (const lang of ['en', 'ru'])
         if (file.endsWith('.json'))
             perfLocaleResources[lang][file.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
 }
-const workflowContext = vm.createContext({
+const workflowContext = vm.createContext({ BREAKPOINTS: { phone: 390, narrow: 600, tablet: 900, laptop: 1180, desktop: 1920 },
     assert, console, performance: { now: () => clock }, advance: ms => { clock += ms; },
     Blob: class {}, URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} },
     i18next, GENEO_I18N_RESOURCES: perfLocaleResources, Intl, URLSearchParams,

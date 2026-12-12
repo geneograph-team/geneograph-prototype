@@ -1331,7 +1331,7 @@ function bindPlacesInspectorControls(
             event =>
             {
                 const placeId = event.currentTarget.dataset.placesEditPosition;
-                if (innerWidth <= 900 && mobileSurface === 'details') closeMobileSurface(false);
+                if (innerWidth <= BREAKPOINTS.tablet && mobileSurface === 'details') closeMobileSurface(false);
                 editPlacePositionOnMap(placeId);
             }
         );

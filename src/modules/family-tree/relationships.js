@@ -1113,7 +1113,7 @@ function openConnectRelativeModal(anchorPersonId, options = {})
 
     openModal(renderConnectPersonModalHtml());
     bindConnectPersonModalControls();
-    if (window.innerWidth > 900)
+    if (window.innerWidth > BREAKPOINTS.tablet)
     {
         modalBackdrop.querySelector('[data-connect-search]')?.focus();
     }
@@ -1155,7 +1155,7 @@ function openRelativePopover(
         <button class="connect-choice" type="button" data-connect-existing><span class="connect-choice-main"><span class="connect-choice-icon">${icon.link}</span><span class="connect-choice-copy"><strong>${escapeHtml(peopleText('relationships.connectExistingPerson'))}</strong><span>${label('linkExisting')}</span></span></span><span class="connect-choice-chevron" aria-hidden="true">${icon.chevron}</span></button></div>`;
 
     document.body.appendChild(popover);
-    if (window.innerWidth <= 900) mountMobileChoiceSheet(popover, anchor, i18nT('tree:relative.newRelative'));
+    if (window.innerWidth <= BREAKPOINTS.tablet) mountMobileChoiceSheet(popover, anchor, i18nT('tree:relative.newRelative'));
     else positionRelativePopover(popover, anchor);
 
     popover.querySelectorAll('[data-rel]').forEach(button =>

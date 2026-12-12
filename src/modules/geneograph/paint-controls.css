@@ -656,7 +656,7 @@
     display: none;
 }
 
-@media (max-width:480px) {
+@media (max-width:600px) {
     .geneo-paint-controls {
         grid-template-columns: 36px minmax(0, 1fr) 68px;
         gap: 7px;
@@ -721,7 +721,7 @@
     padding-left: calc(31px + var(--layer-depth, 0) * 18px);
 }
 
-@media (max-width: 980px) {
+@media (max-width: 900px) {
     body.mobile-details-open .geneo-editor-main .geneo-inspector {
         padding-top: 0 !important;
     }
@@ -745,7 +745,7 @@
     }
 }
 
-@media (min-width: 1180px) and (max-width: 1400px) {
+@media (min-width: 1181px) {
     .geneo-editor-toolbar:is([data-toolbar-density="narrow"], [data-toolbar-density="minimal"]) .geneo-tool-group .geneo-tool.active .geneo-tool-label {
         display: none;
     }

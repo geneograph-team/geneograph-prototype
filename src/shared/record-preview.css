@@ -232,7 +232,7 @@
     justify-content: space-between;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
     .record-preview-viewer > .modal-body.is-media > .record-preview-content {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: minmax(0, 1fr) auto;

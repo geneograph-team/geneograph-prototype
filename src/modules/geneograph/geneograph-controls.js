@@ -403,7 +403,7 @@ function bindGeneographToolMenusAndCanvasHover(root, wrap)
             'click',
             event =>
             {
-                if (window.innerWidth <= 900) openGeneoShapeMenu(event.currentTarget);
+                if (window.innerWidth <= BREAKPOINTS.tablet) openGeneoShapeMenu(event.currentTarget);
                 else activateGeneographPlacementTool('shape');
             }
         );

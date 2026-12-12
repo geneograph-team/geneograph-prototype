@@ -852,6 +852,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     };
     const tourCtx = vm.createContext({
         innerWidth: 1200,
+        BREAKPOINTS: { phone: 390, narrow: 600, tablet: 900, laptop: 1180, desktop: 1920 },
         innerHeight: 800,
         geneoTourRuntime: { ownedPreview: null },
         main: { querySelector: () => null },

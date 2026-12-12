@@ -2381,7 +2381,7 @@ function openGeneographBoardWithDiagnosticsBody(id)
     cancelGeneographZoomFrame();
     geneoCanvasRuntime = createGeneoCanvasRuntime(id);
     if (!savedViewport) geneoCanvasRuntime.fitOnOpen = { center: null };
-    if (!savedViewport && window.innerWidth <= 900)
+    if (!savedViewport && window.innerWidth <= BREAKPOINTS.tablet)
     {
         const nodes = selectedGeneographDiagram()?.nodes || [];
         const panel = nodes.find(node => node.id === 'gn-panel') || nodes.find(node => node.type === 'panel');

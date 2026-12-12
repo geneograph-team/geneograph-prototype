@@ -150,7 +150,7 @@ function openManageRelativeMenu(anchor, managerReturn)
     const rect = anchor.getBoundingClientRect();
     menu.style.left = `${Math.max(12, Math.min(rect.left, innerWidth - menu.offsetWidth - 12))}px`;
     menu.style.top = `${rect.bottom + menu.offsetHeight + 8 < innerHeight ? rect.bottom + 6 : Math.max(12, rect.top - menu.offsetHeight - 6)}px`;
-    if (innerWidth <= 900) mountMobileChoiceSheet(menu, anchor, addRelativeLabel);
+    if (innerWidth <= BREAKPOINTS.tablet) mountMobileChoiceSheet(menu, anchor, addRelativeLabel);
     anchor.setAttribute('aria-expanded', 'true');
     menu.addEventListener('click', event =>
     {

@@ -2086,7 +2086,7 @@
     height: 18px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 600px) {
     .places-journey-panel {
         top: 10px;
         left: 10px;
@@ -2408,7 +2408,7 @@
     outline-offset: 2px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 600px) {
     .places-review-row-actions {
         flex-wrap: wrap;
     }
@@ -3849,7 +3849,7 @@
     /* Keep the other existing responsive Places rules. */
 }
 
-@media (max-width: 720px) {
+@media (max-width: 600px) {
     .places-coordinate-bar {
         gap: 7px;
         left: 10px;

@@ -122,7 +122,7 @@ function openTreePersonPicker(anchor)
     picker.setAttribute('aria-label', i18nT('tree:toolbar.findPerson'));
     picker.innerHTML = `<div class="app-search-field tree-person-picker-search">${icon.search}<input type="search" placeholder="${escapeHtml(i18nT('tree:toolbar.findPerson'))}" aria-label="${escapeHtml(i18nT('tree:toolbar.findPerson'))}" aria-controls="treePersonPickerResults" aria-expanded="true" aria-autocomplete="list" role="combobox"></div><div class="tree-person-picker-results" id="treePersonPickerResults" role="listbox" aria-label="${escapeHtml(i18nT('tree:toolbar.searchResults'))}"></div>`;
     document.body.appendChild(picker);
-    if (window.innerWidth <= 900) mountMobileChoiceSheet(picker, anchor, i18nT('tree:toolbar.findPerson'));
+    if (window.innerWidth <= BREAKPOINTS.tablet) mountMobileChoiceSheet(picker, anchor, i18nT('tree:toolbar.findPerson'));
     else
     {
         const rect = anchor.getBoundingClientRect();

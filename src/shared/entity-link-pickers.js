@@ -2660,7 +2660,7 @@ function openEventLinkModal({
         {
             if (
                 autoFocusSearch
-                && (window.innerWidth > 720
+                && (window.innerWidth > BREAKPOINTS.narrow
                     || mobilePane === 'people')
             )
             {

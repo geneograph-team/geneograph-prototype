@@ -123,7 +123,7 @@ function placeStartupContinuation()
 {
     const card = main.querySelector('.startup-continue');
     if (!card) return;
-    if (window.innerWidth <= 900) main.querySelector('.startup-toolbar').before(card);
+    if (window.innerWidth <= BREAKPOINTS.tablet) main.querySelector('.startup-toolbar').before(card);
     else main.querySelector('.startup-page .right-column').prepend(card);
 }
 

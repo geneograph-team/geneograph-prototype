@@ -548,7 +548,7 @@ function selectPeopleReviewFinding(findingId, { openMobileDetails = false } = {}
             bindPeopleReviewInspector(projectId);
         }
     }
-    if (openMobileDetails && window.innerWidth <= 900)
+    if (openMobileDetails && window.innerWidth <= BREAKPOINTS.tablet)
         openMobileSurface('details');
     return true;
 }

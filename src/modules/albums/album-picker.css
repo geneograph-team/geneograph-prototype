@@ -317,7 +317,7 @@
     filter: none;
 }
 
-@media (max-width: 620px) {
+@media (max-width: 600px) {
     .album-picker-body {
         padding: var(--space-4);
     }
@@ -438,7 +438,7 @@
     height: 69px;
 }
 
-@media (max-width: 540px) {
+@media (max-width: 600px) {
     .albums-cover-row {
         align-items: flex-start;
     }

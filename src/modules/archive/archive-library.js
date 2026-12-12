@@ -620,7 +620,7 @@ function renderArchiveSidebar()
                 { x: event.clientX, y: event.clientY });
         });
     });
-    if (innerWidth > 900)
+    if (innerWidth > BREAKPOINTS.tablet)
     {
         sidebar.querySelectorAll('[data-archive-folder]').forEach(button =>
             archiveBindDropTarget(button, button.dataset.archiveFolder));
@@ -837,13 +837,13 @@ let archiveFilesMedia = null;
 
 function archiveFilesPresentation()
 {
-    return innerWidth <= 900 ? 'mobile' : 'desktop';
+    return innerWidth <= BREAKPOINTS.tablet ? 'mobile' : 'desktop';
 }
 
 function archiveBindResponsiveFiles()
 {
     if (archiveFilesMedia || typeof matchMedia !== 'function') return;
-    archiveFilesMedia = matchMedia('(max-width: 900px)');
+    archiveFilesMedia = matchMedia(`(max-width: ${BREAKPOINTS.tablet}px)`);
     archiveFilesMedia.addEventListener('change', archiveRefreshResponsiveFiles);
 }
 

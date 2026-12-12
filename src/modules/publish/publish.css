@@ -891,7 +891,7 @@
     color: var(--brand-green-300);
 }
 
-@media (max-width: 1320px) {
+@media (max-width: 1180px) {
     .publish-home-grid {
         grid-template-columns: 1fr;
     }
@@ -909,7 +909,7 @@
     }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 900px) {
     .publish-create-grid {
         grid-template-columns: 1fr;
     }

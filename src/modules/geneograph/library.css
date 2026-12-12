@@ -558,7 +558,7 @@
         var(--space-3);
 }
 
-@media (max-width: 620px) {
+@media (max-width: 600px) {
     .geneo-board-create-modal,
     .geneo-board-settings-modal {
         width:

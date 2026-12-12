@@ -765,7 +765,7 @@
     height: 32px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
     .relationship-view-pair {
         width: 100%;
         flex-direction: column;

@@ -325,7 +325,7 @@ function bindArchivePreviewRegions(root)
 
 function bindArchiveDesktopDragAndLayout(root)
 {
-    if (innerWidth > 900 && state.archiveView !== 'sources')
+    if (innerWidth > BREAKPOINTS.tablet && state.archiveView !== 'sources')
     {
         archiveBindDragAutoscroll(root.querySelector('.archive-main'));
         root.querySelectorAll('[data-archive-file-row], [data-archive-folder-row]').forEach(row => {
@@ -400,7 +400,7 @@ function bindArchiveDesktopDragAndLayout(root)
         state.archiveSelectedFileId = id;
         state.archiveInspectorCollapsed = false;
         renderArchiveMain();
-        if (innerWidth <= 900)
+        if (innerWidth <= BREAKPOINTS.tablet)
         {
             main.querySelector(`[data-archive-mobile-file="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
             openMobileSurface('details');
@@ -1116,7 +1116,7 @@ function bindArchiveBreadcrumbs(root)
                         )
                     )
                     {
-                        if (innerWidth > 900)
+                        if (innerWidth > BREAKPOINTS.tablet)
                         {
                             if (!event.shiftKey && !event.ctrlKey && !event.metaKey
                                 && archiveFileRowWasDoubleClick(row.dataset.archiveFileRow))
@@ -1132,7 +1132,7 @@ function bindArchiveBreadcrumbs(root)
                 'keydown',
                 event =>
                 {
-                    if (event.target === row && innerWidth > 900 && (event.key === ' ' || event.key === 'Spacebar'))
+                    if (event.target === row && innerWidth > BREAKPOINTS.tablet && (event.key === ' ' || event.key === 'Spacebar'))
                     {
                         event.preventDefault();
                         open();
@@ -1165,7 +1165,7 @@ function bindArchiveRowInteractions(root)
 
             row.addEventListener('pointerdown', event =>
             {
-                if (innerWidth > 900 || event.pointerType !== 'touch'
+                if (innerWidth > BREAKPOINTS.tablet || event.pointerType !== 'touch'
                     || event.target.closest('button,input,select,a')) return;
                 holdOrigin = { x: event.clientX, y: event.clientY };
                 held = false;
@@ -1185,7 +1185,7 @@ function bindArchiveRowInteractions(root)
             row.addEventListener('pointercancel', cancelHold);
             row.addEventListener('contextmenu', event =>
             {
-                if (innerWidth <= 900 && held) event.preventDefault();
+                if (innerWidth <= BREAKPOINTS.tablet && held) event.preventDefault();
             });
 
             row.addEventListener(
@@ -1207,7 +1207,7 @@ function bindArchiveRowInteractions(root)
                         return;
                     }
 
-                    if (innerWidth <= 900)
+                    if (innerWidth <= BREAKPOINTS.tablet)
                     {
                         archiveOpenFolder(folderId);
                         return;
@@ -1249,7 +1249,7 @@ function bindArchiveRowInteractions(root)
 
                         resetArchiveFolderRowClick();
 
-                        if (innerWidth <= 900) showFolderDetails();
+                        if (innerWidth <= BREAKPOINTS.tablet) showFolderDetails();
                         else showFolderDetails();
                     }
                 }
@@ -1259,7 +1259,7 @@ function bindArchiveRowInteractions(root)
     {
         row.addEventListener('contextmenu', event =>
         {
-            if (innerWidth <= 900 || event.target.closest('button,input,select,a,[contenteditable="true"]')) return;
+            if (innerWidth <= BREAKPOINTS.tablet || event.target.closest('button,input,select,a,[contenteditable="true"]')) return;
             event.preventDefault();
             const type = row.dataset.archiveFolderRow ? 'folder' : 'file';
             const id = row.dataset.archiveFolderRow || row.dataset.archiveFileRow;

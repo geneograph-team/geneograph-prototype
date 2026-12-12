@@ -85,7 +85,7 @@
     .archive-image-tools output { min-width: 40px; }
     .archive-image-workspace .archive-image-zoom-tools button { width: 32px; height: 44px; }
 }
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
     .archive-image-workspace button[data-av-action="details"] { display: grid; }
 }
 @media (max-width: 900px) {

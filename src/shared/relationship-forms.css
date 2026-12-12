@@ -944,7 +944,7 @@ body.mobile-person-details-open .relative-popover-body {
     margin-top: 2px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 600px) {
     .add-person-footer {
         align-items: stretch;
         flex-direction: column;
@@ -3037,13 +3037,13 @@ body.mobile-person-details-open .relative-popover-body {
     gap: var(--space-3);
 }
 
-@media (max-width: 820px) {
+@media (max-width: 900px) {
     .add-person-fact-grid .add-person-fact-date-row {
         grid-template-columns: 1fr;
     }
 }
 
-@media (max-width: 820px) {
+@media (max-width: 900px) {
     .add-person-relationship-grid {
         grid-template-columns: minmax(0, 1fr);
     }

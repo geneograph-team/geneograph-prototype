@@ -68,7 +68,7 @@
 .gr-identity-unlink svg { width: 18px; height: 18px; }
 .gr-card-search svg { width: 16px; height: 16px; flex: none; }
 .gr-identity-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-@media (max-width: 520px) {
+@media (max-width: 600px) {
     .gr-values.gr-identity-comparison { grid-template-columns: minmax(0, 1fr); }
     .gr-identity-spacer { display: none; }
 }
@@ -166,7 +166,7 @@
 .geneo-family-review .modal-footer { flex: none; gap: 12px; padding: 16px 24px; }
 .gr-footer-summary { margin-right: auto; color: var(--text-secondary); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
 .gr-back-list { display: none; }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
     .geneo-family-review { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
     .geneo-family-review .modal-header { padding: 16px; }
     .geneo-family-review .modal-header h2 { font-size: 18px; }
@@ -191,7 +191,7 @@
     .gr-footer-summary { width: 100%; }
     .gr-errors { padding: 0 16px; }
 }
-@media (max-width: 420px) {
+@media (max-width: 390px) {
     .gr-identity strong { font-size: 14px; }
     .gr-values { gap: 8px; }
     .gr-identity-card, .gr-relative-cell { min-height: 160px; }
@@ -206,4 +206,4 @@
 .gr-identity-card:has([data-gr-identity-new]) { grid-template-columns: minmax(0, 1fr); }
 .gr-identity-card-body > [data-gr-identity-new] { width: 100%; min-height: 58px; }
 .gr-identity-spacer:has(.gr-transfer) svg { transform: rotate(180deg); }
-@media (max-width: 520px) { .gr-identity-spacer:has(.gr-transfer) { display: grid; padding: 0; } }
+@media (max-width: 600px) { .gr-identity-spacer:has(.gr-transfer) { display: grid; padding: 0; } }

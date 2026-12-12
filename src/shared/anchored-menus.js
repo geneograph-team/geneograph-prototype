@@ -415,7 +415,7 @@ function closeMenu()
 
 function mountMobileChoiceSheet(popover, anchor, title)
 {
-    if (window.innerWidth > 900) return;
+    if (window.innerWidth > BREAKPOINTS.tablet) return;
 
     const backdrop = document.createElement('div');
     backdrop.id = 'mobileChoiceBackdrop';

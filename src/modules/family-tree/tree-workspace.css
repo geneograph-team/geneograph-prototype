@@ -959,7 +959,7 @@
     margin-top: var(--space-3);
 }
 
-@media (max-width: 840px) {
+@media (max-width: 900px) {
     .tree-settings-modal {
         height: min(90dvh, 840px);
     }
@@ -980,13 +980,7 @@
     }
 }
 
-@media (max-width: 640px) {
-    .tree-settings-control-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 480px) {
+@media (max-width: 600px) {
     .tree-settings-control-grid {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -1154,7 +1148,7 @@ html.tree-fullscreen .tree-shell {
     height: 44px;
 }
 
-@media (max-width: 1350px) {
+@media (max-width: 1180px) {
     .tree-toolbar {
         gap: 8px;
         padding: 0 12px;
@@ -1171,14 +1165,14 @@ html.tree-fullscreen .tree-shell {
     }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
     .tree-toolbar .tree-control-select {
         min-width: 160px;
         max-width: 170px;
     }
 }
 
-@media (max-width: 850px) {
+@media (max-width: 900px) {
     .tree-toolbar-left,
     .tree-toolbar-right {
         flex: 0 0 auto;
