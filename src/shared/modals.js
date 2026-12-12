@@ -690,7 +690,7 @@ function closeModal(options = {})
                     ?.isConnected
             )
             {
-                if ((!escapeDismissed || !returnTarget.closest?.('.tool-split')) && (lastInteractionWasKeyboard || !returnTarget.closest?.('.tool-split')))
+                if (lastInteractionWasKeyboard || !returnTarget.closest?.('.tool-split'))
                     returnTarget.focus({ preventScroll: true });
             }
             else if (state.activeModule === 'Albums') albumsKeyboardReady();
