@@ -177,19 +177,13 @@ function showTreeOccurrences(runtime, entries)
     setTreeViewport(runtime, x, y, k);
 }
 
-// The first view of a tree: the focus person at 100%, or on narrow screens the
-// whole tree when it stays readable and the focus person at that scale otherwise.
+// The first view of a tree: the focus person, with their close family around them.
+const TREE_OPENING_SCALE = .73;
+
 function openTreeViewport(runtime, personId)
 {
-    const entry = runtime.scene.primaryByPerson.get(personId);
-    const narrow = window.innerWidth <= 900;
-    const fit = treeSceneFit(runtime);
-    if (narrow && fit.k >= SCENE_READABLE_SCALE) setTreeViewport(runtime, fit.x, fit.y, fit.k);
-    else
-    {
-        centerTreeOnOccurrence(entry, false, narrow ? SCENE_READABLE_SCALE : null);
-        clearTreeViewportEdges(runtime);
-    }
+    centerTreeOnOccurrence(runtime.scene.primaryByPerson.get(personId), false, TREE_OPENING_SCALE);
+    clearTreeViewportEdges(runtime);
 }
 
 // Moves the view up or down by the least that keeps Focus controls whole at the
