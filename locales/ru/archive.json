@@ -569,8 +569,7 @@
     "selectItem": "Выберите файл или папку, чтобы увидеть подробности."
   },
   "itemMenu": {
-    "item": "Элемент",
-    "rename": "Переименовать"
+    "item": "Элемент"
   },
   "linkDialogs": {
     "selectedFiles_one": "{{count}} выбранный файл",

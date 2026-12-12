@@ -523,8 +523,7 @@
     "selectItem": "Select a file or folder to view its details."
   },
   "itemMenu": {
-    "item": "Item",
-    "rename": "Rename"
+    "item": "Item"
   },
   "linkDialogs": {
     "selectedFiles_one": "{{count}} selected file",

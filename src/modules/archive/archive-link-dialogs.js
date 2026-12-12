@@ -2614,40 +2614,27 @@ function renderArchiveItemActionsMarkup(itemMenu)
     const favoriteItem = favorite =>
         menuItem('favorite', favorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites', icon.star);
 
-    const deleteItem = () => menuItem('delete', 'actions.deletePermanently', icon.trash, true);
-
-    let groups = [];
-
-    if (file)
-    {
-        groups = [
-            [menuItem('rename', 'details.editFile', icon.edit), favoriteItem(file.favorite)],
-            [
-                menuItem('move', 'actions.move', icon.movefolder),
-                geneoArchiveImageTransferItems([file.id]).ids.length && menuItem('canvas', 'actions.addToCanvas', icon.whiteboard)
-            ],
-            [deleteItem()]
-        ];
-    }
-
-    if (folder)
-    {
-        groups = [
-            [
-                innerWidth <= 900 && menuItem('details', 'details.details', icon.info),
-                !folderIsCurrentLocation && menuItem('open', 'toasts.openFolder', icon.openlink)
-            ],
-            [menuItem('rename', 'itemMenu.rename', icon.edit), favoriteItem(folder.favorite), menuItem('move', 'actions.move', icon.movefolder)],
-            [deleteItem()]
-        ];
-    }
-
-    if (source)
-    {
-        groups = [[menuItem('edit', 'dialogs.source.editTitle', icon.edit), favoriteItem(source.favorite)], [deleteItem()]];
-    }
-
-    if (menuInInspector) groups = [[deleteItem()]];
+    // The inspector header's actions in its order (#819), then its More menu.
+    const headerItems = file
+        ? [
+            menuItem('move', 'actions.moveFile', icon.movefolder),
+            geneoArchiveImageTransferItems([file.id]).ids.length && menuItem('canvas', 'actions.addToCanvas', icon.whiteboard),
+            favoriteItem(file.favorite),
+            menuItem('rename', 'details.editFile', icon.edit)
+        ]
+        : folder
+            ? [
+                !folderIsCurrentLocation && menuItem('open', 'toasts.openFolder', icon.openlink),
+                menuItem('move', 'actions.moveFolder', icon.movefolder),
+                favoriteItem(folder.favorite),
+                menuItem('rename', 'actions.renameFolder', icon.edit)
+            ]
+            : [favoriteItem(source.favorite), menuItem('edit', 'dialogs.source.editTitle', icon.edit)];
+    const groups = [
+        !menuInInspector && folder && innerWidth <= 900 ? [menuItem('details', 'details.details', icon.info)] : [],
+        menuInInspector ? [] : headerItems,
+        [menuItem('delete', 'actions.deletePermanently', icon.trash, true)]
+    ];
 
     menu.innerHTML = renderActionMenuGroups(groups.map(items => ({ items })), 'data-archive-item-action');
 

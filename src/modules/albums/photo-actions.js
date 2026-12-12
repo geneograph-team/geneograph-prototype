@@ -1623,18 +1623,14 @@ function openAlbumPhotoMenu(
     mountAlbumsActionMenu(
         anchor,
         renderActionMenuGroups([
-            {
-                items: [
-                    { action: 'open', text: albumsText('photoMenu.open'), icon: icon.eye },
-                    { action: 'edit', text: albumsText('detail.editPhoto'), icon: icon.edit },
-                    { action: 'people', text: albumsText('lightbox.tagPeople'), icon: icon.people },
-                    { action: 'favorite', text: albumsText(photo.favorite ? 'card.removeFavourite' : 'card.markFavourite'), icon: icon.star }
-                ]
-            },
+            { items: [{ action: 'open', text: albumsText('photoMenu.open'), icon: icon.eye }] },
+            // The side panel header's actions, in its order (#819).
             {
                 items: [
                     { action: 'album', text: albumsText('selection.addToAlbum'), icon: icon.folder },
-                    { action: 'canvas', text: albumsText('selection.addToCanvas'), icon: icon.whiteboard }
+                    { action: 'canvas', text: albumsText('selection.addToCanvas'), icon: icon.whiteboard },
+                    { action: 'favorite', text: albumsFavouriteLabel(photo), icon: icon.star },
+                    { action: 'edit', text: albumsText('detail.editPhoto'), icon: icon.edit }
                 ]
             },
             {
@@ -1681,32 +1677,6 @@ function openAlbumPhotoMenu(
                 return;
             }
 
-            if (action === 'people')
-            {
-                openPhotoPeopleModal(
-                    photo.id
-                );
-
-                return;
-            }
-
-            if (action === 'album')
-            {
-                state.selectedPhotoIds = [
-                    photo.id
-                ];
-
-                openAddToAlbumModal();
-
-                return;
-            }
-
-            if (action === 'canvas')
-            {
-                openGeneographBoardChooser(geneoPhotoTransferItems([photo.id]));
-                return;
-            }
-
             // Applies at once (#644); a photo is the cover only of the album it is in.
             if (action === 'album-cover')
             {
@@ -1722,12 +1692,7 @@ function openAlbumPhotoMenu(
                 return;
             }
 
-            if (action === 'delete')
-            {
-                openDeletePhotoConfirm([
-                    photo.id
-                ]);
-            }
+            runAlbumsInspectorAction(action, photo, anchor);
         },
         'albums-photo-action-menu'
     );
