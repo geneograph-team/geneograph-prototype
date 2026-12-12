@@ -5173,6 +5173,7 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
     gap: var(--space-3);
     padding: 10px;
     text-align: left;
+    text-decoration: none;
     transition: background var(--ease), border-color var(--ease), color var(--ease);
 }
 

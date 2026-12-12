@@ -1105,13 +1105,15 @@ function renderTopbarPopoverHeader(title, lines, lead = '')
     return `<div class="topbar-popover-header">${lead}<div><h2>${escapeHtml(title)}</h2>${lines.map(line => `<p>${escapeHtml(line)}</p>`).join('')}</div></div>`;
 }
 
-function renderTopbarPopoverRow({ iconSvg, title, description, attributes = '', arrow = true })
+// tone: the row shows the coloured icon tile Recent activity uses. href: the row is an external link.
+function renderTopbarPopoverRow({ iconSvg, title, description, attributes = '', arrow = true, tone = '', href = '' })
 {
-    return `<button class="topbar-popover-row" type="button" ${attributes}>
-            <span class="topbar-popover-icon" aria-hidden="true">${iconSvg}</span>
+    const tag = href ? 'a' : 'button';
+    return `<${tag} class="topbar-popover-row" ${href ? `href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"` : 'type="button"'} ${attributes}>
+            <span class="${tone ? `project-activity-icon ${tone}` : 'topbar-popover-icon'}" aria-hidden="true">${iconSvg}</span>
             <span class="topbar-popover-copy"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(description)}</span></span>
-            ${arrow ? `<span class="topbar-popover-arrow" aria-hidden="true">${icon.chevron}</span>` : ''}
-        </button>`;
+            ${arrow ? `<span class="topbar-popover-arrow" aria-hidden="true">${href ? icon.openlink : icon.chevron}</span>` : ''}
+        </${tag}>`;
 }
 
 function renderHelpPopover()
@@ -1119,8 +1121,8 @@ function renderHelpPopover()
     const text = key => i18nT(`common:helpPopover.${key}`);
     return `${renderTopbarPopoverHeader(text('heading'), [text('description')])}
         <div class="topbar-popover-list">
-            ${renderTopbarPopoverRow({ iconSvg: icon.compass, title: text('takeTour'), description: text('tourDescription'), attributes: 'data-help-tour' })}
-            ${renderTopbarPopoverRow({ iconSvg: icon.file, title: text('helpCenterTitle'), description: text('comingLater'), attributes: 'disabled', arrow: false })}
+            ${renderTopbarPopoverRow({ iconSvg: icon.compass, title: text('takeTour'), description: text('tourDescription'), tone: 'tour', attributes: 'data-help-tour' })}
+            ${renderTopbarPopoverRow({ iconSvg: icon.file, title: text('helpCenterTitle'), description: text('helpCenterDescription'), tone: 'boards', href: geneographLandingUrl('help/') })}
         </div>
         <div class="topbar-popover-footer">
             <a class="topbar-text-button external-link" href="${geneographLandingUrl('contact/')}" target="_blank" rel="noopener noreferrer" data-help-support><span class="external-link-text">${escapeHtml(text('contactSupport'))}</span><span class="external-link-icon" aria-hidden="true">${icon.openlink}</span></a>

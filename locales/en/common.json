@@ -64,7 +64,7 @@
     "takeTour": "Take the tour",
     "tourDescription": "Explore the sample project across GeneoGraph.",
     "helpCenterTitle": "Help center",
-    "comingLater": "Coming later",
+    "helpCenterDescription": "Guides and answers on the GeneoGraph website.",
     "contactSupport": "Contact support"
   },
   "notificationsPopover": {
