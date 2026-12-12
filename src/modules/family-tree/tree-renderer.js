@@ -253,6 +253,49 @@ function joinTreeHtml(layer, entries, tag, render)
         });
 }
 
+// The tree is one tab stop (#799): the canvas while focus is elsewhere, then the
+// focused card or parent slot with its own buttons. Arrow keys move between them.
+function treeNodeEntry(scene, id)
+{
+    return scene.byOccurrence.get(id) || scene.placeholders.find(entry => entry.id === id);
+}
+
+function syncTreeTabStops(runtime, focused = document.activeElement)
+{
+    const { canvas, stage } = runtime;
+    const node = stage.contains(focused) ? focused.closest('[data-tree-node]') : null;
+    if (node) runtime.currentNodeId = node.dataset.treeNode;
+    const current = node
+        ? [...stage.querySelectorAll('[data-tree-node="' + CSS.escape(runtime.currentNodeId) + '"]')].flatMap(element =>
+            [element, ...element.querySelectorAll('button')])
+        : [];
+    for (const element of runtime.tabStops || [])
+        if (!current.includes(element)) element.tabIndex = -1;
+    for (const element of current) element.tabIndex = 0;
+    runtime.tabStops = current;
+    canvas.tabIndex = node ? -1 : 0;
+}
+
+function focusTreeNode(runtime, entry)
+{
+    const selector = '[data-tree-node="' + CSS.escape(entry.id) + '"]';
+    (runtime.cards.querySelector(selector) || runtime.placeholders.querySelector(selector))?.focus({ preventScroll: true });
+}
+
+// Tab returns to the card it left, else the selected person, else the focus person.
+function enterTreeNodes(runtime)
+{
+    const { scene, transform, canvas } = runtime;
+    if (!scene) return;
+    const entry = treeNodeEntry(scene, runtime.currentNodeId) || scene.primaryByPerson.get(state.selectedPersonId)
+        || scene.primaryByPerson.get(runtime.focusId) || scene.cards[0];
+    if (!entry) return;
+    const view = sceneViewport(transform, canvas.clientWidth, canvas.clientHeight, 0);
+    const { left, right, top, bottom } = entry.bounds;
+    if (left < view.left || right > view.right || top < view.top || bottom > view.bottom) centerTreeOnOccurrence(entry);
+    focusTreeNode(runtime, entry);
+}
+
 function renderTreeViewport(runtime)
 {
     if (!runtime.scene) return;
@@ -337,6 +380,7 @@ function renderTreeViewport(runtime)
             .attr('d', path => path.d);
     });
     treePerf.measure(trace, 'colors', () => paintTreeColors(runtime));
+    syncTreeTabStops(runtime);
     if (trace)
     {
         treePerf.count(trace, 'mountedCards', runtime.cards.children.length);
@@ -366,7 +410,7 @@ function bindTreeRenderer(runtime)
             const appearance = runtime.scene?.byOccurrence.get(card?.dataset.treeOccurrenceId);
             if (!appearance?.hasParents || appearance.expanded || !appearance.preferredContext) return;
             const view = treeProjectViewState(runtime.projectId);
-            if (document.activeElement === button) view.ancestryFocusReturn = appearance.id;
+            if (document.activeElement === button) view.cardFocusReturn = appearance.id;
             captureTreeCanvasScroll(runtime.projectId);
             (view.ancestryExpansion ??= new Map()).set(personId, appearance.preferredContext);
             renderFamilyTree();
@@ -380,7 +424,11 @@ function bindTreeRenderer(runtime)
         }
         else if (button.dataset.treeView) setTreeOrientation(button.dataset.treeView);
         else if (button.dataset.treeParentalOccurrence) openTreeParentalFamilies(button, runtime);
-        else if (button.dataset.treeCardFocus) setTreeFocusPerson(button.dataset.treeCardFocus);
+        else if (button.dataset.treeCardFocus)
+        {
+            if (document.activeElement === button) treeProjectViewState(runtime.projectId).cardFocusReturn = button.dataset.treeNode;
+            setTreeFocusPerson(button.dataset.treeCardFocus);
+        }
         else if (button.dataset.addRelative)
         {
             const target = personById(button.dataset.personId);
@@ -419,15 +467,30 @@ function bindTreeRenderer(runtime)
             setTreeFocusPerson(card.dataset.personId);
         }
     }, { signal });
+    runtime.canvas.addEventListener('focus', event =>
+    {
+        if (runtime.canvas.matches(':focus-visible') && !runtime.stage.contains(event.relatedTarget)) enterTreeNodes(runtime);
+    }, { signal });
+    runtime.canvas.addEventListener('focusin', () => syncTreeTabStops(runtime), { signal });
+    runtime.canvas.addEventListener('focusout', event => syncTreeTabStops(runtime, event.relatedTarget), { signal });
     runtime.canvas.addEventListener('keydown', event =>
     {
-        const card = event.target.closest('[data-tree-occurrence-id]');
-        if (card && event.target !== card || !card && event.target !== runtime.canvas) return;
-        if (card && ['Enter', ' '].includes(event.key))
+        const node = event.target.closest('[data-tree-node]');
+        if (!node && event.target !== runtime.canvas) return;
+        const entry = node && runtime.scene && treeNodeEntry(runtime.scene, node.dataset.treeNode);
+        if (event.target.matches('[data-tree-occurrence-id]'))
         {
-            event.preventDefault();
-            navigateFamilyTreeToPerson(card.dataset.personId, { center: false });
-            return;
+            if (['Enter', ' '].includes(event.key))
+            {
+                event.preventDefault();
+                navigateFamilyTreeToPerson(node.dataset.personId, { center: false });
+                return;
+            }
+        }
+        else if (event.key === 'Escape' && entry && !event.target.matches('.add-parent-card'))
+        {
+            event.stopPropagation();
+            focusTreeNode(runtime, entry);
         }
         const movement = { ArrowLeft: [-1,0], ArrowRight: [1,0], ArrowUp: [0,-1], ArrowDown: [0,1] }[event.key];
         if (event.key === 'Home') resetTreeViewportHome();
@@ -435,23 +498,22 @@ function bindTreeRenderer(runtime)
         else if (event.key === '-') zoomTreeViewport(1 / 1.15);
         else if (movement && runtime.scene)
         {
-            const origin = card && runtime.scene.byOccurrence.get(card.dataset.treeOccurrenceId);
-            if (origin)
+            if (entry)
             {
                 const [dx, dy] = movement;
                 let nearest = null, distance = Infinity;
-                for (const entry of runtime.scene.cards)
+                for (const other of [...runtime.scene.cards, ...runtime.scene.placeholders])
                 {
-                    const x = (entry.bounds.left + entry.bounds.right - origin.bounds.left - origin.bounds.right) / 2;
-                    const y = (entry.bounds.top + entry.bounds.bottom - origin.bounds.top - origin.bounds.bottom) / 2;
+                    const x = (other.bounds.left + other.bounds.right - entry.bounds.left - entry.bounds.right) / 2;
+                    const y = (other.bounds.top + other.bounds.bottom - entry.bounds.top - entry.bounds.bottom) / 2;
                     const forward = x * dx + y * dy;
                     const score = forward + 2 * Math.abs(y * dx - x * dy);
-                    if (forward > 0 && score < distance) { nearest = entry; distance = score; }
+                    if (forward > 0 && score < distance) { nearest = other; distance = score; }
                 }
                 if (nearest)
                 {
                     centerTreeOnOccurrence(nearest);
-                    runtime.cards.querySelector('[data-tree-occurrence-id="' + CSS.escape(nearest.id) + '"]')?.focus({ preventScroll: true });
+                    focusTreeNode(runtime, nearest);
                 }
             }
             else

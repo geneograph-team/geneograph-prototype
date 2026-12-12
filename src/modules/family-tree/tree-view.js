@@ -490,11 +490,11 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
         (runtime.controls.querySelector('[data-tree-parental-occurrence="' + CSS.escape(anchoredCard.id) + '"]')
             || runtime.canvas).focus({ preventScroll: true });
     runtime.performanceTrace = null;
-    if (treeViewState.ancestryFocusReturn)
+    if (treeViewState.cardFocusReturn)
     {
-        const occurrenceId = treeViewState.ancestryFocusReturn;
+        const occurrenceId = treeViewState.cardFocusReturn;
         const selector = '[data-tree-occurrence-id="' + CSS.escape(occurrenceId) + '"]';
-        delete treeViewState.ancestryFocusReturn;
+        delete treeViewState.cardFocusReturn;
         if (!runtime.cards.querySelector(selector)) centerTreeOnOccurrence(runtime.scene.byOccurrence.get(occurrenceId));
         runtime.cards.querySelector(selector)?.focus({ preventScroll: true });
     }
@@ -544,7 +544,7 @@ function renderTreeParentPlaceholder(placeholder, target = personById(placeholde
     const displayLabel = i18nT(mother ? 'tree:placeholder.addMother' : 'tree:placeholder.addFather');
     const accessibleLabel = i18nT(mother ? 'tree:placeholder.addMotherFor' : 'tree:placeholder.addFatherFor',
         { name: treePersonDisplayNames(target).displayName });
-    return `<button class="add-parent-card" type="button" style="left:${placeholder.x}px;top:${placeholder.y}px;--tree-placeholder-width:${placeholder.width}px;--tree-placeholder-height:${placeholder.height}px" data-person-id="${placeholder.personId}" data-add-relative="${placeholder.rel}" aria-label="${escapeHtml(accessibleLabel)}"><span><span class="add-plus">${icon.plus}</span><span class="add-label">${escapeHtml(displayLabel).replace(' ', '<br>')}</span></span></button>`;
+    return `<button class="add-parent-card" type="button" tabindex="-1" data-tree-node="${escapeHtml(placeholder.id)}" style="left:${placeholder.x}px;top:${placeholder.y}px;--tree-placeholder-width:${placeholder.width}px;--tree-placeholder-height:${placeholder.height}px" data-person-id="${placeholder.personId}" data-add-relative="${placeholder.rel}" aria-label="${escapeHtml(accessibleLabel)}"><span><span class="add-plus">${icon.plus}</span><span class="add-label">${escapeHtml(displayLabel).replace(' ', '<br>')}</span></span></button>`;
 }
 
 // Diagnostics keep canonical subjects; names follow the current display language.
@@ -561,7 +561,7 @@ function treeLayoutDiagnosticSubject(diagnostic)
 
 function renderTreeParentalControl(control)
 {
-    return `<button class="tree-parental-control" type="button" aria-haspopup="dialog" aria-expanded="false"
+    return `<button class="tree-parental-control" type="button" tabindex="-1" data-tree-node="${escapeHtml(control.personId)}" aria-haspopup="dialog" aria-expanded="false"
         aria-label="${escapeHtml(i18nT('tree:parental.families'))}" data-tree-parental-occurrence="${escapeHtml(control.personId)}"
         style="left:${control.x}px;top:${control.y}px;width:${control.width}px;height:${control.height}px">+${control.alternatives.length - 1}</button>`;
 }
@@ -686,7 +686,7 @@ function renderTreeFocusControl(control)
     const localizedName = treePersonDisplayNames(person).displayName;
     const accessibleLabel = i18nT('tree:card.focusBranch', { name: localizedName });
     const visibleLabel = i18nT('tree:card.focus');
-    return `<button class="tree-focus-control" type="button" style="left:${control.x}px;top:${control.y}px" data-tree-card-focus="${escapeHtml(person.id)}" aria-label="${escapeHtml(accessibleLabel)}" title="${escapeHtml(accessibleLabel)}">${icon.focus}<span>${visibleLabel}</span></button>`;
+    return `<button class="tree-focus-control" type="button" tabindex="-1" data-tree-node="${escapeHtml(control.personId)}" style="left:${control.x}px;top:${control.y}px" data-tree-card-focus="${escapeHtml(person.id)}" aria-label="${escapeHtml(accessibleLabel)}" title="${escapeHtml(accessibleLabel)}">${icon.focus}<span>${visibleLabel}</span></button>`;
 }
 
 function renderTreeNameWords(name, surname = false)
@@ -806,7 +806,7 @@ function renderTreePersonCard(person)
     const count = String(person.occurrenceCount);
     const number = `×${escapeHtml(count)}`;
     const occurrenceBadge = collapsed && person.preferredContext
-        ? `<button type="button" class="tree-occurrence-badge" data-tree-expand-ancestry aria-label="${escapeHtml(i18nT('tree:card.showAncestryHere'))}" title="${escapeHtml(i18nT('tree:card.showAncestryHere'))}">${number}</button>`
+        ? `<button type="button" tabindex="-1" class="tree-occurrence-badge" data-tree-expand-ancestry aria-label="${escapeHtml(i18nT('tree:card.showAncestryHere'))}" title="${escapeHtml(i18nT('tree:card.showAncestryHere'))}">${number}</button>`
         : repeated ? `<span class="tree-occurrence-badge" ${person.hasParents && person.expanded ? `title="${escapeHtml(i18nT('tree:card.ancestryShownHere'))}"` : 'aria-hidden="true"'}>${number}</span>` : '';
     const focusBadge = focused && primary
         ? `<span class="tree-focus-badge" title="${escapeHtml(i18nT('tree:card.focusPerson'))}" aria-hidden="true">${icon.treeFocusBadge}</span>` : '';
@@ -834,7 +834,8 @@ function renderTreePersonCard(person)
           data-tree-occurrence-id="${escapeHtml(person.id)}"
           data-tree-primary="${primary}"
           ${repeated && person.hasParents ? `data-tree-ancestry="${collapsed ? 'collapsed' : 'expanded'}"` : ''}
-          tabindex="0"
+          data-tree-node="${escapeHtml(person.id)}"
+          tabindex="-1"
           aria-label="${escapeHtml([label, ...dates].join(', '))}"
           ${
                 focused && primary
@@ -850,6 +851,7 @@ function renderTreePersonCard(person)
               <button
                 class="person-photo-edit-button"
                 type="button"
+                tabindex="-1"
                 data-person-photo-edit="${escapeHtml(personId)}"
                 aria-label="${escapeHtml(photoActionAria)}"
                 title="${escapeHtml(photoActionLabel)}">
@@ -879,6 +881,7 @@ function renderTreePersonCard(person)
             <button
               class="card-action"
               type="button"
+              tabindex="-1"
               data-card-edit="${escapeHtml(personId)}"
               aria-label="${escapeHtml(editLabel)}" title="${escapeHtml(i18nT('tree:card.edit'))}">
 
@@ -888,6 +891,7 @@ function renderTreePersonCard(person)
             <button
               class="card-action"
               type="button"
+              tabindex="-1"
               data-card-add="relative"
               aria-label="${escapeHtml(i18nT('tree:card.addRelative'))}" title="${escapeHtml(i18nT('tree:card.addRelative'))}">
 
