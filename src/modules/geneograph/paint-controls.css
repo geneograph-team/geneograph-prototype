@@ -683,7 +683,8 @@
     }
 }
 
-/* The arrow sits on top of the row, so every row has the same outline. */
+/* The arrow sits on top of the row, so every row has the same outline. Only rows
+   with an arrow make room for it; a nested row starts after its parent's icon. */
 .geneo-layer-panel-head {
     position: relative;
 }
@@ -716,6 +717,10 @@
 }
 
 .geneo-layer-row {
+    padding-left: calc(7px + min(var(--layer-depth, 0), 1) * 24px + var(--layer-depth, 0) * 18px);
+}
+
+.geneo-layer-panel-head > .geneo-layer-row {
     padding-left: calc(31px + var(--layer-depth, 0) * 18px);
 }
 
