@@ -3976,10 +3976,6 @@ body.mobile-surface-open:has(.places-shell) .menu-popover {
         justify-self: end;
     }
 
-    .places-list-row .mobile-item-details span {
-        display: none;
-    }
-
     .places-shell:has(.places-review-shell),
     .places-shell.inspector-collapsed:has(.places-review-shell) {
         grid-template-rows: minmax(0, 1fr);

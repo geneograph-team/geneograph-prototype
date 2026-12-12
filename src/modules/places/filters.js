@@ -983,7 +983,7 @@ function selectPlaceWithDiagnosticsBody(
     main.querySelectorAll('.places-review-row-actions .mobile-item-details').forEach(button => button.remove());
     const selectedReviewRow = main.querySelector(`.places-review-list-row[data-place-id="${CSS.escape(place.id)}"]`);
     selectedReviewRow?.querySelector('.places-review-row-actions')?.insertAdjacentHTML('beforeend',
-        `<button class="mobile-item-details" type="button" data-mobile-open-details aria-label="${escapeHtml(placesText('directory.details'))}">${icon.info}<span>${escapeHtml(placesText('directory.details'))}</span></button>`);
+        `<button class="mobile-item-details" type="button" data-mobile-open-details aria-label="${escapeHtml(placesText('directory.details'))}" title="${escapeHtml(placesText('directory.details'))}">${icon.info}<span>${escapeHtml(placesText('directory.details'))}</span></button>`);
 
     sidebar
         .querySelectorAll(
