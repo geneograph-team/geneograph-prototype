@@ -1091,7 +1091,7 @@
 @media (max-width: 1180px) {
     .geneo-library-layout.has-rail {
         grid-template-columns: minmax(0, 1fr);
-        gap: 0;
+        gap: var(--space-8);
     }
 
     .geneo-library-rail {

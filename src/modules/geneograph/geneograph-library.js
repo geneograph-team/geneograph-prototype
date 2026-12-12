@@ -212,7 +212,6 @@ function renderGeneographHomeWithDiagnosticsBody()
 
           ${filtered.length <= GENEO_LIBRARY_ART_MAX_CARDS ? GENEO_LIBRARY_ART_SVG : ''}
 
-          <div class="geneo-library-layout ${showRail ? 'has-rail' : ''}">
           <div
             class="
               geneo-board-section
@@ -248,11 +247,10 @@ function renderGeneographHomeWithDiagnosticsBody()
                     : ''
             }
 
-            ${renderGeneographBoardCollection(
-                filtered
-            )}
-          </div>
-          ${showRail ? renderGeneographLibraryRail() : ''}
+            <div class="geneo-library-layout ${showRail ? 'has-rail' : ''}">
+              ${renderGeneographBoardCollection(filtered)}
+              ${showRail ? renderGeneographLibraryRail() : ''}
+            </div>
           </div>
         </section>
       `);
