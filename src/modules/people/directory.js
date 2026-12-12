@@ -2199,16 +2199,17 @@ function renderPeopleMobileList(rows)
         {
             const relationText = formatKinshipLabel(person.relation);
             const livingText = peopleLivingStatusLabel(person.living) || person.living;
-            return `<article class="people-mobile-row ${person.id === state.selectedPeopleId ? 'is-previewed' : ''} ${selectedIds.has(person.id) ? 'is-selected' : ''}" data-people-row="${escapeHtml(person.id)}" tabindex="0" ${person.id === state.selectedPeopleId ? 'aria-current="true"' : ''}>
+            return `<article class="people-mobile-row ${person.id === state.selectedPeopleId ? 'is-previewed' : ''} ${selectedIds.has(person.id) ? 'is-selected' : ''}" data-people-row="${escapeHtml(person.id)}" ${person.id === state.selectedPeopleId ? 'aria-current="true"' : ''}>
             <input class="people-select-checkbox" type="checkbox" data-people-select-id="${escapeHtml(person.id)}" aria-label="${escapeHtml(`${peopleText('directory.select')} ${person.name}`)}" ${selectedIds.has(person.id) ? 'checked' : ''}>
-            ${renderPersonAvatar(person, 'small-avatar')}
-            <div class="people-mobile-copy">
-                <strong data-user-content>${escapeHtml(person.name)}</strong>
-                <span>${escapeHtml([relationText, livingText].filter(Boolean).join(' · '))}</span>
-                <small>${escapeHtml([person.birth, person.death].filter(Boolean).join(' – '))}</small>
-            </div>
+            <button class="people-mobile-open" type="button" data-people-open-profile="${escapeHtml(person.id)}">
+                ${renderPersonAvatar(person, 'small-avatar', { element: 'span' })}
+                <span class="people-mobile-copy">
+                    <strong data-user-content>${escapeHtml(person.name)}</strong>
+                    <span>${escapeHtml(relationText)}</span>
+                    <small>${escapeHtml([livingText, [person.birth, person.death].filter(Boolean).join(' – ')].filter(Boolean).join(' · '))}</small>
+                </span>
+            </button>
             <button class="more-button people-row-action" type="button" data-people-row-menu="${escapeHtml(person.id)}" aria-label="${escapeHtml(`${peopleText('common.actionsFor')} ${person.name}`)}" aria-haspopup="menu">${icon.more}</button>
-            <button class="people-mobile-profile" type="button" data-people-open-profile="${escapeHtml(person.id)}">${escapeHtml(peopleText('directory.viewProfile'))}${icon.chevron}</button>
         </article>`;
         }).join('')}
     </div>`;

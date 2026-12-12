@@ -862,11 +862,11 @@
 
     .people-mobile-row {
         display: grid;
-        grid-template-columns: 24px 42px minmax(0, 1fr) 36px;
+        grid-template-columns: 24px minmax(0, 1fr) 36px;
         align-items: center;
         gap: 8px;
         min-width: 0;
-        padding: 10px;
+        padding-inline: 10px;
         border: 1px solid var(--border-default);
         border-radius: var(--radius-sm);
         background: var(--surface-card);
@@ -876,9 +876,24 @@
         border-color: var(--brand-green-500);
     }
 
+    /* Tapping the person opens their profile. */
+    .people-mobile-open {
+        display: grid;
+        grid-template-columns: 42px minmax(0, 1fr);
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        padding: 8px 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+    }
+
     .people-mobile-copy {
         display: grid;
-        gap: 3px;
+        gap: 1px;
         min-width: 0;
     }
 
@@ -894,24 +909,6 @@
         white-space: normal;
     }
 
-    .people-mobile-profile {
-        grid-column: 3 / 5;
-        justify-self: start;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        min-height: 30px;
-        padding: 2px 0;
-        border: 0;
-        background: transparent;
-        color: var(--brand-green-300);
-        font: inherit;
-    }
-
-    .people-mobile-profile svg {
-        width: 16px;
-        height: 16px;
-    }
 }
 
 .profile-readonly-grid {
