@@ -721,26 +721,6 @@
     height: 16px;
 }
 
-@media (max-width: 620px) {
-    .app-sort-field {
-        width: 44px;
-        max-width: 44px;
-        flex: 0 0 44px;
-    }
-
-    .app-sort-field .app-sort-trigger {
-        width: 100%;
-        max-width: 100%;
-        justify-content: center;
-        padding: 0;
-    }
-
-    .app-sort-field .app-sort-current,
-    .app-sort-field .app-sort-chevron {
-        display: none;
-    }
-}
-
 /* Module toolbar (#843). Every module list page uses one row: search,
    Filters, Sort, view switch, then the module's actions with the primary
    action last. fitModuleToolbar() measures the row in the current language
