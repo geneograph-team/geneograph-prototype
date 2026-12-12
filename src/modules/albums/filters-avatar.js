@@ -387,6 +387,25 @@ function positionFaceRegionMedia(media)
     });
 }
 
+// A picture can be ready while its closed section still has no size, so the
+// crop is placed again when its frame gets one.
+let faceRegionObserver;
+function watchFaceRegionMedia(media)
+{
+    if (media.dataset.faceRegionWatched) return;
+    media.dataset.faceRegionWatched = 'true';
+    faceRegionObserver ||= new ResizeObserver(entries => entries.forEach(({ target }) =>
+    {
+        if (target.isConnected) positionFaceRegionMedia(target);
+        else
+        {
+            faceRegionObserver.unobserve(target);
+            delete target.dataset.faceRegionWatched;
+        }
+    }));
+    faceRegionObserver.observe(media);
+}
+
 let faceRegionPositionScheduled = false;
 function scheduleFaceRegionPosition()
 {
@@ -398,17 +417,7 @@ function scheduleFaceRegionPosition()
         document.querySelectorAll('[data-face-region-media]').forEach(media =>
         {
             positionFaceRegionMedia(media);
-            const image = media.querySelector('img.thumb-img, img');
-            if (image && !image.dataset.faceRegionBound)
-            {
-                image.dataset.faceRegionBound = 'true';
-                image.addEventListener('load', () => positionFaceRegionMedia(media));
-                if (!image.naturalWidth)
-                {
-                    setTimeout(() => positionFaceRegionMedia(media), 120);
-                    setTimeout(() => positionFaceRegionMedia(media), 800);
-                }
-            }
+            watchFaceRegionMedia(media);
         });
     });
 }
@@ -426,7 +435,6 @@ document.addEventListener('load', event =>
     const media = event.target.closest?.('[data-face-region-media]');
     if (media) positionFaceRegionMedia(media);
 }, true);
-window.addEventListener('resize', () => document.querySelectorAll('[data-face-region-media]').forEach(positionFaceRegionMedia));
 document.addEventListener('scroll', () => scheduleFaceRegionPosition(), true);
 
 function renderPersonAvatar(
