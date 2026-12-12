@@ -353,16 +353,6 @@ function renderPeopleReviewInspector(finding, projectId)
           ${icon.doublechevronSidebar}
         </button>`;
 
-    if (!finding)
-    {
-        return `<aside class="app-review-inspector people-review-inspector" aria-label="${escapeHtml(peopleText('review.findingDetails'))}">
-            <div class="app-review-inspector-toolbar">${collapseBtn}</div>
-            <div class="app-review-inspector-body">
-              <p class="panel-muted">${escapeHtml(peopleText('review.selectFindingPrompt'))}</p>
-            </div>
-        </aside>`;
-    }
-
     const formatted = formatInsightFinding(finding);
     const isDismissed = Boolean(finding.dismissal);
     const sevClass = finding.severity === 'contradiction' ? 'is-contradiction' : 'is-warning';
@@ -679,8 +669,10 @@ function renderPeopleReviewCenter(perfTrace = null)
         chips.push(renderChip('showDismissed', peopleText('review.showDismissed')));
     }
 
+    // With nothing to select, the list takes the whole page.
+    const shellLayout = !selectedFinding ? 'is-single' : state.peopleReviewInspectorCollapsed ? 'inspector-collapsed' : '';
     const markup = `
-        <div class="app-review-shell ${state.peopleReviewInspectorCollapsed ? 'inspector-collapsed' : ''}">
+        <div class="app-review-shell ${shellLayout}">
           <section class="app-review-main" aria-label="${escapeHtml(peopleText('review.title'))}">
             <div class="app-review-controls module-toolbar">
               ${renderModuleSearchToggle({ inputId: 'peopleReviewSearch', label: peopleText('review.searchFindings'), hasQuery: Boolean(peopleReviewUiState.search?.trim()) })}
@@ -725,7 +717,7 @@ function renderPeopleReviewCenter(perfTrace = null)
             </div>
           </section>
 
-          ${renderPeopleReviewInspector(selectedFinding, projectId)}
+          ${selectedFinding ? renderPeopleReviewInspector(selectedFinding, projectId) : ''}
         </div>
     `;
 

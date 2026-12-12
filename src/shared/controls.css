@@ -1489,6 +1489,10 @@
     grid-template-columns: minmax(0, 1fr) var(--inspector-collapsed-width);
 }
 
+.app-review-shell.is-single {
+    grid-template-columns: minmax(0, 1fr);
+}
+
 .app-review-main {
     min-width: 0;
     min-height: 0;

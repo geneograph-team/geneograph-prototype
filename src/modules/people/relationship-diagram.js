@@ -451,9 +451,21 @@ function renderRelationshipViewSlot(key, picker, personId, projectId)
       </div>`;
 }
 
-function renderRelationshipViewMessage(title, body)
+function renderRelationshipViewMessage(title, body, extra = '')
 {
-    return `<div class="relationship-view-empty"><strong>${escapeHtml(title)}</strong><p>${escapeHtml(body)}</p></div>`;
+    return `<div class="relationship-view-empty"><strong>${escapeHtml(title)}</strong><p>${escapeHtml(body)}</p>${extra}</div>`;
+}
+
+// People to compare with the chosen one: recently viewed first, then the project's own order.
+function renderRelationshipViewSuggestions(chosenId, projectId)
+{
+    const people = new Set([...treeRecentPeople(projectId), ...projectPeopleIndex(acquireProjectReadModel(projectId)).eligible.slice(0, 7)]
+        .map(person => person.id));
+    people.delete(chosenId);
+    return `<div class="relationship-view-suggestions" role="group" aria-label="${escapeHtml(relationshipDiagramText('suggestions'))}">
+        ${[...people].slice(0, 6).map(id => relationshipDiagramPerson(id, projectId)).filter(Boolean).map(person =>
+            `<button class="button secondary" type="button" data-relationship-suggest="${escapeHtml(person.id)}">${renderPersonAvatar(person, 'relationship-identity-avatar', { element: 'span' })}<span data-user-content>${escapeHtml(relationshipDiagramName(person))}</span></button>`).join('')}
+      </div>`;
 }
 
 function renderPeopleRelationshipView({ focus = '' } = {})
@@ -471,7 +483,8 @@ function renderPeopleRelationshipView({ focus = '' } = {})
     const selected = Math.min(relationshipViewState.line, Math.max(lines.length - 1, 0));
     relationshipViewState.line = selected;
     let result;
-    if (!fromId || !toId) result = renderRelationshipViewMessage(relationshipDiagramText('pickTitle'), relationshipDiagramText('pickBody'));
+    if (!fromId || !toId) result = renderRelationshipViewMessage(relationshipDiagramText('pickTitle'), relationshipDiagramText('pickBody'),
+        renderRelationshipViewSuggestions(fromId || toId, projectId));
     else if (fromId === toId) result = renderRelationshipViewMessage(relationshipDiagramText('samePersonTitle'), relationshipDiagramText('samePersonBody'));
     else if (!lines.length) result = renderRelationshipViewMessage(relationshipDiagramText('notRelatedShort'), relationshipDiagramText('notRelated',
         { from: relationshipDiagramName(relationshipDiagramPerson(fromId, projectId)), to: relationshipDiagramName(relationshipDiagramPerson(toId, projectId)) }));
@@ -515,6 +528,13 @@ function renderPeopleRelationshipView({ focus = '' } = {})
             Object.assign(relationshipViewState, { fromId: toId, toId: fromId, line: 0 });
             rerender('[data-relationship-view-swap]');
         }
+        else if (target.matches('[data-relationship-suggest]'))
+        {
+            const key = fromId ? 'to' : 'from';
+            relationshipViewState[`${key}Id`] = target.dataset.relationshipSuggest;
+            relationshipViewState.line = 0;
+            rerender(`[data-relationship-clear="${key}"]`);
+        }
         else if (target.matches('[data-relationship-clear]'))
         {
             relationshipViewState[`${target.dataset.relationshipClear}Id`] = '';
@@ -533,6 +553,10 @@ function renderPeopleRelationshipView({ focus = '' } = {})
         }
         else if (target.matches('[data-relationship-person]')) openPeopleProfileFromRow(target.dataset.relationshipPerson);
     });
+    // Opening the page without a pair starts in the missing person's search.
+    const active = document.activeElement;
+    if (!focus && (!fromId || !toId) && (!active || active === document.body || sidebar.contains(active)))
+        focus = `[data-relationship-slot="${fromId ? 'to' : 'from'}"] input`;
     const focusTarget = focus && (view.querySelector(`${focus}:not(:disabled)`)
         || (focus.includes('line-step') && view.querySelector('[data-relationship-line-step]:not(:disabled)')));
     if (focusTarget) focusTarget.focus({ preventScroll: true });
