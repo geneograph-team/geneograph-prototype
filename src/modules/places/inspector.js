@@ -596,9 +596,6 @@ function renderPlaceInspectorSection({
     actionHtml = ''
 })
 {
-    if (inspectorSectionIsEmpty(content))
-        return renderInspectorSectionEmptyRow(`placeInspectorSection-${key}`, title, actionHtml);
-
     const open =
         placesInspectorSectionIsOpen(
             key

@@ -1,7 +1,4 @@
 {
-  "inspector": {
-    "none": "None"
-  },
   "upload": {
     "importProgress": "Import progress",
     "processedSummary": "{{processed}} of {{total}} processed · {{failed}} failed",

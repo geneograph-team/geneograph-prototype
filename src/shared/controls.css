@@ -1020,18 +1020,6 @@
     background: transparent;
 }
 
-.panel-section.is-empty .panel-section-header-row {
-    background: transparent;
-}
-
-.panel-section.is-empty .panel-section-header {
-    cursor: default;
-}
-
-.panel-section.is-empty .panel-section-extra {
-    padding-right: var(--space-4);
-}
-
 .panel-section-header-row .panel-button-text {
     white-space: normal;
     text-align: left;
