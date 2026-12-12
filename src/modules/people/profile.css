@@ -448,43 +448,6 @@
     display: block;
 }
 
-.profile-connected-add-actions {
-    flex: 0 0 auto;
-    display: flex;
-    gap: 4px;
-}
-
-.profile-connected-add {
-    position: relative;
-    width: 32px;
-    height: 32px;
-}
-
-.profile-connected-add > svg {
-    width: 16px;
-    height: 16px;
-}
-
-/* A small plus on the record glyph marks each button as an add action. */
-.profile-connected-add-plus {
-    position: absolute;
-    right: 3px;
-    bottom: 3px;
-    width: 10px;
-    height: 10px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--surface-card);
-    color: var(--brand-green-300);
-}
-
-.profile-connected-add-plus svg {
-    width: 10px;
-    height: 10px;
-    stroke-width: 3;
-}
-
 .profile-connected-action {
     min-height: 34px;
     padding: 0 8px;
@@ -502,6 +465,10 @@
     align-items: start;
     gap: var(--space-4);
     padding: var(--space-4);
+}
+
+.profile-connected-layout.has-no-preview {
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .profile-connected-browser,
@@ -726,14 +693,6 @@
 .profile-connected-preview-actions svg {
     width: 16px;
     height: 16px;
-}
-
-.profile-connected-empty {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-2);
-    padding: var(--space-5);
-    text-align: center;
 }
 
 .profile-connected-map-preview {

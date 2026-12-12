@@ -147,6 +147,7 @@
     "noPhotos": "No photos linked to this person.",
     "noFiles": "No archive files linked to this person.",
     "noNotes": "No notes linked to this person.",
+    "noPlaces": "No places linked to this person.",
     "noTimeline": "No timeline events recorded for this person.",
     "showNamed": "Show {{label}}",
     "viewAll": "View all {{label}}",

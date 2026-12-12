@@ -22,6 +22,11 @@ Photos, Archive files, notes and sources SHALL preview through one shared read-o
 - **WHEN** a user selects a connected record in the People Profile explorer
 - **THEN** the inline preview shows the record with Open full view and the same actions as the viewer, and a note or document fills the height beside the record list, fading out only when it is cut off, instead of scrolling inside the preview
 
+#### Scenario: Connected sections in Profile
+- **WHEN** a person has no records of one or more kinds
+- **THEN** the explorer still lists Photos, Archive, Notes, Places and Sources with their counts, an open empty section shows a short localized message, and every section except Places keeps its own add action in its header
+- **AND** with no connected records at all there is no preview pane
+
 #### Scenario: Preview linked records in other modules
 - **WHEN** a user clicks a linked photo, file, note or source in a person panel, the Places inspector, an Archive inspector or the Albums photo detail
 - **THEN** the shared viewer opens in place over that list's records in order, offers Open in the record's module and, where the list can unlink, Unlink through the list's own confirmation

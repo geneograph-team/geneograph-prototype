@@ -742,20 +742,14 @@ function getProfileConnectedPlaces(person, events = getEventsForPerson(person.id
         );
 }
 
+// Key, icon, title, empty message and add action of each section. Places come
+// from facts, so they have no add action (#752).
 const profileConnectedCategories = [
-    ['photos', 'Photos', 'image'],
-    ['archive', 'Archive', 'archive'],
-    ['notes', 'Notes', 'note'],
-    ['places', 'Places', 'mapPin'],
-    ['sources', 'Sources', 'archive']
-];
-// Places come from facts, so they have no add action (#752). An open
-// category repeats its own add action beside its heading.
-const profileConnectedAddActions = [
-    ['add-photos', 'image', 'relationships.addPhotos', 'photos'],
-    ['add-files', 'file', 'profile.addFiles', 'archive'],
-    ['add-note', 'note', 'relationships.addNote', 'notes'],
-    ['add-sources', 'archive', 'profile.addSources', 'sources']
+    ['photos', 'image', 'profile.photos', 'noPhotos', 'add-photos', 'relationships.addPhotos'],
+    ['archive', 'archive', 'profile.archive', 'noFiles', 'add-files', 'profile.addFiles'],
+    ['notes', 'note', 'profile.notes', 'noNotes', 'add-note', 'relationships.addNote'],
+    ['places', 'mapPin', 'profile.places', 'noPlaces'],
+    ['sources', 'archive', 'common.sources', 'noSources', 'add-sources', 'profile.addSources']
 ];
 const profileConnectedPageSize = 8;
 let profileConnectedView;
@@ -815,11 +809,6 @@ function renderProfileConnectedCube(person, records)
 {
     return `<section class="profile-connected-cube profile-connected-card" data-profile-connected-explorer>
         <h3 class="profile-connected-head"><span class="profile-connected-title"><span class="profile-connected-icon">${icon.link}</span>${escapeHtml(peopleText('profile.connectedRecords'))}</span>
-            <span class="profile-connected-add-actions">${profileConnectedAddActions.map(([action, glyph, key]) =>
-            {
-                const label = escapeHtml(peopleText(key));
-                return `<button type="button" class="control-icon-button profile-connected-add" data-profile-resource-action="${action}" aria-label="${label}" title="${label}">${icon[glyph]}<span class="profile-connected-add-plus" aria-hidden="true">${icon.plus}</span></button>`;
-            }).join('')}</span>
         </h3>
         <div data-profile-connected-content>${renderProfileConnectedContent(person, records)}</div>
     </section>`;
@@ -828,48 +817,34 @@ function renderProfileConnectedCube(person, records)
 function renderProfileConnectedContent(person, records = profileConnectedRecords(person))
 {
     const view = profileConnectedSelection(person, records);
-    const categoryKeyMap = {
-        photos: 'profile.photos',
-        archive: 'profile.archive',
-        notes: 'profile.notes',
-        places: 'profile.places',
-        sources: 'common.sources'
-    };
-    if (!view.kind)
-    {
-        return `<div class="profile-connected-empty">
-            <p>${escapeHtml(peopleText('profile.noConnectedRecords'))}</p>
-        </div>`;
-    }
-    const selected = records[view.kind][view.index];
-    return `<div class="profile-connected-layout">
-        <div class="profile-connected-browser">${profileConnectedCategories.filter(([key]) => records[key].length).map(([key, label, glyph]) =>
+    const selected = view.kind && records[view.kind][view.index];
+    return `<div class="profile-connected-layout${selected ? '' : ' has-no-preview'}">
+        <div class="profile-connected-browser">${profileConnectedCategories.map(([key, glyph, titleKey, emptyKey, action, addKey]) =>
         {
             const expanded = view.expanded.has(key);
             const limit = view.limits[key] || profileConnectedPageSize;
-            const [action, , addKey] = profileConnectedAddActions.find(entry => entry[3] === key) || [];
             return `<section class="profile-connected-category">
                 <div class="profile-connected-category-head">
                     <button type="button" class="panel-action" data-profile-category="${key}" aria-expanded="${expanded}" aria-controls="profile-connected-${key}">
-                        ${icon.chevron}${escapeHtml(peopleText(categoryKeyMap[key] || '', { defaultValue: label }))}<span>${records[key].length}</span>
+                        ${icon.chevron}${escapeHtml(peopleText(titleKey))}<span>${records[key].length}</span>
                     </button>
-                    ${expanded && action ? `<button type="button" class="panel-action" data-profile-resource-action="${action}" aria-label="${escapeHtml(peopleText(addKey))}">${renderPanelButtonLabel(icon.plus, peopleText('common.add'))}</button>` : ''}
-                    ${expanded && key === 'places' ? `<button type="button" class="panel-action profile-show-journey" data-profile-show-journey>${icon.map}${escapeHtml(peopleText('profile.showJourney'))}</button>` : ''}
+                    ${action ? `<button type="button" class="panel-action" data-profile-resource-action="${action}" aria-label="${escapeHtml(peopleText(addKey))}">${renderPanelButtonLabel(icon.plus, peopleText('common.add'))}</button>` : ''}
+                    ${expanded && key === 'places' && records.places.length ? `<button type="button" class="panel-action profile-show-journey" data-profile-show-journey>${icon.map}${escapeHtml(peopleText('profile.showJourney'))}</button>` : ''}
                 </div>
                 <div id="profile-connected-${key}" ${expanded ? '' : 'hidden'}>
-                <div class="profile-connected-records${key === 'photos' ? ' is-photo-grid' : ''}">
+                ${records[key].length ? `<div class="profile-connected-records${key === 'photos' ? ' is-photo-grid' : ''}">
                 ${expanded ? records[key].slice(0, limit).map(item =>
                     `<button type="button" class="profile-connected-record" data-profile-record-kind="${key}" data-profile-record-id="${escapeHtml(item.id)}"
                         aria-pressed="${view.kind === key && view.id === item.id}" title="${escapeHtml(item.title)}">
                         <span class="profile-connected-record-icon">${key === 'photos' ? renderPhotoThumbnail(item.record) : renderProfileConnectedIcon(key, item.record, glyph)}</span>
                         <span class="profile-connected-record-copy"><strong data-user-content>${escapeHtml(item.title)}</strong>${key !== 'photos' && item.meta ? `<small>${escapeHtml(item.meta)}</small>` : ''}</span>
                     </button>`).join('') : ''}
-                </div>
+                </div>` : renderInspectorSectionEmpty(i18nT(`tree:inspector.${emptyKey}`))}
                 ${expanded && limit < records[key].length ? `<button class="panel-action" type="button" data-profile-more-records="${key}">${escapeHtml(peopleText('common.showMore'))}</button>` : ''}
                 </div>
             </section>`;
         }).join('')}</div>
-        <section class="profile-connected-preview${profileConnectedHasExcerpt(view.kind, selected.record) ? ' is-excerpt' : ''}" aria-label="${escapeHtml(peopleText('profile.preview'))}">
+        ${selected ? `<section class="profile-connected-preview${profileConnectedHasExcerpt(view.kind, selected.record) ? ' is-excerpt' : ''}" aria-label="${escapeHtml(peopleText('profile.preview'))}">
             <div class="profile-connected-preview-frame">
             <div class="profile-connected-preview-head">
                 <h4 data-user-content title="${escapeHtml(selected.title)}">${escapeHtml(selected.title)}</h4>
@@ -886,7 +861,7 @@ function renderProfileConnectedContent(person, records = profileConnectedRecords
                 ${profileConnectedHasExcerpt(view.kind, selected.record) ? `<button type="button" class="panel-action record-preview-more" data-profile-view-record>${renderPanelButtonLabel(icon.expand, peopleText('profile.openFullView'))}</button>` : ''}
             </div>
             </div>
-        </section>
+        </section>` : ''}
     </div>`;
 }
 
