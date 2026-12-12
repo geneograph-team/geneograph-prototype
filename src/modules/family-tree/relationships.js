@@ -416,9 +416,7 @@ function renderRelationships(personId, relationshipGroups = getRelationshipGroup
 
     if (!groups.length)
     {
-        return `
-          <div class="panel-muted">${escapeHtml(peopleText('relationships.noImmediateRelationships'))}</div>
-        `;
+        return renderInspectorSectionEmpty(peopleText('relationships.noImmediateRelationships'));
     }
 
     return `

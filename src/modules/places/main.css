@@ -2698,8 +2698,7 @@
         var(--space-3);
 }
 
-.inspector-section-empty,
-.places-inspector-section-empty {
+.inspector-section-empty {
     padding:
         var(--space-2) 0;
 

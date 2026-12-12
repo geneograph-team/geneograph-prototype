@@ -345,14 +345,7 @@ function renderPlaceInspectorEvents(events, place, trace)
 {
     if (!events.length)
     {
-        return `
-          <div
-            class="
-              places-inspector-section-empty
-            ">
-            ${escapeHtml(placesText('inspector.noEvents'))}
-          </div>
-        `;
+        return renderInspectorSectionEmpty(placesText('inspector.noEvents'));
     }
 
     const context = acquireProjectReadModel(place.projectId);
@@ -534,7 +527,7 @@ function renderPlaceInspectorEvents(events, place, trace)
 function renderPlaceInspectorPhotos(photos)
 {
     if (!photos.length)
-        return `<div class="places-inspector-section-empty">${escapeHtml(placesText('inspector.noPhotos'))}</div>`;
+        return renderInspectorSectionEmpty(placesText('inspector.noPhotos'));
     const visible = photos.slice(0, RIGHT_SIDEBAR_LIMITS.photos);
     return `
         <div class="connected-photo-grid">
@@ -560,7 +553,7 @@ function renderPlaceInspectorFiles(files, placeId = '')
 {
     const emptyText = placesText('inspector.noFiles');
     if (!files.length)
-        return `<div class="places-inspector-section-empty">${escapeHtml(emptyText)}</div>`;
+        return renderInspectorSectionEmpty(emptyText);
     return `
         ${renderConnectedFileList({
         files: files.slice(0, RIGHT_SIDEBAR_LIMITS.files),
@@ -579,7 +572,7 @@ function renderPlaceInspectorNotes(notes)
 {
     const emptyText = placesText('inspector.noNotes');
     if (!notes.length)
-        return `<div class="places-inspector-section-empty">${escapeHtml(emptyText)}</div>`;
+        return renderInspectorSectionEmpty(emptyText);
     return `
         ${renderConnectedNoteList({
         notes,
@@ -603,6 +596,9 @@ function renderPlaceInspectorSection({
     actionHtml = ''
 })
 {
+    if (inspectorSectionIsEmpty(content))
+        return renderInspectorSectionEmptyRow(`placeInspectorSection-${key}`, title, actionHtml);
+
     const open =
         placesInspectorSectionIsOpen(
             key
@@ -948,47 +944,14 @@ function renderPlacesInspector(
     const provisionalMatch = typeof gedcomProvisionalMatchDiagnostic === 'function' ? gedcomProvisionalMatchDiagnostic(place) : null;
 
     const tags = [
-        {
-            key: 'people',
-            target: 'events',
-            label:
-            placeInspectorCountLabel(people.length, 'people')
-        },
-        {
-            key: 'events',
-            target: 'events',
-            label:
-            placeInspectorCountLabel(events.length, 'events')
-        },
-        {
-            key: 'photos',
-            target: 'photos',
-            label:
-            placeInspectorCountLabel(photos.length, 'photos')
-        },
-        {
-            key: 'files',
-            target: 'files',
-            label:
-            placeInspectorCountLabel(files.length, 'files')
-        },
-        {
-            key: 'notes',
-            target: 'notes',
-            label:
-            placeInspectorCountLabel(notes.length, 'notes')
-        },
-        {
-            key:
-            'sources',
-
-            target:
-            'sources',
-
-            label:
-            placeInspectorCountLabel(sources.length, 'sources')
-        }
-    ];
+        ['people', 'events', people],
+        ['events', 'events', events],
+        ['photos', 'photos', photos],
+        ['files', 'files', files],
+        ['notes', 'notes', notes],
+        ['sources', 'sources', sources]
+    ].filter(([, , records]) => records.length).map(([key, target, records]) =>
+        ({ key, target, label: placeInspectorCountLabel(records.length, key) }));
 
     const namesContent =
         alternatives.length
@@ -1004,14 +967,7 @@ function renderPlacesInspector(
                     .join('')}
             </div>
           `
-            : `
-            <div
-              class="
-                places-inspector-section-empty
-              ">
-              ${escapeHtml(placesText('inspector.noAlternativeNames'))}
-            </div>
-          `;
+            : renderInspectorSectionEmpty(placesText('inspector.noAlternativeNames'));
 
     return `
         ${toolbar}

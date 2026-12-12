@@ -1,4 +1,7 @@
 {
+  "inspector": {
+    "none": "Нет"
+  },
   "upload": {
     "importProgress": "Ход добавления",
     "processedSummary": "Обработано: {{processed}} из {{total}} · Ошибок: {{failed}}",

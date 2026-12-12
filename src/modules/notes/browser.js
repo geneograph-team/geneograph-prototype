@@ -2026,11 +2026,7 @@ function renderNoteCollectionsSection(
                     .join('')}
             </div>
           `
-            : `
-            <span class="notes-section-empty">
-              ${escapeHtml(notesText('collections.emptyNote'))}
-            </span>
-          `;
+            : renderInspectorSectionEmpty(notesText('collections.emptyNote'));
 
     return renderNoteEditorSection({
         id:
@@ -2128,11 +2124,7 @@ function renderNoteChecklistSection(
                     .join('')}
             </div>
           `
-            : `
-            <span class="notes-section-empty">
-              ${escapeHtml(notesText('checklist.empty'))}
-            </span>
-          `;
+            : renderInspectorSectionEmpty(notesText('checklist.empty'));
 
     return renderNoteEditorSection({
         id:
@@ -2894,11 +2886,7 @@ function renderNoteLinkedEntitySection(
                             note.id
                         )
                 )
-                : `
-              <span class="notes-section-empty">
-                ${escapeHtml(noteEntityText(type, 'empty'))}
-              </span>
-            `;
+                : renderInspectorSectionEmpty(noteEntityText(type, 'empty'));
 
     return renderNoteEditorSection({
         id:
@@ -3154,11 +3142,7 @@ function renderNoteRelatedSection(
                     .join('')}
             </div>
           `
-            : `
-            <span class="notes-section-empty">
-              ${escapeHtml(notesText('related.empty'))}
-            </span>
-          `;
+            : renderInspectorSectionEmpty(notesText('related.empty'));
 
     return renderNoteEditorSection({
         id:

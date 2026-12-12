@@ -200,9 +200,7 @@ function renderFamilyPhotos(person, linkedPhotos)
 
     if (!photos.length)
     {
-        return `
-          <div class="panel-muted">${escapeHtml(i18nT('tree:inspector.noPhotos'))}</div>
-        `;
+        return renderInspectorSectionEmpty(i18nT('tree:inspector.noPhotos'));
     }
 
     return `
@@ -256,9 +254,7 @@ function renderFamilyArchiveItems(person, linkedFiles)
 
     if (!files.length)
     {
-        return `
-          <div class="panel-muted">${escapeHtml(i18nT('tree:inspector.noFiles'))}</div>
-        `;
+        return renderInspectorSectionEmpty(i18nT('tree:inspector.noFiles'));
     }
 
     return renderConnectedFileList({
@@ -280,9 +276,7 @@ function renderFamilyNotes(person, notes)
 {
     if (!notes.length)
     {
-        return `
-          <div class="panel-muted">${escapeHtml(i18nT('tree:inspector.noNotes'))}</div>
-        `;
+        return renderInspectorSectionEmpty(i18nT('tree:inspector.noNotes'));
     }
 
     return renderConnectedNoteList({
@@ -694,7 +688,7 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
                 status
             )}
 
-            <button
+            ${photoCount ? `<button
               class="
                 app-chip
                 app-chip--photos
@@ -704,9 +698,9 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
               aria-controls="section-photos"
               aria-label="${escapeHtml(i18nT('tree:inspector.showNamed', { label: photoCountLabel }))}">
               ${escapeHtml(photoCountLabel)}
-            </button>
+            </button>` : ''}
 
-            <button
+            ${fileCount ? `<button
               class="
                 app-chip
                 app-chip--files
@@ -716,9 +710,9 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
               aria-controls="section-archive"
               aria-label="${escapeHtml(i18nT('tree:inspector.showNamed', { label: fileCountLabel }))}">
               ${escapeHtml(fileCountLabel)}
-            </button>
+            </button>` : ''}
 
-            <button
+            ${noteCount ? `<button
               class="
                 app-chip
                 app-chip--notes
@@ -728,7 +722,7 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
               aria-controls="section-notes"
               aria-label="${escapeHtml(i18nT('tree:inspector.showNamed', { label: noteCountLabel }))}">
               ${escapeHtml(noteCountLabel)}
-            </button>
+            </button>` : ''}
           </div>
         </div>
       `;
@@ -993,7 +987,6 @@ function renderPersonSidebar(
                 personSources,
 
                 limit: RIGHT_SIDEBAR_LIMITS.sources,
-                showAllWhenEmpty: true,
 
                 emptyText:
                 i18nT('tree:inspector.noSources')
@@ -1091,8 +1084,7 @@ function renderPersonSidebar(
               renderPersonPanelViewAll({
                   resource: 'archive',
                   count: archiveCount,
-                  personId: person.id,
-                  showWhenEmpty: true
+                  personId: person.id
               })
             }
         )}
@@ -1122,8 +1114,7 @@ function renderPersonSidebar(
               renderPersonPanelViewAll({
                   resource: 'notes',
                   count: noteCount,
-                  personId: person.id,
-                  showWhenEmpty: true
+                  personId: person.id
               })
             }
         )}
@@ -1203,7 +1194,7 @@ function renderFamilyTreeTimeline(personId, events = getFamilyTreeTimelineEvents
 
     if (!events.length)
     {
-        return `<div class="panel-muted">${escapeHtml(i18nT('tree:inspector.noTimeline'))}</div>`;
+        return renderInspectorSectionEmpty(i18nT('tree:inspector.noTimeline'));
     }
 
     return `<div class="timeline">

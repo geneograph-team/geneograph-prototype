@@ -959,7 +959,6 @@ function renderConnectedSourceList({
         archiveText('connected.noSourcesLinked'),
 
     limit = 4,
-    showAllWhenEmpty = false,
 
     readOnly =
         false
@@ -999,8 +998,7 @@ function renderConnectedSourceList({
 
     if (!visibleSources.length)
     {
-        return renderInspectorSectionEmpty(emptyText)
-            + (showAllWhenEmpty ? footer : '');
+        return renderInspectorSectionEmpty(emptyText);
     }
 
     const sourceItems =

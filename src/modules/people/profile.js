@@ -127,59 +127,53 @@ function renderPeopleProfile(person, centralPerson, context)
                     person.living
                 )}
 
-                <span
+                ${connected.photos.length ? `<span
                   class="
                     app-chip
                     app-chip--photos
-                  "
->
+                  ">
                   ${escapeHtml(peopleText('profile.photosCount', { count: connected.photos.length }))}
-                </span>
+                </span>` : ''}
 
-                <span
+                ${connected.archive.length ? `<span
                   class="
                     app-chip
                     app-chip--files
-                  "
->
+                  ">
                   ${escapeHtml(peopleText('profile.filesCount', { count: connected.archive.length }))}
-                </span>
+                </span>` : ''}
 
-                <span
+                ${connected.notes.length ? `<span
                   class="
                     app-chip
                     app-chip--notes
-                  "
->
+                  ">
                   ${escapeHtml(peopleText('profile.notesCount', { count: connected.notes.length }))}
-                </span>
+                </span>` : ''}
 
-                <span
+                ${placeCount ? `<span
                   class="
                     app-chip
                     app-chip--places
-                  "
->
+                  ">
                   ${escapeHtml(peopleText('profile.placesCount', { count: placeCount }))}
-                </span>
+                </span>` : ''}
 
-                <span
+                ${eventCount ? `<span
                   class="
                     app-chip
                     app-chip--events
-                  "
->
+                  ">
                   ${escapeHtml(peopleText('profile.eventsCount', { count: eventCount }))}
-                </span>
+                </span>` : ''}
 
-                <span
+                ${sourceCount ? `<span
                   class="
                     app-chip
                     app-chip--sources
-                  "
->
+                  ">
                   ${escapeHtml(peopleText('profile.sourcesCount', { count: sourceCount }))}
-                </span>
+                </span>` : ''}
               </div>
             </div>
 

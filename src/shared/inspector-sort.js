@@ -21,6 +21,9 @@ function renderInspectorSection(
     options = {}
 )
 {
+    if (inspectorSectionIsEmpty(content))
+        return renderInspectorSectionEmptyRow(options.sectionId || `section-${id}`, title, actionHtml);
+
     const open =
         typeof options.open === 'boolean'
             ? options.open
@@ -150,23 +153,40 @@ function renderInspectorSectionEmpty(
     message
 )
 {
+    return `<div class="inspector-section-empty">${escapeHtml(message)}</div>`;
+}
+
+function inspectorSectionIsEmpty(content)
+{
+    return content.trimStart().startsWith('<div class="inspector-section-empty">');
+}
+
+// A section without records is one line: its title and its add action, with
+// nothing to expand and no zero count.
+function renderInspectorSectionEmptyRow(sectionId, title, actionHtml = '')
+{
     return `
-          <div class="inspector-section-empty">
-            ${escapeHtml(
-                message
-            )}
+        <section class="panel-section is-empty" id="${escapeHtml(sectionId)}">
+          <div class="panel-section-header-row">
+            <div class="panel-section-header">
+              <span class="panel-section-heading">
+                <h3>${escapeHtml(title)}</h3>
+                <span class="panel-section-count">${escapeHtml(i18nT('shared:inspector.none'))}</span>
+              </span>
+            </div>
+            ${actionHtml ? `<span class="panel-section-extra"><span class="panel-section-inline-action">${actionHtml}</span></span>` : ''}
           </div>
-        `;
+        </section>
+      `;
 }
 
 function renderPersonPanelViewAll({
     resource,
     count,
-    personId,
-    showWhenEmpty = false
+    personId
 })
 {
-    if ((!count && !showWhenEmpty) || !personId)
+    if (!count || !personId)
     {
         return '';
     }
