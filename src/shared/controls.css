@@ -2004,7 +2004,7 @@
     border-color: var(--gg-border);
 }
 
-[data-unavailable-reason][aria-disabled="true"]:not(.button, .project-hero-action-button, .library-import-action):hover {
+[data-unavailable-reason][aria-disabled="true"]:not(.button, .project-hero-action-button, .library-import-action):is(:hover, :focus-visible) {
     background: transparent;
 }
 
@@ -2016,6 +2016,7 @@
    appears on hover. */
 [data-unavailable-reason][aria-disabled="true"]:focus-visible {
     position: relative;
+    color: var(--gg-disabled-text);
 }
 
 [data-unavailable-reason][aria-disabled="true"]:focus-visible::after {
