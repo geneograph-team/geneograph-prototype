@@ -388,8 +388,36 @@ function appNavigationSnapshot()
 function appNavigationKey(location)
 {
     if (!location) return '';
-    const { archive, treeZoom, treeScroll, places, ...rest } = location;
+    const { archive, treeZoom, treeScroll, places, pageScroll, ...rest } = location;
     return JSON.stringify(archive ? { ...rest, archive: [archive.view, archive.folderId, archive.selectedFileId] } : rest);
+}
+
+// Where the rendered page is scrolled: the window on narrow screens, and the
+// scrolling panels inside the page otherwise. Tree and board keep their own view.
+function appNavigationPageScroll(moduleName)
+{
+    const panels = [];
+    if (!['Family Tree', 'Geneograph'].includes(moduleName))
+    {
+        for (const element of [main, ...main.querySelectorAll('*')])
+        {
+            if (!element.scrollTop) continue;
+            const selector = element === main ? '' : `${element.localName}${element.classList[0] ? `.${CSS.escape(element.classList[0])}` : ''}`;
+            panels.push({ selector, index: selector ? [...main.querySelectorAll(selector)].indexOf(element) : 0, top: element.scrollTop });
+        }
+    }
+    return { window: window.scrollY, panels };
+}
+
+function appNavigationRestorePageScroll(pageScroll)
+{
+    if (!pageScroll) return;
+    for (const { selector, index, top } of pageScroll.panels)
+    {
+        const element = selector ? main.querySelectorAll(selector)[index] : main;
+        if (element) element.scrollTop = top;
+    }
+    window.scrollTo({ top: pageScroll.window, left: 0, behavior: 'instant' });
 }
 
 function appNavigationMarkIntent(target = null)
@@ -419,6 +447,8 @@ function appNavigationObserve()
     {
         if (!appNavigation.restoring && (appNavigation.intent || previous.module !== next.module))
         {
+            // The departing page is still rendered here.
+            previous.pageScroll = appNavigationPageScroll(previous.module);
             appNavigation.back.push(previous);
             if (appNavigation.back.length > 50) appNavigation.back.shift();
             appNavigation.forward = [];
@@ -571,13 +601,18 @@ function appNavigationGo(direction)
         const other = direction === 'back' ? 'forward' : 'back';
         if (appNavigation.current?.module === 'Places' && state.activeModule === 'Places')
             appNavigation.current.places = placesNavigationContext(appNavigation.current.places);
-        if (appNavigation.current) appNavigation[other].push(appNavigation.current);
+        if (appNavigation.current)
+        {
+            appNavigation.current.pageScroll = appNavigationPageScroll(appNavigation.current.module);
+            appNavigation[other].push(appNavigation.current);
+        }
         appNavigation.restoring = true;
         try
         {
             appNavigation.activeTarget = entry.photoId ? { type: 'photo', id: entry.photoId }
                 : entry.placeId ? { type: 'place', id: entry.placeId } : null;
             appNavigationRestore(entry);
+            appNavigationRestorePageScroll(entry.pageScroll);
             appNavigation.current = entry;
         }
         finally { appNavigation.restoring = false; appNavigationUpdateControls(); }

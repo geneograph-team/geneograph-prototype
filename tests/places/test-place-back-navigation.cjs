@@ -19,7 +19,8 @@ const slice = (text, start, end) =>
 const defaultPlaceFilters = Object.freeze({ personId: '', surname: '', eventType: '', yearFrom: '', yearTo: '' });
 const listPanel = { scrollTop: 0 };
 const sidebarNode = { scrollTop: 0, placesRendered: true, querySelector: () => sidebarNode.placesRendered ? {} : null };
-const mainNode = { listRendered: true, querySelector: selector => selector === '.places-list-panel' && mainNode.listRendered ? listPanel : null };
+const mainNode = { listRendered: true, querySelector: selector => selector === '.places-list-panel' && mainNode.listRendered ? listPanel : null, querySelectorAll: () => [] };
+const windowNode = { scrollY: 0, scrollTo: ({ top }) => { windowNode.scrollY = top; } };
 const sampleData = {
     places: [
         { id: 'a', projectId: 'p1', name: 'Alpha' },
@@ -38,7 +39,7 @@ const state = {
 let renders = 0;
 const context = vm.createContext({
     state, sampleData, defaultPlaceFilters, structuredClone, JSON,
-    main: mainNode, sidebar: sidebarNode,
+    main: mainNode, sidebar: sidebarNode, window: windowNode,
     topbar: { querySelector: () => null },
     modalBackdrop: { classList: { contains: () => false } },
     document: { addEventListener() {} },
@@ -49,7 +50,7 @@ const context = vm.createContext({
     placeSavedFilterById: id => id === 'saved' ? { id } : null,
     activateProject: (projectId, { moduleName }) => { state.currentProjectId = projectId; state.activeModule = moduleName; },
     runAfterWorkspaceLeaveGuard: callback => callback(),
-    render: () => { renders++; listPanel.scrollTop = 0; sidebarNode.scrollTop = 0; },
+    render: () => { renders++; windowNode.scrollY = 0; listPanel.scrollTop = 0; sidebarNode.scrollTop = 0; },
     i18nT: key => key
 });
 const shell = source('core/app-shell.js');
@@ -78,6 +79,7 @@ assert.deepEqual(history(), { back: 0, forward: 0 });
 // A linked photo marks its own destination intent; the departing entry keeps the origin Place.
 run("appNavigationMarkIntent({ type: 'photo', id: 'photo' })");
 listPanel.scrollTop = 260; // scrolled after the intent, before the destination renders
+windowNode.scrollY = 700;
 state.activeModule = 'Albums';
 state.selectedPhotoId = 'photo';
 run('appNavigationObserve()');
@@ -107,6 +109,7 @@ const restoreBack = () =>
 };
 run("appNavigationGo('back')");
 assert.equal(state.activeModule, 'Places');
+assert.equal(windowNode.scrollY, 700, 'Back returns to the page scroll position');
 assert.equal(state.selectedPlaceId, 'c');
 assert.equal(state.placesSearch, 'дом 3');
 assert.equal(state.placesSavedFilterId, 'saved');
