@@ -1774,16 +1774,23 @@ function geneoBoardImagePreviewRequest(scene, node)
     const source = resolveGeneographImageSource(node, { board: scene.board, diagram: scene.diagram });
     const photo = source.photo;
     if (!source.available || !photo?.src) return null;
-    const crop = geneoNormalizeSceneImageCrop(node, source);
-    return { photo, crop, region: null, targetSize: Math.max(node.width, node.height), aspect: node.width / node.height };
+    // A known photo size names the exact part that shows; otherwise the whole photo covers the frame.
+    const region = geneoImageVisibleRegion(node, source);
+    const crop = region ? null : { rotation: 0, zoom: 1, centerX: .5, centerY: .5 };
+    return { photo, crop, region, targetSize: Math.max(node.width, node.height), aspect: node.width / node.height };
 }
 
-function geneoNormalizeSceneImageCrop(node, source)
+// The part of the photo that the frame shows, as fractions of the photo. A positive crop
+// offset moves the photo right and down, as in the crop editor, so the part starts further left.
+function geneoImageVisibleRegion(node, source)
 {
     const metrics = source.width > 0 && source.height > 0
         ? geneoImageCropMetrics(node, source, node.imageCrop)
         : null;
-    return { rotation: 0, zoom: metrics?.zoom || 1, centerX: .5 + (metrics?.x || 0), centerY: .5 + (metrics?.y || 0) };
+    if (!metrics) return null;
+    const width = node.width / (metrics.width * metrics.zoom);
+    const height = node.height / (metrics.height * metrics.zoom);
+    return { x: (1 - width) / 2 - metrics.x * width, y: (1 - height) / 2 - metrics.y * height, width, height };
 }
 
 function geneoImageSourceKey(node, request = null)
@@ -1895,7 +1902,7 @@ function geneoUpdateScenePortraits(scene, demand, scale)
         const photo = isImage ? imageRequest?.photo
             : avatar?.embeddedPhoto || getPhoto(avatar?.primaryPhotoId, { projectId: avatar?.projectId });
         const source = photo?.src ? portraitThumbnailSource(photo) : '';
-        const region = isImage || !photo?.src ? null
+        const region = !photo?.src ? null : isImage ? imageRequest.region
             : avatar.photoRegion || (!avatar.hasBoardPhoto ? photoPersonRegion(photo, model.treePersonId) : null);
         const crop = !photo?.src ? null
             : isImage ? imageRequest.crop : region ? null : normalizePersonPhotoCrop(avatar.primaryPhotoCrop);
@@ -1910,7 +1917,7 @@ function geneoUpdateScenePortraits(scene, demand, scale)
         const mediaKey = isImage
             ? JSON.stringify([
                 'image', sourceKey, source, photo?.src || '',
-                sourceWidth, sourceHeight, sourceRevision, crop, aspect
+                sourceWidth, sourceHeight, sourceRevision, region, crop, aspect
             ])
             : JSON.stringify([
                 'person', avatar?.primaryPhotoId || '', source, photo?.src || '',

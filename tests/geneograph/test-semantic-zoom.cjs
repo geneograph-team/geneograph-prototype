@@ -6,6 +6,8 @@ const { installI18n } = require('../shared/i18n-test-context.cjs');
 
 const source = fs.readFileSync('src/modules/geneograph/geneograph-scene.js', 'utf8');
 const read = (a, b) => source.slice(source.indexOf(a), source.indexOf(b));
+const editorCore = fs.readFileSync('src/modules/geneograph/geneograph-editor-core.js', 'utf8');
+const cropMetrics = editorCore.slice(editorCore.indexOf('function geneoImageCropMetrics'), editorCore.indexOf('function geneoImageCropStyle'));
 const jobs = [];
 let decoded = [];
 const context = installI18n(vm.createContext({
@@ -22,13 +24,12 @@ const context = installI18n(vm.createContext({
     portraitThumbnailSource: photo => photo.src,
     resolveGeneographImageSource: () => ({ available: true, width: 800, height: 600,
         photo: { src: 'data:image/test', width: 800, height: 600 } }),
-    geneoImageCropMetrics: (_node, _source, crop) => crop,
     geneoPersonAvatarModel: person => ({ embeddedPhoto: person, hasBoardPhoto: true, photoRegion: { x: .1 } }),
     normalizePersonPhotoCrop: () => null,
     geneoPersonCardEffectiveSettings: () => ({}), geneoPersonCardPhotoBaseSize: () => 128
 }), { provenance: false });
 vm.runInContext(fs.readFileSync('src/shared/scene-presentation.js', 'utf8') + '\n' + read('const GENEO_PERSON_DETAIL_STAGES', 'function geneoDrawFallbackPerson')
-    + read('function geneoBoardImagePreviewRequest', 'function geneoPresentSceneCards'), context);
+    + cropMetrics + read('function geneoBoardImagePreviewRequest', 'function geneoPresentSceneCards'), context);
 
 const card = { type: 'person', width: 200, height: 100, personId: 'p' };
 const stage = context.geneoObjectDetailStage;
@@ -490,9 +491,12 @@ async function run()
     const imageJob = jobs.at(-1);
     assert.equal(imageJob.request.aspect, 2);
     assert.equal(imageJob.request.tier, 1024);
-    assert.equal(imageJob.request.crop.zoom, 2);
-    assert.equal(imageJob.request.crop.centerX, .6);
-    assert.equal(imageJob.request.crop.centerY, .3);
+    // An offset moves the photo right and down, as in the crop editor, so the visible part
+    // lies further left and up on the photo.
+    const { region } = imageJob.request;
+    assert.equal(imageJob.request.crop, null);
+    assert.deepEqual([region.x, region.y, region.width, region.height].map(value => Math.round(value * 1000) / 1000),
+        [.2, .4, .5, .333]);
     await resolve(imageJob, 'blob:board-image');
     assert.equal(published, 'blob:board-image');
     assert.equal(requests, 1, 'a decoded derivative requests publication after the initial scene pass');

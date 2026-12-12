@@ -663,8 +663,8 @@ function geneoPngDrawImageNode(context, node, descriptor, board, loadedImages)
     {
         const drawW = metrics.width * metrics.zoom;
         const drawH = metrics.height * metrics.zoom;
-        const drawX = node.x + (node.width - drawW) / 2 - metrics.x * node.width;
-        const drawY = node.y + (node.height - drawH) / 2 - metrics.y * node.height;
+        const drawX = node.x + (node.width - drawW) / 2 + metrics.x * node.width;
+        const drawY = node.y + (node.height - drawH) / 2 + metrics.y * node.height;
         context.drawImage?.(img, drawX, drawY, drawW, drawH);
     }
     else if (naturalWidth > 0 && naturalHeight > 0)
@@ -1178,8 +1178,8 @@ async function geneoSvgRenderDirectBoard({
             {
                 drawW = metrics.width * metrics.zoom;
                 drawH = metrics.height * metrics.zoom;
-                drawX = node.x + (node.width - drawW) / 2 - metrics.x * node.width;
-                drawY = node.y + (node.height - drawH) / 2 - metrics.y * node.height;
+                drawX = node.x + (node.width - drawW) / 2 + metrics.x * node.width;
+                drawY = node.y + (node.height - drawH) / 2 + metrics.y * node.height;
             }
             else if (natW > 0 && natH > 0)
             {
