@@ -117,11 +117,11 @@
     },
     "tree-relationships": {
       "title": "Explore relationships",
-      "body": "See selected person's parents, partner, and children here. You can edit relative connections, or unlink people without deleting their records."
+      "body": "See selected person's parents, partner, and children here. You can edit relationships, or remove them without deleting anyone's record."
     },
     "tree-relationship-actions": {
-      "title": "Edit or unlink a connection",
-      "body": "Hover over a relative to reveal Edit and Unlink. Edit changes the relationship. Unlink removes the connection without deleting either person."
+      "title": "Edit or remove a relationship",
+      "body": "Hover over a relative to reveal Edit and Remove relationship. Edit changes the relationship. Remove relationship takes away the connection without deleting either person."
     },
     "tree-to-people": {
       "title": "Explore everyone in the project",

@@ -50,35 +50,31 @@
     "viewAllSourcesCount_one": "View all {{count}} source",
     "viewAllSourcesCount_other": "View all {{count}} sources",
     "openSourceNamed": "Open source {{title}}",
-    "unlinkNamed": "Unlink {{title}}",
-    "unlinkSource": "Unlink source",
-    "unlinkTitle": "Unlink source?",
     "unlinkQuestion": "Remove the connection between “{{source}}” and “{{record}}”?",
-    "unlinkWarning": "Only this connection will be removed. Both records and their other connections will remain in the project.",
-    "unlink": "Unlink"
+    "unlinkWarning": "Only this connection will be removed. Both records and their other connections will remain in the project."
   },
   "toasts": {
     "connectedRecordUnavailable": "The connected record is no longer available.",
     "sourceUnavailable": "The source is no longer available.",
     "sourceOrRecordUnavailable": "The source or connected record is no longer available.",
     "sourceLinkNotRemoved": "The source link could not be removed.",
-    "sourceUnlinked": "Source unlinked.",
+    "sourceUnlinked": "Link removed.",
     "checkDate": "Check the historical date before saving.",
     "fileUpdated": "File updated.",
     "enterFileName": "Enter a file name before saving.",
     "fileRenamed": "File renamed.",
     "fileNoLongerLinked": "This file is no longer linked.",
     "linkedRecordNotFound": "Linked record not found.",
-    "fileNotUnlinked": "The file could not be unlinked.",
+    "fileNotUnlinked": "The link to the file could not be removed.",
     "folderCreated": "Folder created.",
     "folderRenamed": "Folder renamed.",
     "sourceCreated": "Source created.",
     "sourceUpdated": "Source updated.",
-    "sourceDeleted": "Source permanently deleted.",
-    "folderDeleted": "Folder permanently deleted.",
-    "filesDeleted_one": "File permanently deleted.",
-    "filesDeleted_other": "Files permanently deleted.",
-    "selectedDeleted": "Selected Archive items permanently deleted.",
+    "sourceDeleted": "Source deleted.",
+    "folderDeleted": "Folder deleted.",
+    "filesDeleted_one": "File deleted.",
+    "filesDeleted_other": "Files deleted.",
+    "selectedDeleted": "Selected Archive items deleted.",
     "placeUnavailable": "The selected place is no longer available.",
     "placesNotUpdated": "Places could not be updated.",
     "placeLinksNotUpdated": "Place links could not be updated.",
@@ -239,29 +235,10 @@
       "place": "this place"
     },
     "openNamed": "Open {{name}} in Archive",
-    "unlinkFrom": {
-      "person": "Unlink {{name}} from this person",
-      "note": "Unlink {{name}} from this note",
-      "place": "Unlink {{name}} from this place",
-      "source": "Unlink {{name}} from this source"
-    },
-    "unlinkFile": "Unlink file",
     "noFilesLinked": "No files linked.",
-    "unlinkTitle": {
-      "person": "Unlink file from person?",
-      "note": "Unlink file from note?",
-      "place": "Unlink file from place?",
-      "source": "Unlink file from source?"
-    },
-    "closeUnlink": "Close unlink confirmation",
+    "closeUnlink": "Close remove link confirmation",
     "notDeleted": "The file will not be deleted.",
-    "unlinkWarning": "Only the connection between “{{file}}” and “{{record}}” will be removed. The file will remain available in Archive and keep all its other connections.",
-    "unlinked": {
-      "person": "File unlinked from person.",
-      "note": "File unlinked from note.",
-      "place": "File unlinked from place.",
-      "source": "File unlinked from source."
-    }
+    "unlinkWarning": "Only the connection between “{{file}}” and “{{record}}” will be removed. The file will remain available in Archive and keep all its other connections."
   },
   "library": {
     "allFiles": "All files",
@@ -333,7 +310,6 @@
     "clearSelection": "Clear selection",
     "addLinks": "Add links",
     "addToCanvas": "Add to canvas",
-    "deletePermanently": "Delete permanently",
     "actions": "Actions",
     "add": "Add",
     "edit": "Edit",
@@ -348,8 +324,10 @@
     "renameFile": "Rename file",
     "renameFolder": "Rename folder",
     "sourceActions": "Source actions",
-    "addSourceToFavourites": "Add source to favourites",
-    "removeSourceFromFavourites": "Remove source from favourites"
+    "deleteFile": "Delete file",
+    "deleteFolder": "Delete folder",
+    "deleteSource": "Delete source",
+    "deleteSelected": "Delete selected"
   },
   "bulk": {
     "selected": {
@@ -370,27 +348,23 @@
     "openPlaceNamed": "Open {{name}} in Places",
     "openProfileFor": "Open profile for {{name}}",
     "personProfile": "Person profile",
-    "removeFromSource": "Remove {{name}} from source",
-    "removeLink": "Remove link",
-    "unlink": "Unlink",
-    "unlinkFromSource": "Unlink {{name}} from source",
-    "unlinkNamed": "Unlink {{name}}",
-    "unlinkPhoto": "Unlink photo",
     "unnamedPlace": "Unnamed place"
   },
   "deleteDialog": {
-    "title": "Delete permanently?",
-    "folderTitle": "Delete folder permanently?",
-    "sourceTitle": "Delete source permanently?",
-    "cannotUndo": "This action cannot be undone.",
+    "folderTitle": "Delete folder?",
+    "sourceTitle": "Delete source?",
     "filesImpact_one": "The file and all links to People, Events, Notes, Places, and Sources will be removed. Connected records will not be deleted.",
     "filesImpact_other": "The files and all links to People, Events, Notes, Places, and Sources will be removed. Connected records will not be deleted.",
     "nestedFolders_one": "{{count}} nested folder",
     "nestedFolders_other": "{{count}} nested folders",
-    "folderImpact": "{{folders}} and {{files}} will be permanently deleted. Connections will be removed; connected genealogy records will remain.",
+    "folderImpact": "{{folders}} and {{files}} will be deleted. Connections will be removed; connected genealogy records will remain.",
     "bulkImpact": "Selected folders, their contents, selected files, and file links will be removed. Connected genealogy records will remain.",
-    "sourceCannotRestore": "The Source record cannot be restored.",
-    "sourceImpact": "Its connections will be removed. Linked files, Photos, People, Events, Notes, and Places will not be deleted."
+    "sourceImpact": "Its connections will be removed. Linked files, Photos, People, Events, Notes, and Places will not be deleted.",
+    "fileTitle": "Delete file?",
+    "filesTitle_one": "Delete {{count}} file?",
+    "filesTitle_other": "Delete {{count}} files?",
+    "itemsTitle_one": "Delete {{count}} item?",
+    "itemsTitle_other": "Delete {{count}} items?"
   },
   "details": {
     "addDetails": "Add details",
@@ -462,10 +436,7 @@
     "noSourcesCreate": "Create a lightweight source record to document where files and information came from."
   },
   "fileSections": {
-    "tagPerson": "Tag person",
-    "addEvent": "Add event",
-    "addNote": "Add note",
-    "addSource": "Add source",
+    "tagPerson": "Tag people",
     "metadata": "File metadata",
     "noPeople": "No people linked to this file.",
     "noEvents": "No events linked to this file.",
@@ -475,7 +446,7 @@
   },
   "folderInspector": {
     "newSubfolder": "New subfolder",
-    "addFile": "Add file",
+    "addFile": "Add files",
     "details": "Folder details",
     "location": "Location",
     "created": "Created",
@@ -629,16 +600,7 @@
   "unlinkDialog": {
     "onlyConnection": "Only the connection will be removed.",
     "bodySource": "“{{record}}” will no longer be linked to the source “{{owner}}”. Neither record will be deleted.",
-    "bodyFile": "“{{record}}” will no longer be linked to the file “{{owner}}”. Neither record will be deleted.",
-    "title": {
-      "person": "Unlink person?",
-      "event": "Unlink event?",
-      "note": "Unlink note?",
-      "place": "Unlink place?",
-      "photo": "Unlink photo?",
-      "source": "Unlink source?",
-      "file": "Unlink file?"
-    }
+    "bodyFile": "“{{record}}” will no longer be linked to the file “{{owner}}”. Neither record will be deleted."
   },
   "documents": {
     "noOriginal": "This file has no viewable original.",

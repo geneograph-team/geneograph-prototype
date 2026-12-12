@@ -47,7 +47,6 @@
     "selectedRecords_other": "Выбрано {{count}} записей",
     "saveChanges": "Сохранить изменения",
     "connect": "Связать",
-    "disconnect": "Убрать связь",
     "uploaded": "Загружено",
     "loadMore": "Показать ещё",
     "previewNamed": "Просмотр: {{name}}",
@@ -166,7 +165,7 @@
     "collections_other": "{{count}} коллекций связано."
   },
   "mediaPicker": {
-    "favoritesOnly": "Только избранное",
+    "favoritesOnly": "Только избранные",
     "taggedWithPerson": "Связанные с этим человеком",
     "person": "Человек",
     "searchPeople": "Поиск людей",
@@ -262,7 +261,6 @@
     "nextRecord": "Следующая запись",
     "ofTotal": "{{current}} из {{total}}",
     "recordUnavailable": "Эта запись больше недоступна.",
-    "unlink": "Отвязать",
     "openIn": {
       "photos": "Открыть в разделе «Альбомы»",
       "archive": "Открыть в разделе «Архив»",

@@ -1136,7 +1136,7 @@ function openConnectedNoteUnlinkConfirm({
           <div class="modal-header">
             <div>
               <h2 id="connectedNoteUnlinkTitle">
-                ${escapeHtml(noteEntityText(contextType, 'unlinkTitle'))}
+                ${escapeHtml(i18nT('common:links.removeTitle'))}
               </h2>
 
               <p data-user-content>
@@ -1190,7 +1190,7 @@ function openConnectedNoteUnlinkConfirm({
               class="button danger"
               type="button"
               data-confirm-connected-note-unlink>
-              ${escapeHtml(notesText('connected.unlink'))}
+              ${escapeHtml(i18nT('common:links.remove'))}
             </button>
           </div>
         </div>
@@ -1241,7 +1241,7 @@ function openConnectedNoteUnlinkConfirm({
                 });
 
                 showToast(
-                    noteEntityText(contextType, 'unlinked')
+                    notesText('toasts.linkRemoved')
                 );
             }
         );
@@ -2408,8 +2408,8 @@ function renderEventRelationItem({
                     "
                     type="button"
                     ${removeAttributes}
-                    aria-label="${escapeHtml(notesText('actions.unlinkNamed', { name: eventTitle }))}"
-                    title="${escapeHtml(notesText('actions.unlink'))}">
+                    aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name: eventTitle }))}"
+                    title="${escapeHtml(i18nT('common:links.remove'))}">
 
                     ${icon.unlink}
                   </button>
@@ -2493,8 +2493,8 @@ function renderNoteLinkedRecordRows(
                         data-note-linked-id="${escapeHtml(
                             person.id
                         )}"
-                        aria-label="${escapeHtml(notesText('actions.unlinkNamed', { name }))}"
-                        title="${escapeHtml(notesText('actions.unlink'))}">
+                        aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name }))}"
+                        title="${escapeHtml(i18nT('common:links.remove'))}">
 
                         ${icon.unlink}
                       </button>
@@ -2586,8 +2586,8 @@ function renderNoteLinkedRecordRows(
                         data-note-linked-id="${escapeHtml(
                             place.id
                         )}"
-                        aria-label="${escapeHtml(notesText('actions.unlinkNamed', { name: primaryName }))}"
-                        title="${escapeHtml(notesText('actions.unlink'))}">
+                        aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name: primaryName }))}"
+                        title="${escapeHtml(i18nT('common:links.remove'))}">
 
                         ${icon.unlink}
                       </button>
@@ -2753,7 +2753,7 @@ function renderNoteLinkedRecordRows(
                         record.id
                     )}"
                     aria-label="${escapeHtml(noteEntityText(type, 'removeLink'))}"
-                    title="${escapeHtml(notesText('linked.removeLink'))}">
+                    title="${escapeHtml(i18nT('common:links.remove'))}">
 
                     ${icon.close}
                   </button>
@@ -2816,8 +2816,8 @@ function renderNoteLinkedPhotoGrid(
                     data-note-linked-id="${escapeHtml(
                         photo.id
                     )}"
-                    aria-label="${escapeHtml(notesText('actions.unlinkNamed', { name: label }))}"
-                    title="${escapeHtml(notesText('actions.unlink'))}">
+                    aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name: label }))}"
+                    title="${escapeHtml(i18nT('common:links.remove'))}">
 
                     ${icon.unlink}
                   </button>
@@ -3070,8 +3070,8 @@ function renderRelatedNoteRelationItem({
                     "
                     type="button"
                     ${removeAttributes}
-                    aria-label="${escapeHtml(notesText('actions.unlinkNamed', { name: title }))}"
-                    title="${escapeHtml(notesText('actions.unlink'))}">
+                    aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name: title }))}"
+                    title="${escapeHtml(i18nT('common:links.remove'))}">
 
                     ${icon.unlink}
                   </button>

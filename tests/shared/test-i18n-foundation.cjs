@@ -1401,9 +1401,9 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         'people namespace must be registered'
     );
     bundleCtx.state.language = 'ru';
-    assert.equal(bundleCtx.i18nT('people:directory.peopleCount', { count: 1 }), '1 человек');
-    assert.equal(bundleCtx.i18nT('people:directory.peopleCount', { count: 2 }), '2 человека');
-    assert.equal(bundleCtx.i18nT('people:directory.peopleCount', { count: 5 }), '5 человек');
+    assert.equal(bundleCtx.i18nT('people:directory.peopleDeleted', { count: 1 }), 'Удалён 1 человек.');
+    assert.equal(bundleCtx.i18nT('people:directory.peopleDeleted', { count: 2 }), 'Удалено 2 человека.');
+    assert.equal(bundleCtx.i18nT('people:directory.peopleDeleted', { count: 5 }), 'Удалено 5 человек.');
     assert.equal(
         bundleCtx.i18nT('people:review.findings.templates.deathBeforeBirthSummary', {
             person: 'Сильвер',
@@ -1413,7 +1413,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         'Сильвер: смерть (1900) указана раньше рождения (1920).'
     );
     bundleCtx.state.language = 'en';
-    assert.equal(bundleCtx.i18nT('people:directory.peopleCount', { count: 2 }), '2 people');
+    assert.equal(bundleCtx.i18nT('people:directory.peopleDeleted', { count: 2 }), '2 people deleted.');
     bundleCtx.state.language = 'ru';
 
     const silverSession = bundleCtx.createLocalizedFieldSession('person', realSilver, 'names.first', { projectId: 'p1' });

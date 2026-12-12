@@ -737,7 +737,7 @@ function openDeletePlaceSavedFilterConfirm(savedFilterId)
           </div>
           <div class="modal-footer">
             <button class="button secondary" type="button" data-close>${escapeHtml(placesText('directory.cancel'))}</button>
-            <button class="button danger" type="button" id="confirmDeletePlaceSavedFilter">${escapeHtml(placesText('savedFilters.delete'))}</button>
+            <button class="button danger" type="button" id="confirmDeletePlaceSavedFilter">${escapeHtml(i18nT('common:delete.confirm'))}</button>
           </div>
         </div>
       `);

@@ -909,7 +909,7 @@ function profileConnectedActions(person, kind)
         { id: 'open', label: recordPreviewOpenLabel(kind), icon: 'openlink', run: item => open(item.id) },
         // A note opens in its editor, so Open already edits it.
         ...kind !== 'notes' ? [{ id: 'edit', label: peopleText('common.edit'), icon: 'edit', run: item => openProfileConnectedRecordEditor(person, kind, item.id) }] : [],
-        { id: 'unlink', label: peopleText('profile.unlinkFromPerson'), icon: 'unlink', run: item => unlinkProfileConnectedRecord(person, kind, item.id) }
+        { id: 'unlink', label: i18nT('common:links.remove'), icon: 'unlink', run: item => unlinkProfileConnectedRecord(person, kind, item.id) }
     ];
 }
 

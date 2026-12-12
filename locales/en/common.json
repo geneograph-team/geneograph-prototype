@@ -126,5 +126,14 @@
   "toolbar": {
     "filters": "Filters",
     "closeSearch": "Close search"
+  },
+  "delete": {
+    "cannotUndo": "This can't be undone.",
+    "confirm": "Delete"
+  },
+  "links": {
+    "remove": "Remove link",
+    "removeNamed": "Remove link: {{name}}",
+    "removeTitle": "Remove link?"
   }
 }

@@ -1925,7 +1925,7 @@ function openDeleteGeneographCollectionModal(
               class="button danger"
               type="button"
               id="geneographConfirmDeleteCollection">
-              ${escapeHtml(geneoText('collections.delete'))}
+              ${escapeHtml(i18nT('common:delete.confirm'))}
             </button>
           </div>
         </div>
@@ -2519,7 +2519,7 @@ function openDeleteGeneographBoardConfirm(boardId)
 
           <div class="modal-body">
             <p>${escapeHtml(geneoText('deleteBoard.explanation'))}</p>
-            <p><strong>${escapeHtml(geneoText('deleteBoard.warning'))}</strong></p>
+            <p><strong>${escapeHtml(i18nT('common:delete.cannotUndo'))}</strong></p>
           </div>
 
           <div class="modal-footer">
@@ -2534,7 +2534,7 @@ function openDeleteGeneographBoardConfirm(boardId)
               class="button danger"
               type="button"
               data-confirm-geneo-board-delete>
-              ${escapeHtml(geneoText('deleteBoard.confirm'))}
+              ${escapeHtml(i18nT('common:delete.confirm'))}
             </button>
           </div>
         </div>

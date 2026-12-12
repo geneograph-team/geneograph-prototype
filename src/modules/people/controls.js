@@ -15,10 +15,8 @@ function openDeletePeopleConfirm(personIds)
     const remaining = count - 5;
 
     const heading = count === 1
-        ? peopleText('directory.deleteThisPerson')
-        : peopleText('directory.deleteSelectedPeople');
-    const selectedLabel = peopleText('directory.peopleCount', { count });
-    const selectedCount = `${peopleText('directory.selected')}: ${selectedLabel}`;
+        ? peopleText('directory.deletePersonTitle')
+        : peopleText('directory.deleteConfirmTitle', { count });
     const warning = count === 1
         ? peopleText('directory.deleteSingleWarning')
         : peopleText('directory.deleteMultipleWarning');
@@ -26,7 +24,7 @@ function openDeletePeopleConfirm(personIds)
         ? peopleText('directory.andMore', { count: remaining })
         : '';
 
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePeopleTitle"><div class="modal-header"><div><h2 id="deletePeopleTitle">${escapeHtml(heading)}</h2><p>${escapeHtml(selectedCount)}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button></div><div class="modal-body"><div class="people-delete-confirm-copy"><p>${escapeHtml(warning)}</p><ul>${visibleNames}</ul>${remaining > 0 ? `<p class="people-delete-remaining">${escapeHtml(remainingLabel)}</p>` : ''}<p>${escapeHtml(peopleText('directory.deleteConfirmBody'))}</p></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(peopleText('common.cancel'))}</button><button class="button danger" type="button" data-confirm-delete-people>${escapeHtml(count === 1 ? peopleText('directory.deletePerson') : peopleText('directory.deletePeople'))}</button></div></div>`);
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePeopleTitle"><div class="modal-header"><div><h2 id="deletePeopleTitle">${escapeHtml(heading)}</h2><p>${escapeHtml(i18nT('common:delete.cannotUndo'))}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button></div><div class="modal-body"><div class="people-delete-confirm-copy"><p>${escapeHtml(warning)}</p><ul>${visibleNames}</ul>${remaining > 0 ? `<p class="people-delete-remaining">${escapeHtml(remainingLabel)}</p>` : ''}<p>${escapeHtml(peopleText('directory.deleteConfirmBody'))}</p></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(peopleText('common.cancel'))}</button><button class="button danger" type="button" data-confirm-delete-people>${escapeHtml(i18nT('common:delete.confirm'))}</button></div></div>`);
 
     modalBackdrop.querySelector('[data-confirm-delete-people]')
         ?.addEventListener('click', () => deletePeopleRecords(validIds));

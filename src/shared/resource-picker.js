@@ -629,7 +629,7 @@ function openResourcePicker(adapter, options = {})
         root.querySelector('.rp-footer-actions [data-rp-action="results"]').hidden = session.view !== 'selected';
         const transfer = root.querySelector('[data-rp-action="preview-transfer"]');
         transfer.hidden = session.view !== 'preview';
-        transfer.textContent = session.selectedIds.has(session.previewId) ? i18nT('shared:picker.disconnect') : i18nT('shared:picker.connect');
+        transfer.textContent = session.selectedIds.has(session.previewId) ? i18nT('common:links.remove') : i18nT('shared:picker.connect');
         root.querySelector('[data-rp-action="filters"]').classList.toggle('is-active', Object.values(session.filters).some(Boolean));
         if (session.busy) root.querySelectorAll('button,input,select').forEach(control => { control.disabled = true; });
     };

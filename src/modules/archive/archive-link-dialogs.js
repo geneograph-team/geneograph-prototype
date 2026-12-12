@@ -1866,7 +1866,7 @@ function openArchiveUnlinkConfirm({
             <div>
               <h2 id="archiveUnlinkTitle">
                 ${escapeHtml(
-                    archiveText(`unlinkDialog.title.${entityType}`)
+                    i18nT('common:links.removeTitle')
                 )}
               </h2>
 
@@ -1919,7 +1919,7 @@ function openArchiveUnlinkConfirm({
               type="button"
               data-archive-unlink-confirm>
               ${escapeHtml(
-                    archiveText('connected.unlink')
+                    i18nT('common:links.remove')
                 )}
             </button>
           </div>
@@ -2057,8 +2057,7 @@ function openArchiveDeleteFileConfirm(fileIds)
 {
     const files = archiveUniqueIds(fileIds).map(id => archiveFileById(id)).filter(Boolean);
     if (!files.length) return;
-    const label = files.length === 1 ? files[0].name : archiveText('move.fileCount', { count: files.length });
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="archiveDeleteFileTitle"><div class="modal-header"><div><h2 id="archiveDeleteFileTitle">${escapeHtml(archiveText('deleteDialog.title'))}</h2><p data-user-content>${escapeHtml(label)}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><div class="delete-summary"><strong>${escapeHtml(archiveText('deleteDialog.cannotUndo'))}</strong><span>${escapeHtml(archiveText('deleteDialog.filesImpact', { count: files.length }))}</span></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button danger" type="button" data-archive-delete-file-confirm>${escapeHtml(archiveText('actions.deletePermanently'))}</button></div></div>`);
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="archiveDeleteFileTitle"><div class="modal-header"><div><h2 id="archiveDeleteFileTitle">${escapeHtml(files.length === 1 ? archiveText('deleteDialog.fileTitle') : archiveText('deleteDialog.filesTitle', { count: files.length }))}</h2>${files.length === 1 ? `<p data-user-content>${escapeHtml(files[0].name)}</p>` : ''}</div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><div class="delete-summary"><strong>${escapeHtml(i18nT('common:delete.cannotUndo'))}</strong><span>${escapeHtml(archiveText('deleteDialog.filesImpact', { count: files.length }))}</span></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button danger" type="button" data-archive-delete-file-confirm>${escapeHtml(i18nT('common:delete.confirm'))}</button></div></div>`);
     modalBackdrop.querySelector('[data-archive-delete-file-confirm]')?.addEventListener('click', () =>
     {
         if (!deleteArchiveFilesPermanently(files.map(file => file.id))) return;
@@ -2076,7 +2075,7 @@ function openArchiveDeleteFolderConfirm(folderId)
         return;
     }
     const impact = archiveFolderImpact(folder.id);
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="archiveDeleteFolderTitle"><div class="modal-header"><div><h2 id="archiveDeleteFolderTitle">${escapeHtml(archiveText('deleteDialog.folderTitle'))}</h2><p data-user-content>${escapeHtml(archiveFolderDisplayName(folder))}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><div class="delete-summary"><strong>${escapeHtml(archiveText('deleteDialog.cannotUndo'))}</strong><span>${escapeHtml(archiveText('deleteDialog.folderImpact', { folders: archiveText('deleteDialog.nestedFolders', { count: impact.folders }), files: archiveText('move.fileCount', { count: impact.files }) }))}</span></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button danger" type="button" data-archive-delete-folder-confirm>${escapeHtml(archiveText('actions.deletePermanently'))}</button></div></div>`);
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="archiveDeleteFolderTitle"><div class="modal-header"><div><h2 id="archiveDeleteFolderTitle">${escapeHtml(archiveText('deleteDialog.folderTitle'))}</h2><p data-user-content>${escapeHtml(archiveFolderDisplayName(folder))}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><div class="delete-summary"><strong>${escapeHtml(i18nT('common:delete.cannotUndo'))}</strong><span>${escapeHtml(archiveText('deleteDialog.folderImpact', { folders: archiveText('deleteDialog.nestedFolders', { count: impact.folders }), files: archiveText('move.fileCount', { count: impact.files }) }))}</span></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button danger" type="button" data-archive-delete-folder-confirm>${escapeHtml(i18nT('common:delete.confirm'))}</button></div></div>`);
     modalBackdrop
         .querySelector(
             '[data-archive-delete-folder-confirm]'
@@ -2447,13 +2446,13 @@ function openArchiveBulkDeleteConfirm(folderIds, fileIds)
         ...archiveProjectFiles().filter(file => deletedFolderIds.has(archiveFileFolderId(file))).map(file => file.id)]);
     if (!deletedFolderIds.size && !deletedFiles.size) return;
     openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="archiveBulkDeleteTitle">
-        <div class="modal-header"><div><h2 id="archiveBulkDeleteTitle">${escapeHtml(archiveText('deleteDialog.title'))}</h2>
+        <div class="modal-header"><div><h2 id="archiveBulkDeleteTitle">${escapeHtml(archiveText('deleteDialog.itemsTitle', { count: items.folders.length + items.files.length }))}</h2>
         <p>${escapeHtml(archiveText('move.folderCount', { count: deletedFolderIds.size }))}, ${escapeHtml(archiveText('move.fileCount', { count: deletedFiles.size }))}</p></div>
         <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
-        <div class="modal-body"><div class="delete-summary"><strong>${escapeHtml(archiveText('deleteDialog.cannotUndo'))}</strong>
+        <div class="modal-body"><div class="delete-summary"><strong>${escapeHtml(i18nT('common:delete.cannotUndo'))}</strong>
         <span>${escapeHtml(archiveText('deleteDialog.bulkImpact'))}</span></div></div>
         <div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
-        <button class="button danger" type="button" data-archive-bulk-delete-confirm>${escapeHtml(archiveText('actions.deletePermanently'))}</button></div></div>`);
+        <button class="button danger" type="button" data-archive-bulk-delete-confirm>${escapeHtml(i18nT('common:delete.confirm'))}</button></div></div>`);
     modalBackdrop.querySelector('[data-archive-bulk-delete-confirm]')?.addEventListener('click', () => {
         if (!deleteArchiveFilesPermanently([...deletedFiles])) return;
         const deletedFolders = (sampleData.archiveFolders || []).filter(folder => deletedFolderIds.has(folder.id));
@@ -2489,7 +2488,7 @@ function openArchiveDeleteSourceConfirm(sourceId)
 {
     const source = archiveSourceById(sourceId);
     if (!source) return;
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="archiveDeleteSourceTitle"><div class="modal-header"><div><h2 id="archiveDeleteSourceTitle">${escapeHtml(archiveText('deleteDialog.sourceTitle'))}</h2><p data-user-content>${escapeHtml(archiveSourceDisplayTitle(source))}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><div class="delete-summary"><strong>${escapeHtml(archiveText('deleteDialog.sourceCannotRestore'))}</strong><span>${escapeHtml(archiveText('deleteDialog.sourceImpact'))}</span></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button danger" type="button" data-archive-delete-source-confirm>${escapeHtml(archiveText('actions.deletePermanently'))}</button></div></div>`);
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="archiveDeleteSourceTitle"><div class="modal-header"><div><h2 id="archiveDeleteSourceTitle">${escapeHtml(archiveText('deleteDialog.sourceTitle'))}</h2><p data-user-content>${escapeHtml(archiveSourceDisplayTitle(source))}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><div class="delete-summary"><strong>${escapeHtml(i18nT('common:delete.cannotUndo'))}</strong><span>${escapeHtml(archiveText('deleteDialog.sourceImpact'))}</span></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button danger" type="button" data-archive-delete-source-confirm>${escapeHtml(i18nT('common:delete.confirm'))}</button></div></div>`);
     modalBackdrop.querySelector('[data-archive-delete-source-confirm]')?.addEventListener('click', () =>
     {
         removeSourceLinksForSource(
@@ -2633,7 +2632,7 @@ function renderArchiveItemActionsMarkup(itemMenu)
     const groups = [
         !menuInInspector && folder && innerWidth <= 900 ? [menuItem('details', 'details.details', icon.info)] : [],
         menuInInspector ? [] : headerItems,
-        [menuItem('delete', 'actions.deletePermanently', icon.trash, true)]
+        [menuItem('delete', file ? 'actions.deleteFile' : folder ? 'actions.deleteFolder' : 'actions.deleteSource', icon.trash, true)]
     ];
 
     menu.innerHTML = renderActionMenuGroups(groups.map(items => ({ items })), 'data-archive-item-action');
@@ -2888,7 +2887,7 @@ function openArchiveMobileChoiceMenu(anchor, kind, point = null)
             !folders.length && choice('links', 'actions.addLinks', icon.link),
             main.querySelector('[data-archive-selection-action="canvas"]') && choice('canvas', 'actions.addToCanvas', icon.whiteboard)
         ],
-        [choice('delete', 'actions.deletePermanently', icon.trash, true)]
+        [choice('delete', 'actions.deleteSelected', icon.trash, true)]
     ];
     menu.innerHTML = renderActionMenuGroups(groups.map(items => ({ items })), 'data-archive-mobile-choice');
     document.body.appendChild(menu);

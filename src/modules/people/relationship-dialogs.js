@@ -212,7 +212,7 @@ function openManageRelationshipsModal(personId, sidebarContext = 'tree', returnS
     const selectedKindLabel = selected
         ? peopleText(`relationships.${selected.kind}`, { defaultValue: capitalize(selected.kind) })
         : '';
-    const unlinkLabel = peopleText('common.unlink');
+    const unlinkLabel = peopleText('relationships.removeRelationship');
     const details = selected ? `<div class="manage-relationships-detail-head">
         ${renderPersonAvatar(selected.person, 'small-avatar', { element: 'span', decorative: true })}
         <div class="manage-relationships-identity"><h3 data-user-content>${escapeHtml(selectedName)}</h3><span>${escapeHtml(selectedKindLabel)}</span></div>

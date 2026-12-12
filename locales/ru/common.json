@@ -134,5 +134,14 @@
   "toolbar": {
     "filters": "Фильтры",
     "closeSearch": "Закрыть поиск"
+  },
+  "delete": {
+    "cannotUndo": "Это действие нельзя отменить.",
+    "confirm": "Удалить"
+  },
+  "links": {
+    "remove": "Удалить связь",
+    "removeNamed": "Удалить связь: {{name}}",
+    "removeTitle": "Удалить связь?"
   }
 }

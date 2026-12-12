@@ -1344,7 +1344,7 @@ function renderArchiveSelectionBar(files)
         <button class="button ghost archive-selection-clear" type="button" data-archive-selection-action="clear" aria-label="${escapeHtml(archiveText('actions.clearSelection'))}">${icon.close}</button>
         ${!folders.length ? `<button hidden type="button" data-archive-selection-action="links">${escapeHtml(archiveText('actions.addLinks'))}</button>` : ''}
         ${geneoArchiveImageTransferItems(selectedFiles.map(file => file.id)).ids.length ? `<button hidden type="button" data-archive-selection-action="canvas">${escapeHtml(archiveText('actions.addToCanvas'))}</button>` : ''}
-        <button hidden type="button" data-archive-selection-action="delete">${escapeHtml(archiveText('actions.deletePermanently'))}</button>
+        <button hidden type="button" data-archive-selection-action="delete">${escapeHtml(archiveText('actions.deleteSelected'))}</button>
       </div></div>`;
 }
 
@@ -2970,8 +2970,8 @@ function renderArchiveSourceRow(source)
             <button class="archive-row-icon-button favourite-toggle ${source.favorite ? 'active' : ''}"
               type="button" data-archive-source-favorite="${escapeHtml(source.id)}"
               aria-label="${escapeHtml(archiveText(source.favorite
-                  ? 'actions.removeSourceFromFavourites'
-                  : 'actions.addSourceToFavourites'))}">
+                  ? 'actions.removeFromFavourites'
+                  : 'actions.addToFavourites'))}">
               ${icon.star}
             </button>
             <button class="archive-row-icon-button" type="button"

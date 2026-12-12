@@ -1737,7 +1737,7 @@ function renderGeneographPersonTreeLinkSection(
                       aria-label="${escapeHtml(
                     `Unlink ${name} from this board person`
                 )}"
-                      title="${escapeHtml(geneoText('inspector.unlink'))}">
+                      title="${escapeHtml(i18nT('common:links.remove'))}">
                       ${icon.unlink}
                     </button>
                   </div>

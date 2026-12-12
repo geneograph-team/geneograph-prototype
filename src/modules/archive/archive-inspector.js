@@ -837,8 +837,8 @@ function renderArchiveFileConnectionRow({
                     data-archive-unlink-id="${escapeHtml(
                         record.id
                     )}"
-                    aria-label="${escapeHtml(archiveText('connections.unlinkNamed', { name: label }))}"
-                    title="${escapeHtml(archiveText('connections.unlink'))}">
+                    aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name: label }))}"
+                    title="${escapeHtml(i18nT('common:links.remove'))}">
 
                     ${icon.unlink}
                   </button>
@@ -919,7 +919,7 @@ function renderArchiveFilePlaces(file)
             <span class="notes-place-icon" aria-hidden="true">${icon.mapPin}</span>
             <span class="notes-place-copy"><strong data-user-content>${escapeHtml(name)}</strong><span class="notes-place-secondary">${escapeHtml(location)}</span></span>
           </button>
-          <div class="relation-actions"><button class="relation-action-button" type="button" data-archive-unlink-owner-type="file" data-archive-unlink-owner-id="${escapeHtml(file.id)}" data-archive-unlink-type="place" data-archive-unlink-id="${escapeHtml(place.id)}" aria-label="${escapeHtml(archiveText('connections.unlinkNamed', { name }))}" title="${escapeHtml(archiveText('connections.unlink'))}">${icon.unlink}</button></div>
+          <div class="relation-actions"><button class="relation-action-button" type="button" data-archive-unlink-owner-type="file" data-archive-unlink-owner-id="${escapeHtml(file.id)}" data-archive-unlink-type="place" data-archive-unlink-id="${escapeHtml(place.id)}" aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name }))}" title="${escapeHtml(i18nT('common:links.remove'))}">${icon.unlink}</button></div>
         </div>`;
       }).join('')}
     </div>`;
@@ -1353,8 +1353,8 @@ function renderArchiveSourceConnectionContent(
               ${removeAttributes(
                     recordId
                 )}
-              aria-label="${escapeHtml(archiveText('connections.unlinkNamed', { name: label }))}"
-              title="${escapeHtml(archiveText('connections.unlink'))}">
+              aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name: label }))}"
+              title="${escapeHtml(i18nT('common:links.remove'))}">
 
               ${icon.unlink}
             </button>
@@ -1433,8 +1433,8 @@ function renderArchiveSourceConnectionContent(
                       ${removeAttributes(
                             photo.id
                         )}
-                      aria-label="${escapeHtml(archiveText('connections.unlinkFromSource', { name: label }))}"
-                      title="${escapeHtml(archiveText('connections.unlinkPhoto'))}">
+                      aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name: label }))}"
+                      title="${escapeHtml(i18nT('common:links.remove'))}">
 
                       ${icon.unlink}
                     </button>
@@ -1731,8 +1731,8 @@ function renderArchiveSourceConnectionContent(
                       ${removeAttributes(
                             record.id
                         )}
-                      aria-label="${escapeHtml(archiveText('connections.removeFromSource', { name: label }))}"
-                      title="${escapeHtml(archiveText('connections.removeLink'))}">
+                      aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name: label }))}"
+                      title="${escapeHtml(i18nT('common:links.remove'))}">
 
                       ${icon.close}
                     </button>
@@ -2116,7 +2116,7 @@ function renderArchiveFileInspector(
             ),
             renderArchiveFileSectionAction(
                 'event',
-                archiveText('fileSections.addEvent')
+                archiveEntityText('event', 'add')
             ),
             archiveEntityText('event', 'count', { count: eventCount })
         )}
@@ -2129,7 +2129,7 @@ function renderArchiveFileInspector(
             ),
             renderArchiveFileSectionAction(
                 'note',
-                archiveText('fileSections.addNote')
+                archiveEntityText('note', 'add')
             ),
             archiveEntityText('note', 'count', { count: noteCount })
         )}
@@ -2142,7 +2142,7 @@ function renderArchiveFileInspector(
             ),
             renderArchiveFileSectionAction(
                 'source',
-                archiveText('fileSections.addSource')
+                archiveEntityText('source', 'add')
             ),
             archiveEntityText('source', 'count', { count: sourceCount })
         )}

@@ -240,7 +240,7 @@
     "connect": "Connect",
     "strokePattern": "Stroke pattern",
     "relationshipNotUpdated": "The relationship could not be updated.",
-    "personUnlinked": "Person unlinked from Family Tree."
+    "personUnlinked": "Link to Family Tree removed."
   },
   "editor": {
     "geneographBoardTools": "Geneograph board tools",
@@ -391,7 +391,6 @@
     "datesUnknown": "Dates unknown",
     "treeLinkActions": "Family Tree link actions",
     "changeLink": "Change link",
-    "unlink": "Unlink",
     "linkToTree": "Link this board person to Family Tree",
     "linkNeedsAttention": "Link needs attention",
     "treePersonUnavailable": "Tree person is unavailable. Choose another match.",
@@ -514,9 +513,9 @@
     "back": "Back",
     "usePhoto": "Use photo",
     "thisPhotoIsNoLongerAvailable": "This photo is no longer available. Choose another.",
-    "personAddedToBoard": "{{name}} added to board.",
+    "personAddedToBoard": "{{name}} added to canvas.",
     "personAlreadyOnBoard": "{{name}} is already on this board.",
-    "relativeAddedToBoard": "{{relative}} added to the board."
+    "relativeAddedToBoard": "{{relative}} added to the canvas."
   },
   "cardFields": {
     "photo": "Photo",
@@ -678,7 +677,7 @@
     "addSelected": "Add selected",
     "anchorUnavailable": "The original person card is no longer available.",
     "updated": "Board person updated.",
-    "added": "Person added to board."
+    "added": "Person added to canvas."
   },
   "placePicker": {
     "saveBoardOnly": "Save board-only place",
@@ -687,7 +686,7 @@
     "noMatches": "No matching places found.",
     "chooseOrUseName": "Choose a place from the results or use the entered name on this board.",
     "updated": "Place object updated.",
-    "added": "Place added to board.",
+    "added": "Place added to canvas.",
     "nowBoardOnly": "Place is now board-only."
   },
   "imagePicker": {
@@ -724,8 +723,8 @@
     "use": "Use {{name}}",
     "select": "Select {{name}}",
     "deselect": "Deselect {{name}}",
-    "imagesAdded_one": "{{count}} image added to the board.",
-    "imagesAdded_other": "{{count}} images added to the board."
+    "imagesAdded_one": "{{count}} image added to the canvas.",
+    "imagesAdded_other": "{{count}} images added to the canvas."
   },
   "arrows": {
     "none": "None",
@@ -834,7 +833,7 @@
     "duplicate": "Duplicate",
     "archive": "Archive",
     "unarchive": "Unarchive",
-    "delete": "Delete",
+    "delete": "Delete canvas",
     "duplicateUnavailable": "Duplicating boards is not available yet.",
     "archived": "Board archived.",
     "unarchived": "Board unarchived."
@@ -843,8 +842,6 @@
     "title": "Delete canvas?",
     "untitled": "Untitled canvas",
     "explanation": "This canvas, its object layout, and content created only on this canvas will be deleted. Linked project records and other canvases will remain.",
-    "warning": "This action cannot be undone.",
-    "confirm": "Delete canvas",
     "unavailable": "The canvas is unavailable. Refresh the list and try again.",
     "deleted": "Canvas deleted."
   },
@@ -870,16 +867,16 @@
   },
   "transfer": {
     "chooseBoard": "Choose a board",
-    "descriptionOne": "Add {{name}} to a Geneograph board.",
-    "descriptionMany_one": "Add {{count}} selected person to a Geneograph board.",
-    "descriptionMany_other": "Add {{count}} selected people to a Geneograph board.",
+    "descriptionOne": "Add {{name}} to a canvas.",
+    "descriptionMany_one": "Add {{count}} selected person to a canvas.",
+    "descriptionMany_other": "Add {{count}} selected people to a canvas.",
     "searchBoards": "Search boards",
     "includeArchived": "Include archived boards",
     "boards": "Boards",
     "createNewBoard": "Create new board",
     "boardName": "Board name",
     "cancel": "Cancel",
-    "addToBoard": "Add to board",
+    "addToBoard": "Add to canvas",
     "createAndAdd": "Create and add",
     "openBoard": "Open board",
     "selectBoard": "Select a board",
@@ -895,55 +892,55 @@
     "peopleUnavailable": "The selected people are no longer available.",
     "boardOpened": "Board opened.",
     "placementFailed": "Could not place selected people on the board. Try again.",
-    "peopleAdded_one": "{{count}} person added to board.",
-    "peopleAdded_other": "{{count}} people added to board.",
+    "peopleAdded_one": "{{count}} person added to canvas.",
+    "peopleAdded_other": "{{count}} people added to canvas.",
     "photo": {
-      "descriptionOne": "Add {{name}} to a Geneograph board.",
-      "descriptionMany_one": "Add {{count}} selected photo to a Geneograph board.",
-      "descriptionMany_other": "Add {{count}} selected photos to a Geneograph board.",
+      "descriptionOne": "Add {{name}} to a canvas.",
+      "descriptionMany_one": "Add {{count}} selected photo to a canvas.",
+      "descriptionMany_other": "Add {{count}} selected photos to a canvas.",
       "toAdd_one": "{{count}} photo to add",
       "toAdd_other": "{{count}} photos to add",
       "allOnThisBoard": "All selected photos are on this board",
       "unavailable": "The selected photos are no longer available.",
       "placementFailed": "Could not place selected photos on the board. Try again.",
-      "added_one": "{{count}} photo added to board.",
-      "added_other": "{{count}} photos added to board."
+      "added_one": "{{count}} photo added to canvas.",
+      "added_other": "{{count}} photos added to canvas."
     },
     "place": {
-      "descriptionOne": "Add {{name}} to a Geneograph board.",
-      "descriptionMany_one": "Add {{count}} selected place to a Geneograph board.",
-      "descriptionMany_other": "Add {{count}} selected places to a Geneograph board.",
+      "descriptionOne": "Add {{name}} to a canvas.",
+      "descriptionMany_one": "Add {{count}} selected place to a canvas.",
+      "descriptionMany_other": "Add {{count}} selected places to a canvas.",
       "toAdd_one": "{{count}} place to add",
       "toAdd_other": "{{count}} places to add",
       "allOnThisBoard": "All selected places are on this board",
       "unavailable": "The selected places are no longer available.",
       "placementFailed": "Could not place selected places on the board. Try again.",
-      "added_one": "{{count}} place added to board.",
-      "added_other": "{{count}} places added to board."
+      "added_one": "{{count}} place added to canvas.",
+      "added_other": "{{count}} places added to canvas."
     },
     "archiveImage": {
-      "descriptionOne": "Add {{name}} to a Geneograph board.",
-      "descriptionMany_one": "Add {{count}} selected image to a Geneograph board.",
-      "descriptionMany_other": "Add {{count}} selected images to a Geneograph board.",
+      "descriptionOne": "Add {{name}} to a canvas.",
+      "descriptionMany_one": "Add {{count}} selected image to a canvas.",
+      "descriptionMany_other": "Add {{count}} selected images to a canvas.",
       "toAdd_one": "{{count}} image to add",
       "toAdd_other": "{{count}} images to add",
       "allOnThisBoard": "All selected images are on this board",
       "unavailable": "The selected images are no longer available.",
       "placementFailed": "Could not place selected images on the board. Try again.",
-      "added_one": "{{count}} image added to board.",
-      "added_other": "{{count}} images added to board."
+      "added_one": "{{count}} image added to canvas.",
+      "added_other": "{{count}} images added to canvas."
     },
     "note": {
-      "descriptionOne": "Add {{name}} to a Geneograph board.",
-      "descriptionMany_one": "Add {{count}} selected note to a Geneograph board.",
-      "descriptionMany_other": "Add {{count}} selected notes to a Geneograph board.",
+      "descriptionOne": "Add {{name}} to a canvas.",
+      "descriptionMany_one": "Add {{count}} selected note to a canvas.",
+      "descriptionMany_other": "Add {{count}} selected notes to a canvas.",
       "toAdd_one": "{{count}} note to add",
       "toAdd_other": "{{count}} notes to add",
       "allOnThisBoard": "All selected notes are on this board",
       "unavailable": "The selected notes are no longer available.",
       "placementFailed": "Could not place selected notes on the board. Try again.",
-      "added_one": "{{count}} note added to board.",
-      "added_other": "{{count}} notes added to board."
+      "added_one": "{{count}} note added to canvas.",
+      "added_other": "{{count}} notes added to canvas."
     }
   },
   "review": {
@@ -970,7 +967,7 @@
     "clearStatusFilter": "Clear status filter",
     "searchBoardPeople": "Search board people",
     "copyToFamilyTree": "Copy to Family Tree",
-    "copyToBoard": "Copy to board",
+    "copyToBoard": "Copy to canvas",
     "clearValue": "Clear value",
     "facts": "Facts",
     "createInFamilyTreeAsA": "Create in Family Tree as a child of {{names}}",
@@ -985,11 +982,11 @@
     "linkToName": "Link to {{name}}",
     "familyTree": "Family Tree",
     "onBoard": "On board",
-    "addPersonToBoard": "Add person to board",
-    "unlinkFromFamilyTree": "Unlink from Family Tree?",
+    "addPersonToBoard": "Add person to canvas",
+    "unlinkFromFamilyTree": "Remove link to Family Tree?",
     "theBoardCardAndFamilyTree": "The board card and Family Tree person will be kept.",
     "theLinkWillBeRemovedWhen": "The link will be removed when you apply changes. Any sync changes selected for this person will be cleared.",
-    "unlink": "Unlink",
+    "unlink": "Remove link",
     "linkWillBeRemoved": "Link will be removed",
     "willBeCreatedInFamilyTree": "Will be created in Family Tree",
     "undo": "Undo",
@@ -1005,7 +1002,7 @@
     "noChangesSelected": "No changes selected",
     "aReviewedRecordChangedRefreshThe": "A reviewed record changed. Refresh the review to keep your choices and compare the latest values.",
     "createInTree": "Create in Tree",
-    "unlinkFromFamilyTree2": "Unlink from Family Tree",
+    "unlinkFromFamilyTree2": "Remove link to Family Tree",
     "applyChanges": "Apply changes",
     "chooseAnUnlinkedBoardPerson": "Choose an unlinked board person.",
     "clearSelectedTransfersForThesePeople": "Clear selected transfers for these people before changing the link.",
@@ -1064,7 +1061,7 @@
     "theBoardIsNoLongerAvailable": "The board is no longer available.",
     "chooseAnAvailablePersonInThis": "Choose an available person in this project.",
     "reviewedPersonIsNoLongerAvailable": "Reviewed person is no longer available.",
-    "removeThisPersonsSelectedTransfersBefore": "Remove this person’s selected transfers before unlinking, or keep the link.",
+    "removeThisPersonsSelectedTransfersBefore": "Remove this person’s selected transfers before removing the link, or keep the link.",
     "aNewPersonIdIsAlready": "A new person ID is already in use.",
     "theSelectedFactIsUnavailable": "The selected fact is unavailable.",
     "inFamilyTree": "In Family Tree",
@@ -1114,12 +1111,12 @@
     "addMissingConnection": "Add missing connection",
     "createNameInFamilyTree": "Create {{name}} in Family Tree",
     "useNameAndAddRelationship": "Use {{name}} and add relationship",
-    "addFatherToBoard": "Add father to board",
-    "addMotherToBoard": "Add mother to board",
-    "addParentToBoard": "Add parent to board",
-    "addChildToBoard": "Add child to board",
-    "addPartnerToBoard": "Add partner to board",
-    "addSiblingToBoard": "Add sibling to board",
+    "addFatherToBoard": "Add father to canvas",
+    "addMotherToBoard": "Add mother to canvas",
+    "addParentToBoard": "Add parent to canvas",
+    "addChildToBoard": "Add child to canvas",
+    "addPartnerToBoard": "Add partner to canvas",
+    "addSiblingToBoard": "Add sibling to canvas",
     "newBoardCard": "New board card",
     "addParentToFamilyTree": "Add parent to Family Tree",
     "addChildToFamilyTree": "Add child to Family Tree",
@@ -1150,8 +1147,8 @@
       "create_other": "{{count}} people to create",
       "link_one": "{{count}} person to link",
       "link_other": "{{count}} people to link",
-      "unlink_one": "{{count}} person to unlink",
-      "unlink_other": "{{count}} people to unlink",
+      "unlink_one": "{{count}} link to remove",
+      "unlink_other": "{{count}} links to remove",
       "cards_one": "{{count}} card to add",
       "cards_other": "{{count}} cards to add",
       "connections_one": "{{count}} family connection",
@@ -1241,8 +1238,8 @@
   },
   "note": {
     "nowBoardOnly": "Sticky is now board-only.",
-    "notesAdded_one": "{{count}} note added to the board.",
-    "notesAdded_other": "{{count}} notes added to the board."
+    "notesAdded_one": "{{count}} note added to the canvas.",
+    "notesAdded_other": "{{count}} notes added to the canvas."
   },
   "saveAsNote": {
     "title": "Save as note",

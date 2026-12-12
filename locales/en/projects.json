@@ -480,7 +480,7 @@
   "menu": {
     "rename": "Rename",
     "updateCover": "Update cover",
-    "delete": "Delete"
+    "delete": "Delete project"
   },
   "rename": {
     "title": "Rename project",
@@ -488,8 +488,7 @@
   },
   "delete": {
     "title": "Delete project?",
-    "description": "Delete {{project}} and all people, relationships, media, and research records owned by this project.",
-    "warning": "This action cannot be undone."
+    "description": "Delete {{project}} and all people, relationships, media, and research records owned by this project."
   },
   "create": {
     "title": "New project",

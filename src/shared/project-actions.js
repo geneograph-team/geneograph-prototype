@@ -272,9 +272,9 @@ function openDeleteProjectConfirm(projectId, anchor = null)
     openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteProjectTitle">
         <div class="modal-header"><div><h2 id="deleteProjectTitle">${text('delete.title')}</h2><p>${escapeHtml(i18nT('projects:delete.description', { project: name }))}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
         <div class="modal-body">
-          <p class="project-delete-warning">${text('delete.warning')}</p>
+          <p class="project-delete-warning">${escapeHtml(i18nT('common:delete.cannotUndo'))}</p>
         </div>
-        <div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button danger" type="button" data-confirm-project-delete>${text('hero.delete')}</button></div>
+        <div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button danger" type="button" data-confirm-project-delete>${escapeHtml(i18nT('common:delete.confirm'))}</button></div>
       </div>`);
     bindProjectActionModalReturnFocus(anchor);
     modalBackdrop.querySelector('[data-confirm-project-delete]')?.addEventListener('click', () => deleteProject(project.id));

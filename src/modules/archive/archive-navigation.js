@@ -1440,8 +1440,8 @@ function renderConnectedFileItem({
                   data-connected-file-context-id="${escapeHtml(
                         contextId
                     )}"
-                  aria-label="${escapeHtml(archiveText(`connectedFiles.unlinkFrom.${contextType}`, { name: title }))}"
-                  title="${escapeHtml(archiveText('connectedFiles.unlinkFile'))}">
+                  aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name: title }))}"
+                  title="${escapeHtml(i18nT('common:links.remove'))}">
 
                   ${icon.unlink}
                 </button>
@@ -1702,7 +1702,7 @@ function openConnectedFileUnlinkConfirm({
               <h2
                 id="connectedFileUnlinkTitle">
 
-                ${escapeHtml(archiveText(`connectedFiles.unlinkTitle.${contextType}`))}
+                ${escapeHtml(i18nT('common:links.removeTitle'))}
               </h2>
 
               <p data-user-content>
@@ -1766,7 +1766,7 @@ function openConnectedFileUnlinkConfirm({
               type="button"
               data-confirm-connected-file-unlink>
 
-              ${escapeHtml(archiveText('connectedFiles.unlinkFile'))}
+              ${escapeHtml(i18nT('common:links.remove'))}
             </button>
           </div>
         </div>
@@ -1823,7 +1823,7 @@ function openConnectedFileUnlinkConfirm({
                     render();
                 }
 
-                showToast(archiveText(`connectedFiles.unlinked.${contextType}`));
+                showToast(archiveText('toasts.linkRemoved'));
             }
         );
 }

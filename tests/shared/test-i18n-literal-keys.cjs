@@ -82,7 +82,7 @@ for (const helper of ['peopleText', 'geneoText', 'placesText', 'archiveText', 'n
 assert.ok(checked.get('i18nT') > 500, `Expected literal i18nT keys, found ${checked.get('i18nT')}`);
 assert.equal(catalogHasKey('en', 'settings:modal.title'), true);
 assert.equal(catalogHasKey('en', 'settings:modal.missingKeyForGuard'), false);
-assert.equal(catalogHasKey('ru', 'people:directory.peopleCount'), true, 'Expected Russian plural forms to resolve');
+assert.equal(catalogHasKey('ru', 'people:directory.peopleDeleted'), true, 'Expected Russian plural forms to resolve');
 assert.deepEqual(missing, [], 'Literal catalog keys missing from a catalog');
 
 const total = [...checked.values()].reduce((sum, count) => sum + count, 0);

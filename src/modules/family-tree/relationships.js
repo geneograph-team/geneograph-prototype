@@ -335,7 +335,7 @@ function renderRelation(item)
                     class="relation-action-button danger"
                     type="button"
                     aria-label="${escapeHtml(peopleText('relationships.unlinkNamed', { name }))}"
-                    title="${escapeHtml(peopleText('relationships.unlinkRelationship'))}"
+                    title="${escapeHtml(peopleText('relationships.removeRelationship'))}"
                     data-unlink-relationship>
                     ${icon.unlink}
                   </button>

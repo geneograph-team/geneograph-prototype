@@ -51,7 +51,7 @@ assert.deepEqual([...context.recordPreviewResolve('photos', 'ph1', 'p1').albumNa
 
 const markup = context.renderRecordPreviewActions([
     { id: 'open', label: 'Open "<b>"', icon: 'openlink' },
-    { id: 'unlink', label: 'Unlink', icon: 'unlink' }
+    { id: 'unlink', label: 'Remove link', icon: 'unlink' }
 ]);
 assert.match(markup, /data-record-preview-action="open"/);
 assert.match(markup, /aria-label="Open &quot;&lt;b&gt;&quot;"/, 'labels are escaped');

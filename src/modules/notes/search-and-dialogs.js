@@ -392,7 +392,7 @@ function openDeleteNoteModal(
               </h2>
 
               <p>
-                ${escapeHtml(notesText('delete.body'))}
+                ${escapeHtml(i18nT('common:delete.cannotUndo'))}
               </p>
             </div>
 
@@ -435,7 +435,7 @@ function openDeleteNoteModal(
               class="button danger"
               type="button"
               id="notesConfirmDelete">
-              ${escapeHtml(notesText('actions.deletePermanently'))}
+              ${escapeHtml(i18nT('common:delete.confirm'))}
             </button>
           </div>
         </div>
@@ -992,7 +992,7 @@ function openDeleteCollectionModal(
               class="button danger"
               type="button"
               id="notesConfirmDeleteCollection">
-              ${escapeHtml(notesText('collections.delete'))}
+              ${escapeHtml(i18nT('common:delete.confirm'))}
             </button>
           </div>
         </div>

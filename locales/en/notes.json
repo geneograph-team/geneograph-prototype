@@ -3,11 +3,9 @@
     "person": {
       "contextLabel": "Person",
       "title": "People",
-      "add": "Tag person",
+      "add": "Tag people",
       "empty": "No people linked to this note.",
       "record": "Person record",
-      "unlinkTitle": "Unlink note from person?",
-      "unlinked": "Note unlinked from person.",
       "removeLink": "Remove person link",
       "count_one": "{{count}} person",
       "count_other": "{{count}} people"
@@ -15,12 +13,10 @@
     "place": {
       "contextLabel": "Place",
       "title": "Places",
-      "add": "Add place",
+      "add": "Add places",
       "empty": "No places linked to this note.",
       "unnamed": "Unnamed place",
       "record": "Place record",
-      "unlinkTitle": "Unlink note from place?",
-      "unlinked": "Note unlinked from place.",
       "removeLink": "Remove place link",
       "count_one": "{{count}} place",
       "count_other": "{{count}} places"
@@ -28,12 +24,10 @@
     "event": {
       "contextLabel": "Event",
       "title": "Events",
-      "add": "Add event",
+      "add": "Add events",
       "empty": "No events linked to this note.",
       "unnamed": "Untitled event",
       "record": "Event record",
-      "unlinkTitle": "Unlink note from event?",
-      "unlinked": "Note unlinked from event.",
       "removeLink": "Remove event link",
       "count_one": "{{count}} event",
       "count_other": "{{count}} events"
@@ -41,12 +35,10 @@
     "photo": {
       "contextLabel": "Photo",
       "title": "Photos",
-      "add": "Add photo",
+      "add": "Add photos",
       "empty": "No photos linked to this note.",
       "unnamed": "Untitled photo",
       "record": "Photo",
-      "unlinkTitle": "Unlink note from photo?",
-      "unlinked": "Note unlinked from photo.",
       "removeLink": "Remove photo link",
       "count_one": "{{count}} photo",
       "count_other": "{{count}} photos"
@@ -54,12 +46,10 @@
     "source": {
       "contextLabel": "Source",
       "title": "Sources",
-      "add": "Add source",
+      "add": "Add sources",
       "empty": "No sources linked to this note.",
       "unnamed": "Untitled source",
       "record": "Source record",
-      "unlinkTitle": "Unlink note from source?",
-      "unlinked": "Note unlinked from source.",
       "removeLink": "Remove source link",
       "count_one": "{{count}} source",
       "count_other": "{{count}} sources"
@@ -67,12 +57,10 @@
     "archiveFile": {
       "contextLabel": "File",
       "title": "Archive",
-      "add": "Add file",
+      "add": "Add files",
       "empty": "No files linked to this note.",
       "unnamed": "Untitled file",
       "record": "Archive file",
-      "unlinkTitle": "Unlink note from file?",
-      "unlinked": "Note unlinked from file.",
       "removeLink": "Remove file link",
       "count_one": "{{count}} file",
       "count_other": "{{count}} files"
@@ -89,8 +77,8 @@
     "none": "No collections",
     "noneAssigned": "No collection assigned",
     "noCollection": "No collection",
-    "removeNamed": "Remove {{name}} from this note",
-    "remove": "Remove from this note",
+    "removeNamed": "Remove from collection: {{name}}",
+    "remove": "Remove from collection",
     "emptyNote": "This note is not in a collection.",
     "addTo": "Add to collection",
     "count_one": "{{count}} collection",
@@ -129,7 +117,7 @@
     "noteNotFound": "Note not found.",
     "noLongerLinked": "This note is no longer linked.",
     "linkedRecordNotFound": "Linked record not found.",
-    "unlinkFailed": "The note could not be unlinked.",
+    "unlinkFailed": "The link to the note could not be removed.",
     "favoriteAdded": "Added to favourites.",
     "favoriteRemoved": "Removed from favourites.",
     "removedFromCollection": "Removed from collection.",
@@ -209,13 +197,10 @@
     "favoriteNamed": "Add {{title}} to favourites",
     "unfavoriteNamed": "Remove {{title}} from favourites",
     "moreFor": "More actions for {{title}}",
-    "unlink": "Unlink",
-    "unlinkNamed": "Unlink {{name}}",
-    "deletePermanently": "Delete permanently",
     "duplicate": "Duplicate",
     "archive": "Archive",
     "unarchive": "Unarchive",
-    "delete": "Delete",
+    "delete": "Delete note",
     "addToCanvas": "Add to canvas"
   },
   "dates": {
@@ -239,10 +224,9 @@
   "connected": {
     "empty": "No connected notes.",
     "thisItem": "this item",
-    "closeUnlink": "Close unlink confirmation",
+    "closeUnlink": "Close remove link confirmation",
     "notDeleted": "The note will not be deleted.",
     "unlinkBody": "Only the connection between “{{note}}” and “{{record}}” will be removed. The note will remain available in Notes and keep all its other links.",
-    "unlink": "Unlink note",
     "viewAll_one": "View all {{count}} note",
     "viewAll_other": "View all {{count}} notes"
   },
@@ -279,7 +263,6 @@
     "openProfile": "Open profile for {{name}}",
     "openPlace": "Open place: {{name}}",
     "noBroaderPlace": "No broader place recorded",
-    "removeLink": "Remove link",
     "previewPhoto": "Preview {{name}}"
   },
   "related": {
@@ -312,19 +295,18 @@
       "archiveAdd": "Archive",
       "archiveRemove": "Unarchive",
       "duplicate": "Duplicate",
-      "delete": "Delete permanently",
+      "delete": "Delete selected",
       "clear": "Clear selection",
       "canvas": "Add to canvas"
     },
     "affected": "Notes affected: {{count}}",
-    "deleteTitle": "Delete selected notes?",
-    "deleteCount": "Notes to delete: {{count}}",
-    "deleteBody": "Selected notes and their linked references will be permanently removed. This cannot be undone.",
-    "deleted": "Notes deleted: {{count}}"
+    "deleteBody": "Links to these notes will also be removed.",
+    "deleted": "Notes deleted: {{count}}",
+    "deleteTitle_one": "Delete {{count}} note?",
+    "deleteTitle_other": "Delete {{count}} notes?"
   },
   "delete": {
     "title": "Delete note?",
-    "body": "This permanently removes the note and cannot be undone.",
     "links": "Links to this note will also be removed.",
     "boardCopies_one": "{{count}} board keeps a board-only copy as a sticky.",
     "boardCopies_other": "{{count}} boards keep a board-only copy as a sticky."

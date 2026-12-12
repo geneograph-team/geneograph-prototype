@@ -4,7 +4,7 @@
       "empty": "No photos match this view."
     },
     "favorites": {
-      "empty": "No favorite photos yet."
+      "empty": "No favourite photos yet."
     },
     "unassigned": {
       "empty": "Every active photo belongs to an album."
@@ -60,13 +60,13 @@
     "addToAlbum": "Add to album",
     "addToCanvas": "Add to canvas",
     "removeFromAlbum": "Remove from album",
-    "delete": "Delete",
+    "delete": "Delete selected",
     "clear": "Clear",
     "selectNamed": "Select {{name}}",
     "deselectNamed": "Deselect {{name}}"
   },
   "card": {
-    "markFavourite": "Mark as favourite",
+    "markFavourite": "Add to favourites",
     "removeFavourite": "Remove from favourites",
     "noPeopleTagged": "No people tagged",
     "details": "Details",
@@ -120,10 +120,10 @@
     "noAlbums": "This photo is not in an album.",
     "noNotes": "No notes linked to this photo.",
     "noSources": "No sources linked to this photo.",
-    "removeFromNamedAlbum": "Remove photo from {{name}}",
-    "tagPerson": "Tag person",
-    "addNote": "Add note",
-    "addSource": "Add source",
+    "removeFromNamedAlbum": "Remove from album: {{name}}",
+    "tagPerson": "Tag people",
+    "addNote": "Add notes",
+    "addSource": "Add sources",
     "notes": "Notes",
     "sources": "Sources",
     "checkDate": "Check the historical date before saving.",
@@ -242,8 +242,8 @@
     "linkNotSaved": "The link could not be saved.",
     "personTagRemoved": "Person tag removed.",
     "linkedPhotoUnavailable": "A linked project photo is unavailable.",
-    "photosDeleted_one": "{{count}} photo permanently deleted.",
-    "photosDeleted_other": "{{count}} photos permanently deleted.",
+    "photosDeleted_one": "{{count}} photo deleted.",
+    "photosDeleted_other": "{{count}} photos deleted.",
     "primaryPhotoRemoved": "Primary photo removed.",
     "albumCoverUpdated": "Album cover updated."
   },
@@ -353,21 +353,18 @@
     "removeTag": "Remove tag"
   },
   "unlink": {
-    "title": "Unlink photo?",
     "body": "This photo will no longer be linked to “{{name}}”. It will remain in Albums and keep its other connections.",
-    "primary": "This will also clear the person’s primary photo.",
-    "confirm": "Unlink"
+    "primary": "This will also clear the person’s primary photo."
   },
   "deletePhotos": {
-    "title_one": "Delete {{count}} photo permanently?",
-    "title_other": "Delete {{count}} photos permanently?",
-    "cannotUndo": "This action cannot be undone.",
+    "title_one": "Delete {{count}} photo?",
+    "title_other": "Delete {{count}} photos?",
     "selected_one": "{{count}} photo selected",
     "selected_other": "{{count}} photos selected",
     "body_one": "The photo will be removed from Albums and all other linked records.",
     "body_other": "The photos will be removed from Albums and all other linked records.",
     "primaryCleared": "Any affected primary-photo assignments will be cleared.",
-    "confirm": "Delete permanently"
+    "titleSingle": "Delete photo?"
   },
   "photoMenu": {
     "open": "Open",

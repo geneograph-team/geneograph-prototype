@@ -1014,7 +1014,7 @@ function openPhotoUnlinkConfirm({
     modalOpener(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="photoUnlinkTitle">
         <div class="modal-header">
           <div>
-            <h2 id="photoUnlinkTitle">${escapeHtml(albumsText('unlink.title'))}</h2>
+            <h2 id="photoUnlinkTitle">${escapeHtml(i18nT('common:links.removeTitle'))}</h2>
             <p data-user-content>${escapeHtml(photoLabel)}</p>
           </div>
           <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
@@ -1025,7 +1025,7 @@ function openPhotoUnlinkConfirm({
         </div>
         <div class="modal-footer">
           <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
-          <button class="button danger" type="button" data-confirm-photo-unlink>${escapeHtml(albumsText('unlink.confirm'))}</button>
+          <button class="button danger" type="button" data-confirm-photo-unlink>${escapeHtml(i18nT('common:links.remove'))}</button>
         </div>
       </div>`);
 
@@ -1572,8 +1572,8 @@ function openDeletePhotoConfirm(photoIds)
     openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePhotoTitle">
         <div class="modal-header">
           <div>
-            <h2 id="deletePhotoTitle">${escapeHtml(albumsText('deletePhotos.title', { count }))}</h2>
-            <p>${escapeHtml(albumsText('deletePhotos.cannotUndo'))}</p>
+            <h2 id="deletePhotoTitle">${escapeHtml(count === 1 ? albumsText('deletePhotos.titleSingle') : albumsText('deletePhotos.title', { count }))}</h2>
+            <p>${escapeHtml(i18nT('common:delete.cannotUndo'))}</p>
           </div>
           <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
         </div>
@@ -1586,7 +1586,7 @@ function openDeletePhotoConfirm(photoIds)
         </div>
         <div class="modal-footer">
           <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
-          <button class="button danger" type="button" data-confirm-photo-delete>${escapeHtml(albumsText('deletePhotos.confirm'))}</button>
+          <button class="button danger" type="button" data-confirm-photo-delete>${escapeHtml(i18nT('common:delete.confirm'))}</button>
         </div>
       </div>`);
 

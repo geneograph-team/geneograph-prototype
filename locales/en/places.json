@@ -316,7 +316,7 @@
     "existingOpened": "Existing place opened. The edited place was not changed.",
     "existingSelected": "Existing place selected. No duplicate was created.",
     "placeCreated": "Place created.",
-    "placeDeleted": "Place deleted permanently.",
+    "placeDeleted": "Place deleted.",
     "placeUpdated": "Place updated."
   },
   "eventTypes": {
@@ -401,13 +401,11 @@
     "restore": "Restore"
   },
   "deletePlace": {
-    "title": "Delete place permanently?",
-    "cannotUndo": "This action cannot be undone.",
+    "title": "Delete place?",
     "journeys": "The place will no longer appear as a stop on map journeys.",
     "links": "Structured links from connected records will be cleared.",
     "recordsRemain": "Connected people, events, files, photos, and notes will remain.",
-    "mentions": "Textual mentions may remain in free-text content.",
-    "confirm": "Delete permanently"
+    "mentions": "Textual mentions may remain in free-text content."
   },
   "savedFilters": {
     "customName": "Custom place filter",

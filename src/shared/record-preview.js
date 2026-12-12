@@ -199,7 +199,7 @@ function openRecordPreviewFromList({ kind, button, selector, idOf, open, unlinkS
             const unlink = unlinkSelector && list.querySelector(unlinkSelector(CSS.escape(item.id)));
             return [
                 { id: 'open', label: recordPreviewOpenLabel(kind), icon: 'openlink', run: () => open(item.id) },
-                ...unlink ? [{ id: 'unlink', label: recordPreviewText('unlink'), icon: 'unlink', run: () => unlink.isConnected && unlink.click() }] : []
+                ...unlink ? [{ id: 'unlink', label: i18nT('common:links.remove'), icon: 'unlink', run: () => unlink.isConnected && unlink.click() }] : []
             ];
         }
     });

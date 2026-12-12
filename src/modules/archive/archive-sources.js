@@ -1125,8 +1125,8 @@ function renderConnectedSourceList({
                           data-connected-source-project="${escapeHtml(
                                 sourceProjectId
                             )}"
-                          aria-label="${escapeHtml(archiveText('connected.unlinkNamed', { title }))}"
-                          title="${escapeHtml(archiveText('connected.unlinkSource'))}">
+                          aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name: title }))}"
+                          title="${escapeHtml(i18nT('common:links.remove'))}">
 
                           ${icon.unlink}
                         </button>
@@ -1191,7 +1191,7 @@ function openConnectedSourceUnlinkConfirm({
           <div class="modal-header">
             <div>
               <h2 id="connectedSourceUnlinkTitle">
-                ${escapeHtml(archiveText('connected.unlinkTitle'))}
+                ${escapeHtml(i18nT('common:links.removeTitle'))}
               </h2>
             </div>
 
@@ -1228,7 +1228,7 @@ function openConnectedSourceUnlinkConfirm({
               class="button danger"
               type="button"
               data-connected-source-confirm-unlink>
-              ${escapeHtml(archiveText('connected.unlink'))}
+              ${escapeHtml(i18nT('common:links.remove'))}
             </button>
           </div>
         </div>

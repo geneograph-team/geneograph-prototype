@@ -679,7 +679,7 @@ function openDeletePeopleFilterConfirm(viewId)
               class="button danger"
               type="button"
               id="confirmDeletePeopleFilter">
-              ${escapeHtml(peopleText('filters.deleteFilter'))}
+              ${escapeHtml(i18nT('common:delete.confirm'))}
             </button>
           </div>
         </div>
@@ -814,7 +814,7 @@ function openPeopleActionsMenu(
                 text: isDefaultPerson ? peopleText('filters.defaultPerson') : peopleText('filters.setAsDefaultPerson'),
                 disabled: isDefaultPerson
             },
-            { action: 'board', icon: icon.whiteboard, text: peopleText('filters.addToGeneographBoard') }
+            { action: 'board', icon: icon.whiteboard, text: peopleText('directory.addToCanvas') }
         ] },
         { items: [{ action: 'delete', icon: icon.trash, text: peopleText('directory.deletePerson'), danger: true }] }
     ], 'data-people-action');

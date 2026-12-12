@@ -1332,14 +1332,14 @@ function openNotesBulkDeleteConfirm(action)
     const count = notes.length;
     openModal('<div class="modal" role="dialog" aria-modal="true" aria-labelledby="notesBulkDeleteTitle">' +
         '<div class="modal-header"><div><h2 id="notesBulkDeleteTitle">' +
-        escapeHtml(notesText('bulk.deleteTitle')) + '</h2><p>' +
-        escapeHtml(notesText('bulk.deleteCount', { count })) + '</p></div>' +
+        escapeHtml(count === 1 ? notesText('delete.title') : notesText('bulk.deleteTitle', { count })) + '</h2><p>' +
+        escapeHtml(i18nT('common:delete.cannotUndo')) + '</p></div>' +
         '<button class="close-button" type="button" data-close aria-label="' + escapeHtml(i18nT('common:actions.close')) + '">' + icon.close + '</button></div>' +
         '<div class="modal-body"><p>' + escapeHtml(notesText('bulk.deleteBody')) + '</p>' +
         notesDeleteBoardCopiesMarkup(notes.map(note => note.id), action.projectId, 'p') + '</div>' +
         '<div class="modal-footer"><button type="button" class="button secondary" data-close data-modal-initial-focus>' +
         escapeHtml(i18nT('common:actions.cancel')) + '</button><button type="button" class="button danger" data-notes-bulk-delete-confirm>' +
-        escapeHtml(notesText('actions.deletePermanently')) + '</button></div></div>');
+        escapeHtml(i18nT('common:delete.confirm')) + '</button></div></div>');
     modalBackdrop.querySelector('[data-notes-bulk-delete-confirm]')?.addEventListener('click', () =>
     {
         const current = resolveNotesBulkAction(action);
@@ -2369,7 +2369,7 @@ function noteLinkedPreviewActions(note, type)
     }[type];
     return [
         { id: 'open', label: type === 'related' ? notesText('preview.openNote') : recordPreviewOpenLabel(kind), icon: 'openlink', run: item => open(item.id) },
-        { id: 'unlink', label: notesText('actions.unlink'), icon: 'unlink', run: item => unlink(item.id) }
+        { id: 'unlink', label: i18nT('common:links.remove'), icon: 'unlink', run: item => unlink(item.id) }
     ];
 }
 
