@@ -491,6 +491,14 @@
     align-items: center;
     gap: var(--space-2);
     min-height: 56px;
+    margin-inline: calc(-1 * var(--space-2));
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-sm);
+}
+
+/* The same highlight as a side panel section header, over the whole row. */
+.profile-connected-category-head:hover {
+    background: color-mix(in srgb, var(--gg-text) 2.5%, transparent);
 }
 
 .profile-connected-category-head [data-profile-category] {
