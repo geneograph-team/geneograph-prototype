@@ -753,12 +753,13 @@
       "archived": "Canvases kept outside your active Geneograph workspace."
     },
     "empty": {
-      "all": "No canvases yet.",
-      "favorites": "No favourite canvases yet.",
-      "unassigned": "Every active canvas belongs to a collection.",
-      "archived": "No archived canvases. Archived canvases will appear here.",
-      "collection": "No canvases in this collection yet.",
-      "search": "No canvases match this search."
+      "favorites": "No favourite canvases yet",
+      "favoritesHint": "Mark a canvas with the star to find it here.",
+      "archived": "No archived canvases",
+      "archivedHint": "Archived canvases will appear here.",
+      "search": "No canvases match this search",
+      "searchHint": "Try another name, description or collection.",
+      "clearSearch": "Clear search"
     },
     "collections": "Collections",
     "createCollection": "Create collection",

@@ -840,8 +840,32 @@
 }
 
 .geneo-board-empty {
-    color:
-        var(--text-tertiary);
+    display: grid;
+    place-items: center;
+    min-height: min(420px, 55vh);
+    padding: var(--space-6);
+}
+
+.geneo-board-empty-card {
+    max-width: 430px;
+    text-align: center;
+    color: var(--text-tertiary);
+}
+
+.geneo-board-empty-card > svg {
+    width: 40px;
+    height: 40px;
+}
+
+.geneo-board-empty-card h2 {
+    margin: var(--space-3) 0 var(--space-2);
+    color: var(--text-primary);
+    font-size: 20px;
+}
+
+.geneo-board-empty-card p {
+    margin: 0 0 var(--space-4);
+    line-height: 1.55;
 }
 
 @media (hover: none) {

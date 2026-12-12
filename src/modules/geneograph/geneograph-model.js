@@ -2475,10 +2475,7 @@ function geneographLibraryContext()
             icon.folder,
 
             description:
-            geneoBoardCollectionDisplayField(activeCollection, 'description'),
-
-            emptyMessage:
-            geneoText('library.empty.collection')
+            geneoBoardCollectionDisplayField(activeCollection, 'description')
         };
     }
 
@@ -2499,10 +2496,7 @@ function geneographLibraryContext()
         icons[view],
 
         description:
-        view === 'unassigned' || view === 'archived' ? geneoText(`library.descriptions.${view}`) : '',
-
-        emptyMessage:
-        geneoText(`library.empty.${view}`)
+        view === 'unassigned' || view === 'archived' ? geneoText(`library.descriptions.${view}`) : ''
     };
 }
 

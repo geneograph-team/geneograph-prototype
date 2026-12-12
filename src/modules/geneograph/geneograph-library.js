@@ -533,29 +533,16 @@ function renderGeneographNewBoardTile()
 
 function renderGeneographBoardEmptyState()
 {
-    const query =
-        state.geneoBoardSearch
-            .trim();
-
-    const context =
-        geneographLibraryContext();
-
-    const message =
-        query
-            ? geneoText('library.empty.search')
-            : context.emptyMessage;
+    const searching = Boolean(state.geneoBoardSearch.trim());
+    const view = searching ? 'search' : state.geneoLibraryView;
 
     return `
-        <div class="panel">
-          <div
-            class="
-              panel-body
-              geneo-board-empty
-            ">
-
-            ${escapeHtml(
-                message
-            )}
+        <div class="geneo-board-empty">
+          <div class="geneo-board-empty-card">
+            ${searching ? icon.search : geneographLibraryContext().icon}
+            <h2>${escapeHtml(geneoText(`library.empty.${view}`))}</h2>
+            <p>${escapeHtml(geneoText(`library.empty.${view}Hint`))}</p>
+            ${searching ? `<button class="button secondary" type="button" data-geneo-clear-search>${escapeHtml(geneoText('library.empty.clearSearch'))}</button>` : ''}
           </div>
         </div>
       `;
@@ -2223,6 +2210,13 @@ function bindGeneographHome()
         'geneoBoardSearch',
         renderGeneographHome
     );
+    main.querySelector('[data-geneo-clear-search]')?.addEventListener('click', () =>
+    {
+        state.geneoBoardSearch = '';
+        renderGeneographHome();
+        const search = main.querySelector('#geneoBoardSearch');
+        (search?.getClientRects().length ? search : main.querySelector('.module-toolbar button'))?.focus();
+    });
     bindAppSortControl(main, {
         id: 'geneoBoardSort',
         options:
