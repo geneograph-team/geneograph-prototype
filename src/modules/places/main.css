@@ -2803,6 +2803,45 @@
         2px;
 }
 
+/* Preview: a person and their events on two short lines. */
+.places-inspector-person-groups:has(.is-compact) {
+    gap: 6px;
+}
+
+.places-inspector-person-card.is-compact {
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: center;
+    padding: 6px var(--space-3) 6px 6px;
+}
+
+.is-compact .places-inspector-person-avatar {
+    width: 36px;
+    height: 40px;
+}
+
+.is-compact .places-inspector-person-card-body {
+    gap: 2px;
+}
+
+.is-compact .places-inspector-person-identity {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+}
+
+.is-compact .places-inspector-person-identity > span {
+    flex: none;
+}
+
+.places-inspector-event-summary {
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .places-inspector-person-avatar {
     width:
         56px;
@@ -3004,8 +3043,7 @@
         var(--text-tertiary);
 }
 
-.places-inspector-person-empty,
-.places-inspector-more-count {
+.places-inspector-person-empty {
     color:
         var(--text-tertiary);
 
@@ -3014,14 +3052,6 @@
 
     line-height:
         1.4;
-}
-
-.places-inspector-more-count {
-    margin-top:
-        7px;
-
-    display:
-        block;
 }
 
 .places-inspector-other-events {

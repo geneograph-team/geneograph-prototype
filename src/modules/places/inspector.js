@@ -241,16 +241,16 @@ function renderPlaceInspectorEventRows(
         `;
     }
 
-    const visibleEvents =
-        showAll
-            ? source
-            : source.slice(
-                0,
-                PLACE_INSPECTOR_LIMITS
-                    .eventsPerPerson
-            );
+    const visibleEvents = showAll ? source : source.slice(0, PLACE_INSPECTOR_LIMITS.eventsPerPerson);
 
     if (trace) appPerf.count(trace, 'placeEventRowsRendered', visibleEvents.length, true);
+    // The preview is one line per person; View all lists each event in full.
+    if (!showAll)
+        return `<span class="places-inspector-event-summary">${visibleEvents.map(event =>
+        {
+            const { title, date } = placeInspectorEventPresentation(event, personId, resolvePerson);
+            return `<span class="places-inspector-event-brief">${escapeHtml(title)} ${escapeHtml(date)}</span>`;
+        }).join(' · ')}</span>`;
     return `
         <span
           class="
@@ -322,21 +322,6 @@ function renderPlaceInspectorEventRows(
               `;
                 })
                 .join('')}
-
-          ${
-                !showAll
-            && source.length
-              > visibleEvents.length
-                    ? `
-                <span
-                  class="
-                    places-inspector-more-count
-                  ">
-                  ${escapeHtml(placesText('inspector.moreEvents', { count: source.length - visibleEvents.length }))}
-                </span>
-              `
-                    : ''
-            }
         </span>
       `;
 }
@@ -433,6 +418,7 @@ function renderPlaceInspectorEvents(events, place, trace)
                 <button
                   class="
                     places-inspector-person-card
+                    ${showAll ? '' : 'is-compact'}
                   "
                   type="button"
                   data-place-connected-person="${

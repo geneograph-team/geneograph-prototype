@@ -81,8 +81,6 @@
       "connectedEvents_many": "{{count}} связанных событий"
     },
     "noDatedEvents": "Датированные события не указаны.",
-    "moreEvents_one": "Ещё {{count}} событие",
-    "moreEvents_other": "Ещё {{count}} события",
     "noEvents": "Связанных событий нет.",
     "showLess": "Показать меньше",
     "viewAllEvents": "Показать все события",
@@ -126,8 +124,6 @@
       "sources": "Связанные источники"
     },
     "noCoordinatesRecorded": "Координаты не указаны",
-    "moreEvents_few": "Ещё {{count}} события",
-    "moreEvents_many": "Ещё {{count}} событий",
     "issueCount_few": "{{count}} проблемы",
     "issueCount_many": "{{count}} проблем",
     "selectedPlace": "Панель выбранного места"

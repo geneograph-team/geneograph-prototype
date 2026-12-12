@@ -65,8 +65,6 @@
       "connectedEvents_other": "{{count}} connected events"
     },
     "noDatedEvents": "No dated events recorded.",
-    "moreEvents_one": "+{{count}} more event",
-    "moreEvents_other": "+{{count}} more events",
     "noEvents": "No connected events.",
     "showLess": "Show less",
     "viewAllEvents": "View all events",
