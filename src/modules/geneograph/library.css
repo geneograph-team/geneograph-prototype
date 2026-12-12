@@ -1024,7 +1024,7 @@
     z-index: -1;
     width: min(62vw, 900px);
     height: auto;
-    opacity: .75;
+    opacity: .38;
     pointer-events: none;
     -webkit-mask-image: radial-gradient(95% 95% at 100% 100%, #000, rgb(0 0 0 / .55) 75%, transparent);
     mask-image: radial-gradient(95% 95% at 100% 100%, #000, rgb(0 0 0 / .55) 75%, transparent);
@@ -1069,7 +1069,7 @@
 
     .geneo-library-art {
         width: 480px;
-        opacity: .45;
+        opacity: .22;
     }
 }
 
