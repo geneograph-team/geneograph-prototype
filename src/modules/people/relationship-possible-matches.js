@@ -57,6 +57,17 @@ let addPersonPossibleMatchState = {
     lastHtml: ''
 };
 
+// Match index for both Add person dialogs. People are found by their saved name
+// and by the name shown in the current language.
+function createPersonMatchIndex(projectId)
+{
+    return PersonMatchEngine.createIndex(
+        getPeople(projectId), sampleData.places, sampleData.families, projectId, {
+            shownNames: person => Object.fromEntries(['first', 'middle', 'last', 'maiden']
+                .map(segment => [segment, peopleDisplayPersonSegment(person, segment)]))
+        });
+}
+
 function addPersonPossibleMatchIndex(fresh = false)
 {
     const projectId = currentProjectId();
@@ -66,8 +77,7 @@ function addPersonPossibleMatchIndex(fresh = false)
         || addPersonPossibleMatchState.peopleLength !== sampleData.people.length
         || addPersonPossibleMatchState.placesLength !== sampleData.places.length)
     {
-        addPersonPossibleMatchState.index = PersonMatchEngine.createIndex(
-            getPeople(projectId), sampleData.places, sampleData.families, projectId);
+        addPersonPossibleMatchState.index = createPersonMatchIndex(projectId);
         addPersonPossibleMatchState.indexProjectId = projectId;
         addPersonPossibleMatchState.peopleLength = sampleData.people.length;
         addPersonPossibleMatchState.placesLength = sampleData.places.length;

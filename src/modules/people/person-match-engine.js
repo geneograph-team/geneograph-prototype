@@ -83,7 +83,9 @@ const PersonMatchEngine = (() =>
             normalized(part).split(/[\s,()]+/).filter(meaningful)).filter(parts => parts.length);
     }
 
-    function nameValues(person)
+    // shown holds the name segments as displayed, which differ from the saved
+    // ones for translated sample people.
+    function nameValues(person, shown = {})
     {
         const names = person.names || {};
         const aliases = alternativeNames(person.profile?.alternativeNames);
@@ -91,10 +93,10 @@ const PersonMatchEngine = (() =>
         const middleAliases = aliases.filter(parts => parts.length > 2).flatMap(parts => parts.slice(1, -1));
         const surnameAliases = aliases.filter(parts => parts.length >= 2).map(parts => parts.at(-1));
         return {
-            first: [names.first, ...givenAliases].filter(meaningful),
-            middle: [names.middle, ...middleAliases].filter(meaningful),
-            last: [names.last, names.maiden, ...surnameAliases].filter(meaningful),
-            maiden: [names.maiden, names.last, ...surnameAliases].filter(meaningful)
+            first: [names.first, shown.first, ...givenAliases].filter(meaningful),
+            middle: [names.middle, shown.middle, ...middleAliases].filter(meaningful),
+            last: [names.last, names.maiden, shown.last, shown.maiden, ...surnameAliases].filter(meaningful),
+            maiden: [names.maiden, names.last, shown.maiden, shown.last, ...surnameAliases].filter(meaningful)
         };
     }
 
@@ -138,12 +140,12 @@ const PersonMatchEngine = (() =>
         return related;
     }
 
-    function preparePerson(person, places)
+    function preparePerson(person, places, shownNames)
     {
         return {
             id: person.id,
             person,
-            names: nameValues(person),
+            names: nameValues(person, shownNames),
             birth: person.birth,
             death: person.death,
             birthPlaces: placeValues(person.birth, places),
@@ -151,7 +153,7 @@ const PersonMatchEngine = (() =>
         };
     }
 
-    function createIndex(people, places, families, projectId)
+    function createIndex(people, places, families, projectId, { shownNames = () => ({}) } = {})
     {
         const placeMap = new Map((places || []).filter(place => place.projectId === projectId).map(place => [place.id, place]));
         const entries = new Map();
@@ -165,7 +167,7 @@ const PersonMatchEngine = (() =>
         for (const person of people || [])
         {
             if (!person?.id || person.projectId !== projectId || person.deleted) continue;
-            const entry = preparePerson(person, placeMap);
+            const entry = preparePerson(person, placeMap, shownNames(person));
             entries.set(person.id, entry);
             const tokens = new Set(Object.values(entry.names).flat().flatMap(keys).filter(meaningful));
             for (const token of tokens)

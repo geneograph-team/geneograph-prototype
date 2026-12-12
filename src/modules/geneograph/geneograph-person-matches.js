@@ -56,8 +56,7 @@ function findGeneographPersonPossibleMatches(options = {}, { fresh = false } = {
         || state.peopleLength !== sampleData.people.length
         || state.placesLength !== sampleData.places.length)
     {
-        state.index = PersonMatchEngine.createIndex(
-            getPeople(projectId), sampleData.places, sampleData.families, projectId);
+        state.index = createPersonMatchIndex(projectId);
         state.indexProjectId = projectId;
         state.peopleLength = sampleData.people.length;
         state.placesLength = sampleData.places.length;

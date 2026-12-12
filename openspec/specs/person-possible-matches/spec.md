@@ -20,6 +20,12 @@ fields SHALL only corroborate or contradict name-based candidates.
   allowing bounded name variation and recorded aliases
 - **THEN** that person MAY be shown without a matching date or place
 
+#### Scenario: Translated sample name
+- **WHEN** a draft uses a sample person's first and last names as displayed in
+  the current language
+- **THEN** that person SHALL be found in both the People and Geneograph Add
+  person dialogs, as with the saved names, without changing the record
+
 #### Scenario: One name with two distinct corroborators
 - **WHEN** one name matches, birth day/month agrees, and birthplace agrees
 - **THEN** that person MAY be shown despite an unknown birth year

@@ -40,6 +40,14 @@ assert.equal(Engine.dateEvidence(distantRange, date(1900, null, null)).conflict,
 const aliases = [person('alia', { first: 'Maria', middle: '', last: 'Ivanova', maiden: '' }, date(1850, null, null), { alternativeNames: 'Mary Smith' })];
 const aliasIndex = Engine.createIndex(aliases, [], [], 'p1');
 assert.equal(Engine.search(aliasIndex, query({ first: 'Mary', last: 'Smith' }))[0]?.personId, 'alia');
+const shownIndex = Engine.createIndex([silver, luna], [], [], 'p1', {
+    shownNames: row => (row.id === 'silver' ? { first: 'Сильвер', last: 'Вискерфильд' } : {})
+});
+const shownMatch = q => Array.from(Engine.search(shownIndex, q), row => row.personId);
+assert.deepEqual(match(query({ first: 'Сильвер', last: 'Вискерфильд' })), []);
+assert.deepEqual(shownMatch(query({ first: 'Сильвер', last: 'Вискерфильд' })), ['silver']);
+assert.deepEqual(shownMatch(query({ first: 'Silver', last: 'Whiskerfield' })), ['silver']);
+assert.deepEqual(shownMatch(query({ last: 'Вискерфильд' })), []);
 const placesById = new Map(places.map(place => [place.id, place]));
 const sqlStyle = Engine.rankCandidates([Engine.preparePerson(silver, placesById)],
     query({ first: 'Silver' }, date(null, 3, 3, 'Exact date', 'pawford')),
