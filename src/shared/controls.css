@@ -1020,20 +1020,29 @@
     text-align: left;
 }
 
-.panel-section-header:hover {
+.panel-section-header:hover,
+.panel-section-header-row:hover {
     background: color-mix(in srgb, var(--gg-text) 2.5%, transparent);
 }
 
+/* The row owns the highlight, so it also covers the section action. The title
+   never breaks inside a word; a long action label wraps first. */
 .panel-section-header-row {
     min-height: 58px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(min-content, 1fr) auto;
     align-items: center;
     gap: var(--space-3);
 }
 
 .panel-section-header-row .panel-section-header {
     min-height: 58px;
+    background: transparent;
+}
+
+.panel-section-header-row .panel-button-text {
+    white-space: normal;
+    text-align: left;
 }
 
 .panel-section-header-row .panel-section-extra {
