@@ -39,7 +39,6 @@ function openGeneographExportMenu(anchor)
         openGeneographVisualExport();
     });
     bindMenuLifecycle(anchor);
-    menu.querySelector('button')?.focus();
 }
 
 // Board file errors carry a stable code; the message is the localized catalog text.

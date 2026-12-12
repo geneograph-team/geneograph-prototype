@@ -160,19 +160,7 @@ function openManageRelativeMenu(anchor, managerReturn)
         openAddPersonModal({ relativeType: type, personId: managerReturn.personId,
             connectToPersonId: managerReturn.personId, connectAfterCreate: true, connectRelationshipType: type, managerReturn });
     });
-    menu.addEventListener('keydown', event =>
-    {
-        const items = [...menu.querySelectorAll('[role="menuitem"]')];
-        const index = items.indexOf(document.activeElement);
-        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeMenu(); anchor.focus(); }
-        else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key))
-        {
-            event.preventDefault();
-            items[event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
-        }
-    });
     bindMenuLifecycle(anchor);
-    requestAnimationFrame(() => menu.querySelector('button')?.focus());
 }
 
 function openManageRelationshipsModal(personId, sidebarContext = 'tree', returnState = {})

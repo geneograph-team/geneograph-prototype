@@ -151,15 +151,6 @@ function closeGeneoOpenMenuOnTrigger(anchor)
     return true;
 }
 
-function restoreGeneoMenuFocusAfterEscape(anchor)
-{
-    if (anchor.closest('.tool-split'))
-    {
-        suppressSplitFocusAfterEscape(anchor);
-    }
-    else anchor.focus({ preventScroll: true });
-}
-
 function renderGeneoPersonSplitTool()
 {
     const gender = geneoToolbarPersonGender();
@@ -208,24 +199,7 @@ function openGeneoPersonGenderMenu(anchor)
         closeMenu();
         addGeneographObject('person');
     });
-    menu.addEventListener('keydown', event => {
-        const items = [...menu.querySelectorAll('[role="menuitemradio"]')];
-        const index = items.indexOf(document.activeElement);
-        if (event.key === 'Escape') {
-            event.preventDefault();
-            event.stopPropagation();
-            closeMenu();
-            restoreGeneoMenuFocusAfterEscape(anchor);
-        } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            event.preventDefault();
-            items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
-        } else if (event.key === 'Home' || event.key === 'End') {
-            event.preventDefault();
-            items[event.key === 'Home' ? 0 : items.length - 1]?.focus();
-        }
-    });
     bindMenuLifecycle(anchor);
-    requestAnimationFrame(() => menu.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true }));
 }
 
 function renderGeneoConnectionLineSample(pattern, color = 'currentColor')
@@ -318,19 +292,7 @@ function openGeneoConnectionPurposeMenu(anchor, activateTool = false)
         anchor.focus({ preventScroll: true });
         updateGeneographConnectionTip();
     });
-    menu.addEventListener('keydown', event =>
-    {
-        const items = [...menu.querySelectorAll('[role="menuitemradio"]')];
-        const index = items.indexOf(document.activeElement);
-        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeMenu(); restoreGeneoMenuFocusAfterEscape(anchor); }
-        else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key))
-        {
-            event.preventDefault();
-            items[event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
-        }
-    });
     bindMenuLifecycle(anchor, { ignoreScrollWithin: anchor.closest('[data-geneo-connection-panel]') });
-    requestAnimationFrame(() => menu.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true }));
 }
 
 function renderGeneoConnectionToolPanel()
@@ -488,30 +450,7 @@ function openGeneoConnectionStyleMenu(anchor, choice = 'pattern', scope = 'tool'
         if (anchor.closest('[data-geneo-connection-panel]')) refreshGeneoConnectionToolUi();
         else refreshGeneographToolChrome();
     });
-    menu.addEventListener('keydown', event =>
-    {
-        const items = [...menu.querySelectorAll('[role="menuitemradio"]')];
-        const index = items.indexOf(document.activeElement);
-        if (event.key === 'Escape')
-        {
-            event.preventDefault();
-            event.stopPropagation();
-            closeMenu();
-            restoreGeneoMenuFocusAfterEscape(anchor);
-        }
-        else if (event.key === 'ArrowDown' || event.key === 'ArrowUp')
-        {
-            event.preventDefault();
-            items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
-        }
-        else if (event.key === 'Home' || event.key === 'End')
-        {
-            event.preventDefault();
-            items[event.key === 'Home' ? 0 : items.length - 1]?.focus();
-        }
-    });
     bindMenuLifecycle(anchor, { ignoreScrollWithin: anchor.closest('[data-geneo-connection-panel], .geneo-inspector') });
-    requestAnimationFrame(() => menu.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true }));
 }
 
 function normalizeGeneographContentKind(
@@ -744,83 +683,7 @@ function openGeneoContentMenu(
         }
     );
 
-    menu.addEventListener(
-        'keydown',
-        event =>
-        {
-            const items = [
-                ...menu.querySelectorAll(
-                    '[role="menuitemradio"], [role="menuitem"]'
-                )
-            ];
-
-            const index =
-                items.indexOf(
-                    document.activeElement
-                );
-
-            if (event.key === 'Escape')
-            {
-                event.preventDefault();
-                event.stopPropagation();
-
-                closeMenu();
-                restoreGeneoMenuFocusAfterEscape(anchor);
-
-                return;
-            }
-
-            if (
-                event.key === 'ArrowDown'
-            || event.key === 'ArrowUp'
-            )
-            {
-                event.preventDefault();
-
-                const direction =
-                    event.key === 'ArrowDown'
-                        ? 1
-                        : -1;
-
-                items[
-                    (
-                        index
-                + direction
-                + items.length
-                    ) % items.length
-                ]?.focus();
-
-                return;
-            }
-
-            if (
-                event.key === 'Home'
-            || event.key === 'End'
-            )
-            {
-                event.preventDefault();
-
-                items[
-                    event.key === 'Home'
-                        ? 0
-                        : items.length - 1
-                ]?.focus();
-            }
-        }
-    );
-
     bindMenuLifecycle(anchor);
-
-    requestAnimationFrame(
-        () =>
-        {
-            menu
-                .querySelector(
-                    '[aria-checked="true"]'
-                )
-                ?.focus({ preventScroll: true });
-        }
-    );
 }
 
 function renderGeneoShapeSplitTool()
@@ -920,30 +783,7 @@ function openGeneoShapeMenu(anchor)
             (main.querySelector('[data-geneo-shape-main]:not([tabindex="-1"])')
                 || main.querySelector('[data-geneo-toolbar-overflow]'))?.focus({ preventScroll: true }));
     });
-    menu.addEventListener('keydown', event =>
-    {
-        const items = [...menu.querySelectorAll('[role="menuitemradio"]')];
-        const index = items.indexOf(document.activeElement);
-        if (event.key === 'Escape')
-        {
-            event.preventDefault();
-            event.stopPropagation();
-            closeMenu();
-            restoreGeneoMenuFocusAfterEscape(anchor);
-        }
-        else if (event.key === 'ArrowDown' || event.key === 'ArrowUp')
-        {
-            event.preventDefault();
-            items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
-        }
-        else if (event.key === 'Home' || event.key === 'End')
-        {
-            event.preventDefault();
-            items[event.key === 'Home' ? 0 : items.length - 1]?.focus();
-        }
-    });
     bindMenuLifecycle(anchor);
-    requestAnimationFrame(() => menu.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true }));
 }
 
 function geneoToolbarOverflowItems(toolbar)
@@ -1172,83 +1012,7 @@ function openGeneoToolbarOverflowMenu(
         }
     );
 
-    menu.addEventListener(
-        'keydown',
-        event =>
-        {
-            const items = [
-                ...menu.querySelectorAll(
-                    '[role="menuitem"]'
-                )
-            ];
-
-            const index =
-                items.indexOf(
-                    document.activeElement
-                );
-
-            if (event.key === 'Escape')
-            {
-                event.preventDefault();
-                event.stopPropagation();
-
-                closeMenu();
-                anchor.focus();
-
-                return;
-            }
-
-            if (
-                event.key === 'ArrowDown'
-            || event.key === 'ArrowUp'
-            )
-            {
-                event.preventDefault();
-
-                const direction =
-                    event.key === 'ArrowDown'
-                        ? 1
-                        : -1;
-
-                items[
-                    (
-                        index
-                + direction
-                + items.length
-                    ) % items.length
-                ]?.focus();
-
-                return;
-            }
-
-            if (
-                event.key === 'Home'
-            || event.key === 'End'
-            )
-            {
-                event.preventDefault();
-
-                items[
-                    event.key === 'Home'
-                        ? 0
-                        : items.length - 1
-                ]?.focus();
-            }
-        }
-    );
-
     bindMenuLifecycle(anchor);
-
-    requestAnimationFrame(
-        () =>
-        {
-            menu
-                .querySelector(
-                    '[role="menuitem"]'
-                )
-                ?.focus();
-        }
-    );
 }
 
 const GENEO_TOOLBAR_ORDER_RIGHT_TO_LEFT = [

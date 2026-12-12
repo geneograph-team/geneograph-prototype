@@ -2850,26 +2850,6 @@ function bindArchiveItemActionsClicks(itemMenu)
     );
 }
 
-function focusArchiveItemActionsMenu(itemMenu)
-{
-    const { anchor, menu } = itemMenu;
-
-    bindMenuLifecycle(
-        anchor
-    );
-
-    requestAnimationFrame(
-        () =>
-        {
-            menu
-                .querySelector(
-                    '[role="menuitem"]'
-                )
-                ?.focus();
-        }
-    );
-}
-
 function openArchiveItemActionsPopover(
     type,
     id,
@@ -2897,7 +2877,7 @@ function openArchiveItemActionsPopover(
     }
     renderArchiveItemActionsMarkup(itemMenu);
     bindArchiveItemActionsClicks(itemMenu);
-    focusArchiveItemActionsMenu(itemMenu);
+    bindMenuLifecycle(anchor);
 }
 
 function openArchiveMobileChoiceMenu(anchor, kind, point = null)

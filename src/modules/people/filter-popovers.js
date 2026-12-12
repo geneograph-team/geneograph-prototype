@@ -623,15 +623,6 @@ function openPeopleSavedViewMenu(viewId, anchor)
         }
     });
 
-    menu.addEventListener('keydown', event =>
-    {
-        if (event.key !== 'Escape') return;
-
-        event.preventDefault();
-        closeMenu();
-        anchor.focus();
-    });
-
     bindMenuLifecycle(anchor);
 }
 

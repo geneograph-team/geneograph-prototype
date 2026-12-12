@@ -1772,25 +1772,12 @@ function mountAlbumsActionMenu(
 
             if (!action) return;
 
-            anchor.focus({ preventScroll: true });
             closeMenu();
             onAction(action);
         }
     );
 
-    setTimeout(() =>
-    {
-        document.addEventListener(
-            'click',
-            closeMenu
-        );
-
-        document.addEventListener(
-            'scroll',
-            closeMenu,
-            true
-        );
-    }, 0);
+    bindMenuLifecycle(anchor);
 }
 
 // Header actions and the inspector menu share one handler, so a header

@@ -445,6 +445,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     let closeModalCalls = 0;
     let menuRemoved = 0;
     let activeFloatingMenu = {
+        querySelectorAll: () => [],
         id: 'projectMenu',
         contains: () => false,
         remove() { menuRemoved++; activeFloatingMenu = null; }

@@ -104,7 +104,6 @@ function bindPageSizeControl(pageSizeSelect, root)
             root.querySelector('.people-page-size-trigger')?.focus({ preventScroll: true });
         });
         bindMenuLifecycle(trigger);
-        menu.querySelector('[aria-checked=true]')?.focus();
     });
 }
 function clearDismissedSplitFocus()
@@ -212,6 +211,7 @@ function bindMenuLifecycle(anchor = null, { ignoreScrollWithin = null } = {})
     const activeMenu =
         document.getElementById('projectMenu')
         || document.getElementById('relativePopover');
+    if (activeMenu) bindActionMenuKeyboard(activeMenu, anchor || document.activeElement);
 
     const eventIsInsideMenu =
         event =>
@@ -344,18 +344,19 @@ function bindMenuLifecycle(anchor = null, { ignoreScrollWithin = null } = {})
     );
 }
 
-// Keyboard support for a menu of role="menuitem" buttons: opened from the
-// keyboard, focus moves to the first item; Arrow keys, Home and End move between
-// items, and Escape closes the menu and returns focus to its trigger.
+// One keyboard pattern for every menu: opening it focuses the current choice or
+// the first item; Arrow keys, Home and End move between items, and Escape closes
+// the menu and returns focus to its trigger.
 function bindActionMenuKeyboard(menu, anchor)
 {
-    const items = () => [...menu.querySelectorAll('[role^="menuitem"]:not(:disabled)')];
+    const items = () => [...menu.querySelectorAll('[role^="menuitem"]:not(:disabled), .app-sort-option, .relative-choice, .connect-choice')];
+    if (!items().length) return;
     menu.addEventListener('keydown', event =>
     {
         const list = items();
         const index = list.indexOf(document.activeElement);
-        const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: list.length - 1 }[event.key];
-        if (next !== undefined && list.length)
+        const next = { ArrowDown: index + 1, ArrowUp: index < 0 ? -1 : index - 1, Home: 0, End: list.length - 1 }[event.key];
+        if (next !== undefined)
         {
             event.preventDefault();
             list[(next + list.length) % list.length].focus();
@@ -368,7 +369,11 @@ function bindActionMenuKeyboard(menu, anchor)
             anchor?.focus?.({ preventScroll: true });
         }
     });
-    if (anchor?.matches?.(':focus-visible')) items()[0]?.focus({ preventScroll: true });
+    if (geneoTourRuntime.active) return;
+    const focusItem = () => (menu.querySelector('[aria-checked="true"]') || items()[0])?.focus({ preventScroll: true });
+    // The mobile sheet focuses its Close button first.
+    if (menu.classList.contains('mobile-choice-sheet')) requestAnimationFrame(focusItem);
+    else focusItem();
 }
 
 function closeMenu()
@@ -378,6 +383,11 @@ function closeMenu()
     menuLifecycleController =
         null;
 
+    // Focus inside a menu goes back to its trigger instead of being lost. It moves
+    // first: some triggers show only while expanded, focused or hovered.
+    if (menuLifecycleAnchor?.isConnected && !menuLifecycleAnchor.closest('.tool-split')
+        && document.activeElement?.closest?.('#projectMenu, #relativePopover'))
+        menuLifecycleAnchor.focus({ preventScroll: true });
     menuLifecycleAnchor
         ?.setAttribute(
             'aria-expanded',

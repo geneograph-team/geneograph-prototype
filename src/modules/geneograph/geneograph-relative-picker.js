@@ -842,13 +842,4 @@ function openGeneographRelativePopover(
         });
 
     bindMenuLifecycle(anchor);
-
-    requestAnimationFrame(() =>
-    {
-        popover
-            .querySelector(
-                '[data-geneo-relative]'
-            )
-            ?.focus();
-    });
 }

@@ -244,7 +244,6 @@ function rpEnhanceSortControl(root, selector)
             sortTrigger.focus({ preventScroll: true });
         });
         bindMenuLifecycle(sortTrigger);
-        menu.querySelector('[aria-checked="true"]')?.focus();
     });
     return sortTrigger;
 }

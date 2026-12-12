@@ -413,23 +413,7 @@ function openGeneoCreationPatternMenu(anchor, tool)
         closeMenu();
         refreshGeneoCreationToolUi(tool);
     });
-    menu.addEventListener('keydown', event =>
-    {
-        const items = [...menu.querySelectorAll('[role="menuitemradio"]')];
-        const index = items.indexOf(document.activeElement);
-        if (event.key === 'Escape')
-        {
-            event.preventDefault(); event.stopPropagation(); closeMenu(); anchor.focus({ preventScroll: true });
-        }
-        else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key))
-        {
-            event.preventDefault();
-            items[event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
-                : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus({ preventScroll: true });
-        }
-    });
     bindMenuLifecycle(anchor, { ignoreScrollWithin: anchor.closest('[data-geneo-creation-panel]') });
-    menu.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
 }
 
 function bindGeneoConnectionControls(root = main)
