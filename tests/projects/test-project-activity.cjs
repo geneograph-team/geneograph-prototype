@@ -435,7 +435,7 @@ function createActivityTestContext(language = 'en')
     }
 
     const startupHtml = context.renderStartupRecentActivityCard();
-    const startupRowCount = (startupHtml.match(/class="[^"]*startup-activity-row/g) || []).length;
+    const startupRowCount = (startupHtml.match(/class="project-activity-row/g) || []).length;
     assert.equal(startupRowCount, 3, 'Startup Recent activity must render at most 3 cross-project groups');
 
     context.state.currentProjectId = 'p1';
@@ -598,7 +598,8 @@ function createActivityTestContext(language = 'en')
         assert.equal(group.items[0].label, 'Person updated');
         assert.equal(context.formatActivityGroupCopy(group).title, expectedTitle);
         const startup = context.renderStartupRecentActivityCard();
-        assert.ok(startup.includes('aria-label="' + expectedTitle + ', Project created, Person updated"'));
+        for (const line of ['Project created', 'Person updated'])
+            assert.ok(startup.includes('<span data-user-content>' + line + '</span>'));
         for (const mode of ['overview', 'activity'])
         {
             const markup = context.renderActivityRows(4, { mode });

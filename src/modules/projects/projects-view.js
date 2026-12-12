@@ -1038,117 +1038,12 @@ function renderStartupRecentActivityCard()
         <div class="right-card">
           <h2>${escapeHtml(projectsText('activity.title'))}</h2>
 
-          <div
-            class="
-              startup-action-list
-            ">
-
-            ${groups
-                .map(group =>
-                {
-                    const copy = formatActivityGroupCopy(group);
-                    const projectName = projectActivityProjectName(group.projectId, group.projectName || '');
-                    const date = formatProjectDate(group.occurredAt);
-                    const lookupKey = `startup:${group.id}`;
-                    recentActivityRenderedGroups.set(lookupKey, group);
-                    const ariaLabel = `${copy.title}${projectName ? `, ${projectName}` : ''}${copy.detail ? `, ${copy.detail}` : ''}`;
-
-                    if (!copy.isClickable)
-                    {
-                        return `
-                  <div
-                    class="
-                      startup-action-row
-                      startup-activity-row
-                      is-unavailable
-                    "
-                    aria-disabled="true">
-
-                    <span
-                      class="
-                        startup-action-icon
-                        ${escapeHtml(copy.tone)}
-                      ">
-                      ${copy.iconSvg}
-                    </span>
-
-                    <span
-                      class="
-                        startup-action-copy
-                      ">
-
-                      <strong data-user-content>
-                        ${escapeHtml(copy.title)}
-                      </strong>
-
-                      <span
-                        class="
-                          startup-action-project
-                        "
-                        data-user-content>
-                        ${escapeHtml(projectName)}
-                      </span>
-
-                      <span data-user-content>
-                        ${escapeHtml(copy.detail)} · ${escapeHtml(date)}
-                      </span>
-                    </span>
-                  </div>
-                `;
-                    }
-
-                    return `
-                  <button
-                    class="
-                      startup-action-row
-                      startup-activity-row
-                    "
-                    type="button"
-                    data-startup-activity-key="${escapeHtml(lookupKey)}"
- aria-label="${escapeHtml(ariaLabel)}">
-
-                    <span
-                      class="
-                        startup-action-icon
-                        ${escapeHtml(copy.tone)}
-                      ">
-                      ${copy.iconSvg}
-                    </span>
-
-                    <span
-                      class="
-                        startup-action-copy
-                      ">
-
-                      <strong data-user-content>
-                        ${escapeHtml(copy.title)}
-                      </strong>
-
-                      <span
-                        class="
-                          startup-action-project
-                        "
-                        data-user-content>
-                        ${escapeHtml(projectName)}
-                      </span>
-
-                      <span data-user-content>
-                        ${escapeHtml(copy.detail)} · ${escapeHtml(date)}
-                      </span>
-                    </span>
-
-                    <span
-                      class="
-                        startup-activity-chevron
-                      "
-                      aria-hidden="true">
-                      ›
-                    </span>
-                  </button>
-                `;
-                })
-                .join('')}
-          </div>
+          <div class="project-activity-list">${groups.map(group =>
+          {
+              const lookupKey = `startup:${group.id}`;
+              recentActivityRenderedGroups.set(lookupKey, group);
+              return renderProjectActivityGroup(group, lookupKey, { projectName: projectActivityProjectName(group.projectId, group.projectName || '') });
+          }).join('')}</div>
         </div>
       `;
 }
@@ -1164,31 +1059,7 @@ function renderOfflineProjectsCard()
 
 function bindStartupRightColumn()
 {
-    main.querySelectorAll('[data-startup-activity-key]').forEach(row =>
-    {
-        const trigger = () =>
-        {
-            const group = recentActivityRenderedGroups.get(row.dataset.startupActivityKey || '');
-            if (group && typeof executeProjectActivityAction === 'function')
-            {
-                executeProjectActivityAction(group);
-            }
-        };
-        row.addEventListener('click', event =>
-        {
-            event.stopPropagation();
-            trigger();
-        });
-        row.addEventListener('keydown', event =>
-        {
-            if (event.key === 'Enter' || event.key === ' ')
-            {
-                event.preventDefault();
-                event.stopPropagation();
-                trigger();
-            }
-        });
-    });
+    bindProjectActivityOpenRows();
     main.querySelectorAll('[data-startup-open-module]').forEach(row =>
     {
         row.addEventListener('click', event =>
@@ -1450,17 +1321,7 @@ function bindOpenProjectRightColumn()
             );
         });
     });
-    main.querySelectorAll('[data-activity-exec]').forEach(button =>
-    {
-        button.addEventListener('click', () =>
-        {
-            const group = recentActivityRenderedGroups.get(button.dataset.activityExec || '');
-            if (group && typeof executeProjectActivityAction === 'function')
-            {
-                executeProjectActivityAction(group);
-            }
-        });
-    });
+    bindProjectActivityOpenRows();
     main.querySelectorAll('[data-activity-child]').forEach(button =>
     {
         button.addEventListener('click', () =>
@@ -1484,6 +1345,71 @@ function bindOpenProjectRightColumn()
 }
 
 
+// One activity row for the project library, Overview and Activity. Rows that open
+// a page show a right chevron; rows that list their items in place show a down one.
+function renderProjectActivityGroup(group, lookupKey, { projectName = '', expandable = false } = {})
+{
+    const copy = formatActivityGroupCopy(group);
+    const expands = expandable && copy.isExpandable;
+    const opens = !expands && copy.isClickable;
+    const isExpanded = expands && recentActivityUiState.expandedGroupIds.has(group.id);
+    const panelId = `activity-children-${lookupKey.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+    const tag = expands || opens ? 'button' : 'div';
+    const attributes = expands
+        ? `type="button" data-activity-toggle="${escapeHtml(lookupKey)}" aria-expanded="${isExpanded}" aria-controls="${escapeHtml(panelId)}"`
+        : opens
+            ? `type="button" data-activity-exec="${escapeHtml(lookupKey)}"`
+            : 'aria-disabled="true"';
+    const children = isExpanded
+        ? `<div class="project-activity-children" id="${escapeHtml(panelId)}" role="region" aria-label="${escapeHtml(copy.title)}">
+                ${group.items.map((child, childIndex) => renderProjectActivityChild(child, lookupKey, childIndex)).join('')}
+            </div>`
+        : '';
+
+    return `<div class="project-activity-group ${isExpanded ? 'is-expanded' : ''}">
+            <${tag} class="project-activity-row ${expands ? 'is-expandable' : opens ? '' : 'is-unavailable'}" ${attributes}>
+                <span class="project-activity-icon ${escapeHtml(copy.tone)}">${copy.iconSvg}</span>
+                <span class="project-activity-copy">
+                    <strong data-user-content>${escapeHtml(copy.title)}</strong>
+                    ${projectName ? `<span data-user-content>${escapeHtml(projectName)}</span>` : ''}
+                    <span data-user-content>${escapeHtml(copy.detail)}</span>
+                </span>
+                <span class="project-activity-meta">
+                    <span class="project-activity-time">${escapeHtml(formatProjectDate(group.occurredAt))}</span>
+                    <span class="project-activity-chevron" aria-hidden="true">${expands || opens ? icon.chevron : ''}</span>
+                </span>
+            </${tag}>
+            ${children}
+        </div>`;
+}
+
+function renderProjectActivityChild(child, lookupKey, childIndex)
+{
+    const label = `<span class="project-activity-child-label" data-user-content>${escapeHtml(child.label)}</span>`;
+    return child.available
+        ? `<button class="project-activity-child" type="button" data-activity-child="${escapeHtml(lookupKey)}" data-activity-child-index="${childIndex}">
+                ${label}<span class="project-activity-chevron" aria-hidden="true">${icon.chevron}</span>
+            </button>`
+        : `<div class="project-activity-child is-unavailable" aria-disabled="true">
+                ${label}<span class="project-activity-badge-deleted">${escapeHtml(projectsText('activity.deleted'))}</span>
+            </div>`;
+}
+
+function bindProjectActivityOpenRows()
+{
+    main.querySelectorAll('[data-activity-exec]').forEach(button =>
+    {
+        button.addEventListener('click', () =>
+        {
+            const group = recentActivityRenderedGroups.get(button.dataset.activityExec || '');
+            if (group && typeof executeProjectActivityAction === 'function')
+            {
+                executeProjectActivityAction(group);
+            }
+        });
+    });
+}
+
 function renderActivityRows(limit = null, { mode = 'overview' } = {})
 {
     const projectId = currentProjectId();
@@ -1506,65 +1432,9 @@ function renderActivityRows(limit = null, { mode = 'overview' } = {})
 
     const rowsHtml = visible.map(group =>
     {
-        const copy = formatActivityGroupCopy(group);
         const lookupKey = `project:${group.id}`;
         recentActivityRenderedGroups.set(lookupKey, group);
-        const timeText = formatProjectDate(group.occurredAt);
-
-        if (copy.isExpandable)
-        {
-            const isExpanded = recentActivityUiState.expandedGroupIds.has(group.id);
-            const panelId = `activity-children-${lookupKey.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
-            const childrenHtml = isExpanded
-                ? `<div class="project-activity-children" id="${escapeHtml(panelId)}" role="region" aria-label="${escapeHtml(copy.title)}">
-                    ${group.items.map((child, childIndex) =>
-                    {
-                        if (child.available)
-                        {
-                            return `<button class="project-activity-child" type="button" data-activity-child="${escapeHtml(lookupKey)}" data-activity-child-index="${childIndex}">
-                                <span class="project-activity-child-label" data-user-content>${escapeHtml(child.label)}</span>
-                                <span class="project-activity-child-chevron" aria-hidden="true">›</span>
-                            </button>`;
-                        }
-                        return `<div class="project-activity-child is-unavailable" aria-disabled="true">
-                            <span class="project-activity-child-label" data-user-content>${escapeHtml(child.label)}</span>
-                            <span class="project-activity-badge-deleted">${escapeHtml(projectsText('activity.deleted'))}</span>
-                        </div>`;
-                    }).join('')}
-                </div>`
-                : '';
-
-            return `<div class="project-activity-group ${isExpanded ? 'is-expanded' : ''}">
-                <button class="project-activity-row is-expandable" type="button" data-activity-toggle="${escapeHtml(lookupKey)}" aria-expanded="${isExpanded ? 'true' : 'false'}" aria-controls="${escapeHtml(panelId)}">
-                    <span class="project-activity-icon ${escapeHtml(copy.tone)}">${copy.iconSvg}</span>
-                    <span class="project-activity-copy"><strong data-user-content>${escapeHtml(copy.title)}</strong><span data-user-content>${escapeHtml(copy.detail)}</span></span>
-                    <span class="project-activity-meta">
-                        <span class="project-activity-time">${escapeHtml(timeText)}</span>
-                        <span class="project-activity-chevron" aria-hidden="true">${icon.chevron}</span>
-                    </span>
-                </button>
-                ${childrenHtml}
-            </div>`;
-        }
-
-        if (copy.isClickable)
-        {
-            return `<div class="project-activity-group">
-                <button class="project-activity-row" type="button" data-activity-exec="${escapeHtml(lookupKey)}">
-                    <span class="project-activity-icon ${escapeHtml(copy.tone)}">${copy.iconSvg}</span>
-                    <span class="project-activity-copy"><strong data-user-content>${escapeHtml(copy.title)}</strong><span data-user-content>${escapeHtml(copy.detail)}</span></span>
-                    <span class="project-activity-time">${escapeHtml(timeText)}</span>
-                </button>
-            </div>`;
-        }
-
-        return `<div class="project-activity-group">
-            <div class="project-activity-row is-unavailable" aria-disabled="true">
-                <span class="project-activity-icon ${escapeHtml(copy.tone)}">${copy.iconSvg}</span>
-                <span class="project-activity-copy"><strong data-user-content>${escapeHtml(copy.title)}</strong><span data-user-content>${escapeHtml(copy.detail)}</span></span>
-                <span class="project-activity-time">${escapeHtml(timeText)}</span>
-            </div>
-        </div>`;
+        return renderProjectActivityGroup(group, lookupKey, { expandable: true });
     }).join('');
 
     const paginationHtml = mode === 'activity' && groups.length > 10
