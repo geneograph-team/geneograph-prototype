@@ -1129,7 +1129,7 @@
 }
 
 
-/* Side cards and background artwork of the All canvases view */
+/* Discover card and background artwork of the All canvases view */
 .geneo-home-page {
     position: relative;
     isolation: isolate;
@@ -1139,86 +1139,24 @@
     min-width: 0;
 }
 
-.geneo-library-layout.has-rail {
+.geneo-library-layout.has-discover {
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--right-w);
     align-items: start;
     gap: var(--space-6);
 }
 
-.geneo-library-rail {
-    display: grid;
-    align-content: start;
-    gap: var(--space-5);
-    min-width: 0;
-}
-
-.geneo-library-rail-body {
+.geneo-discover-body {
     display: grid;
     gap: var(--space-4);
     padding: var(--space-4);
 }
 
-.geneo-library-rail-body p {
+.geneo-discover-body p {
     margin: 0;
     color: var(--text-secondary);
     font-size: 14px;
     line-height: 1.5;
-}
-
-.geneo-continue-preview {
-    aspect-ratio: 2 / 1;
-    border-bottom: 1px solid var(--border-default);
-    overflow: hidden;
-}
-
-/* Previews are drawn at 3:2; the shorter frame trims the bottom edge. */
-.geneo-continue-preview .geneo-preview-art {
-    display: block;
-    width: 100%;
-    aspect-ratio: 3 / 2;
-}
-
-.geneo-continue-title {
-    display: -webkit-box;
-    overflow: hidden;
-    color: var(--text-primary);
-    font-size: 15px;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-}
-
-.geneo-continue .button {
-    justify-content: center;
-}
-
-.geneo-continue .button svg {
-    width: 16px;
-    height: 16px;
-}
-
-.geneo-continue-empty {
-    grid-template-columns: 38px minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-3);
-}
-
-.geneo-continue-empty > span {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 38px;
-    border: 1px solid color-mix(in srgb, var(--gg-primary) 18%, transparent);
-    border-radius: 7px;
-    background: color-mix(in srgb, var(--gg-primary) 14%, transparent);
-    color: var(--brand-green-500);
-}
-
-.geneo-continue-empty svg {
-    width: 20px;
-    height: 20px;
 }
 
 .geneo-discover-links {
@@ -1307,14 +1245,9 @@
 .geneo-library-art .is-faint { opacity: .35; }
 
 @media (max-width: 1180px) {
-    .geneo-library-layout.has-rail {
+    .geneo-library-layout.has-discover {
         grid-template-columns: minmax(0, 1fr);
         gap: var(--space-8);
-    }
-
-    .geneo-library-rail {
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-        align-items: start;
     }
 
     .geneo-library-art {

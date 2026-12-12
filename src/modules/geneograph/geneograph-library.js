@@ -25,7 +25,7 @@ function renderGeneographHomeWithDiagnosticsBody()
     const sectionDescription =
         libraryContext.description;
 
-    const showRail = state.geneoLibraryView === 'all' && !state.geneoBoardSearch.trim();
+    const showDiscover = state.geneoLibraryView === 'all' && !state.geneoBoardSearch.trim();
 
     sidebar.innerHTML = `
         <nav
@@ -247,9 +247,9 @@ function renderGeneographHomeWithDiagnosticsBody()
                     : ''
             }
 
-            <div class="geneo-library-layout ${showRail ? 'has-rail' : ''}">
+            <div class="geneo-library-layout ${showDiscover ? 'has-discover' : ''}">
               ${renderGeneographBoardCollection(filtered)}
-              ${showRail ? renderGeneographLibraryRail() : ''}
+              ${showDiscover ? renderGeneographDiscoverCard() : ''}
             </div>
           </div>
         </section>
@@ -532,38 +532,19 @@ const GENEO_LIBRARY_ART_SVG = `
       <circle class="is-line is-faint" cx="820" cy="470" r="300"/>
     </svg>`;
 
-function renderGeneographLibraryRail()
+function renderGeneographDiscoverCard()
 {
-    const text = (key, values) => escapeHtml(geneoText(`library.rail.${key}`, values));
-    const board = resolveLastOpenedCanvas();
-    const title = board ? geneoBoardDisplayTitle(board) : '';
+    const text = key => escapeHtml(geneoText(`library.discover.${key}`));
     return `
-        <aside class="geneo-library-rail" aria-label="${text('label')}">
-          <section class="right-card geneo-continue" aria-labelledby="geneoContinueHeading">
-            <h2 id="geneoContinueHeading">${text('continueTitle')}</h2>
-            ${board ? `
-              <div class="geneo-continue-preview" aria-hidden="true">${renderGeneographBoardPreview(board, 'wide')}</div>
-              <div class="geneo-library-rail-body">
-                <strong class="geneo-continue-title" title="${escapeHtml(title)}" data-user-content>${escapeHtml(title)}</strong>
-                <button class="button secondary full" type="button" data-geneo-open-board="${escapeHtml(board.id)}" aria-label="${text('continueActionFor', { title })}">
-                  <span>${text('continueAction')}</span>${icon.chevron}
-                </button>
-              </div>` : `
-              <div class="geneo-library-rail-body geneo-continue-empty">
-                <span aria-hidden="true">${icon.whiteboard}</span>
-                <p>${text('continueEmpty')}</p>
-              </div>`}
-          </section>
-          <section class="right-card geneo-discover" aria-labelledby="geneoDiscoverHeading">
-            <h2 id="geneoDiscoverHeading">${text('discoverTitle')}</h2>
-            <div class="geneo-library-rail-body">
-              <p>${text('discoverBody')}</p>
-              <div class="geneo-discover-links">
-                ${validProjectById(GENEO_TOUR_PROJECT_ID) ? `<button type="button" data-geneo-library-tour>${icon.compass}<span>${text('discoverTour')}</span>${icon.chevron}</button>` : ''}
-                <a href="${geneographLandingUrl('help/')}" target="_blank" rel="noopener noreferrer">${icon.file}<span>${escapeHtml(i18nT('common:helpPopover.helpCenterTitle'))}</span>${icon.openlink}</a>
-              </div>
+        <aside class="right-card geneo-discover" aria-labelledby="geneoDiscoverHeading">
+          <h2 id="geneoDiscoverHeading">${text('title')}</h2>
+          <div class="geneo-discover-body">
+            <p>${text('body')}</p>
+            <div class="geneo-discover-links">
+              ${validProjectById(GENEO_TOUR_PROJECT_ID) ? `<button type="button" data-geneo-library-tour>${icon.compass}<span>${text('tour')}</span>${icon.chevron}</button>` : ''}
+              <a href="${geneographLandingUrl('help/')}" target="_blank" rel="noopener noreferrer">${icon.file}<span>${escapeHtml(i18nT('common:helpPopover.helpCenterTitle'))}</span>${icon.openlink}</a>
             </div>
-          </section>
+          </div>
         </aside>
       `;
 }
@@ -2448,9 +2429,6 @@ function openGeneographBoardWithDiagnosticsBody(id)
         redo: []
     };
     render();
-    const openedBoard = selectedGeneographBoard();
-    // The product tour opens the sample canvas on its own; that is not the user's last canvas.
-    if (openedBoard?.id === id && !geneoTourRuntime.active) rememberLastOpenedCanvas(openedBoard);
 }
 
 function deleteGeneographBoard(
