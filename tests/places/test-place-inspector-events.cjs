@@ -61,8 +61,9 @@ const rows = html => [...html.matchAll(/places-inspector-event-row/g)].length;
 const cards = html => [...html.matchAll(/data-place-connected-person=/g)].length;
 const collapsed = preview();
 assert.equal(cards(collapsed), 5);
-assert.equal(rows(collapsed), 1);
-assert.equal([...collapsed.matchAll(/places-inspector-event-brief/g)].length, 15);
+assert.equal(rows(collapsed), 16);
+assert.match(collapsed, /class="event-participants".*data-people-icon.*>Foreign</);
+assert.doesNotMatch(collapsed, /relatedTo|eventParticipants\.with/);
 
 // One participant wording (#700): childbirth names the child alone; other events list the others;
 // the perspective person, duplicates, deleted and other-project people are left out.
@@ -83,8 +84,6 @@ const expanded = preview();
 assert.equal(cards(expanded), 8);
 assert.equal(rows(expanded), 37);
 assert.match(expanded, /inspector\.showLess/);
-assert.match(expanded, /class="event-participants".*data-people-icon.*>Foreign</);
-assert.doesNotMatch(expanded, /relatedTo|eventParticipants\.with/);
 state.placesInspectorShowAllEvents = false;
 assert.equal(preview(), collapsed);
 
