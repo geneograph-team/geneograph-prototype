@@ -603,6 +603,16 @@ function eventLinkWrites(ownerType, ownerId, { eventId, personIds = [] })
     }));
 }
 
+// Only real changes are written, so a file that already has the event does not gain its person,
+// and removing an event leaves the people and places linked to the record.
+function eventChangeWrites(ownerType, ownerId, changes)
+{
+    const linkedIds = new Set(archiveConnectionIds(ownerType, ownerId, 'event'));
+    return changes.filter(({ eventId, linked }) => linked !== linkedIds.has(eventId))
+        .flatMap(change => change.linked ? eventLinkWrites(ownerType, ownerId, change)
+            : [{ ownerType, ownerId, entityType: 'event', entityId: change.eventId, shouldLink: false }]);
+}
+
 function archiveSetConnectionsAtomically(writes = [], changes = null)
 {
     const pending = writes.map(write => ({

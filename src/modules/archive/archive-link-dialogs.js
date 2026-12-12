@@ -790,11 +790,8 @@ function openArchiveSourceEventsModal(
 
         secondaryPersonIds,
 
-        alreadyLinkedTarget:
-          'this source',
-
         onSave:
-          selections =>
+          changes =>
           {
               if (!archiveSourceById(source.id, projectId))
               {
@@ -802,13 +799,11 @@ function openArchiveSourceEventsModal(
                   return false;
               }
 
-              // Already linked events are disabled in the modal, so every selection is new.
               const committed = archiveSetConnectionsAtomically(
-                  selections.flatMap(selection => eventLinkWrites('source', source.id, selection)));
-              const savedEventIds = new Set(sourceTargetIds(source.id, 'event', projectId));
-              if (!committed.ok || !selections.every(({ eventId }) => savedEventIds.has(eventId)))
+                  eventChangeWrites('source', source.id, changes));
+              if (!committed.ok)
               {
-                  showToast(archiveText('toasts.noEventsLinked'));
+                  showToast(i18nT('shared:picker.saveLinksFailed'));
                   return false;
               }
               return committed;

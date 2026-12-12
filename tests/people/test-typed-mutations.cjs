@@ -253,6 +253,18 @@ assert.equal(archiveSetConnectionsAtomically([
 ]).changedCount, 2);
 checkNotifications('a:archive');
 assert.equal(revision(), 11);
+
+// The event picker adds and removes links at once. A new event brings only the person it was
+// chosen for, a file that already has it is left alone, and removing one keeps people and places.
+const eventFiles = ['has-event', 'no-event'].map(id => ({ id, projectId: 'a', name: id,
+    linkedEventIds: id === 'has-event' ? ['kept', 'removed'] : ['removed'], linkedPersonIds: [], linkedNoteIds: [], linkedPlaceIds: [place.id] }));
+sampleData.archiveFiles.push(...eventFiles);
+sampleData.events.push(...['kept', 'removed'].map(id => ({ id, projectId: 'a' })));
+const eventChanges = [{ eventId: 'kept', linked: true, personIds: [person.id] }, { eventId: 'removed', linked: false, personIds: [] }];
+assert.equal(archiveSetConnectionsAtomically(eventFiles.flatMap(item => eventChangeWrites('file', item.id, eventChanges))).changedCount, 4);
+assert.deepEqual(eventFiles.map(item => [item.linkedEventIds.join(), item.linkedPersonIds.join(), item.linkedPlaceIds.join()]),
+    [['kept', '', place.id], ['kept', person.id, place.id]]);
+assert.equal(eventChangeWrites('file', 'no-event', eventChanges).length, 0);
 `);
 assert.equal(edited, 1);
 console.log('Typed mutation boundaries: Notes, sources, Archive success/rollback, derived changes, dismissals and project switching passed.');

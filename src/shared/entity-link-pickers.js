@@ -13,12 +13,7 @@ function elpSharedLabel(value, fallbackKey = '')
         'Linked people': 'shared:linkModals.linkedPeople',
         'People to add': 'shared:linkModals.peopleToAdd',
         'Save people': 'shared:linkModals.savePeople',
-        'Add events': 'shared:linkModals.addEvents',
-        'this item': 'shared:linkModals.targets.thisItem',
-        'this note': 'shared:linkModals.targets.thisNote',
-        'this file': 'shared:linkModals.targets.thisFile',
-        'this source': 'shared:linkModals.targets.thisSource',
-        'all selected files': 'shared:linkModals.targets.allSelectedFiles'
+        'Add events': 'shared:linkModals.addEvents'
     };
     if (value && Object.hasOwn(map, value)) return i18nT(map[value]);
     if (value) return String(value);
@@ -1347,12 +1342,12 @@ function openEventLinkModal({
         '',
     initiallyLinkedEventIds =
         [],
+    partialEventIds =
+        [],
     primaryPersonIds =
         [],
     secondaryPersonIds =
         [],
-    alreadyLinkedTarget =
-        'this item',
     onSave,
     afterSave =
         () =>
@@ -1498,13 +1493,43 @@ function openEventLinkModal({
             )
         );
 
-    /*
-        Only newly selected Events are stored
-        here, each with the people it was chosen
-        for. Existing links stay disabled.
-      */
-    const selectedIds =
+    // Linked to only some of the records being edited.
+    const partialIds =
+        new Set((partialEventIds || []).filter(eventId =>
+            eventsById.has(eventId) && !initiallyLinkedIds.has(eventId)));
+
+    // Events the user changed. A new link keeps the people it was chosen for;
+    // untouched events have no entry, so saving leaves them alone.
+    const decisions =
         new Map();
+
+    const eventIsLinked = (eventId, personId) =>
+    {
+        const decision = decisions.get(eventId);
+        if (!decision) return initiallyLinkedIds.has(eventId);
+        // A new event is chosen under each person separately.
+        return decision.linked && (partialIds.has(eventId) || decision.personIds.has(personId));
+    };
+
+    const decideEvent = (eventId, personId, linked) =>
+    {
+        if (initiallyLinkedIds.has(eventId))
+        {
+            if (linked) decisions.delete(eventId);
+            else decisions.set(eventId, { linked: false, personIds: new Set() });
+            return;
+        }
+        if (partialIds.has(eventId))
+        {
+            decisions.set(eventId, { linked, personIds: new Set(linked ? [personId] : []) });
+            return;
+        }
+        const personIds = new Set(decisions.get(eventId)?.personIds);
+        if (linked) personIds.add(personId);
+        else personIds.delete(personId);
+        if (personIds.size) decisions.set(eventId, { linked: true, personIds });
+        else decisions.delete(eventId);
+    };
 
     let query = '';
     let activePersonId = '';
@@ -1964,32 +1989,24 @@ function openEventLinkModal({
                     event
                 );
 
-            const alreadyLinked =
-                initiallyLinkedIds.has(
-                    event.id
-                );
+            const linked =
+                eventIsLinked(event.id, person.id);
 
-            const selected =
-                Boolean(selectedIds.get(event.id)?.has(person.id));
+            const partial =
+                partialIds.has(event.id) && !decisions.has(event.id);
 
-            const targetText = elpSharedLabel(alreadyLinkedTarget, 'shared:linkModals.targets.thisItem');
+            const notice =
+                partial ? i18nT('shared:linkModals.partlyAdded')
+                    : linked && initiallyLinkedIds.has(event.id) ? i18nT('shared:linkModals.alreadyAdded') : '';
+
             const eventTitleText = presentation.title;
-            const ariaLabel =
-                alreadyLinked
-                    ? i18nT('shared:linkModals.alreadyLinkedTo', { title: eventTitleText, target: targetText })
-                    : i18nT(selected ? 'shared:linkModals.removeNamed' : 'shared:linkModals.addNamed', { name: eventTitleText });
 
             return `
             <label
               class="
                 notes-event-result
                 ${
-                    alreadyLinked
-                        ? 'is-complete'
-                        : ''
-                }
-                ${
-                    selected
+                    linked
                         ? 'is-selected'
                         : ''
                 }
@@ -2045,10 +2062,10 @@ function openEventLinkModal({
 
               <span class="notes-event-result-end">
                 ${
-                    alreadyLinked
+                    notice
                         ? `
                       <span class="notes-event-already-added">
-                        ${escapeHtml(i18nT('shared:linkModals.alreadyAdded'))}
+                        ${escapeHtml(notice)}
                       </span>
                     `
                         : ''
@@ -2061,18 +2078,13 @@ function openEventLinkModal({
                     )}"
                   data-notes-event-choice
                   data-notes-event-choice-person="${escapeHtml(person.id)}"
+                  ${partial ? 'data-notes-event-partial' : ''}
                   aria-label="${escapeHtml(
-                        ariaLabel
+                        eventTitleText
                     )}"
                   ${
-                        alreadyLinked
-                    || selected
+                        linked
                             ? 'checked'
-                            : ''
-                    }
-                  ${
-                        alreadyLinked
-                            ? 'disabled'
                             : ''
                     }>
               </span>
@@ -2315,9 +2327,7 @@ function openEventLinkModal({
             <span
               class="notes-event-selection-count"
               data-notes-event-count
-              aria-live="polite">
-              ${escapeHtml(i18nT('shared:linkModals.eventsSelected', { count: 0 }))}
-            </span>
+              aria-live="polite"></span>
 
             <div class="notes-event-footer-actions">
               <button
@@ -2332,7 +2342,7 @@ function openEventLinkModal({
                 type="button"
                 data-notes-event-save
                 disabled>
-                ${escapeHtml(i18nT('shared:linkModals.addEvents'))}
+                ${escapeHtml(i18nT('common:actions.save'))}
               </button>
             </div>
           </div>
@@ -2416,24 +2426,26 @@ function openEventLinkModal({
                 renderTimeline(
                     person
                 );
+
+            timelineHost.querySelectorAll('[data-notes-event-partial]').forEach(input =>
+            {
+                input.indeterminate = true;
+            });
         };
 
     const refreshFooter =
         () =>
         {
-            const count =
-                selectedIds.size;
+            const added =
+                [...decisions.values()].filter(decision => decision.linked).length;
 
             countElement.textContent =
-                i18nT('shared:linkModals.eventsSelected', { count });
+                decisions.size
+                    ? i18nT('shared:picker.changesSummary', { added, removed: decisions.size - added })
+                    : '';
 
             saveButton.disabled =
-                count === 0;
-
-            saveButton.textContent =
-                count
-                    ? i18nT('shared:linkModals.addEventsCount', { count })
-                    : i18nT('shared:linkModals.addEvents');
+                !decisions.size;
         };
 
     const refresh = () =>
@@ -2508,10 +2520,7 @@ function openEventLinkModal({
                     '[data-notes-event-choice]'
                 );
 
-            if (
-                !input
-            || input.disabled
-            )
+            if (!input)
             {
                 return;
             }
@@ -2525,12 +2534,7 @@ function openEventLinkModal({
                 )
             ].indexOf(input);
 
-            const personIds = new Set(selectedIds.get(eventId));
-            const personId = input.dataset.notesEventChoicePerson;
-            if (input.checked) personIds.add(personId);
-            else personIds.delete(personId);
-            if (personIds.size) selectedIds.set(eventId, personIds);
-            else selectedIds.delete(eventId);
+            decideEvent(eventId, input.dataset.notesEventChoicePerson, input.checked);
 
             refresh();
 
@@ -2625,16 +2629,21 @@ function openEventLinkModal({
                 )
             )
             {
-                if (!selectedIds.size)
+                if (!decisions.size)
                 {
                     return;
                 }
-                const selections = [...selectedIds]
-                    .map(([eventId, personIds]) => ({ eventId, personIds: [...personIds] }));
+                if (currentProjectId() !== projectId)
+                {
+                    showToast(i18nT('shared:picker.destinationUnavailable'));
+                    return;
+                }
+                const changes = [...decisions]
+                    .map(([eventId, { linked, personIds }]) => ({ eventId, linked, personIds: [...personIds] }));
 
                 const saved =
                     onSave(
-                        selections
+                        changes
                     );
 
                 if (
@@ -2647,7 +2656,8 @@ function openEventLinkModal({
                 closeModal();
                 afterSave();
 
-                const message = rpLinkedCountMessage('events', selections.length);
+                const added = changes.filter(change => change.linked).length;
+                const message = rpLinkChangeMessage('events', added, changes.length - added);
                 if (message) showToast(message);
             }
         }
@@ -2717,11 +2727,8 @@ function openNotesEventsModal()
 
         secondaryPersonIds,
 
-        alreadyLinkedTarget:
-          'this note',
-
         onSave:
-          selections =>
+          changes =>
           {
               const currentNote =
                   getNote(
@@ -2744,12 +2751,22 @@ function openNotesEventsModal()
                   return false;
               }
 
-              // As with files and sources, each event also links the person it was chosen for.
-              const options = { projectId: currentNote.projectId };
+              const { projectId } = currentNote;
+              const added = changes.filter(change => change.linked);
+              if (!added.every(({ eventId }) => noteEntityById('event', eventId, projectId)))
+              {
+                  showToast(i18nT('shared:picker.itemSelectionUnavailable'));
+                  return false;
+              }
+
+              // As with files and sources, a new event also links the person it was chosen for,
+              // and removing an event leaves the note's people and places linked.
+              const removedIds = new Set(changes.filter(change => !change.linked).map(change => change.eventId));
               setNoteEntityLinks(currentNote.id, 'event', archiveUniqueIds([
-                  ...(currentNote.linkedEventIds || []), ...selections.map(item => item.eventId)]), options);
+                  ...(currentNote.linkedEventIds || []).filter(eventId => !removedIds.has(eventId)),
+                  ...added.map(change => change.eventId)]), { projectId });
               setNoteEntityLinks(currentNote.id, 'person', archiveUniqueIds([
-                  ...(currentNote.linkedPersonIds || []), ...selections.flatMap(item => item.personIds)]), options);
+                  ...(currentNote.linkedPersonIds || []), ...added.flatMap(change => change.personIds)]), { projectId });
 
               return true;
           },
@@ -2810,13 +2827,14 @@ function openArchiveFilesEventsModal(
         );
 
     const initiallyLinkedEventIds =
-        singleFile
-            ? singleFile.linkedEventIds
-            || []
-            : archiveCommonFileConnectionIds(
-                files,
-                'event'
-            );
+        archiveCommonFileConnectionIds(
+            files,
+            'event'
+        );
+
+    const partialEventIds =
+        archiveUniqueIds(files.flatMap(file => file.linkedEventIds || []))
+            .filter(eventId => !initiallyLinkedEventIds.includes(eventId));
 
     openEventLinkModal({
         projectId:
@@ -2834,35 +2852,27 @@ function openArchiveFilesEventsModal(
               files
           ),
 
-        /*
-          Events linked to all selected files are
-          displayed as already linked. Events linked
-          to only some files remain selectable.
-        */
         initiallyLinkedEventIds,
+
+        partialEventIds,
 
         primaryPersonIds,
 
         secondaryPersonIds,
 
-        alreadyLinkedTarget:
-          singleFile
-              ? 'this file'
-              : 'all selected files',
-
         onSave:
-          selections =>
+          changes =>
           {
-              if (singleFile && !archiveFileById(singleFile.id))
+              if (!ids.every(fileId => archiveFileById(fileId)))
               {
                   showToast(i18nT('shared:linkModals.fileUnavailable'));
                   return false;
               }
-              const result = archiveSetConnectionsAtomically(ids.flatMap(fileId =>
-                  selections.flatMap(selection => eventLinkWrites('file', fileId, selection))));
+              const result = archiveSetConnectionsAtomically(
+                  ids.flatMap(fileId => eventChangeWrites('file', fileId, changes)));
               if (!result.ok)
               {
-                  showToast(i18nT('shared:linkModals.noEventsLinked'));
+                  showToast(i18nT('shared:picker.saveLinksFailed'));
                   return false;
               }
               return result;
