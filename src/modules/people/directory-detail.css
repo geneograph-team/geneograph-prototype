@@ -623,26 +623,6 @@
     white-space: nowrap;
 }
 
-.profile-hero-actions .profile-hero-more-actions {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    padding: 0;
-    display: inline-grid;
-    place-items: center;
-    flex: 0 0 44px;
-}
-
-.profile-hero-actions .button.secondary {
-    background: color-mix(in srgb, var(--gg-text) 12%, transparent);
-    border-color: color-mix(in srgb, var(--gg-text) 28%, transparent);
-    color: var(--gg-text);
-}
-
-.profile-hero-actions .button.secondary:hover {
-    background: color-mix(in srgb, var(--gg-text) 20%, transparent);
-}
-
 /*
     Narrow Profile hero: keep the action row top-right,
     above the identity information to avoid overlap.
@@ -701,7 +681,7 @@
         justify-self: stretch;
     }
 
-    .profile-command-hero .profile-hero-actions .button:not(.profile-hero-more-actions) {
+    .profile-command-hero .profile-hero-actions .button {
         flex: 1 1 auto;
     }
 

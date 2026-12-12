@@ -190,7 +190,7 @@ function renderPeopleProfile(person, centralPerson, context)
               </button>
 
               <button
-                class="button secondary control-icon-button profile-hero-more-actions"
+                class="albums-detail-action"
                 type="button"
                 id="profileMoreActions"
                 aria-label="${escapeHtml(peopleText('profile.moreActions'))}"
@@ -427,6 +427,7 @@ function renderProfileReadOnlyPanelContent(
             profile-readonly-grid
             profile-readonly-grid-tabbed
             main
+            ${additionalRows.length ? '' : 'no-additional'}
           ">
 
           <section class="profile-info-block">

@@ -182,6 +182,27 @@
     grid-auto-rows: max-content;
 }
 
+/* With no additional facts that section is one short line below Vital records. */
+.profile-readonly-grid.profile-readonly-grid-tabbed.main.no-additional {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 1fr auto;
+}
+
+.profile-readonly-grid-tabbed.main.no-additional .profile-info-block:first-child {
+    grid-row: 1 / -1;
+}
+
+.profile-readonly-grid-tabbed.main.no-additional .profile-info-block:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+}
+
+.profile-readonly-grid-tabbed.main.no-additional .profile-info-block:last-child :is(h4, p) {
+    margin: 0;
+}
+
 .profile-readonly-grid-tabbed.main .profile-info-block h4 {
     font-size: 13px;
     font-weight: 700;
@@ -202,6 +223,8 @@
 .profile-readonly-grid-tabbed.main .profile-info-row > strong {
     font-size: 13px;
     font-weight: 700;
+    white-space: normal;
+    overflow-wrap: break-word;
 }
 
 .profile-readonly-grid-tabbed.main .profile-info-row > strong:focus-visible {
@@ -888,6 +911,18 @@
     }
 }
 
+@container people-profile (max-width: 620px) {
+    .profile-readonly-grid.profile-readonly-grid-tabbed.main,
+    .profile-readonly-grid.profile-readonly-grid-tabbed.main.no-additional {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
+    }
+
+    .profile-readonly-grid-tabbed.main.no-additional .profile-info-block:first-child {
+        grid-row: auto;
+    }
+}
+
 @media (max-width: 1280px) {
     .person-profile__top,
     .person-profile__bottom {
@@ -910,10 +945,6 @@
 
     .person-profile__top .profile-family-scroll {
         max-height: 360px;
-    }
-
-    .profile-readonly-grid.profile-readonly-grid-tabbed.main {
-        grid-template-columns: 1fr;
     }
 }
 
