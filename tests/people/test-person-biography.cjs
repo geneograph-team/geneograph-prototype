@@ -48,9 +48,11 @@ assert.equal(savePersonBiography('a', delta('Parish index', { link: 'example.org
 assert.equal(getPerson('a').profile.biography.body, 'Parish index');
 assert.equal(getPerson('a').profile.biography.bodyDelta.ops[0].attributes.link, 'https://example.org/index');
 assert.equal(savePersonBiography('a', getPerson('a').profile.biography.bodyDelta), false, 'the same text is not saved again');
+savePersonBiography('a', delta('Unsafe', { link: 'javascript:alert(1)' }));
+assert.equal(getPerson('a').profile.biography.bodyDelta.ops[0].attributes, undefined, 'an unsafe link becomes plain text');
 assert.equal(savePersonBiography('a', { ops: [{ insert: ' \n' }] }), true);
 assert.equal(getPerson('a').profile.biography, null, 'clearing the text removes the biography');
-assert.deepEqual(commits, ['biographies', 'biographies'], 'typing does not invalidate people results');
+assert.deepEqual(commits, ['biographies', 'biographies', 'biographies'], 'typing does not invalidate people results');
 
 // Formatting a translated sample keeps its original text and stays translatable.
 savePersonBiography('b', delta('Original'));

@@ -79,7 +79,16 @@ function savePersonBiography(personId, value)
     if (!person || person.deleted) return false;
     const current = personBiography(person);
     let bodyDelta = normalizeRichTextDelta(value);
-    for (const { attributes } of bodyDelta.ops) if (attributes?.link) attributes.link = biographyLinkUrl(attributes.link);
+    for (const operation of bodyDelta.ops)
+    {
+        const { link, ...formats } = operation.attributes || {};
+        if (!link) continue;
+        // Addresses that cannot open safely stay as plain text.
+        const url = richTextSafeLinkUrl(biographyLinkUrl(link));
+        if (url) operation.attributes.link = url;
+        else if (Object.keys(formats).length) operation.attributes = formats;
+        else delete operation.attributes;
+    }
     let body = plainTextFromRichTextDelta(bodyDelta);
     if (current && body !== current.body && body === personBiographyDisplayText(person))
     {
