@@ -1469,6 +1469,8 @@ button {
 
 .project-grid .project-footer {
     align-self: center;
+    /* The card body already spaces the button; the date needs the room. */
+    padding-left: 0;
 }
 
 .right-card,
