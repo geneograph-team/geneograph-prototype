@@ -14,7 +14,7 @@ Issue #876: a place on the canvas could only point to a project place or hold a 
 
 ## Decisions
 
-Defaults chosen for founder review: marker colour and icon stay in Places, the card shows the short place name as Places does, and no direction is preselected in the review.
+Defaults accepted by the founder on 13 Dec 2026: marker colour and icon stay in Places, the card shows the short place name as Places does, and no direction is preselected in the review.
 
 ## Impact
 

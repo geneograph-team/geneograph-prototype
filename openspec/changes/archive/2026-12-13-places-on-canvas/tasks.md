@@ -21,4 +21,4 @@
 
 ## 4. Verification
 
-- [ ] 4.1 Founder QA in English and Russian, both themes, keyboard and mobile width
+- [x] 4.1 Founder QA in English and Russian, both themes, keyboard and mobile width (founder QA passed)
