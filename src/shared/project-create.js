@@ -43,7 +43,7 @@ function openCreateModal()
             <form id="createForm"><div class="modal-body form-grid">
               <div class="field">
                 <label for="projectName">${text('fields.name')}</label>
-                <input id="projectName" required placeholder="${text('create.namePlaceholder')}">
+                <input id="projectName" required data-modal-initial-focus placeholder="${text('create.namePlaceholder')}">
               </div>
 
               <div class="field">
@@ -54,7 +54,6 @@ function openCreateModal()
             </div><div class="modal-footer">
                 <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button primary" type="submit">${text('create.submit')}</button></div></form>
         </div>`);
-    document.getElementById('projectName')?.focus({ preventScroll: true });
     const createForm = document.getElementById('createForm');
     const nameInput = document.getElementById('projectName');
     const descriptionInput = document.getElementById('projectDesc');
