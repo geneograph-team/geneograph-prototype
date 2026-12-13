@@ -587,7 +587,7 @@ async function runTest()
     // Notes, places and group titles on a large canvas use their full layout in both formats (#866).
     const buildStage = ctx.geneoPngBuildStage, projectElement = ctx.geneoSvgProjectElement;
     const paintSvg = ctx.geneoPngPaintSvg;
-    ctx.geneoPngPaintSvg = () => drawnOps.push('textLayer');
+    ctx.geneoPngPaintSvg = (_context, _element, clips) => drawnOps.push(clips ? 'textLayer' : 'shadow');
     const projected = [];
     ctx.geneoPngBuildStage = (nodes, _bounds, options) =>
     {
