@@ -106,6 +106,10 @@ function bleedModuleToolbar(toolbar)
     const bar = toolbar.getBoundingClientRect();
     const box = pane.getBoundingClientRect();
     const style = getComputedStyle(pane);
+    const borderLeft = parseFloat(style.borderLeftWidth);
+    const borderRight = parseFloat(style.borderRightWidth);
+    // The band stops at the pane's scrollbar: reaching under it would make the pane scroll sideways.
+    const scrollbar = Math.max(0, Math.round(pane.offsetWidth - pane.clientWidth - borderLeft - borderRight));
     // Content above the toolbar, such as a context filter, keeps its place.
     let first = true;
     for (let node = toolbar; first && node !== pane; node = node.parentElement)
@@ -113,8 +117,8 @@ function bleedModuleToolbar(toolbar)
             first = !sibling.getClientRects().length;
     const gaps = {
         top: first ? bar.top - box.top - parseFloat(style.borderTopWidth) : 0,
-        right: box.right - bar.right - parseFloat(style.borderRightWidth),
-        left: bar.left - box.left - parseFloat(style.borderLeftWidth)
+        right: box.right - bar.right - borderRight - scrollbar,
+        left: bar.left - box.left - borderLeft
     };
     MODULE_TOOLBAR_BLEEDS.forEach(side =>
     {
