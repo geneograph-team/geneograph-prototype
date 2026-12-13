@@ -1062,12 +1062,12 @@
 
 .geneo-rich-text-copy p,
 .geneo-rich-text-inspector-preview p {
-    margin:
-        0 0 .55em;
+    margin-block:
+        0 .55em;
 }
 
 .geneo-rich-text-copy.is-plain p {
-    margin: 0;
+    margin-block: 0;
 }
 
 .geneo-rich-text-copy ul,
@@ -1081,8 +1081,8 @@
         1.4em;
 }
 
-.geneo-rich-text-copy blockquote,
-.geneo-rich-text-inspector-preview blockquote {
+/* Kept below .rich-text-indent-N, which moves an indented quote. */
+:where(.geneo-rich-text-copy, .geneo-rich-text-inspector-preview) blockquote {
     margin:
         .55em 0;
 
@@ -1185,8 +1185,8 @@
 
 .geneo-node-sticky .geneo-rich-text-editor-shell .ql-editor h2,
 .geneo-sticky-copy h2 {
-    margin:
-        .45em 0 .25em;
+    margin-block:
+        .45em .25em;
 
     font-size: calc(var(--geneo-node-font-size, 15px) * 19 / 15);
     font-weight: 850;
@@ -1195,8 +1195,8 @@
 
 .geneo-node-sticky .geneo-rich-text-editor-shell .ql-editor h3,
 .geneo-sticky-copy h3 {
-    margin:
-        .4em 0 .2em;
+    margin-block:
+        .4em .2em;
 
     font-size: calc(var(--geneo-node-font-size, 15px) * 17 / 15);
     font-weight: 820;
@@ -1595,8 +1595,8 @@
 
 .geneo-node-text .geneo-rich-text-editor-shell .ql-editor h2,
 .geneo-text-copy h2 {
-    margin:
-        .3em 0 .18em;
+    margin-block:
+        .3em .18em;
 
     font-size: calc(var(--geneo-node-font-size, 18px) * 26 / 18);
     font-weight: 850;
@@ -1605,8 +1605,8 @@
 
 .geneo-node-text .geneo-rich-text-editor-shell .ql-editor h3,
 .geneo-text-copy h3 {
-    margin:
-        .3em 0 .18em;
+    margin-block:
+        .3em .18em;
 
     font-size: calc(var(--geneo-node-font-size, 18px) * 22 / 18);
     font-weight: 820;
