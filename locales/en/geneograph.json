@@ -1215,7 +1215,7 @@
     "pngStarted": "PNG download started.",
     "pngReduced": "PNG exported at reduced resolution.",
     "imageSize": "Image size",
-    "svgNote": "Vector text and shapes stay sharp when enlarged. Photos and complex rich text are embedded as images.",
+    "svgNote": "Vector text and shapes stay sharp when enlarged. Photos are embedded as images.",
     "scaledWarning": "Large canvas scaled down to fit safely. For sharp text at deep zoom, choose SVG.",
     "exportAs": "Export {{format}}",
     "preparing": "Preparing the file…",
