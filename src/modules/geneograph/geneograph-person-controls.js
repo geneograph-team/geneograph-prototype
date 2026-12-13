@@ -119,6 +119,23 @@ function bindGeneographInspectorNameField(root = main)
     );
 }
 
+// Shows a new object name in the inspector, the items list and the card's label without redrawing the canvas.
+function refreshGeneographRenamedEntity(node, previousName)
+{
+    if (state.activeModule !== 'Geneograph' || state.geneoView !== 'board') return;
+    const card = node && geneoSceneCurrent()?.cards.get(node.id);
+    const label = card?.getAttribute('aria-label') || '';
+    if (label.startsWith(previousName))
+        card.setAttribute('aria-label', geneoNodeTitle(node) + label.slice(previousName.length));
+    if (node) geneoInvalidateSceneNodePaint(node.id);
+    const focusedId = document.activeElement?.id;
+    refreshGeneographInspectorOnly();
+    refreshGeneographSidebarOnly({ action: null });
+    if (focusedId && document.activeElement?.id !== focusedId)
+        document.getElementById(focusedId)?.focus({ preventScroll: true });
+    updateGeneographUndoRedoDisabled();
+}
+
 function bindGeneographNodeHeader(root = main)
 {
     const node = selectedGeneographNode();
@@ -139,7 +156,7 @@ function bindGeneographNodeHeader(root = main)
             input.select();
         });
         let finished = false;
-        const finish = cancel =>
+        const finish = (cancel, restoreFocus) =>
         {
             if (finished || input.hidden) return;
             finished = true;
@@ -152,6 +169,15 @@ function bindGeneographNodeHeader(root = main)
                     : input.value;
                 renameGeneographEntity(entityType, entity.id, nextName);
             }
+            if (!restoreFocus)
+            {
+                // A press on a row or control ended the edit: redraw after its click, or the click would be lost.
+                const refresh = () => refreshGeneographRenamedEntity(node, displayedName);
+                if (document.querySelector(':active'))
+                    document.addEventListener('pointerup', () => setTimeout(refresh), { once: true, capture: true });
+                else refresh();
+                return;
+            }
             renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
             requestAnimationFrame(() => main.querySelector('[data-geneo-header-rename]')?.focus({ preventScroll: true }));
         };
@@ -160,9 +186,9 @@ function bindGeneographNodeHeader(root = main)
             if (!['Enter', 'Escape'].includes(event.key)) return;
             event.preventDefault();
             event.stopPropagation();
-            finish(event.key === 'Escape');
+            finish(event.key === 'Escape', true);
         });
-        input.addEventListener('blur', () => finish(false));
+        input.addEventListener('blur', () => finish(false, false));
     }
     for (const [selector, key] of [['[data-geneo-header-lock]', 'locked'], ['[data-geneo-header-visible]', 'visible']])
     {

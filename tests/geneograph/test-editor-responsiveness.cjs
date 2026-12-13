@@ -530,4 +530,57 @@ assert.deepEqual(sidebarRenderCalls, [{ listOnly: true }], 'connectionSelection 
 assert.deepEqual(sidebarBindCalls, [{ listOnly: true }], 'connectionSelection binds only layer list controls');
 `)(assert);
 
+// #869: leaving the inspector name field saves the name and lets the press that ended the edit finish.
+new Function('assert', section(read('geneograph-person-controls.js'), 'refreshGeneographRenamedEntity', 'bindGeneographPersonFontControls') + `
+const element = (extra = {}) => ({ hidden: false, listeners: {}, focus() {}, select() {},
+    addEventListener(type, handler) { this.listeners[type] = handler; }, ...extra });
+const node = { id: 'panel', name: 'Old' };
+const state = { activeModule: 'Geneograph', geneoView: 'board' };
+let label = 'Old', inspectorRefreshes = 0, fullRenders = 0, pressed = null, pointerUp = null, parts;
+const card = { getAttribute: () => label, setAttribute: (_name, value) => { label = value; } };
+const document = { activeElement: null, querySelector: () => pressed, getElementById: () => null,
+    addEventListener: (type, handler) => { pointerUp = handler; } };
+const setTimeout = handler => handler();
+const requestAnimationFrame = () => {};
+const main = { querySelector: () => null };
+const selectedGeneographNode = () => node;
+const normalizeGeneographLayerName = value => String(value || '').trim();
+const geneoNodeTitle = item => item.name;
+const renameGeneographEntity = (_type, _id, name) => { node.name = name; };
+const geneoSceneCurrent = () => ({ cards: new Map([['panel', card]]) });
+const geneoInvalidateSceneNodePaint = () => {};
+const refreshGeneographInspectorOnly = () => { inspectorRefreshes++; };
+const refreshGeneographSidebarOnly = () => {};
+const updateGeneographUndoRedoDisabled = () => {};
+const renderGeneographEditorPreserveScroll = () => { fullRenders++; };
+const edit = value =>
+{
+    parts = { '[data-geneo-header-rename]': element(), '[data-geneo-header-name]': element(),
+        '[data-geneo-header-name-input]': element({ hidden: true, value: node.name }) };
+    bindGeneographNodeHeader({ querySelector: selector => parts[selector] || null });
+    parts['[data-geneo-header-rename]'].listeners.click();
+    const input = parts['[data-geneo-header-name-input]'];
+    input.value = value;
+    return input.listeners;
+};
+const key = name => ({ key: name, preventDefault() {}, stopPropagation() {} });
+
+edit('Canvas click').blur();
+assert.deepEqual([node.name, label, inspectorRefreshes, fullRenders], ['Canvas click', 'Canvas click', 1, 0],
+    'a canvas press saves the name without replacing the canvas');
+pressed = {};
+edit('Row click').blur();
+assert.deepEqual([node.name, inspectorRefreshes], ['Row click', 1], 'the name is saved at once, the redraw waits for the click');
+pointerUp();
+assert.equal(inspectorRefreshes, 2);
+const cancelled = edit('Cancelled');
+cancelled.keydown(key('Escape'));
+cancelled.blur();
+assert.equal(node.name, 'Row click', 'Escape keeps the saved name');
+edit('Entered').keydown(key('Enter'));
+assert.equal(node.name, 'Entered');
+`)(assert);
+assert.match(read('geneograph-controls.js'), /focused\.matches\('\[data-geneo-header-name-input\]'\)/,
+    'a canvas press takes focus from the name field');
+
 console.log('Geneograph editor responsiveness: inspectorToggle, multi-node fast commit, midpoint alignment, nativeOnly cache, wheel zoom, marquee/selection, #542 retained helpers and layerSearch passed.');
