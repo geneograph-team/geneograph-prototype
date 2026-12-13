@@ -6,4 +6,4 @@
 
 ## 2. Verification
 
-- [ ] 2.1 Founder QA in English and Russian
+- [x] 2.1 Founder QA in English and Russian (founder QA passed)
