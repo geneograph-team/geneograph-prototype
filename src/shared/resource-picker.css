@@ -1496,9 +1496,7 @@
     flex-direction: column;
 }
 .resource-picker.geneo-place-modal .geneo-place-picker-body.is-empty .geneo-place-picker-options {
-    display: flex;
     flex: 1;
-    flex-direction: column;
     min-height: 0;
 }
 .resource-picker.geneo-place-modal .geneo-place-picker-body.is-empty .geneo-place-picker-status {
@@ -1507,7 +1505,11 @@
     flex-direction: column;
     padding: 0;
 }
+/* The gap applies only between visible sections. */
 .resource-picker.geneo-place-modal .geneo-place-picker-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
     max-height: none;
     overflow: visible;
     border: 0;
@@ -1517,7 +1519,7 @@
 }
 .resource-picker.geneo-place-modal .geneo-place-picker-results-heading {
     min-height: 0;
-    padding: 16px 8px 8px;
+    padding: 0 8px 4px;
 }
 .resource-picker.geneo-place-modal .geneo-place-picker-results-heading h3 {
     font-size: 14px;
@@ -1552,7 +1554,6 @@
     font-size: 13px;
 }
 .resource-picker.geneo-place-modal .geneo-place-board-choice-host {
-    margin-top: 12px;
     border-top: 0;
 }
 .resource-picker.geneo-place-modal .geneo-place-picker-error:not(:empty) {

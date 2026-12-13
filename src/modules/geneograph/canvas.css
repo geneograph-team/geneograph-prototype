@@ -2050,7 +2050,7 @@
 }
 
 .geneo-place-picker-status:not([hidden]) {
-    padding: 14px 12px;
+    padding: 0 8px;
     color: var(--text-secondary);
     font-size: 13px;
     line-height: 1.45;
