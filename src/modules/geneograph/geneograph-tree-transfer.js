@@ -121,7 +121,7 @@ function geneoPhotoTransferItems(photoIds)
 
 function geneoPlaceTransferItems(placeIds)
 {
-    const placeName = place => String(placePrimaryName(place) || place.name || '').trim();
+    const placeName = place => placePrimaryName(placeDisplayRecord(place)) || placeLocalizedDisplayText(place);
     return geneoReferenceTransferItems('place', placeIds, {
         find: (id, projectId) =>
         {

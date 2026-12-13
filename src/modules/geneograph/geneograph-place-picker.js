@@ -37,8 +37,10 @@ function geneographPlacePickerMatchScore(
         place.name,
         placePrimaryName(place),
         placeSecondaryName(place),
+        placeLocalizedDisplayText(place),
         placeCountry(place),
-        ...placeAlternativeNames(place)
+        ...placeAlternativeNames(place),
+        ...placeDisplayAlternativeNames(place)
     ];
 
     for (const candidate of candidates)
@@ -86,14 +88,7 @@ function geneographPlacePickerViewModel(
 
     const exactPlace =
         query
-            ? allPlaces.find(place =>
-                normalizePlaceLookupText(
-                    placeDisplayText(place)
-                ) ===
-              normalizePlaceLookupText(
-                  query
-              )
-            ) || null
+            ? allPlaces.find(place => placeTextMatches(place, query)) || null
             : null;
 
     // Score first; only matching places need the shared association counts.
@@ -109,13 +104,7 @@ function geneographPlacePickerViewModel(
                     right.score - left.score
               || right.peopleCount
                 - left.peopleCount
-              || placeDisplayText(
-                  left.place
-              ).localeCompare(
-                  placeDisplayText(
-                      right.place
-                  )
-              )
+              || placeLocalizedDisplayText(left.place).localeCompare(placeLocalizedDisplayText(right.place))
             )
             .map(item =>
                 item.place
@@ -148,13 +137,14 @@ function renderGeneographPlacePickerResults(
             && pickerState.choice
                 .placeId === place.id;
 
+            const display = placeDisplayRecord(place);
             const primary =
-                placePrimaryName(place)
-            || placeDisplayText(place)
+                placePrimaryName(display)
+            || display.name
             || i18nT('people:common.unnamedPlace');
 
             const context =
-                placeSecondaryName(place)
+                placeSecondaryName(display)
             || geneoText('pickers.projectPlace');
 
             return `
@@ -163,7 +153,7 @@ function renderGeneographPlacePickerResults(
                 rp-record geneo-place-picker-option
                 ${selected ? 'selected' : ''}
               "
-              title="${escapeHtml(placeDisplayText(place))}">
+              title="${escapeHtml(display.name)}">
               <span class="rp-record-icon" aria-hidden="true">${icon.mapPin}</span>
               <span
                 class="rp-record-copy geneo-place-picker-option-copy">
@@ -605,7 +595,7 @@ function createGeneographPlacePickerChoices(placeModal)
 
         const choice = pickerState.choice;
         const place = choice?.type === 'project' ? getPlace(choice.placeId) : null;
-        const name = choice?.type === 'project' && place ? placePrimaryName(place) || placeDisplayText(place)
+        const name = choice?.type === 'project' && place ? placePrimaryName(placeDisplayRecord(place)) || placeLocalizedDisplayText(place)
             : choice?.name;
         if (selectionSummary)
         {

@@ -102,13 +102,6 @@ function removeParentChildRelationshipType(
     family.parentChildTypes = next;
 }
 
-function relationBirthMeta(person)
-{
-    return person?.birth?.dateLabel
-        || person?.birth?.date
-        || '';
-}
-
 function relationGender(person)
 {
     return String(person?.gender || '').toLowerCase();
@@ -143,7 +136,7 @@ function relationMeta(
         qualifier
     ].filter(Boolean).join(' · ');
 
-    const birth = formatGenealogyDateLabel(person?.birth) || relationBirthMeta(person);
+    const birth = formatGenealogyDateLabel(person?.birth);
 
     return [
         relationshipLabel,

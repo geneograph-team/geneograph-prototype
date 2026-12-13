@@ -544,7 +544,7 @@ function placeComboboxRenderList(combo)
         : combo.mapState === 'empty'
             ? `<div class="place-combobox-status">${escapeHtml(i18nT('shared:placeCombobox.noMatchingMap', { defaultValue: 'No matching map results. You can still use the entered text.' }))}</div>`
             : combo.mapState === 'unavailable'
-                ? `<div class="place-combobox-status">${escapeHtml(combo.mapError || i18nT('shared:placeCombobox.mapUnavailable', { defaultValue: 'Map search is unavailable.' }))} <button type="button" data-place-map-retry>${escapeHtml(i18nT('shared:placeCombobox.retry', { defaultValue: 'Retry' }))}</button></div>`
+                ? `<div class="place-combobox-status">${escapeHtml(i18nT('shared:placeCombobox.mapUnavailable'))} <button type="button" data-place-map-retry>${escapeHtml(i18nT('shared:placeCombobox.retry', { defaultValue: 'Retry' }))}</button></div>`
                 : '';
     const groupLabels = {
         place: i18nT('shared:placeCombobox.projectPlaces', { defaultValue: 'Project places' }),
@@ -643,11 +643,10 @@ function placeComboboxScheduleMapSearch(combo, query, immediate = false)
                 combo.mapResults = results;
                 combo.mapState = results.length ? 'ready' : 'empty';
             }
-            catch (error)
+            catch
             {
                 if (controller.signal.aborted || input.value.trim() !== trimmed || !field.isConnected) return;
                 combo.mapState = 'unavailable';
-                combo.mapError = error.message;
             }
             finally
             {
@@ -786,7 +785,7 @@ function bindPlaceCombobox(field)
     const projectId = String(input.dataset.placeProjectId || currentProjectId() || '').trim();
     input.dataset.placeProjectId = projectId;
     const combo = { field, input, list, projectId, activeIndex: -1, currentOptions: [], openBeforePointer: null,
-        mapResults: [], mapQuery: '', mapState: 'idle', mapError: '', searchTimer: null, searchController: null,
+        mapResults: [], mapQuery: '', mapState: 'idle', searchTimer: null, searchController: null,
         choosingOption: false };
 
     input.addEventListener('focus', () => { placeComboboxRefresh(combo); placeComboboxScheduleMapSearch(combo, input.value); });

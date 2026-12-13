@@ -171,7 +171,9 @@ function showGedcomImportError(dialog, failure)
 {
     trackUsageEvent('error_shown', { code: 'gedcom_import_failed' });
     const detail = gedcomImportErrorDetail(failure);
-    dialog.find('[data-gedcom-error-detail]').textContent = detail + (failure.diagnostic ? ' ' + failure.diagnostic : '');
+    dialog.find('[data-gedcom-error-detail]').textContent = detail;
+    // The technical reason is English and names internal records, so it stays in the console.
+    if (failure.diagnostic) console.warn('GEDCOM import rejected:', failure.diagnostic);
     dialog.error.hidden = false;
     dialog.error.focus();
 }

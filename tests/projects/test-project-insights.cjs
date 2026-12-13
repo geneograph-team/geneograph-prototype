@@ -641,12 +641,14 @@ function makePerson(id, overrides = {}, context = null)
         targetRefs: { personIds: ['p_loc'], familyIds: [], eventIds: [] },
         affectedPersonIds: ['p_loc'],
         summaryTemplate: { key: 'deathBeforeBirthSummary', params: { person: 'Анна Петрова', death: '1890', birth: '1900' } },
-        evidenceTemplates: [{ key: 'birthDate', params: { date: '1900' } }, { key: 'deathDate', params: { date: '1890' } }],
+        evidenceTemplates: [{ key: 'birthDate', params: { date: { dateText: '03 Aug 1900' } } }, { key: 'deathDate', params: { date: '1890' } }],
         rowLead: { personIds: ['p_loc'], fallbackNames: { p_loc: 'Анна Петрова' } },
         fingerprintFacts: ['1900', '1890']
     });
     const ruFormatted = context.formatInsightFinding(sampleDeathBeforeBirth);
     assert.ok(ruFormatted.summary.includes('указана раньше рождения') && ruFormatted.summary.includes('Анна Петрова'));
+    assert.ok(ruFormatted.evidenceLines[0].includes('03 августа 1900'), 'Dates are shown in the interface language');
+    assert.ok(sampleDeathBeforeBirth.evidence[0].includes('03 Aug 1900'), 'Stored evidence keeps the canonical date');
     assert.equal(context.reviewFindingMatchesQuery(sampleDeathBeforeBirth, 'раньше рождения'), true, 'Search must match localized text');
     assert.equal(context.reviewFindingMatchesQuery(sampleDeathBeforeBirth, 'precedes birth'), true, 'Search must match English/raw text');
     assert.equal(sampleDeathBeforeBirth.summary, 'Анна Петрова: death (1890) precedes birth (1900).', 'Stored summary stays canonical English');

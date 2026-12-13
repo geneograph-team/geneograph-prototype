@@ -421,6 +421,7 @@
     "selection": "Selection",
     "deleteSelected": "Delete selected",
     "familyTreePerson": "Family Tree person",
+    "bornDate": "Born {{date}}",
     "datesUnknown": "Dates unknown",
     "treeLinkActions": "Family Tree link actions",
     "changeLink": "Change link",

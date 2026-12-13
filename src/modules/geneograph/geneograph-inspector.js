@@ -1688,16 +1688,13 @@ function renderGeneographPersonTreeLinkSection(
                         linkedPerson.id
                     );
 
-                const birth =
-                    relationBirthMeta(
-                        linkedPerson
-                    );
+                const birth = formatGenealogyDateLabel(linkedPerson.birth);
 
                 const meta = [
                     geneoText('inspector.familyTreePerson'),
 
                     birth
-                        ? `Born ${birth}`
+                        ? geneoText('inspector.bornDate', { date: birth })
                         : geneoText('inspector.datesUnknown')
                 ].join(' · ');
 

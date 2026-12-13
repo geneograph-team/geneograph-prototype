@@ -217,15 +217,11 @@ function addCalendarMonthsGregorian(gDate, months)
     };
 }
 
+// A template parameter holding a date's canonical label; resolveInsightTemplateText
+// shows it in the interface language.
 function insightFormatDate(dateObj)
 {
-    if (!dateObj) return '';
-    if (typeof genealogyDateDisplay === 'function')
-    {
-        const text = genealogyDateDisplay(dateObj);
-        if (text) return text;
-    }
-    return dateObj.dateLabel || dateObj.date || dateObj.originalText || '';
+    return { dateText: genealogyDateDisplay(dateObj) || dateObj.dateLabel || dateObj.date || dateObj.originalText || '' };
 }
 
 function dateToFeasibleInterval(dateObj, { approxMarginYears = INSIGHTS_APPROX_MARGIN_YEARS } = {})
@@ -561,6 +557,7 @@ function resolveInsightTemplateText(template, { lng = undefined, overrides = nul
     for (const [name, value] of Object.entries(template.params || {}))
     {
         if (name.endsWith('Key')) params[name.slice(0, -3)] = resolveInsightEventLabel(value, lng);
+        else if (value?.dateText !== undefined) params[name] = lng ? value.dateText : formatGenealogyDateLabel(value.dateText);
         else params[name] = value;
     }
     if (overrides) Object.assign(params, overrides);

@@ -292,12 +292,13 @@ function rpOpenPlacePicker(options = {})
     const records = () => projectPlaces(projectId);
     const existing = () => rpRecordIds(context ? context.getPlaceIds?.() || context.initialPlaceIds : note()?.linkedPlaceIds);
     const suggested = () => new Set(context ? context.suggestedPlaceIds || [] : notesSuggestedPlaceIds(note()));
-    const names = place => [place.name, placePrimaryName(place), placeSecondaryName(place), ...placeAlternativeNames(place)].filter(Boolean);
+    const names = place => [place, placeDisplayRecord(place)].flatMap(item => [item.name, placePrimaryName(item), placeSecondaryName(item)])
+        .concat(placeAlternativeNames(place), placeDisplayAlternativeNames(place)).filter(Boolean);
     const recent = () => rpRecordRecentPlaces.get(projectId) || [];
     const adapter = {
         kind: 'places', projectId, title: options.title || context?.title || (mode === 'manage' ? 'Manage places' : 'Add places'),
         subtitle: options.subtitle || context?.subtitle || rpRecordPickerLabel('note', note()),
-        existingIds: existing(), partialIds: options.partialIds || context?.partialIds || [], mode, records, name: place => placePrimaryName(place),
+        existingIds: existing(), partialIds: options.partialIds || context?.partialIds || [], mode, records, name: place => placePrimaryName(placeDisplayRecord(place)),
         searchText: place => [...names(place), place.country, place.region, place.city, place.address].filter(Boolean).join(' '),
         scopes: () => [{ id: 'all', label: i18nT('shared:recordPicker.allPlaces') },
             { id: 'contextSuggested', label: i18nT('shared:recordPicker.suggestedPlaces') },
@@ -313,8 +314,8 @@ function rpOpenPlacePicker(options = {})
             return candidates.some(name => name === normalized) ? 3 : candidates.some(name => name.startsWith(normalized)) ? 2
                 : candidates.some(name => name.includes(normalized)) ? 1 : 0;
         },
-        describe: (place, session) => ({ title: placePrimaryName(place), description: placeSecondaryName(place),
-            meta: session.query ? placeAlternativeNames(place).filter(name => normalizePlaceLookupText(name).includes(normalizePlaceLookupText(session.query))).join(', ') : '',
+        describe: (place, session) => ({ title: placePrimaryName(placeDisplayRecord(place)), description: placeSecondaryName(placeDisplayRecord(place)),
+            meta: session.query ? placeDisplayAlternativeNames(place).filter(name => normalizePlaceLookupText(name).includes(normalizePlaceLookupText(session.query))).join(', ') : '',
             icon: icon.mapPin }),
         create: session =>
         {
