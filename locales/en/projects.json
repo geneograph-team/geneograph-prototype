@@ -1,18 +1,15 @@
 {
   "gedcom": {
     "errors": {
-      "parseTimeout": "The GEDCOM file took too long to parse.",
-      "mappingTimeout": "The GEDCOM file took too long to map.",
       "failed": "GEDCOM import failed. No project was created.",
       "atLine": "{{message}} (Line {{line}})",
-      "fileSize": "Choose a nonempty GEDCOM file up to 64 MiB.",
+      "emptyFile": "This file is empty. Choose another GEDCOM file.",
+      "tooLargeForDevice": "This file is too large for this device. No project was created. Try again on a device with more memory.",
+      "unreadable": "The file could not be read. It may have been moved, or it is too large for this device.",
       "chooseGed": "Choose a .ged file.",
       "invalidUtf8": "The GEDCOM file must use valid UTF-8 encoding.",
-      "tooManyLines": "The GEDCOM file contains too many lines.",
-      "lineTooLong": "A GEDCOM line is too long.",
       "malformedLine": "Malformed GEDCOM line.",
       "invalidHierarchy": "Invalid GEDCOM hierarchy.",
-      "tooManyRecords": "The GEDCOM file contains too many records.",
       "duplicateId": "Duplicate GEDCOM record ID.",
       "headerTrailer": "GEDCOM must contain one header and one final trailer.",
       "headerIncomplete": "The GEDCOM header is incomplete or ambiguous.",
@@ -33,10 +30,15 @@
       "changeFile": "Change file",
       "errorTitle": "Couldn't import GEDCOM",
       "errorHint": "No project was created. Check the file and try again, or select another GEDCOM file.",
-      "reading": "Reading GEDCOM…",
       "sessionNote": "Imported projects stay in this session. Reloading discards them and any edits.",
       "submit": "Import to new project",
       "done": "Done"
+    },
+    "progress": {
+      "reading": "Reading the file…",
+      "readingPercent": "Reading the file: {{percent}}%",
+      "preparing": "Preparing records…",
+      "checking": "Checking records. This can take a while for a large tree…"
     },
     "summary": {
       "label": "Import summary",
@@ -204,6 +206,7 @@
       },
       "lookupReason": "Affected places remain without coordinates.",
       "backupRecords": "This project exceeds the 50,000-record limit for project backups.",
+      "backupValues": "This project has more than 1,000,000 values, which exceeds the limit for project backups.",
       "backupManifest": "This project exceeds the 32 MiB metadata limit for project backups.",
       "lines": "Lines {{lines}}",
       "technicalDetails": "Technical details",

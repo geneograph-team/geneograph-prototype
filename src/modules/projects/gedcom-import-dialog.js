@@ -39,7 +39,7 @@ function gedcomImportDialogMarkup()
         </section>
         <div class="gedcom-preview" data-gedcom-warnings></div>
         </div><div class="modal-footer gedcom-import-footer">
-        <p class="gedcom-session-note">${text('modal.sessionNote')}</p>
+        <p class="gedcom-session-note" data-gedcom-status role="status">${text('modal.sessionNote')}</p>
         <div class="gedcom-import-footer-actions">
             <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
             <button class="button primary" type="submit" hidden disabled>${text('modal.submit')}</button>
@@ -62,6 +62,7 @@ function gedcomImportDialogState(form, modal)
         preview: find('[data-gedcom-preview]'),
         warnings: find('[data-gedcom-warnings]'),
         error: find('[data-gedcom-error]'),
+        status: find('[data-gedcom-status]'),
         submit: find('[type="submit"]'),
         attachments: find('[data-gedcom-attachments]'),
         folderInput: find('[data-gedcom-folder]'),
@@ -178,13 +179,29 @@ function showGedcomImportError(dialog, failure)
     dialog.error.focus();
 }
 
-function buildGedcomImportDraft(dialog, candidate = dialog.parsed, title = dialog.name.value.trim() || dialog.project.name)
+// Shows the running step next to Cancel; without one, restores the session note.
+function showGedcomImportPhase(dialog, step = null)
 {
+    dialog.status.textContent = !step ? gedcomText('modal.sessionNote')
+        : step.progress ? gedcomText('progress.readingPercent', { percent: Math.floor(step.progress * 100) })
+            : gedcomText(`progress.${step.phase}`);
+}
+
+function runGedcomDialogSteps(dialog, request, kind, steps)
+{
+    return runGedcomSteps(steps, { kind, isCurrent: () => dialog.isCurrent(request),
+        onPhase: step => showGedcomImportPhase(dialog, step) });
+}
+
+// Returns null when a newer step or a closed window replaced this request.
+async function buildGedcomImportDraft(dialog, request, candidate = dialog.parsed)
+{
+    const title = dialog.name.value.trim() || dialog.project.name;
     const { references, onlineReferences, matches, onlineMatches } = dialog;
     const stagedReferences = new Map([...references, ...[...onlineReferences].filter(([key]) => onlineMatches.has(key))]);
-    const draft = mapGedcomImport(candidate, { ...dialog.project, name: title },
-        new Map([...matches, ...onlineMatches]), stagedReferences);
-    if (draft.errors.length)
+    const draft = await runGedcomDialogSteps(dialog, request, 'gedcomMap', mapGedcomImportSteps(candidate,
+        { ...dialog.project, name: title }, new Map([...matches, ...onlineMatches]), stagedReferences));
+    if (draft?.errors.length)
     {
         const failure = new GedcomImportError('The GEDCOM records could not be validated.');
         failure.diagnostic = draft.errors[0];
@@ -207,20 +224,27 @@ function renderGedcomImportPreview(dialog, draft)
 }
 
 // Attachment work may succeed even when rebuilding the detached preview fails.
-function refreshGedcomAttachmentPreview(dialog)
+async function refreshGedcomAttachmentPreview(dialog, request)
 {
     try
     {
-        renderGedcomImportPreview(dialog, buildGedcomImportDraft(dialog));
+        const draft = await buildGedcomImportDraft(dialog, request);
+        if (!draft) return false;
+        renderGedcomImportPreview(dialog, draft);
         return true;
     }
     catch (failure)
     {
+        if (!dialog.isCurrent(request)) return false;
         dialog.preview.replaceChildren();
         dialog.warnings.replaceChildren();
         dialog.attachmentStatus.replaceChildren();
         showGedcomImportError(dialog, failure);
         return false;
+    }
+    finally
+    {
+        if (dialog.isCurrent(request)) showGedcomImportPhase(dialog);
     }
 }
 
@@ -264,17 +288,18 @@ async function readGedcomImportFile(dialog, file)
     try
     {
         if (!/\.ged$/i.test(file.name)) throw new GedcomImportError('Choose a .ged file.');
-        if (!file.size || file.size > GEDCOM_IMPORT_LIMITS.bytes)
-            throw new GedcomImportError('Choose a nonempty GEDCOM file up to 64 MiB.');
-        preview.textContent = gedcomText('modal.reading');
+        if (!file.size) throw new GedcomImportError('The GEDCOM file is empty.');
+        showGedcomImportPhase(dialog, { phase: 'reading' });
         const bytes = await file.arrayBuffer();
         if (!dialog.isCurrent(request)) return;
-        const candidate = parseGedcomImport(decodeGedcomImport(bytes));
+        const candidate = await runGedcomDialogSteps(dialog, request, 'gedcomParse', parseGedcomImportSteps(decodeGedcomImport(bytes)));
+        if (!candidate) return;
         name.value = file.name.replace(/\.ged$/i, '').trim().slice(0, 120) || gedcomText('defaults.projectName');
         dialog.project = gedcomDraftMetadata(name.value);
         const references = dialog.references = gedcomAttachmentReferences(candidate);
         const onlineReferences = dialog.onlineReferences = gedcomAttachmentReferences(candidate, true);
-        const draft = buildGedcomImportDraft(dialog, candidate);
+        const draft = await buildGedcomImportDraft(dialog, request, candidate);
+        if (!draft) return;
         dialog.parsed = candidate;
         version.textContent = 'GEDCOM ' + candidate.version;
         version.hidden = false;
@@ -296,6 +321,10 @@ async function readGedcomImportFile(dialog, file)
         if (!dialog.isCurrent(request)) return;
         preview.replaceChildren();
         showGedcomImportError(dialog, failure);
+    }
+    finally
+    {
+        if (dialog.isCurrent(request)) showGedcomImportPhase(dialog);
     }
 }
 
@@ -323,13 +352,13 @@ async function stageGedcomAttachmentFolder(dialog)
             { onPhase: phase => { if (dialog.isCurrent(request)) attachmentStatus.textContent = phase; } });
         if (!dialog.isCurrent(request)) return;
         dialog.matches = result;
-        refreshGedcomAttachmentPreview(dialog);
+        await refreshGedcomAttachmentPreview(dialog, request);
     }
     catch
     {
         if (!dialog.isCurrent(request)) return;
         dialog.matches = new Map();
-        if (refreshGedcomAttachmentPreview(dialog))
+        if (await refreshGedcomAttachmentPreview(dialog, request))
             attachmentStatus.textContent = gedcomText('attachments.unreadableFolder');
     }
     finally
@@ -342,13 +371,15 @@ async function stageGedcomAttachmentFolder(dialog)
     }
 }
 
-function removeGedcomAttachmentFolder(dialog)
+async function removeGedcomAttachmentFolder(dialog)
 {
-    ++dialog.revision;
+    const request = ++dialog.revision;
     abortGedcomPhotoDownload(dialog);
     clearGedcomAttachmentFolder(dialog);
     dialog.error.hidden = true;
-    const refreshed = refreshGedcomAttachmentPreview(dialog);
+    dialog.submit.disabled = dialog.download.disabled = true;
+    const refreshed = await refreshGedcomAttachmentPreview(dialog, request);
+    if (!dialog.isCurrent(request)) return;
     if (refreshed && !dialog.onlineMatches.size)
         dialog.attachmentStatus.insertAdjacentHTML('afterbegin', '<p>' + escapeHtml(gedcomText('attachments.skipped')) + '</p>');
     dialog.submit.disabled = false;
@@ -420,7 +451,8 @@ async function startGedcomPhotoDownload(dialog)
         dialog.onlineMatches = result;
         if (dialog.onlineMatches.size > 0)
             downloadProgress.setPhase(gedcomText('download.updatingPreview'), { indeterminate: true });
-        refreshGedcomAttachmentPreview(dialog);
+        await refreshGedcomAttachmentPreview(dialog, request);
+        if (!dialog.isCurrent(request)) return;
         const summary = gedcomPhotoDownloadSummary(onlineReferences, dialog.onlineMatches);
         const finalPhase = gedcomText(wasStopped ? 'download.stopped'
             : summary.failed > 0 ? 'download.finishedWithIssues' : 'download.complete');
@@ -460,7 +492,7 @@ async function startGedcomPhotoDownload(dialog)
 }
 
 // Commits the validated draft, then starts automatic place matching on the new project.
-function submitGedcomImport(dialog, event)
+async function submitGedcomImport(dialog, event)
 {
     event.preventDefault();
     const { submit, choose, name, folderChoose, folderRemove, download, input, folderInput } = dialog;
@@ -474,8 +506,8 @@ function submitGedcomImport(dialog, event)
     let draft, report;
     try
     {
-        draft = buildGedcomImportDraft(dialog);
-        if (!dialog.isCurrent(request)) return;
+        draft = await buildGedcomImportDraft(dialog, request);
+        if (!draft) return;
         report = gedcomImportReport(draft);
         commitGedcomImport(draft, report);
     }
@@ -489,6 +521,7 @@ function submitGedcomImport(dialog, event)
         if (dialog.isCurrent(request))
         {
             controls.forEach((control, index) => { control.disabled = previousDisabled[index]; });
+            showGedcomImportPhase(dialog);
             syncGedcomDownloadButton(dialog);
         }
     }

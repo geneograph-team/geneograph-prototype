@@ -71,7 +71,7 @@ function gedcomUnwrapEvidenceMarkup(value)
         .replace(/&quot;|&#34;|&#x22;/gi, '"').replace(/&apos;|&#39;|&#x27;/gi, "'") + '>');
 }
 
-function gedcomRichContent(value, checkDeadline = () => {})
+function gedcomRichContent(value)
 {
     // Treat comparisons, unknown angle-bracket placeholders and unmatched
     // inline examples as literal plain text, not as a markup document.
@@ -164,7 +164,6 @@ function gedcomRichContent(value, checkDeadline = () => {})
     let offset = 0;
     for (const match of value.matchAll(tokens))
     {
-        checkDeadline();
         text(value.slice(offset, match.index));
         offset = match.index + match[0].length;
         const raw = match[0];
@@ -385,17 +384,15 @@ function gedcomWholeNoteUrl(text)
 // Compare the original evidence structure, independent of line numbers and
 // CONT/CONC wrapping. Keeping even unsupported fields in the identity avoids
 // collapsing two citations whose surviving readable text happens to agree.
-function gedcomCitationIdentity(node, checkDeadline)
+function gedcomCitationIdentity(node)
 {
-    checkDeadline();
     const parts = [node.value];
     const children = [];
     for (const child of node.children)
     {
-        checkDeadline();
         if (['CONT', 'CONC'].includes(child.tag))
             parts.push(child.tag === 'CONT' ? '\n' : '', child.value);
-        else children.push(gedcomCitationIdentity(child, checkDeadline));
+        else children.push(gedcomCitationIdentity(child));
     }
     return [node.tag, parts.join('').trim(), children];
 }

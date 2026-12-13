@@ -53,16 +53,13 @@ function isProjectDataRecord(value)
 function projectDraftValueError(project, records)
 {
     const ancestors = new Set();
-    let visited = 0;
     function visit(value, path, depth)
     {
-        if (++visited > 1000000) return path + ' exceeds the project draft limit of 1,000,000 values.';
         if (depth > 64) return path + ' exceeds the project draft limit of 64 nested levels.';
         if (value === null || typeof value === 'string' || typeof value === 'boolean' || Number.isFinite(value)) return '';
         const array = Array.isArray(value);
         if (!array && !isProjectDataRecord(value)) return path + ' must contain JSON-compatible data.';
         if (ancestors.has(value)) return path + ' contains a circular reference.';
-        if (array && value.length > 1000000 - visited) return path + ' exceeds the project draft value limit.';
         const keys = Object.keys(value);
         if (array && (keys.length !== value.length || keys.some((key, index) => key !== String(index))))
             return path + ' must be a dense array without named properties.';
@@ -78,8 +75,22 @@ function projectDraftValueError(project, records)
     return visit(project, 'project', 0) || visit(records, 'records', 0);
 }
 
-// Reconstruct derived events on a detached copy before checking evidence links.
+// Runs a generator-based task to its end without pausing.
+function finishSteps(steps)
+{
+    let step;
+    do step = steps.next(); while (!step.done);
+    return step.value;
+}
+
 function prepareProjectDraft(project, records)
+{
+    return finishSteps(prepareProjectDraftSteps(project, records));
+}
+
+// Reconstruct derived events on a detached copy before checking evidence links.
+// Yields between its long passes, so a caller can let the page respond.
+function* prepareProjectDraftSteps(project, records)
 {
     if (!isProjectDataRecord(records))
         return { errors: ['Project collections must be an object.'] };
@@ -95,14 +106,22 @@ function prepareProjectDraft(project, records)
         const valueError = projectDraftValueError(project, records);
         if (valueError) return { errors: [valueError] };
         const draftProject = structuredClone(project);
-        const draft = structuredClone(records);
+        const draft = {};
+        for (const [key, collection] of Object.entries(records))
+        {
+            yield;
+            draft[key] = structuredClone(collection);
+        }
+        yield;
         const inputErrors = validateProjectDraft(draftProject, draft, { deferEventReferences: true });
         if (inputErrors.length) return { errors: inputErrors };
+        yield;
         draft.events = buildSampleEvents({
             people: draft.people ?? [],
             families: draft.families ?? [],
             places: draft.places ?? []
         });
+        yield;
         const errors = validateProjectDraft(draftProject, draft);
         return errors.length ? { errors } : { errors, project: draftProject, records: draft };
     }

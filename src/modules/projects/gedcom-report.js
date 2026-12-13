@@ -23,10 +23,14 @@ function gedcomImportReport(draft)
     const authored = Object.fromEntries(PROJECT_DRAFT_COLLECTIONS.filter(key => draft.records[key])
         .map(key => [key, draft.records[key]]));
     const authoredCount = Object.values(authored).reduce((count, records) => count + records.length, 0);
+    let valueCount = 0;
     const manifestBytes = new TextEncoder().encode(JSON.stringify({
         project: draft.project, records: authored
-    }, (key, value) => ['src', 'previewUrl'].includes(key) && typeof value === 'string' && value.startsWith('data:')
-        ? '' : value)).byteLength;
+    }, (key, value) =>
+    {
+        valueCount++;
+        return ['src', 'previewUrl'].includes(key) && typeof value === 'string' && value.startsWith('data:') ? '' : value;
+    })).byteLength;
     return { rows: rows.filter(([, count]) => count > 0), warnings: draft.warnings, attachments: draft.attachmentReport,
         placeMatching: draft.placeMatching || null, matchingDiagnostics: draft.placeMatchingDiagnostics || [],
         attachmentCount: draft.records.media.length + draft.records.archiveFiles.length, distinctFilesFound: draft.distinctFilesFound,
@@ -35,6 +39,7 @@ function gedcomImportReport(draft)
         onlineFailedCount: draft.onlineFailedCount || 0, unsupportedRemoteCount: draft.unsupportedRemoteCount || 0,
         exporter: draft.exporter || '',
         overBackupRecordLimit: authoredCount > 50000,
+        overBackupValueLimit: valueCount > 1000000,
         overBackupManifestLimit: manifestBytes > 32 * 1024 * 1024 };
 }
 
@@ -267,6 +272,16 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
             tags: []
         });
     }
+    if (report.overBackupValueLimit && !report.overBackupManifestLimit)
+    {
+        pushOutcome({
+            id: 'backup-values',
+            severity: 'warning',
+            title: gedcomText('outcomes.backupValues'),
+            reason: '',
+            tags: []
+        });
+    }
     if (report.overBackupManifestLimit)
     {
         pushOutcome({
@@ -368,6 +383,9 @@ function gedcomAttachmentSummary(report, committed = false, { hideSummaryLine = 
 
 function gedcomImportErrorDetail(failure)
 {
+    // The engine throws RangeError when text or lists exceed what it can hold.
+    if (failure instanceof RangeError) return gedcomText('errors.tooLargeForDevice');
+    if (failure?.name === 'NotReadableError') return gedcomText('errors.unreadable');
     if (!(failure instanceof GedcomImportError)) return gedcomText('errors.failed');
     const message = failure.localizationKey
         ? i18nT(failure.localizationKey, { defaultValue: failure.message })

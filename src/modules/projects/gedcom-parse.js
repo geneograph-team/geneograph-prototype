@@ -1,14 +1,47 @@
-// GEDCOM import: limits, errors, byte decoding, line parsing and date grammar.
+// GEDCOM import: errors, byte decoding, line parsing and date grammar.
 
-const GEDCOM_IMPORT_LIMITS = Object.freeze({
-    bytes: 64 * 1024 * 1024,
-    lines: 600000,
-    lineLength: 4096,
-    records: 30000,
-    depth: 32,
-    parseMilliseconds: 5000,
-    mappingMilliseconds: 5000
-});
+// Rejects broken files. File size, line and record counts and time are limited
+// only by the device.
+const GEDCOM_MAX_DEPTH = 32;
+
+// Runs a stepped import task in slices, so the page can paint and respond to
+// Cancel. Steps yield nothing or { phase, progress }. Returns null once
+// isCurrent() turns false.
+async function runGedcomSteps(steps, { kind, isCurrent, onPhase })
+{
+    const trace = typeof appPerf === 'undefined' ? null : appPerf.begin('Projects', kind, null, 'asynchronous');
+    let status = 'failed', phase = '', sliceEnd = performance.now() + 80;
+    try
+    {
+        for (;;)
+        {
+            const { done, value } = steps.next();
+            if (done)
+            {
+                status = 'completed';
+                return value;
+            }
+            const changed = Boolean(value) && value.phase !== phase;
+            if (!changed && performance.now() < sliceEnd) continue;
+            if (value)
+            {
+                phase = value.phase;
+                onPhase(value);
+            }
+            await uploadPaint();
+            if (!isCurrent())
+            {
+                status = 'canceled';
+                return null;
+            }
+            sliceEnd = performance.now() + 80;
+        }
+    }
+    finally
+    {
+        if (trace) appPerf.finish(trace, status);
+    }
+}
 
 function gedcomText(key, options = undefined)
 {
@@ -18,14 +51,11 @@ function gedcomText(key, options = undefined)
 // Import failures keep their English diagnostic message; the catalog key shown to
 // the person is derived here (projects:gedcom.errors.*), once for every throw site.
 const GEDCOM_IMPORT_ERROR_KEYS = Object.freeze({
-    'Choose a nonempty GEDCOM file up to 64 MiB.': 'fileSize',
+    'The GEDCOM file is empty.': 'emptyFile',
     'Choose a .ged file.': 'chooseGed',
     'The GEDCOM file must use valid UTF-8 encoding.': 'invalidUtf8',
-    'The GEDCOM file contains too many lines.': 'tooManyLines',
-    'A GEDCOM line is too long.': 'lineTooLong',
     'Malformed GEDCOM line.': 'malformedLine',
     'Invalid GEDCOM hierarchy.': 'invalidHierarchy',
-    'The GEDCOM file contains too many records.': 'tooManyRecords',
     'Duplicate GEDCOM record ID.': 'duplicateId',
     'GEDCOM must contain one header and one final trailer.': 'headerTrailer',
     'The GEDCOM header is incomplete or ambiguous.': 'headerIncomplete',
@@ -82,8 +112,7 @@ function repairGedcomConcBytes(bytes)
 
 function decodeGedcomImport(bytes)
 {
-    if (!bytes.byteLength || bytes.byteLength > GEDCOM_IMPORT_LIMITS.bytes)
-        throw new GedcomImportError('Choose a nonempty GEDCOM file up to 64 MiB.');
+    if (!bytes.byteLength) throw new GedcomImportError('The GEDCOM file is empty.');
     const decoder = new TextDecoder('utf-8', { fatal: true });
     try { return decoder.decode(bytes); }
     catch
@@ -100,28 +129,21 @@ function decodeGedcomImport(bytes)
 
 function parseGedcomImport(...args)
 {
-    if (typeof appPerf === 'undefined' || !appPerf.enabled('Projects')) return parseGedcomImportWithDiagnosticsBody(...args);
-    return appPerf.run('Projects', 'gedcomParse', () => parseGedcomImportWithDiagnosticsBody(...args));
+    if (typeof appPerf === 'undefined' || !appPerf.enabled('Projects')) return finishSteps(parseGedcomImportSteps(...args));
+    return appPerf.run('Projects', 'gedcomParse', () => finishSteps(parseGedcomImportSteps(...args)));
 }
 
-function parseGedcomImportWithDiagnosticsBody(text)
+function* parseGedcomImportSteps(text)
 {
-    const limits = GEDCOM_IMPORT_LIMITS;
-    const started = performance.now();
     const roots = [];
     const xrefs = new Map();
     const stack = [];
     const lines = text.split(/\r\n|\r|\n/);
-    if (lines.length > limits.lines)
-        throw new GedcomImportError('The GEDCOM file contains too many lines.');
     for (const [index, raw] of lines.entries())
     {
         const line = index + 1;
-        if (index % 256 === 0 && performance.now() - started > limits.parseMilliseconds)
-            throw new GedcomImportError('The GEDCOM file took too long to parse.', null, 'projects:gedcom.errors.parseTimeout');
+        if (index % 2048 === 0) yield { phase: 'reading', progress: index / lines.length };
         if (raw === '' && index === lines.length - 1) continue;
-        if (raw.length > limits.lineLength)
-            throw new GedcomImportError('A GEDCOM line is too long.', line);
         const match = /^(0|[1-9][0-9]?) +(?:(@[^@\s]+@) +)?([A-Z_][A-Z0-9_]*)(?:( +)(.*))?$/.exec(raw);
         if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufeff]/.test(raw))
             throw new GedcomImportError('Malformed GEDCOM line.', line);
@@ -139,10 +161,8 @@ function parseGedcomImportWithDiagnosticsBody(text)
         const level = Number(match[1]);
         const [, , xref, tag, separator = '', payload = ''] = match;
         const value = ['NOTE', 'TEXT', 'DSCR', 'CONT', 'CONC'].includes(tag) ? separator.slice(1) + payload : payload;
-        if (level > limits.depth || level > stack.length || (level && xref))
+        if (level > GEDCOM_MAX_DEPTH || level > stack.length || (level && xref))
             throw new GedcomImportError('Invalid GEDCOM hierarchy.', line);
-        if (!level && roots.length >= limits.records)
-            throw new GedcomImportError('The GEDCOM file contains too many records.', line);
         const node = { tag, value, line, xref: xref || '', children: [] };
         if (xref)
         {

@@ -46,14 +46,21 @@ Qualified and bounded dates SHALL use canonical date fields, with unsupported da
 
 ### Requirement: Fail without partial imports
 
-Invalid encoding, unsupported versions, invalid graph references, and structural errors SHALL stop the import before commit. The local importer limits input to 64 MiB, 600,000 lines, 4,096 code units per line, 30,000 top-level records, and 32 nested levels, with five-second time checks for parsing and mapping. Cancel and failed validation SHALL leave the existing project and view unchanged.
+Invalid encoding, unsupported versions, invalid graph references, and structural errors SHALL stop the import before commit. File size, line length, the number of lines, records and values, and elapsed time SHALL NOT stop an import; only the device limits them. Nesting deeper than 32 GEDCOM levels SHALL stop it, because it indicates a broken file. Cancel and failed validation SHALL leave the existing project and view unchanged.
+
+Reading, mapping and checking SHALL run in slices that name the current step and let Cancel stop the import. When the browser cannot hold the data, the window SHALL say that the file is too large for this device and create nothing. The import summary SHALL warn when the project is too large for a project backup.
 
 The project overview dropzone SHALL remain inactive until import into an existing project is supported.
 
 #### Scenario: Reject a malformed genealogy
 
-- **WHEN** encoding, version, limits or structural validation fail
+- **WHEN** encoding, version, nesting or structural validation fail
 - **THEN** no project or partial graph is committed and the existing view remains unchanged
+
+#### Scenario: Import a large tree
+
+- **WHEN** a person chooses a valid file with more than a million values
+- **THEN** the window names each step while it works, Cancel stops it without changes, and the finished import opens as one project
 
 ### Requirement: Match optional local attachments
 

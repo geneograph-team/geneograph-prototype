@@ -1,6 +1,6 @@
 // GEDCOM import: maps parsed records to a detached canonical project draft.
 
-function consolidateGedcomPlaces(places, conflicts, people, families, notes, checkDeadline, reportConflict = () => {})
+function consolidateGedcomPlaces(places, conflicts, people, families, notes, reportConflict = () => {})
 {
     const remap = new Map(), groups = new Map();
     const pointKey = point => point ? JSON.stringify([point.lat, point.lng]) : '';
@@ -15,7 +15,6 @@ function consolidateGedcomPlaces(places, conflicts, people, families, notes, che
     };
     for (const place of places)
     {
-        checkDeadline();
         const key = gedcomFullPlaceKey(place.name);
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(place);
@@ -23,7 +22,6 @@ function consolidateGedcomPlaces(places, conflicts, people, families, notes, che
     const exact = [];
     for (const group of groups.values())
     {
-        checkDeadline();
         const points = new Set(group.filter(place => place.coordinates).map(place => pointKey(place.coordinates)));
         if (points.size > 1)
         {
@@ -43,7 +41,7 @@ function consolidateGedcomPlaces(places, conflicts, people, families, notes, che
         }
         const previous = group[0];
         exact.push(previous);
-        for (const place of group.slice(1)) { checkDeadline(); merge(previous, place); }
+        for (const place of group.slice(1)) merge(previous, place);
     }
 
     // Retain the existing conservative country-alias consolidation, but
@@ -51,7 +49,6 @@ function consolidateGedcomPlaces(places, conflicts, people, families, notes, che
     const seen = new Map(), kept = [];
     for (const place of exact)
     {
-        checkDeadline();
         const context = placeContext(place);
         const parts = context.parts;
         const eligible = !conflicts.has(place) && !context.ambiguousCountry && context.countryId
@@ -86,15 +83,13 @@ function consolidateGedcomPlaces(places, conflicts, people, families, notes, che
     {
         for (const person of people)
         {
-            checkDeadline();
             update(person.birth); update(person.death);
             for (const fact of [...person.events, ...person.attributes]) update(fact);
         }
         for (const family of families)
-            for (const event of family.events) { checkDeadline(); update(event); }
+            for (const event of family.events) update(event);
         for (const note of notes)
         {
-            checkDeadline();
             note.linkedPlaceIds = [...new Set(note.linkedPlaceIds.map(id => remap.get(id) || id))];
         }
     }
@@ -103,21 +98,24 @@ function consolidateGedcomPlaces(places, conflicts, people, families, notes, che
 
 function mapGedcomImport(...args)
 {
-    if (typeof appPerf === 'undefined' || !appPerf.enabled('Projects')) return mapGedcomImportWithDiagnosticsBody(...args);
-    return appPerf.run('Projects', 'gedcomMap', () => mapGedcomImportWithDiagnosticsBody(...args));
+    if (typeof appPerf === 'undefined' || !appPerf.enabled('Projects')) return finishSteps(mapGedcomImportSteps(...args));
+    return appPerf.run('Projects', 'gedcomMap', () => finishSteps(mapGedcomImportSteps(...args)));
 }
 
 // Orchestrates the mapping stages. Stages run in order, share one context and
-// publish later-stage inputs onto it; each keeps the cooperative deadline checks.
-function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map(), references = gedcomAttachmentReferences(parsed))
+// publish later-stage inputs onto it. They yield between records so the import
+// dialog can show progress and stop (runGedcomSteps).
+function* mapGedcomImportSteps(parsed, project, matches = new Map(), references = gedcomAttachmentReferences(parsed))
 {
+    yield { phase: 'preparing' };
     const map = createGedcomMapContext(parsed, project, matches, references);
-    gedcomMapRecords(map);
-    gedcomMapFamilyLinks(map);
-    gedcomMapEvidence(map);
-    gedcomMapAttachments(map);
-    gedcomMapUnusedNodes(map);
-    return gedcomFinishMap(map);
+    yield* gedcomMapRecords(map);
+    yield* gedcomMapFamilyLinks(map);
+    yield* gedcomMapEvidence(map);
+    yield* gedcomMapAttachments(map);
+    yield* gedcomMapUnusedNodes(map);
+    yield { phase: 'checking' };
+    return yield* gedcomFinishMap(map);
 }
 
 // Mapper state, caches and node readers shared by every stage. Readers mark the
@@ -125,13 +123,6 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
 function createGedcomMapContext(parsed, project, matches, references)
 {
     const { id: projectId } = project;
-    const started = performance.now();
-    let visited = 0;
-    const checkDeadline = () =>
-    {
-        if (++visited % 128 === 0 && performance.now() - started > GEDCOM_IMPORT_LIMITS.mappingMilliseconds)
-            throw new GedcomImportError('The GEDCOM file took too long to map.', null, 'projects:gedcom.errors.mappingTimeout');
-    };
     const warnings = new Map();
     const used = new Set();
     const peopleByXref = new Map();
@@ -171,13 +162,12 @@ function createGedcomMapContext(parsed, project, matches, references)
         const parts = [node.value.replace(/^@@/, '@')];
         for (const part of node.children)
         {
-            checkDeadline();
             if (!['CONT', 'CONC'].includes(part.tag)) continue;
             parts.push(part.tag === 'CONT' ? '\n' : '', part.value);
             used.add(part);
         }
         const value = parts.join('');
-        const content = gedcomRichContent(escapedEvidence === true ? gedcomUnwrapEvidenceMarkup(value) : value, checkDeadline);
+        const content = gedcomRichContent(escapedEvidence === true ? gedcomUnwrapEvidenceMarkup(value) : value);
         if (content.simplified) reportTextIssue(node, 'text-format');
         if (content.unsafe) reportTextIssue(node, 'text-unsafe');
         cache.set(node, content);
@@ -215,7 +205,6 @@ function createGedcomMapContext(parsed, project, matches, references)
         const imported = new Set();
         for (const link of owner.children.filter(child => child.tag === 'NOTE'))
         {
-            checkDeadline();
             if (factNotes?.has(link)) continue;
             if (familio && owner.tag === 'PLAC' && !link.children.length
                 && /^https?:\/\/(?:www\.)?familio\.org\/settlements\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/?$/i.test(link.value.trim()))
@@ -361,7 +350,7 @@ function createGedcomMapContext(parsed, project, matches, references)
         used.add(node);
         return { ...readDate(take(node, 'DATE')), ...readPlace(node) };
     };
-    return { parsed, project, matches, references, projectId, checkDeadline, warnings, used, peopleByXref,
+    return { parsed, project, matches, references, projectId, warnings, used, peopleByXref,
         familiesByXref, places, media, eventOwners, notes, importedAt, myHeritage, importedRelativeDeathIds,
         familio, conflictingPlaces, placeSourceLines, invalidCoordinatePlaces, sourceDefinitions, sources,
         referencedSources, sourceLinks, onlinePhotos, readRichText, readText, readSourceText, addNote,
@@ -370,16 +359,16 @@ function createGedcomMapContext(parsed, project, matches, references)
 }
 
 // Maps INDI and FAM roots to people, names, vital events, facts and empty families.
-function gedcomMapRecords(map)
+function* gedcomMapRecords(map)
 {
     const {
-        addNote, checkDeadline, eventOwners, familiesByXref, importNotes, importedRelativeDeathIds, myHeritage,
+        addNote, eventOwners, familiesByXref, importNotes, importedRelativeDeathIds, myHeritage,
         notes, parsed, peopleByXref, positiveEvent, projectId, read, readDate, readPlace, readRichText, readText,
         restrictionFields, take, used, vital, warn
     } = map;
     for (const node of parsed.roots)
     {
-        checkDeadline();
+        yield;
         if (node.tag === 'INDI')
         {
             used.add(node);
@@ -581,16 +570,16 @@ function gedcomMapRecords(map)
 }
 
 // Links partners and children, and records parentage qualifiers and family events.
-function gedcomMapFamilyLinks(map)
+function* gedcomMapFamilyLinks(map)
 {
     const {
-        addNote, checkDeadline, eventOwners, familiesByXref, importNotes, parsed, peopleByXref, positiveEvent,
+        addNote, eventOwners, familiesByXref, importNotes, parsed, peopleByXref, positiveEvent,
         read, readPlace, readRichText, resolve, restrictionFields, take, used, vital, warn
     } = map;
     const familyChildQualifiers = [];
     for (const [xref, family] of familiesByXref)
     {
-        checkDeadline();
+        yield;
         const node = parsed.xrefs.get(xref);
         for (const [tag, field, hint] of [['HUSB', 'partnerAId', 'partnerARoleHint'], ['WIFE', 'partnerBId', 'partnerBRoleHint']])
         {
@@ -675,7 +664,7 @@ function gedcomMapFamilyLinks(map)
     const seenFamilyLinks = new Map();
     for (const [xref, person] of peopleByXref)
     {
-        checkDeadline();
+        yield;
         const seen = new Set();
         seenFamilyLinks.set(person.id, seen);
         const personNode = parsed.xrefs.get(xref);
@@ -693,7 +682,7 @@ function gedcomMapFamilyLinks(map)
     }
     for (const [xref, person] of peopleByXref)
     {
-        checkDeadline();
+        yield;
         const seen = seenFamilyLinks.get(person.id);
         const personNode = parsed.xrefs.get(xref);
         const adoptions = new Set(personNode.children.filter(node => node.tag === 'ADOP')
@@ -735,7 +724,7 @@ function gedcomMapFamilyLinks(map)
     }
     for (const [xref, person] of peopleByXref)
     {
-        checkDeadline();
+        yield;
         for (const event of parsed.xrefs.get(xref).children.filter(node => node.tag === 'ADOP'))
         {
             const link = event.children.find(node => node.tag === 'FAMC');
@@ -767,7 +756,6 @@ function gedcomMapFamilyLinks(map)
     }
     for (const { family, childId, qualifier } of familyChildQualifiers)
     {
-        checkDeadline();
         used.add(qualifier);
         const roleTag = qualifier.tag === '_FREL' ? 'HUSB' : 'WIFE';
         const targetParentId = roleTag === 'HUSB'
@@ -793,12 +781,12 @@ function gedcomMapFamilyLinks(map)
 
     for (const [xref, family] of familiesByXref)
     {
+        yield;
         const parents = [family.partnerAId, family.partnerBId].filter(Boolean);
         const familyNode = parsed.xrefs.get(xref);
         importNotes(familyNode, parents);
         for (const event of familyNode.children.filter(child => familyNoteEvents.has(child.tag)))
         {
-            checkDeadline();
             if (!positiveEvent(event)) continue;
             used.add(event);
             const title = gedcomText(`defaults.familyNotes.${familyNoteEvents.get(event.tag)}`);
@@ -824,7 +812,6 @@ function gedcomMapFamilyLinks(map)
         }
         for (const childId of family.childIds)
         {
-            checkDeadline();
             if (ambiguousParentage.has(family.id + '|' + childId)) continue;
             for (const parentId of parents)
             {
@@ -851,10 +838,10 @@ function gedcomMapFamilyLinks(map)
 }
 
 // Maps source records, citations and web links to sources and source links.
-function gedcomMapEvidence(map)
+function* gedcomMapEvidence(map)
 {
     const {
-        checkDeadline, eventOwners, familiesByXref, importNotes, importedAt, myHeritage, notes, parsed,
+        eventOwners, familiesByXref, importNotes, importedAt, myHeritage, notes, parsed,
         peopleByXref, projectId, read, readRichText, readSourceText, referencedSources, sourceDefinitions,
         sourceLinks, sources, take, used, warn
     } = map;
@@ -868,7 +855,7 @@ function gedcomMapEvidence(map)
     const webLinkDetails = new Map();
     for (const node of parsed.roots)
     {
-        checkDeadline();
+        yield;
         if (node.tag !== 'SOUR' || !node.xref) continue;
         used.add(node);
         const titleNode = take(node, 'TITL');
@@ -939,10 +926,8 @@ function gedcomMapEvidence(map)
 
     function importCitations(node, personIds, eventIds = [])
     {
-        checkDeadline();
         for (const citation of node.children.filter(child => child.tag === 'SOUR'))
         {
-            checkDeadline();
             const xref = citation.value.trim();
             if (!sourceDefinitions.has(xref)) continue;
             used.add(citation);
@@ -1016,7 +1001,7 @@ function gedcomMapEvidence(map)
                     details.push(defUrl);
             }
             const detailed = Boolean(details.length || researchNotes.length || hasCitationUrlEvidence);
-            const identity = detailed ? gedcomCitationIdentity(citation, checkDeadline) : null;
+            const identity = detailed ? gedcomCitationIdentity(citation) : null;
             const source = materializeSource(xref, identity, details, resolvedUrl, allowDefinitionFallback);
             for (const id of personIds) linkSource(source.id, 'person', id);
             for (const id of targets) linkSource(source.id, 'event', id);
@@ -1029,10 +1014,8 @@ function gedcomMapEvidence(map)
     }
     function importWebLinks(node, personIds, eventIds = [])
     {
-        checkDeadline();
         for (const wlnk of node.children.filter(child => child.tag === '_WLNK'))
         {
-            checkDeadline();
             const titles = wlnk.children.filter(child => child.tag === 'TITL');
             const titleValues = titles.map(item => readSourceText(item).trim()).filter(Boolean);
             const distinctTitles = [...new Set(titleValues)];
@@ -1131,12 +1114,14 @@ function gedcomMapEvidence(map)
     }
     for (const [xref, person] of peopleByXref)
     {
+        yield;
         const personNode = parsed.xrefs.get(xref);
         importCitations(personNode, [person.id]);
         importWebLinks(personNode, [person.id]);
     }
     for (const xref of familiesByXref.keys())
     {
+        yield;
         // Canonical Source links have no family target. Preserve the evidence,
         // resolve explicitly identified family events, and disclose unmatched
         // family citations rather than assigning them to every family member.
@@ -1146,17 +1131,16 @@ function gedcomMapEvidence(map)
     }
     for (const xref of sourceDefinitions.keys())
     {
-        checkDeadline();
         if (!referencedSources.has(xref)) materializeSource(xref);
     }
     Object.assign(map, { linkSource });
 }
 
 // Maps matched attachments to photos, archive files, portrait regions and primary photos.
-function gedcomMapAttachments(map)
+function* gedcomMapAttachments(map)
 {
     const {
-        checkDeadline, eventOwners, importedAt, matches, media, myHeritage, peopleByXref, projectId, readDate,
+        eventOwners, importedAt, matches, media, myHeritage, peopleByXref, projectId, readDate,
         references, used
     } = map;
     const archiveFiles = [];
@@ -1179,7 +1163,7 @@ function gedcomMapAttachments(map)
     };
     for (const [key, reference] of references)
     {
-        checkDeadline();
+        yield;
         const match = matches.get(key);
         const entry = { name: reference.value, extension: match?.extension || /\.([a-z0-9]{1,12})$/i.exec(reference.value)?.[1],
             found: match?.found ?? false, status: match?.status || 'File not selected' };
@@ -1210,7 +1194,7 @@ function gedcomMapAttachments(map)
     }
     for (const group of byFile.values())
     {
-        checkDeadline();
+        yield;
         const { photo, blob, file } = group[0].match;
         const links = group.flatMap(item => item.reference.links);
         const personFor = link => link.node === link.owner && link.owner.tag === 'INDI'
@@ -1359,9 +1343,9 @@ function gedcomMapAttachments(map)
 }
 
 // Warns about unmapped nodes and tallies online and local attachment references.
-function gedcomMapUnusedNodes(map)
+function* gedcomMapUnusedNodes(map)
 {
-    const { checkDeadline, familio, myHeritage, onlinePhotos, parsed, references, used, warn } = map;
+    const { familio, myHeritage, onlinePhotos, parsed, references, used, warn } = map;
     const localObjectNodes = new Set();
     const localFileNodes = new Set();
     for (const reference of references.values())
@@ -1386,7 +1370,6 @@ function gedcomMapUnusedNodes(map)
 
     function account(node, parent)
     {
-        checkDeadline();
         if ((!parent && node.tag === 'SUBM') || node.tag === 'RESI') return;
         if (node.tag === 'OBJE')
         {
@@ -1444,15 +1427,19 @@ function gedcomMapUnusedNodes(map)
         if (!used.has(node) && !technical) warn(node.tag, node.line, 'skipped', node.value);
         for (const child of node.children) account(child, node);
     }
-    for (const node of parsed.roots) account(node);
+    for (const node of parsed.roots)
+    {
+        yield;
+        account(node);
+    }
     Object.assign(map, { remoteBuckets, onlinePhotoTags, localAttachmentTags });
 }
 
 // Consolidates places, adds containers and validates the draft.
-function gedcomFinishMap(map)
+function* gedcomFinishMap(map)
 {
     const {
-        archiveFiles, attachmentAssets, attachmentReport, checkDeadline, conflictingPlaces, familiesByXref,
+        archiveFiles, attachmentAssets, attachmentReport, conflictingPlaces, familiesByXref,
         importedAt, importedRelativeDeathIds, invalidCoordinatePlaces, localAttachmentTags, matches,
         media, notes, onlinePhotoTags, onlinePhotos, parsed, peopleByXref, placeSourceLines,
         places, project, projectId, references, remoteBuckets, sourceLinks, sources, warn, warnings
@@ -1461,7 +1448,7 @@ function gedcomFinishMap(map)
     const families = [...familiesByXref.values()];
     if (!people.length) throw new GedcomImportError('The GEDCOM file contains no people.');
     const unresolvedCoordinateEvidence = new Set([...conflictingPlaces, ...invalidCoordinatePlaces]);
-    const placeRecords = consolidateGedcomPlaces([...places.values()], unresolvedCoordinateEvidence, people, families, [...notes.values()], checkDeadline,
+    const placeRecords = consolidateGedcomPlaces([...places.values()], unresolvedCoordinateEvidence, people, families, [...notes.values()],
         place => warn('PLAC', placeSourceLines.get(place), 'place-coordinates-conflict', place.name));
     const records = { people, families, places: placeRecords, media: [...media.values()], notes: [...notes.values()], archiveFiles,
         sources: [...sources.values()], sourceLinks: [...sourceLinks.values()], albums: [], noteCollections: [] };
@@ -1476,7 +1463,6 @@ function gedcomFinishMap(map)
         records.albums.push(album);
         for (const photo of records.media)
         {
-            checkDeadline();
             photo.albumIds.push(album.id);
         }
     }
@@ -1487,11 +1473,10 @@ function gedcomFinishMap(map)
         records.noteCollections.push(collection);
         for (const note of records.notes)
         {
-            checkDeadline();
             note.collectionIds.push(collection.id);
         }
     }
-    const draft = prepareProjectDraft({ ...project, defaultPersonId: people[0].id }, records);
+    const draft = yield* prepareProjectDraftSteps({ ...project, defaultPersonId: people[0].id }, records);
     if (draft.errors.length) return { errors: draft.errors };
     // prepareProjectDraft clones records; attach provenance only to the
     // validated draft objects that are actually committed.

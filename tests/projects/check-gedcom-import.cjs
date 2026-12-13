@@ -45,30 +45,48 @@ const source = file(rows);
 const project = { id: 'ged-project', name: 'GEDCOM test', createdAt: '2026-01-01T00:00:00Z' };
 const parse = value => context.parseGedcomImport(value);
 const map = value => context.mapGedcomImport(parse(value), project);
-// Exercise both production deadlines with a deterministic clock.
-const timeoutInput = parse(file(Array.from({ length: 128 }, (_, index) => '0 @T' + index + '@ INDI')));
-const realPerformance = context.performance;
-try
+// Size and time never stop an import: more records, longer lines and a clock
+// far past the former deadlines still import.
 {
-    for (const [action, message, key] of [
-        [() => parse(source), 'The GEDCOM file took too long to parse.', 'projects:gedcom.errors.parseTimeout'],
-        [() => context.mapGedcomImport(timeoutInput, project), 'The GEDCOM file took too long to map.', 'projects:gedcom.errors.mappingTimeout']
-    ])
+    const realPerformance = context.performance;
+    let clock = 0;
+    context.performance = { now: () => clock += 60000 };
+    try
     {
-        let ticks = 0;
-        context.performance = { now: () => ticks++ === 0 ? 0 : 5001 };
-        assert.throws(action, failure =>
-        {
-            assert.equal(failure.message, message);
-            assert.equal(failure.localizationKey, key);
-            return true;
-        });
+        const large = map(file([...Array.from({ length: 30100 }, (_, index) => '0 @S' + index + '@ SUBM'),
+            '0 @I1@ INDI', '1 NOTE ' + 'x'.repeat(9000)]));
+        assert.equal(large.records.people.length, 1);
+        assert.equal(large.records.notes[0].body.length, 9000);
+        assert.deepEqual(Array.from(context.prepareProjectDraft({ id: 'large', name: 'Large',
+            metadata: Array.from({ length: 1000100 }, () => 0) }, {}).errors).filter(error => error.includes('exceeds')), []);
+    }
+    finally
+    {
+        context.performance = realPerformance;
     }
 }
-finally
+// The dialog runs the same steps in slices, reports phases and stops on Cancel.
+async function checkGedcomSteps()
 {
-    context.performance = realPerformance;
+    context.uploadPaint = () => new Promise(resolve => setImmediate(resolve));
+    const phases = [];
+    const run = (steps, isCurrent = () => true) => context.runGedcomSteps(steps,
+        { kind: 'gedcomMap', isCurrent, onPhase: step => phases.push(step.phase) });
+    const parsed = await run(context.parseGedcomImportSteps(source));
+    const stepped = await run(context.mapGedcomImportSteps(parsed, project));
+    assert.equal(JSON.stringify(stepped.records), JSON.stringify(map(source).records));
+    assert.deepEqual(phases, ['reading', 'preparing', 'checking']);
+    let calls = 0;
+    assert.equal(await run(context.mapGedcomImportSteps(parsed, project), () => ++calls < 2), null, 'Cancel stops the steps');
+    await assert.rejects(run(context.parseGedcomImportSteps('0 HEAD\nbroken')), /Malformed/);
+    assert.equal(context.gedcomImportErrorDetail(vm.runInContext("new RangeError('Invalid string length')", context)),
+        context.gedcomText('errors.tooLargeForDevice'));
 }
+checkGedcomSteps().catch(error =>
+{
+    console.error(error);
+    process.exitCode = 1;
+});
 const decoded = context.decodeGedcomImport(Buffer.from('\uFEFF' + source));
 const mapped = map(decoded);
 assert.deepEqual(Array.from(mapped.errors), []);
@@ -374,15 +392,15 @@ assert.equal(deathNote.records.notes[0].linkedEventIds[0], deathNote.records.eve
 assert.ok(!deathNote.warnings.some(item => ['SUBM', 'NAME', '_UID', 'FORM', 'CAUS', 'NOTE', 'CONC', 'CONT'].includes(item.tag)));
 assert.throws(() => parse(file(['0 @I1@ INDI', '1 NOTE First line', '2 invalid tag'])), /Malformed/);
 assert.throws(() => context.decodeGedcomImport(Uint8Array.of(0xff)), /valid UTF-8/);
-assert.throws(() => context.decodeGedcomImport(new Uint8Array(64 * 1024 * 1024 + 1)), /64 MiB/);
+assert.throws(() => context.decodeGedcomImport(new Uint8Array(0)), /empty/);
+assert.throws(() => parse(file(Array.from({ length: 34 }, (_, level) => level ? level + ' NOTE' : '0 @N1@ NOTE'))), /hierarchy/);
 for (const [invalid, diagnostic] of [
     [source.replace('5.5.1', '7.0'), /5.5.1/],
     [source.replace('UTF-8', 'ANSEL'), /UTF-8/],
     [source.replace('1 NAME', '3 NAME'), /hierarchy/],
     [source.replace('0 @I3@ INDI', '0 @I1@ INDI'), /Duplicate/],
     [source.replace('0 @I3@ INDI', '0 INDI'), /missing its GEDCOM ID/],
-    [source.replace('1 CHIL @I2@', '1 CHIL @missing@'), /missing or incompatible/],
-    [source.replace('1 NOTE Person note', '1 NOTE ' + 'x'.repeat(4100)), /too long/]
+    [source.replace('1 CHIL @I2@', '1 CHIL @missing@'), /missing or incompatible/]
 ])
     assert.throws(() => map(invalid), diagnostic);
 
