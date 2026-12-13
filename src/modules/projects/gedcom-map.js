@@ -195,7 +195,10 @@ function createGedcomMapContext(parsed, project, matches, references)
     };
     const addNote = (key, content, title) =>
     {
-        const { body, ops } = typeof content === 'string' ? gedcomPlainContent(content) : content;
+        const { body, ops: formatted } = typeof content === 'string' ? gedcomPlainContent(content) : content;
+        // Web addresses become links; text without any keeps its plain form.
+        const linked = linkRichTextAddresses(formatted || [{ insert: body + '\n' }]);
+        const ops = formatted || linked.some(operation => operation.attributes) ? linked : null;
         const note = {
             id: projectId + '-note-' + (notes.size + 1), projectId,
             title: title ?? body.trim().split(/\r?\n/, 1)[0].slice(0, 100), body,

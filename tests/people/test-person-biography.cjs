@@ -12,6 +12,7 @@ const slice = (text, from, to) =>
     return text.slice(start, end);
 };
 const source = read('modules/people/biography.js')
+    + slice(read('shared/rich-text.js'), '// An address typed without a scheme', 'function renderRichTextInline(')
     + slice(read('core/validation.js'), 'function validateProjectPersonBiography(', 'function validateProjectPersonIdentity(');
 const assertions = String.raw`
 const people = [
@@ -67,14 +68,14 @@ assert.deepEqual(authored, ['b:profile.biography.body']);
 translation = null;
 
 // Pasted addresses
-const links = text => linkBiographyAddresses([{ insert: text }]).filter(op => op.attributes).map(op => [op.insert, op.attributes.link]);
+const links = text => linkRichTextAddresses([{ insert: text }]).filter(op => op.attributes).map(op => [op.insert, op.attributes.link]);
 assert.deepEqual(links('See https://example.org/a_(b), and (www.example.org/x).'),
     [['https://example.org/a_(b)', 'https://example.org/a_(b)'], ['www.example.org/x', 'https://www.example.org/x']]);
-assert.equal(linkBiographyAddresses([{ insert: 'a https://example.org b' }]).map(op => op.insert).join(''), 'a https://example.org b');
+assert.equal(linkRichTextAddresses([{ insert: 'a https://example.org b' }]).map(op => op.insert).join(''), 'a https://example.org b');
 const linked = [{ insert: 'https://example.org', attributes: { link: 'https://example.org/other' } }];
-assert.deepEqual(linkBiographyAddresses(linked), linked, 'an existing link is kept');
-assert.equal(biographyLinkUrl('mailto:a@example.org'), 'mailto:a@example.org');
-assert.equal(biographyLinkUrl('example.org:8080/x'), 'https://example.org:8080/x');
+assert.deepEqual(linkRichTextAddresses(linked), linked, 'an existing link is kept');
+assert.equal(richTextLinkUrl('mailto:a@example.org'), 'mailto:a@example.org');
+assert.equal(richTextLinkUrl('example.org:8080/x'), 'https://example.org:8080/x');
 
 // Notes list
 savePersonBiography('a', delta('Swans by the mill'));

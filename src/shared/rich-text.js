@@ -255,6 +255,56 @@ function richTextSafeLinkUrl(
     }
 }
 
+// An address typed without a scheme opens as a website, not as a page of this app.
+function richTextLinkUrl(value)
+{
+    const url = String(value || '').trim();
+    return !url || /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(url) ? url : `https://${url.replace(/^\/+/, '')}`;
+}
+
+// Splits plain text into runs, with each web address as its own link.
+function richTextLinkedRuns(text)
+{
+    const runs = [];
+    let end = 0;
+    for (const match of text.matchAll(/(?:https?:\/\/|www\.)[^\s<>"]+/gi))
+    {
+        let address = match[0].replace(/[.,;:!?'»”’]+$/, '');
+        if (address.endsWith(')') && !address.includes('(')) address = address.slice(0, -1);
+        if (!richTextSafeLinkUrl(richTextLinkUrl(address))) continue;
+        if (match.index > end) runs.push({ insert: text.slice(end, match.index) });
+        runs.push({ insert: address, link: richTextLinkUrl(address) });
+        end = match.index + address.length;
+    }
+    if (end < text.length) runs.push({ insert: text.slice(end) });
+    return runs;
+}
+
+function linkRichTextAddresses(ops)
+{
+    return ops.flatMap(operation =>
+    {
+        if (typeof operation.insert !== 'string' || operation.attributes?.link) return [operation];
+        return richTextLinkedRuns(operation.insert).map(({ insert, link }) =>
+        {
+            const attributes = { ...operation.attributes, ...(link ? { link } : {}) };
+            return Object.keys(attributes).length ? { insert, attributes } : { insert };
+        });
+    });
+}
+
+// Web addresses in pasted text become links.
+function linkPastedRichTextAddresses(instance)
+{
+    const convert = instance.clipboard.convert.bind(instance.clipboard);
+    instance.clipboard.convert = (...args) =>
+    {
+        const pasted = convert(...args);
+        pasted.ops = linkRichTextAddresses(pasted.ops);
+        return pasted;
+    };
+}
+
 function renderRichTextInline(
     value,
     attributes = {}

@@ -1,5 +1,14 @@
 ## ADDED Requirements
 
+### Requirement: Link web addresses in notes
+
+Web addresses in text pasted into a Note SHALL become links, by the same rule as biographies, without changing the text. Typed addresses stay as typed.
+
+#### Scenario: Paste a web address into a note
+
+- **WHEN** a user pastes text containing an http, https or www address into a Note
+- **THEN** the address becomes a link, trailing punctuation stays outside it, and existing links are kept
+
 ### Requirement: Biographies behind the Record type filter
 
 Notes SHALL list only notes by default. A Record type filter SHALL offer Notes only, Biographies only, or Notes and biographies, in All notes. Biographies SHALL NOT count as notes or take bulk, favourite, archive or collection actions.

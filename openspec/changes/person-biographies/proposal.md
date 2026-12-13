@@ -17,4 +17,4 @@ Founder decisions (13 Dec 2026): a field on the person rather than a special not
 
 ## Impact
 
-Person record, validation and sample data; Profile, person panel and Notes; shared rich-text helpers; GEDCOM note mapping; English and Russian strings. Ordinary Notes keep their paste behavior.
+Person record, validation and sample data; Profile, person panel and Notes; shared rich-text helpers; GEDCOM note mapping; English and Russian strings. Addresses pasted into Notes or imported with them become links too.

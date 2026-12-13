@@ -34,44 +34,6 @@ function personBiographyDisplayDelta(person)
     return text === biography.body ? biography.bodyDelta : localizedRichTextDelta(biography.bodyDelta, text);
 }
 
-// An address typed without a scheme opens as a website, not as a page of this app.
-function biographyLinkUrl(value)
-{
-    const url = String(value || '').trim();
-    return !url || /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(url) ? url : `https://${url.replace(/^\/+/, '')}`;
-}
-
-// Splits plain text into runs, with each web address as its own link.
-function biographyLinkedRuns(text)
-{
-    const runs = [];
-    let end = 0;
-    for (const match of text.matchAll(/(?:https?:\/\/|www\.)[^\s<>"]+/gi))
-    {
-        let address = match[0].replace(/[.,;:!?'»”’]+$/, '');
-        if (address.endsWith(')') && !address.includes('(')) address = address.slice(0, -1);
-        if (!richTextSafeLinkUrl(biographyLinkUrl(address))) continue;
-        if (match.index > end) runs.push({ insert: text.slice(end, match.index) });
-        runs.push({ insert: address, link: biographyLinkUrl(address) });
-        end = match.index + address.length;
-    }
-    if (end < text.length) runs.push({ insert: text.slice(end) });
-    return runs;
-}
-
-function linkBiographyAddresses(ops)
-{
-    return ops.flatMap(operation =>
-    {
-        if (typeof operation.insert !== 'string' || operation.attributes?.link) return [operation];
-        return biographyLinkedRuns(operation.insert).map(({ insert, link }) =>
-        {
-            const attributes = { ...operation.attributes, ...(link ? { link } : {}) };
-            return Object.keys(attributes).length ? { insert, attributes } : { insert };
-        });
-    });
-}
-
 // Saves what the editor shows. Returns false when nothing changed or the person is gone.
 function savePersonBiography(personId, value)
 {
@@ -84,7 +46,7 @@ function savePersonBiography(personId, value)
         const { link, ...formats } = operation.attributes || {};
         if (!link) continue;
         // Addresses that cannot open safely stay as plain text.
-        const url = richTextSafeLinkUrl(biographyLinkUrl(link));
+        const url = richTextSafeLinkUrl(richTextLinkUrl(link));
         if (url) operation.attributes.link = url;
         else if (Object.keys(formats).length) operation.attributes = formats;
         else delete operation.attributes;
@@ -248,13 +210,7 @@ function mountBiographyEditor(host, person)
     const delta = cloneRichTextDelta(personBiographyDisplayDelta(person));
     if (delta) instance.setContents(delta, 'silent');
     instance.history.clear();
-    const convert = instance.clipboard.convert.bind(instance.clipboard);
-    instance.clipboard.convert = (...args) =>
-    {
-        const pasted = convert(...args);
-        pasted.ops = linkBiographyAddresses(pasted.ops);
-        return pasted;
-    };
+    linkPastedRichTextAddresses(instance);
     biographyEditor.historyCleanup = bindNotesHistoryControls(instance, toolbar, () => biographyEditor.instance === instance);
     instance.on('text-change', (change, previous, source) =>
     {

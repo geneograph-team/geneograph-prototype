@@ -2,7 +2,7 @@
 
 ### Requirement: Keep imported notes as notes
 
-Every GEDCOM `NOTE` that imports as its own record SHALL stay a Note, including one written directly on an `INDI` record and one that holds only a web address. The importer SHALL NOT join Notes, convert them to Sources, or write them to a person's biography.
+Every GEDCOM `NOTE` that imports as its own record SHALL stay a Note, including one written directly on an `INDI` record and one that holds only a web address. The importer SHALL NOT join Notes, convert them to Sources, or write them to a person's biography. Web addresses in a Note SHALL become links without changing its text.
 
 #### Scenario: A person has several notes
 
@@ -12,7 +12,7 @@ Every GEDCOM `NOTE` that imports as its own record SHALL stay a Note, including 
 #### Scenario: A note is only a web address
 
 - **WHEN** the whole text of a `NOTE` on a person, event or place is a web address
-- **THEN** it becomes a Note with that address as its text, linked to the same records, and no Source is created
+- **THEN** it becomes a Note with that address as its linked text, linked to the same records, and no Source is created
 
 #### Scenario: A note is shared
 

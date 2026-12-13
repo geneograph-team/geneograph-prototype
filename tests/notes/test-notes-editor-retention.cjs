@@ -202,6 +202,7 @@ const locNotesCtx = vm.createContext({
     touchNote: () => { touchCalls++; },
     autoSizeNoteBody() {},
     showToast() {},
+    linkPastedRichTextAddresses() {},
     openModal() { formatModalOpened++; },
     closeModal: closeFormatModal,
     modalBackdrop: formatModal,

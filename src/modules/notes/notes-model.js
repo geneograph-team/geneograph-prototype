@@ -2625,6 +2625,8 @@ function initializeNotesRichTextEditorWithDiagnosticsBody(
             return;
         }
 
+        linkPastedRichTextAddresses(instance);
+
         const storedDelta =
             cloneRichTextDelta(
                 note.bodyDelta

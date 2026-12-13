@@ -11,6 +11,7 @@ const context = installI18n(vm.createContext({
     TextDecoder, TextEncoder, Blob, File, URL, Response, AbortController, AbortSignal, performance, structuredClone,
     setTimeout, clearTimeout,
     state: { language: 'en' },
+    window: { location: { href: 'http://localhost/' } },
     document: { documentElement: { lang: 'en' } },
     t: value => value,
     escapeHtml: value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -19,7 +20,7 @@ const context = installI18n(vm.createContext({
 for (const file of [
     'shared/genealogy-dates', 'shared/person-name-helpers', 'modules/places/place-record-helpers',
     'shared/relationships', 'shared/parentage-rules', 'modules/family-tree/relationships', 'shared/tree-seed-model',
-    'modules/people/person-form-fields', 'modules/people/person-editor', ...relationshipFiles.files('relationship-editor'),
+    'shared/rich-text', 'modules/people/person-form-fields', 'modules/people/person-editor', ...relationshipFiles.files('relationship-editor'),
     'modules/archive/archive-sources', 'core/validation', 'shared/file-formats', 'modules/archive/archive-documents', ...require('./gedcom-files.cjs').files
 ])
 {
@@ -2148,6 +2149,10 @@ function verifyNotesStayNotes()
         const placeNote = draft.records.notes.find(note => note.body === 'https://gazetteer.example.org/pawford');
         assert.deepEqual(Array.from(placeNote.linkedPlaceIds), [draft.records.places[0].id]);
         assert.equal(draft.records.notes.length, 6);
+        const linkNote = draft.records.notes.find(note => note.body.trim() === link);
+        assert.ok(linkNote.bodyDelta.ops.some(op => op.insert === link && op.attributes.link === link), 'addresses become links');
+        assert.equal(linkNote.bodyDelta.ops.map(op => op.insert).join(''), linkNote.body + '\n');
+        assert.equal(draft.records.notes.find(note => note.body.trim() === 'Lived in Pawford').bodyDelta, null);
     }
 
     const mixed = map(file([
