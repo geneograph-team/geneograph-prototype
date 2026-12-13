@@ -53,6 +53,10 @@ async function runTest()
         {
             this.attributes.set(k, String(v));
         },
+        get childElementCount()
+        {
+            return this.children.length;
+        },
         getAttribute(k)
         {
             return this.attributes.get(k) ?? null;
@@ -619,6 +623,26 @@ async function runTest()
     assert.ok(lastSerializedSvg.includes('>1901<'), 'Direct SVG includes relationship date text');
     assert.ok(lastSerializedSvg.includes('>Created with GeneoGraph<'), 'Direct SVG includes attribution text');
     assert.ok(!/<script|\son[a-z]+=/i.test(lastSerializedSvg), 'SVG output contains no script or inline event handlers');
+
+    // A repeated photo is stored once at its own size; each copy keeps its fit, opacity and clip (#866).
+    const PageImage = ctx.Image;
+    ctx.Image = class { naturalWidth = 200; naturalHeight = 100; async decode() {} };
+    const placed = [];
+    const photoAt = (href, attributes) => Object.assign(
+        ctx.geneoSvgElement('image', { href, x: 10, y: 20, width: 50, height: 50, ...attributes }),
+        { replaceWith(copy) { placed.push(copy); } });
+    const photos = [photoAt('data:a', { preserveAspectRatio: 'xMidYMid slice', 'clip-path': 'url(#c)' }),
+        photoAt('data:b', {}), photoAt('data:a', { preserveAspectRatio: 'none', opacity: 0.5 })];
+    let shared = null;
+    await ctx.geneoSvgShareImages({ querySelectorAll: () => photos, prepend(defs) { shared = defs; } });
+    assert.deepEqual(shared.children.map(image => ['id', 'href', 'width', 'height'].map(name => image.getAttribute(name)).join(' ')),
+        ['geneo-export-photo-0 data:a 200 100'], 'A photo used once stays where it is');
+    assert.deepEqual(placed.map(copy => [copy.getAttribute('clip-path'), copy.getAttribute('opacity'),
+        copy.children[0].getAttribute('href'), copy.children[0].getAttribute('transform')].map(String)), [
+        ['url(#c)', 'null', '#geneo-export-photo-0', 'translate(-15 20) scale(0.5 0.5)'],
+        ['null', '0.5', '#geneo-export-photo-0', 'translate(10 20) scale(0.25 0.5)']
+    ]);
+    ctx.Image = PageImage;
 
     // Notes, places and group titles on a large canvas use their full layout in both formats (#866).
     const buildStage = ctx.geneoPngBuildStage, projectElement = ctx.geneoSvgProjectElement;

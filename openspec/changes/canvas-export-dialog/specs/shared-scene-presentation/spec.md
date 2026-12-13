@@ -9,7 +9,7 @@ Every canvas export entry point SHALL open one Export canvas dialog that offers 
 - **WHEN** a user chooses a format
 - **THEN** the dialog SHALL prepare that file, show it (a picture for PNG and SVG, the pages on paper for PDF, a contents summary for the editable file) with its file size and, for images, its locale-formatted pixel dimensions, and Export SHALL download that same file
 - **AND** PNG SHALL choose a safe bounded resolution automatically and recommend SVG when a large canvas requires significant downscaling
-- **AND** SVG SHALL keep standalone vector geometry and text, including formatted notes, with embedded raster photos
+- **AND** SVG SHALL keep standalone vector geometry and text, including formatted notes, with each raster photo embedded once
 - **AND** PNG, SVG and PDF SHALL draw text in Inter, and SVG SHALL embed the characters it uses
 - **AND** PNG, SVG and PDF SHALL draw item shadows as the canvas does, and empty notes without the editing hint
 - **AND** an option, off by default, SHALL add the canvas's background pattern to PNG, SVG and PDF in its canvas position

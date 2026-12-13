@@ -1765,11 +1765,48 @@ async function geneoSvgEmbedFonts(svg)
     svg.prepend(geneoSvgElement('style', {}, await geneoExportFontCss(use, 'Inter')));
 }
 
+// A saved SVG holds a repeated photo once, at its own size. Each copy refers to it and keeps its own fit, crop and clip.
+async function geneoSvgShareImages(svg)
+{
+    const copies = new Map();
+    for (const image of svg.querySelectorAll('image'))
+    {
+        const href = image.getAttribute('href');
+        if (!copies.has(href)) copies.set(href, []);
+        copies.get(href).push(image);
+    }
+    const defs = geneoSvgElement('defs');
+    for (const [href, images] of copies)
+    {
+        if (images.length < 2) continue;
+        const photo = new Image();
+        photo.src = href;
+        await photo.decode();
+        const { naturalWidth, naturalHeight } = photo;
+        const id = 'geneo-export-photo-' + defs.childElementCount;
+        defs.append(geneoSvgElement('image', { id, href, width: naturalWidth, height: naturalHeight }));
+        for (const image of images)
+        {
+            const [x, y, width, height] = ['x', 'y', 'width', 'height'].map(name => Number(image.getAttribute(name)));
+            const fit = image.getAttribute('preserveAspectRatio');
+            let scaleX = width / naturalWidth, scaleY = height / naturalHeight;
+            if (fit !== 'none') scaleX = scaleY = Math[fit.endsWith('slice') ? 'max' : 'min'](scaleX, scaleY);
+            const left = x + (width - naturalWidth * scaleX) / 2, top = y + (height - naturalHeight * scaleY) / 2;
+            // The clip is in canvas units, so it stays outside the scaled photo.
+            const copy = geneoSvgElement('g', { opacity: image.getAttribute('opacity'), 'clip-path': image.getAttribute('clip-path') });
+            copy.append(geneoSvgElement('use', { href: '#' + id, transform: `translate(${left} ${top}) scale(${scaleX} ${scaleY})` }));
+            image.replaceWith(copy);
+        }
+    }
+    if (defs.childElementCount) svg.prepend(defs);
+}
+
 async function renderGeneographSvgExport({ pattern = false } = {})
 {
     try
     {
         const { svg, revision, width, height } = await buildGeneographExportSvg({ pattern });
+        await geneoSvgShareImages(svg);
         await geneoSvgEmbedFonts(svg);
         return {
             ok: true, revision, width, height,
