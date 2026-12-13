@@ -2606,6 +2606,9 @@
     z-index: -1;
     visibility: visible;
     pointer-events: none;
+    font-family: "Geneograph Export", system-ui, sans-serif;
+    /* The canvas draws letters one by one, without contextual shapes. */
+    font-variant-ligatures: none;
 }
 
 /* The canvas centres a border on the item's edge and draws the photo over its inner half. */
@@ -2628,6 +2631,10 @@
 /* The canvas draws the pin in the text color and the sticky without a folded corner. */
 .geneo-export-host .geneo-place-node-icon {
     color: inherit;
+}
+
+.geneo-export-host :is(.geneo-panel-title, .geneo-place-node-name) {
+    font-weight: 600;
 }
 
 .geneo-export-host .geneo-node-sticky.has-paper-fill .geneo-node-content::after {

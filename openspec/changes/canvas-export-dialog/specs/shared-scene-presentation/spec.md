@@ -9,7 +9,8 @@ Every canvas export entry point SHALL open one Export canvas dialog that offers 
 - **WHEN** a user chooses a format
 - **THEN** the dialog SHALL prepare that file, show it (a picture for PNG and SVG, the pages on paper for PDF, a contents summary for the editable file) with its file size and, for images, its locale-formatted pixel dimensions, and Export SHALL download that same file
 - **AND** PNG SHALL choose a safe bounded resolution automatically and recommend SVG when a large canvas requires significant downscaling
-- **AND** SVG SHALL keep standalone vector geometry and text where supported, with embedded raster photos and complex rich-text captures
+- **AND** SVG SHALL keep standalone vector geometry and text, including formatted notes, with embedded raster photos
+- **AND** PNG, SVG and PDF SHALL draw text in Inter, and SVG SHALL embed the characters it uses
 
 #### Scenario: Export is cancelled, fails or becomes outdated
 
@@ -25,7 +26,7 @@ Every canvas export entry point SHALL open one Export canvas dialog that offers 
 
 ### Requirement: A canvas exports to a vector PDF
 
-PDF export SHALL draw the whole visible canvas, including formatted notes, as vector shapes and selectable text with embedded fonts and photos. It SHALL offer Canvas size, Fit to one page and Split into pages, with A4, A3 and Letter in automatic, portrait or landscape orientation for the last two. The PDF libraries and fonts SHALL load only when a PDF is prepared.
+PDF export SHALL draw the whole visible canvas, including formatted notes, as vector shapes and selectable text with embedded fonts and photos. It SHALL offer Canvas size, Fit to one page and Split into pages, with A4, A3 and Letter in automatic, portrait or landscape orientation for the last two. The PDF libraries SHALL load only when a PDF is prepared, and the export fonts only when a PNG, SVG or PDF is.
 
 #### Scenario: A user splits a canvas into pages
 

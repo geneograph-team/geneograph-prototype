@@ -381,7 +381,7 @@ function geneoPngBrandLayout(scale, attribution)
     const logoHeight = Math.max(28, Math.round(34 * scale));
     const logoWidth = logoHeight * 412 / 368;
     const measure = document.createElement('canvas').getContext('2d');
-    measure.font = `600 ${fontSize}px Inter, Segoe UI, sans-serif`;
+    measure.font = `600 ${fontSize}px ${GENEO_EXPORT_FONT_STACK}`;
     return {
         inset,
         paddingX,
@@ -622,7 +622,7 @@ function geneoPngDrawRelationshipDate(context, dateLabel, uiPalette)
     context.fill?.();
     context.stroke?.();
     context.fillStyle = uiPalette?.getPropertyValue?.('--gg-text')?.trim() || '#1a1a1a';
-    context.font = '800 12px system-ui, Arial, sans-serif';
+    context.font = `800 12px ${GENEO_EXPORT_FONT_STACK}`;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillText?.(text, midpoint.x, y + height / 2, width - 12);
@@ -713,7 +713,7 @@ function geneoPngDrawDirectNode(context, node, board, personById, scale, descrip
     const textLayer = textLayers.get(node.id);
     if (textLayer)
     {
-        context.drawImage(textLayer.image, textLayer.x, textLayer.y, textLayer.width, textLayer.height);
+        geneoPngPaintSvg(context, textLayer.layer, textLayer.clips);
         return;
     }
     if (typeof geneoDrawFallbackCard === 'function')
@@ -782,6 +782,7 @@ async function geneoExportTextItems(nodes, project)
     document.body.append(host);
     try
     {
+        await loadGeneographElementFonts(host);
         const rect = stage.getBoundingClientRect();
         const origin = { left: rect.left - bounds.left, top: rect.top - bounds.top };
         const elements = new Map([...stage.children].map(element => [element.dataset.geneoNode, element]));
@@ -793,29 +794,114 @@ async function geneoExportTextItems(nodes, project)
     }
 }
 
-async function geneoPngTextLayers(nodes, scale)
+// Each text item as drawing elements in canvas coordinates, painted in its turn.
+async function geneoPngTextLayers(nodes)
 {
     const layers = new Map();
     await geneoExportTextItems(nodes, async (elements, origin) =>
     {
-        for (const node of nodes)
+        for (const [id, element] of elements)
         {
-            const element = elements.get(node.id);
-            if (!element) continue;
-            // Borders reach past the item's edge.
-            const edge = 32;
-            const box = { x: node.x - edge, y: node.y - edge, width: node.width + edge * 2, height: node.height + edge * 2 };
-            const svg = geneoSvgElement('svg', {
-                width: box.width * scale, height: box.height * scale, viewBox: [box.x, box.y, box.width, box.height].join(' ')
-            });
+            const layer = geneoSvgElement('g');
             const clips = geneoSvgElement('defs');
-            svg.append(clips);
-            await geneoSvgProjectElement(svg, element, origin, clips);
-            const source = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
-            layers.set(node.id, { ...box, image: await geneoPngLoadImage(source, 'canvas note') });
+            geneoSvgProjectElement(layer, element, origin, clips);
+            layers.set(id, { layer, clips });
         }
     });
     return layers;
+}
+
+function geneoPngSvgPath(element)
+{
+    const number = name => parseFloat(element.getAttribute(name)) || 0;
+    const path = new Path2D(element.localName === 'path' ? element.getAttribute('d') : undefined);
+    if (element.localName === 'rect') path.roundRect(number('x'), number('y'), number('width'), number('height'), number('rx'));
+    else if (element.localName === 'circle') path.arc(number('cx'), number('cy'), number('r'), 0, Math.PI * 2);
+    else if (element.localName === 'ellipse')
+        path.ellipse(number('cx'), number('cy'), number('rx'), number('ry'), 0, 0, Math.PI * 2);
+    else if (element.localName === 'line')
+    {
+        path.moveTo(number('x1'), number('y1'));
+        path.lineTo(number('x2'), number('y2'));
+    }
+    else if (/^poly/.test(element.localName))
+    {
+        const points = element.getAttribute('points').trim().split(/[\s,]+/).map(Number);
+        for (let index = 0; index < points.length; index += 2) path.lineTo(points[index], points[index + 1]);
+        if (element.localName === 'polygon') path.closePath();
+    }
+    return path;
+}
+
+// Paints the drawing elements that exports make, without loading them as a picture.
+function geneoPngPaintSvg(context, element, clips)
+{
+    const number = (name, fallback = 0) => parseFloat(element.getAttribute(name) ?? fallback);
+    context.save();
+    context.globalAlpha *= number('opacity', 1);
+    const clip = /#([\w-]+)/.exec(element.getAttribute('clip-path'))?.[1];
+    if (clip) context.clip(geneoPngSvgPath([...clips.children].find(({ id }) => id === clip).firstElementChild));
+    if (element.localName === 'text') geneoPngPaintSvgText(context, element, number);
+    else if (element.localName === 'g' || element.localName === 'svg')
+    {
+        const [left, top, width, height] = (element.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+        if (element.localName === 'svg') context.translate(number('x'), number('y'));
+        if (height)
+        {
+            context.scale(number('width') / width, number('height') / height);
+            context.translate(-left, -top);
+        }
+        for (const child of element.children) geneoPngPaintSvg(context, child, clips);
+    }
+    else
+    {
+        const path = geneoPngSvgPath(element);
+        const alpha = context.globalAlpha;
+        const fill = element.getAttribute('fill') || '#000000';
+        const stroke = element.getAttribute('stroke') || 'none';
+        if (fill !== 'none')
+        {
+            context.globalAlpha = alpha * number('fill-opacity', 1);
+            context.fillStyle = fill;
+            context.fill(path);
+        }
+        if (stroke !== 'none' && number('stroke-width', 1))
+        {
+            context.globalAlpha = alpha * number('stroke-opacity', 1);
+            context.strokeStyle = stroke;
+            context.lineWidth = number('stroke-width', 1);
+            context.lineCap = element.getAttribute('stroke-linecap') || 'butt';
+            context.lineJoin = element.getAttribute('stroke-linejoin') || 'miter';
+            context.setLineDash((element.getAttribute('stroke-dasharray') || '').match(/[\d.]+/g)?.map(Number) || []);
+            context.stroke(path);
+        }
+    }
+    context.restore();
+}
+
+function geneoPngPaintSvgText(context, element, number)
+{
+    const size = number('font-size', 16);
+    const spacing = element.getAttribute('letter-spacing') || '';
+    const value = element.textContent;
+    context.font = `${element.getAttribute('font-style') || 'normal'} ${element.getAttribute('font-weight') || 400} ${size}px ${element.getAttribute('font-family')}`;
+    context.letterSpacing = /px$/.test(spacing) ? spacing : '0px';
+    context.textAlign = { middle: 'center', end: 'right' }[element.getAttribute('text-anchor')] || 'left';
+    context.textBaseline = 'alphabetic';
+    context.fillStyle = element.getAttribute('fill');
+    const metrics = context.measureText(value);
+    const x = number('x');
+    const y = number('y') + (metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2;
+    context.fillText(value, x, y);
+    for (const { offset, height } of geneoTextDecorations(element.getAttribute('text-decoration'), size))
+        context.fillRect(x, y + offset, metrics.width, height);
+}
+
+// Underline and strikethrough as bars measured from the baseline.
+function geneoTextDecorations(decoration, size)
+{
+    return (decoration || '').split(' ').flatMap(line => line === 'underline' || line === 'line-through'
+        ? [{ offset: line === 'underline' ? size * 0.12 : -size * 0.3, height: Math.max(1, size / 15) }] : []);
 }
 
 function geneoPngRenderDirectCanvas({
@@ -1000,7 +1086,7 @@ function geneoSvgClip(clips, rect)
     return id;
 }
 
-async function geneoSvgProjectElement(parent, source, origin, clips, pdf = false)
+function geneoSvgProjectElement(parent, source, origin, clips)
 {
     const style = getComputedStyle(source);
     if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return;
@@ -1017,15 +1103,9 @@ async function geneoSvgProjectElement(parent, source, origin, clips, pdf = false
     }
     if (source.matches('.geneo-rich-text-copy:not(.is-plain)') && rect.width && rect.height)
     {
-        if (pdf)
-        {
-            const group = geneoSvgElement('g', { 'clip-path': `url(#${geneoSvgClip(clips, box)})` });
-            parent.append(group);
-            geneoPdfProjectRichText(group, source, origin);
-            return;
-        }
-        const bitmap = await htmlToImage.toPng(source, { pixelRatio: 2, fontEmbedCSS: '' });
-        parent.append(geneoSvgElement('image', { ...box, href: geneoSvgRasterSource(bitmap) }));
+        const group = geneoSvgElement('g', { 'clip-path': `url(#${geneoSvgClip(clips, box)})` });
+        parent.append(group);
+        geneoSvgProjectRichText(group, source, origin);
         return;
     }
     if (Number(style.opacity) < 1)
@@ -1059,9 +1139,74 @@ async function geneoSvgProjectElement(parent, source, origin, clips, pdf = false
     }
     for (const child of source.childNodes)
     {
-        if (child.nodeType === 1) await geneoSvgProjectElement(parent, child, origin, clips, pdf);
+        if (child.nodeType === 1) geneoSvgProjectElement(parent, child, origin, clips);
         else if (child.nodeType === 3) geneoSvgText(parent, child, origin);
     }
+}
+
+// Headings, lists, quotes and inline styles of a formatted note as text and shapes.
+function geneoSvgProjectRichText(parent, copy, origin)
+{
+    const draw = (tag, attributes, content) => parent.append(geneoSvgElement(tag, attributes, content));
+    const firstLine = element =>
+    {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return [...range.getClientRects()].find(rect => rect.width && rect.height);
+    };
+    const marker = (item, style) =>
+    {
+        const line = firstLine(item);
+        const size = parseFloat(style.fontSize);
+        const box = item.getBoundingClientRect();
+        const left = (line?.left ?? box.left) - origin.left;
+        const middle = (line ? line.top + line.height / 2 : box.top + box.height / 2) - origin.top;
+        if (item.parentElement.localName === 'ol')
+            draw('text', {
+                x: left - size * 0.28, y: middle, 'text-anchor': 'end', 'dominant-baseline': 'central', fill: style.color,
+                'font-family': style.fontFamily, 'font-size': style.fontSize, 'font-weight': style.fontWeight
+            }, `${[...item.parentElement.children].indexOf(item) + 1}.`);
+        else draw('circle', { cx: left - size * 0.65, cy: middle + size * 0.06, r: size * 0.17, fill: style.color });
+    };
+    const visit = (element, decorations) =>
+    {
+        const style = getComputedStyle(element);
+        if (style.display === 'none') return;
+        if (element.namespaceURI === GENEO_SVG_NS)
+        {
+            const geometry = geneoSvgCopyGeometry(element);
+            if (!geometry) return;
+            const rect = element.getBoundingClientRect();
+            for (const [name, value] of [['x', rect.left - origin.left], ['y', rect.top - origin.top], ['width', rect.width], ['height', rect.height]])
+                geometry.setAttribute(name, value);
+            const opacity = Number(getComputedStyle(element.parentElement).opacity);
+            const group = geneoSvgElement('g', { opacity: opacity < 1 ? opacity : '' });
+            group.append(geometry);
+            parent.append(group);
+            return;
+        }
+        if (element !== copy && style.backgroundColor !== 'rgba(0, 0, 0, 0)')
+            for (const rect of element.getClientRects())
+                draw('rect', { x: rect.left - origin.left, y: rect.top - origin.top, width: rect.width, height: rect.height, fill: style.backgroundColor });
+        if (element.localName === 'blockquote')
+        {
+            const rect = element.getBoundingClientRect();
+            draw('rect', {
+                x: rect.left - origin.left, y: rect.top - origin.top,
+                width: parseFloat(style.borderLeftWidth) || 0, height: rect.height, fill: style.borderLeftColor
+            });
+        }
+        if (element.localName === 'li') marker(element, style);
+        const lines = new Set(decorations);
+        style.textDecorationLine.split(' ').filter(line => line !== 'none').forEach(line => lines.add(line));
+        for (const child of element.childNodes)
+        {
+            if (child.nodeType === 1) visit(child, lines);
+            else if (child.nodeType === 3)
+                geneoSvgText(parent, child, origin, { decoration: [...lines].join(' '), words: style.textAlign === 'justify' });
+        }
+    };
+    visit(copy, new Set());
 }
 
 function geneoExportFilename(board, extension)
@@ -1188,7 +1333,7 @@ async function geneoSvgRenderDirectBoard({
         const element = elements.get(node.id);
         if (element)
         {
-            await geneoSvgProjectElement(svg, element, origin, clips);
+            geneoSvgProjectElement(svg, element, origin, clips);
             return;
         }
         const person = node.personId ? personById.get(node.personId) : null;
@@ -1315,7 +1460,7 @@ async function geneoSvgRenderDirectBoard({
                         x: pi.avatarX + avatarW / 2,
                         y: pi.avatarY + avatarH / 2,
                         fill: pi.avatarInk,
-                        'font-family': 'Inter, system-ui, sans-serif',
+                        'font-family': GENEO_EXPORT_FONT_STACK,
                         'font-size': initSize,
                         'font-weight': pi.initialsWeight || 650,
                         'text-anchor': 'middle',
@@ -1329,7 +1474,7 @@ async function geneoSvgRenderDirectBoard({
                 svg.append(geneoSvgElement('rect', { x: badge.x, y: badge.y, width: badge.width, height: badge.height,
                     rx: badge.height / 2, fill: badge.fill }));
                 svg.append(geneoSvgElement('text', { x: badge.x + badge.width / 2, y: badge.y + badge.height / 2,
-                    fill: badge.ink, 'font-family': 'Inter, system-ui, sans-serif', 'font-size': badge.size,
+                    fill: badge.ink, 'font-family': GENEO_EXPORT_FONT_STACK, 'font-size': badge.size,
                     'font-weight': 600, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, badge.text));
             }
             if (pi.divider)
@@ -1343,7 +1488,7 @@ async function geneoSvgRenderDirectBoard({
             {
                 for (const row of geneoExportChartRows(pi.chartRows))
                     svg.append(geneoSvgElement('text', {
-                        x: row.x, y: row.y, fill: row.color, 'font-family': 'Inter, system-ui, sans-serif',
+                        x: row.x, y: row.y, fill: row.color, 'font-family': GENEO_EXPORT_FONT_STACK,
                         'font-size': row.size, 'font-weight': row.weight,
                         'text-anchor': row.align === 'center' ? 'middle' : row.align === 'right' ? 'end' : 'start',
                         'dominant-baseline': 'central'
@@ -1356,7 +1501,7 @@ async function geneoSvgRenderDirectBoard({
                 x: pi.nameX,
                 y: pi.nameY,
                 fill: pi.textColor,
-                'font-family': 'Inter, system-ui, sans-serif',
+                'font-family': GENEO_EXPORT_FONT_STACK,
                 'font-size': nameSize,
                 'font-weight': 650,
                 'text-anchor': anchor,
@@ -1421,7 +1566,7 @@ async function geneoSvgRenderDirectBoard({
                 x: midpoint.x,
                 y: ry + h / 2,
                 fill: uiPalette?.getPropertyValue?.('--gg-text')?.trim() || '#1a1a1a',
-                'font-family': 'Inter, system-ui, sans-serif',
+                'font-family': GENEO_EXPORT_FONT_STACK,
                 'font-size': 12,
                 'font-weight': 800,
                 'text-anchor': 'middle',
@@ -1433,8 +1578,8 @@ async function geneoSvgRenderDirectBoard({
     for (const node of foregroundNodes) await drawNode(node);
 }
 
-// The scene shared by the SVG and PDF exports. PDF keeps formatted notes as text and
-// always draws the full cards; large SVG exports use the simplified direct renderer.
+// The scene shared by the SVG and PDF exports. PDF always lays out the full cards; large
+// SVG exports use the simplified direct renderer.
 async function buildGeneographExportSvg({ pdf = false } = {})
 {
     let host;
@@ -1453,6 +1598,7 @@ async function buildGeneographExportSvg({ pdf = false } = {})
         const attribution = geneoText('export.attribution');
         const background = geneoPaintCssColor(board.diagram.canvas.backgroundPaint);
         let x, y, width, height, brand, svg, clips;
+        await loadGeneographCardFonts();
 
         if (!pdf && geneoPngUsesDirectCanvas(board, nodes))
         {
@@ -1468,7 +1614,6 @@ async function buildGeneographExportSvg({ pdf = false } = {})
                 attribution
             );
             ({ width, height, brand } = dimensions);
-            await document.fonts.ready;
             svg = geneoSvgElement('svg', { width, height, viewBox: [x, y, width, height].join(' ') });
             svg.append(geneoSvgElement('title', {}, geneoBoardDisplayTitle(board)));
             svg.append(geneoSvgElement('rect', { x, y, width, height, fill: background }));
@@ -1485,7 +1630,7 @@ async function buildGeneographExportSvg({ pdf = false } = {})
             host.setAttribute('aria-hidden', 'true');
             host.append(stage);
             document.body.append(host);
-            await document.fonts.ready;
+            await loadGeneographElementFonts(host);
             syncGeneographPersonCardTextFit(stage, 1);
             await geneoPngPrepareImages(stage, geneoPngRequiredPhotos(board, nodes));
             const origin = stage.getBoundingClientRect();
@@ -1505,7 +1650,7 @@ async function buildGeneographExportSvg({ pdf = false } = {})
                 const rank = element => element.matches('.geneo-node-panel') ? 0 : element.matches('.geneo-connections') ? 1 : 2;
                 return rank(a) - rank(b);
             });
-            for (const element of ordered) await geneoSvgProjectElement(svg, element, origin, clips, pdf);
+            for (const element of ordered) geneoSvgProjectElement(svg, element, origin, clips);
         }
 
         const palette = getComputedStyle(document.documentElement);
@@ -1528,7 +1673,7 @@ async function buildGeneographExportSvg({ pdf = false } = {})
         svg.append(geneoSvgElement('text', {
             x: badgeX + brand.paddingX + brand.logoWidth + brand.gap, y: center,
             fill: palette.getPropertyValue('--gg-accent-heritage-green-on-container').trim(),
-            'font-family': 'Inter, Segoe UI, sans-serif', 'font-size': brand.fontSize,
+            'font-family': GENEO_EXPORT_FONT_STACK, 'font-size': brand.fontSize,
             'font-weight': 600, 'dominant-baseline': 'central'
         }, attribution));
         geneoAssertExportBoardRevision(revision);
@@ -1545,11 +1690,25 @@ async function buildGeneographExportSvg({ pdf = false } = {})
     }
 }
 
+// A saved SVG carries its fonts, under the name that drawing programs know.
+async function geneoSvgEmbedFonts(svg)
+{
+    const use = new Map();
+    for (const text of svg.querySelectorAll('text'))
+    {
+        geneoAddExportFontUse(use, geneoExportFontName(text.getAttribute('font-weight'),
+            text.getAttribute('font-style') === 'italic'), text.textContent);
+        text.setAttribute('font-family', 'Inter, system-ui, sans-serif');
+    }
+    svg.prepend(geneoSvgElement('style', {}, await geneoExportFontCss(use, 'Inter')));
+}
+
 async function renderGeneographSvgExport()
 {
     try
     {
         const { svg, revision, width, height } = await buildGeneographExportSvg();
+        await geneoSvgEmbedFonts(svg);
         return {
             ok: true, revision, width, height,
             blob: new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' })
@@ -1589,6 +1748,7 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
         let scale;
         let dimensions;
         let logo = null;
+        await loadGeneographCardFonts();
 
         if (preferDirectCanvas)
         {
@@ -1605,12 +1765,11 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
             dimensions = geneoPngDimensions(boardWidth, boardHeight, scale, attribution);
             if (!Number.isSafeInteger(dimensions.width) || !Number.isSafeInteger(dimensions.height))
                 throw new Error('PNG dimensions cannot be represented.');
-            await document.fonts.ready;
             const [loadedImages, loadedLogo] = await Promise.all([
                 geneoPngLoadDirectImages(requiredPhotos),
                 geneoPngLogo()
             ]);
-            const textLayers = await geneoPngTextLayers(visibleNodes, scale);
+            const textLayers = await geneoPngTextLayers(visibleNodes);
             logo = loadedLogo;
             const capturedWidth = Math.max(1, Math.ceil(boardWidth * scale));
             capturedCanvas = geneoPngRenderDirectCanvas({
@@ -1639,7 +1798,7 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
             host.setAttribute('aria-hidden', 'true');
             host.appendChild(stage);
             document.body.appendChild(host);
-            await document.fonts.ready;
+            const fontUse = await loadGeneographElementFonts(host);
             syncGeneographPersonCardTextFit(stage, 1);
             bounds = geneoPngMeasure(stage);
             boardWidth = bounds.right - bounds.left + GENEO_PNG_PADDING * 2;
@@ -1676,7 +1835,7 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
                     height: boardHeight,
                     pixelRatio: scale,
                     skipAutoScale: true,
-                    fontEmbedCSS: '',
+                    fontEmbedCSS: await geneoExportFontCss(fontUse, GENEO_EXPORT_FONT),
                     backgroundColor: background
                 });
             }
@@ -1689,7 +1848,7 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
                 const connectorEntries = [];
                 renderGeneographConnectors(null, { publish: false, collectEntries: connectorEntries });
                 const loadedImages = await geneoPngLoadDirectImages(requiredPhotos);
-                const textLayers = await geneoPngTextLayers(visibleNodes, scale);
+                const textLayers = await geneoPngTextLayers(visibleNodes);
                 const capturedWidth = Math.max(1, Math.ceil(boardWidth * scale));
                 capturedCanvas = geneoPngRenderDirectCanvas({
                     board,
@@ -1751,7 +1910,7 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
         context.beginPath();
         context.roundRect(badgeLeft, badgeTop, brand.width, brand.height, Math.max(6, Math.round(8 * scale)));
         context.fill();
-        context.font = `600 ${brand.fontSize}px Inter, Segoe UI, sans-serif`;
+        context.font = `600 ${brand.fontSize}px ${GENEO_EXPORT_FONT_STACK}`;
         context.fillStyle = uiPalette.getPropertyValue('--gg-accent-heritage-green-on-container').trim();
         context.textBaseline = 'middle';
         const centerY = badgeTop + brand.height / 2;

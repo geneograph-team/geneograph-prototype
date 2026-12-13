@@ -25,6 +25,7 @@ async function runTest()
     let encodeCalls = 0;
     let throwRangeErrorOnCapture = false;
     let downloaded = null;
+    let embeddedFonts = null;
     const drawnOps = [];
     const createdCanvases = [];
 
@@ -52,6 +53,10 @@ async function runTest()
         {
             this.attributes.set(k, String(v));
         },
+        getAttribute(k)
+        {
+            return this.attributes.get(k) ?? null;
+        },
         getBoundingClientRect()
         {
             return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
@@ -65,6 +70,7 @@ async function runTest()
         {
             this.children.push(...items);
         },
+        prepend() {},
         remove() {},
         click()
         {
@@ -292,7 +298,6 @@ async function runTest()
         },
         document: {
             baseURI: 'http://localhost/index.html',
-            fonts: { ready: Promise.resolve() },
             documentElement: {},
             body: { appendChild() {}, append() {} },
             createElement(tag)
@@ -313,6 +318,12 @@ async function runTest()
     ctx.geneoText = (key, options) => ctx.i18nT(`geneograph:${key}`, options);
     ctx.geneoToast = (key, options) => ctx.showToast(ctx.geneoText(key, options), { translated: true });
     ctx.geneoBoardDisplayTitle = board => board.title;
+    ctx.GENEO_EXPORT_FONT = ctx.GENEO_EXPORT_FONT_STACK = 'Export';
+    ctx.loadGeneographCardFonts = async () => {};
+    ctx.loadGeneographElementFonts = async () => new Map();
+    ctx.geneoExportFontName = weight => 'Inter-' + weight;
+    ctx.geneoAddExportFontUse = (use, name, text) => use.set(name, (use.get(name) || '') + text);
+    ctx.geneoExportFontCss = async use => { embeddedFonts = use; return ''; };
     vm.runInContext(exportSrc, ctx);
 
     // Case 1: Large board (> 250 nodes) bypasses htmlToImage, uses single canvas with attribution, and paints panel -> connectors -> cards.
@@ -556,6 +567,7 @@ async function runTest()
     assert.equal(svgResult.ok, true, 'Direct SVG export succeeds for large board');
     assert.equal(svgResult.blob.type, 'image/svg+xml', 'SVG file prepared');
     assert.ok(lastSerializedSvg.includes('viewBox='), 'SVG has valid viewBox');
+    assert.ok(embeddedFonts, 'SVG carries the fonts of its text');
     assert.ok(lastSerializedSvg.includes('M 10 10 L 80 80'), 'Direct SVG includes vector connector paths');
     assert.ok(lastSerializedSvg.includes('>1901<'), 'Direct SVG includes relationship date text');
     assert.ok(lastSerializedSvg.includes('>Created with GeneoGraph<'), 'Direct SVG includes attribution text');
@@ -563,13 +575,15 @@ async function runTest()
 
     // Notes, places and group titles on a large canvas use their full layout in both formats (#866).
     const buildStage = ctx.geneoPngBuildStage, projectElement = ctx.geneoSvgProjectElement;
+    const paintSvg = ctx.geneoPngPaintSvg;
+    ctx.geneoPngPaintSvg = () => drawnOps.push('textLayer');
     const projected = [];
     ctx.geneoPngBuildStage = (nodes, _bounds, options) =>
     {
         assert.equal(options.connectors, false, 'lines are not laid out a second time');
         return Object.assign(new FakeElement('div'), { children: nodes.map(node => ({ dataset: { geneoNode: node.id } })) });
     };
-    ctx.geneoSvgProjectElement = async (_parent, element, origin) =>
+    ctx.geneoSvgProjectElement = (_parent, element, origin) =>
     {
         projected.push([element.dataset.geneoNode, origin.left, origin.top]);
     };
@@ -580,10 +594,12 @@ async function runTest()
     projected.length = 0;
     assert.equal((await ctx.renderGeneographPngExport()).ok, true);
     assert.deepEqual(projected.map(([id]) => id), ['panel-bg', 'note'], 'PNG draws the same layout');
+    assert.equal(drawnOps.filter(op => op === 'textLayer').length, 2);
     assert.ok(!drawnOps.some(op => op[0] === 'fallbackCard' && ['panel-bg', 'note'].includes(op[1])),
         'they no longer use the simplified card');
     ctx.geneoPngBuildStage = buildStage;
     ctx.geneoSvgProjectElement = projectElement;
+    ctx.geneoPngPaintSvg = paintSvg;
 
     // Case 3: Small board throwing RangeError inside htmlToImage.toCanvas falls back cleanly to direct canvas.
     htmlToImageCalls = 0;
@@ -613,14 +629,12 @@ async function runTest()
     for (const run of [ctx.renderGeneographPngExport, ctx.renderGeneographSvgExport])
     {
         downloaded = null;
-        ctx.document.fonts = { get ready() { board.modifiedAt = `edited-${Math.random()}`; return Promise.resolve(); } };
+        ctx.loadGeneographCardFonts = async () => { board.modifiedAt = `edited-${Math.random()}`; };
         const result = await run();
         assert.equal(result.ok, false, 'Export stops when the board changes');
         assert.equal(result.messageKey, 'export.errors.changed');
         assert.equal(result.blob, undefined, 'No mixed-revision file is returned');
     }
-    ctx.document.fonts = { ready: Promise.resolve() };
-
     console.log('Direct-canvas PNG export tests passed.');
 }
 

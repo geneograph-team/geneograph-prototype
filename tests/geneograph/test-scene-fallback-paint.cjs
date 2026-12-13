@@ -21,6 +21,7 @@ const context = new Proxy({getLineDash: () => []}, {
     },
     set(target, name, value) { target[name] = value; return true; }
 });
+const GENEO_EXPORT_FONT_STACK = 'Export';
 const document = { createElement: () => ({ getContext: () => ({ measureText: text => ({ width: text.length * 10 }) }) }) };
 const geneoResolveVisibleNodeAppearance = () => ({ fill: 'fill', stroke: { enabled: true }, text: 'ink', strokeWidth: 1 });
 const geneoPaintCssColor = value => typeof value === 'string' ? value : 'border';

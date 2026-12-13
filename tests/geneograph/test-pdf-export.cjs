@@ -10,9 +10,11 @@ const ctx = vm.createContext({
     console: { ...console, error() {} },
     geneoText: (key, options) => options ? `${key} ${JSON.stringify(options)}` : key,
     i18nFormatNumber: String,
+    Blob, Response, CompressionStream,
     GENEO_PNG_REDUCED_DETAIL_SCALE: 0.75,
     localStorage: { getItem: () => null, setItem() {} }
 });
+vm.runInContext(source('geneograph-export-fonts.js'), ctx);
 vm.runInContext(source('geneograph-export-pdf.js'), ctx);
 vm.runInContext(source('geneograph-export-dialog.js'), ctx);
 const constant = name => vm.runInContext(name, ctx);
@@ -66,10 +68,10 @@ assert.deepEqual(notes('fit', 9), []);
 assert.deepEqual(notes('split', 9), ['splitNote']);
 assert.deepEqual(notes('canvas', 12, 2), ['pictureText']);
 
-assert.deepEqual([['400', false], ['650', false], ['bold', false], ['800', false], ['400', true], ['700', true]]
-    .map(([weight, italic]) => ctx.geneoPdfFontName(weight, italic)),
-['Inter-Regular', 'Inter-SemiBold', 'Inter-Bold', 'Inter-ExtraBold', 'Inter-Italic', 'Inter-BoldItalic']);
-for (const name of ['Regular', 'Italic', 'SemiBold', 'SemiBoldItalic', 'Bold', 'BoldItalic', 'ExtraBold', 'ExtraBoldItalic'])
+assert.deepEqual([['450', false], ['500', false], ['650', false], ['bold', false], ['800', false], ['400', true], ['700', true]]
+    .map(([weight, italic]) => ctx.geneoExportFontName(weight, italic)),
+['Inter-Regular', 'Inter-Medium', 'Inter-SemiBold', 'Inter-Bold', 'Inter-ExtraBold', 'Inter-Italic', 'Inter-BoldItalic']);
+for (const name of ['Regular', 'Italic', 'Medium', 'MediumItalic', 'SemiBold', 'SemiBoldItalic', 'Bold', 'BoldItalic', 'ExtraBold', 'ExtraBoldItalic'])
     assert.ok(fs.existsSync(path.join(__dirname, `../../src/assets/export-fonts/Inter-${name}.ttf`)), name);
 const latin = { characterToGlyph: code => code < 0x500 ? 5 : 0 };
 assert.equal(ctx.geneoPdfFontCovers(latin, 'Анна\u00a0\u200bWhite'), true);
@@ -104,6 +106,33 @@ assert.equal((output.match(/\/Subtype \/Form/g) || []).length, 1, 'The canvas is
 
 (async () =>
 {
+    // An SVG carries only the letters it uses, with the parts that accented letters are made of.
+    const { inflateSync } = require('node:zlib');
+    const inter = fs.readFileSync(path.join(__dirname, '../../src/assets/export-fonts/Inter-Regular.ttf'));
+    const font = new Uint8Array(inter);
+    const woff = Buffer.from(await ctx.geneoExportFontSubset(font, new Set('Aéж家')));
+    assert.equal(woff.toString('latin1', 0, 4), 'wOFF');
+    assert.equal(woff.readUInt32BE(8), woff.length);
+    assert.ok(woff.length < inter.length / 5, 'The embedded font is much smaller than the file');
+    const tables = new Map();
+    for (let record = 44; record < 44 + woff.readUInt16BE(12) * 20; record += 20)
+    {
+        const [offset, packed, size] = [4, 8, 12].map(field => woff.readUInt32BE(record + field));
+        const data = woff.subarray(offset, offset + packed);
+        tables.set(woff.toString('latin1', record, record + 4), packed < size ? inflateSync(data) : data);
+    }
+    const original = ctx.geneoFontTables(font);
+    const cmap = original.get('cmap');
+    const mapped = ctx.geneoFontCharacters(new DataView(cmap.buffer, cmap.byteOffset, cmap.length), new Set('Aéж家'));
+    assert.deepEqual([...mapped].map(([code]) => code), [...'Aéж'].map(letter => letter.codePointAt(0)), 'Letters outside Inter are left to the reader');
+    const loca = tables.get('loca');
+    const outline = glyph => tables.get('glyf').subarray(loca.readUInt32BE(glyph * 4), loca.readUInt32BE(glyph * 4 + 4));
+    const glyphA = mapped[0][1];
+    const start = new DataView(original.get('loca').buffer, original.get('loca').byteOffset).getUint32(glyphA * 4);
+    assert.deepEqual([...outline(glyphA)], [...original.get('glyf').subarray(start, start + outline(glyphA).length)]);
+    const accented = outline(mapped[1][1]);
+    assert.ok(accented.readInt16BE(0) < 0 && outline(accented.readUInt16BE(12)).length > 0, 'é keeps its e');
+
     // A failed or outdated drawing is dropped, so Try again starts over.
     ctx.geneoExportFailure = (error, key) => ({ ok: false, messageKey: error.kind === 'changed' ? 'changed' : key });
     ctx.geneoAssertExportBoardRevision = () => { throw Object.assign(new Error('changed'), { kind: 'changed' }); };

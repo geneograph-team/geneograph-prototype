@@ -54,19 +54,10 @@ function geneoPdfPaperLayout(mode, paper, orientation, width, height)
 
 /* ------------------------------------------------------ text and colours */
 
-function geneoPdfFontName(weight, italic)
-{
-    const value = weight === 'bold' ? 700 : Number(weight) || 400;
-    const style = value >= 750 ? 'ExtraBold' : value >= 675 ? 'Bold' : value >= 500 ? 'SemiBold' : 'Regular';
-    return 'Inter-' + (italic ? (style === 'Regular' ? '' : style) + 'Italic' : style);
-}
-
 // svg2pdf measures text in the page, so `faces` also registers the font there.
 async function geneoPdfAddFont(doc, name, faces)
 {
-    const response = await fetch(`assets/export-fonts/${name}.ttf`);
-    if (!response.ok) throw new Error(`PDF font ${name} is unavailable.`);
-    const bytes = new Uint8Array(await response.arrayBuffer());
+    const bytes = await loadGeneographExportFont(name);
     const face = await new FontFace(name, bytes).load();
     document.fonts.add(face);
     faces.push(face);
@@ -176,18 +167,14 @@ async function geneoPdfPrepareText(svg, doc, faces)
         const baseline = Number(read('y')) + (read('dominant-baseline') === 'central'
             ? (metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2
             : read('dominant-baseline') === 'hanging' ? metrics.fontBoundingBoxAscent * 0.8 : 0);
-        const name = geneoPdfFontName(read('font-weight'), italic);
+        const name = geneoExportFontName(read('font-weight'), italic);
         if (!fonts.has(name)) fonts.set(name, await geneoPdfAddFont(doc, name, faces));
         sizes.push(size);
 
-        for (const decoration of read('text-decoration').split(' '))
-        {
-            const offset = decoration === 'underline' ? size * 0.12 : decoration === 'line-through' ? -size * 0.3 : null;
-            if (offset === null) continue;
+        for (const { offset, height } of geneoTextDecorations(read('text-decoration'), size))
             element.after(geneoSvgElement('rect', {
-                x, y: baseline + offset, width: metrics.width, height: Math.max(1, size / 15), fill: read('fill')
+                x, y: baseline + offset, width: metrics.width, height, fill: read('fill')
             }));
-        }
         if (!geneoPdfFontCovers(fonts.get(name), value))
         {
             const picture = geneoPdfTextPicture(value,
@@ -209,74 +196,6 @@ async function geneoPdfPrepareText(svg, doc, faces)
     if (!fonts.has(GENEO_PDF_LABEL_FONT)) await geneoPdfAddFont(doc, GENEO_PDF_LABEL_FONT, faces);
     sizes.sort((a, b) => a - b);
     return { pictures, textSize: sizes[Math.floor(sizes.length / 2)] || 0 };
-}
-
-/* -------------------------------------------------------- formatted notes */
-
-// Headings, lists, quotes and inline styles as real text and shapes. The SVG
-// export places the same notes as pictures.
-function geneoPdfProjectRichText(parent, copy, origin)
-{
-    const draw = (tag, attributes, content) => parent.append(geneoSvgElement(tag, attributes, content));
-    const firstLine = element =>
-    {
-        const range = document.createRange();
-        range.selectNodeContents(element);
-        return [...range.getClientRects()].find(rect => rect.width && rect.height);
-    };
-    const marker = (item, style) =>
-    {
-        const line = firstLine(item);
-        const size = parseFloat(style.fontSize);
-        const box = item.getBoundingClientRect();
-        const left = (line?.left ?? box.left) - origin.left;
-        const middle = (line ? line.top + line.height / 2 : box.top + box.height / 2) - origin.top;
-        if (item.parentElement.localName === 'ol')
-            draw('text', {
-                x: left - size * 0.28, y: middle, 'text-anchor': 'end', 'dominant-baseline': 'central', fill: style.color,
-                'font-family': style.fontFamily, 'font-size': style.fontSize, 'font-weight': style.fontWeight
-            }, `${[...item.parentElement.children].indexOf(item) + 1}.`);
-        else draw('circle', { cx: left - size * 0.65, cy: middle + size * 0.06, r: size * 0.17, fill: style.color });
-    };
-    const visit = (element, decorations) =>
-    {
-        const style = getComputedStyle(element);
-        if (style.display === 'none') return;
-        if (element.namespaceURI === GENEO_SVG_NS)
-        {
-            const geometry = geneoSvgCopyGeometry(element);
-            if (!geometry) return;
-            const rect = element.getBoundingClientRect();
-            for (const [name, value] of [['x', rect.left - origin.left], ['y', rect.top - origin.top], ['width', rect.width], ['height', rect.height]])
-                geometry.setAttribute(name, value);
-            const opacity = Number(getComputedStyle(element.parentElement).opacity);
-            const group = geneoSvgElement('g', { opacity: opacity < 1 ? opacity : '' });
-            group.append(geometry);
-            parent.append(group);
-            return;
-        }
-        if (element !== copy && style.backgroundColor !== 'rgba(0, 0, 0, 0)')
-            for (const rect of element.getClientRects())
-                draw('rect', { x: rect.left - origin.left, y: rect.top - origin.top, width: rect.width, height: rect.height, fill: style.backgroundColor });
-        if (element.localName === 'blockquote')
-        {
-            const rect = element.getBoundingClientRect();
-            draw('rect', {
-                x: rect.left - origin.left, y: rect.top - origin.top,
-                width: parseFloat(style.borderLeftWidth) || 0, height: rect.height, fill: style.borderLeftColor
-            });
-        }
-        if (element.localName === 'li') marker(element, style);
-        const lines = new Set(decorations);
-        style.textDecorationLine.split(' ').filter(line => line !== 'none').forEach(line => lines.add(line));
-        for (const child of element.childNodes)
-        {
-            if (child.nodeType === 1) visit(child, lines);
-            else if (child.nodeType === 3)
-                geneoSvgText(parent, child, origin, { decoration: [...lines].join(' '), words: style.textAlign === 'justify' });
-        }
-    };
-    visit(copy, new Set());
 }
 
 /* ---------------------------------------------------------------- output */

@@ -78,7 +78,7 @@ function geneoDrawFallbackPerson(context, node, person, paint, diagram, descript
     {
         if (!paintState || paintState.lastFont !== font)
         {
-            context.font = font;
+            context.font = font.replace(/Inter,.*/, GENEO_EXPORT_FONT_STACK);
             if (paintState) paintState.lastFont = font;
         }
     };
@@ -157,15 +157,15 @@ function geneoChartMeasureText(text, size, weight)
     return geneoChartMeasureContext.measureText(text).width;
 }
 
-// Exports draw cards in the page font, which is narrower than the canvas font. A name and
-// the maiden name or date beside it keep their gap by using the widths of that font.
+// Exported text can be slightly narrower or wider than the canvas's own letter shapes. A name
+// and the maiden name or date beside it keep their gap by using the widths of the export font.
 let geneoExportMeasureContext;
 function geneoExportChartRows(rows)
 {
     geneoExportMeasureContext ??= document.createElement('canvas').getContext('2d');
     const measure = row =>
     {
-        geneoExportMeasureContext.font = row.weight + ' ' + row.size + 'px Inter, system-ui, sans-serif';
+        geneoExportMeasureContext.font = row.weight + ' ' + row.size + 'px ' + GENEO_EXPORT_FONT_STACK;
         return geneoExportMeasureContext.measureText(row.text).width;
     };
     const placed = rows.map(row => ({ ...row }));
