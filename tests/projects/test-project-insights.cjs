@@ -721,6 +721,7 @@ function makePerson(id, overrides = {}, context = null)
     context.renderInspectorSection = (id, title, meta, body) => `<section data-sec="${id}" data-meta="${meta}">${body}</section>`;
     context.renderInspectorSectionEmpty = message => `<div class="inspector-section-empty">${message}</div>`;
     context.getProjectPhotos = () => [];
+    context.projectPlaces = () => [];
     context.placeReviewPlaceCount = () => 0;
     context.currentProject = () => context.validProjectById(context.currentProjectId());
     load('modules/family-tree/person-panel.js');
@@ -821,6 +822,10 @@ function makePerson(id, overrides = {}, context = null)
     const overviewStale = context.renderOpenProjectInsightsCardWithDiagnosticsBody({ id: 'p-stale' });
     assert.match(overviewStale, /Updating results/, 'Stale Overview card must show Updating results');
     assert.doesNotMatch(overviewStale, /No inconsistencies detected/, 'Stale Overview card must not claim No inconsistencies detected');
+    const overviewEmpty = context.renderOpenProjectInsightsCardWithDiagnosticsBody({ id: 'p-without-records' });
+    for (const message of [/Records are checked once you add people/, /has no places yet/, /has no photos yet/])
+        assert.match(overviewEmpty, message, 'Hints for an empty project say what is missing');
+    assert.doesNotMatch(overviewEmpty, /is-positive/, 'Hints do not report success for data that does not exist');
     const personStale = context.renderPersonInsightsSection(stalePerson);
     assert.match(personStale, /Updating results/, 'Stale Person Insights must show Updating results');
     assert.doesNotMatch(personStale, /No inconsistencies detected/, 'Stale Person Insights must not claim No inconsistencies detected');

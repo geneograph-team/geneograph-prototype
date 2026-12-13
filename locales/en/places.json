@@ -241,6 +241,8 @@
     "loadFailed": "The map could not load. Check your connection or WebGL2 support. Place editing remains available.",
     "loadingTitle": "Loading vector map",
     "loadingMessage": "Connecting to OpenFreeMap…",
+    "noPlacesTitle": "No places yet",
+    "noPlacesMessage": "Add a place here, or enter one in a person's life events.",
     "noMappedTitle": "No mapped places",
     "noMappedMessage": "Add coordinates to a place to show it on the map.",
     "instructions": {

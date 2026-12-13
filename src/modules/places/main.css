@@ -743,6 +743,11 @@
     box-shadow: var(--shadow-soft);
 }
 
+.places-map-status .button {
+    justify-self: start;
+    margin-top: 6px;
+}
+
 .places-map-status[hidden] {
     display: none;
 }

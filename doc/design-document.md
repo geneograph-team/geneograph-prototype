@@ -273,7 +273,7 @@ Other important boundaries:
 
 | Workflow | Current result | Persistence boundary |
 | --- | --- | --- |
-| Create a blank project or edit sample records | Changes the browser's in-memory project graph | Reload restores the seeded state. |
+| Create a blank project or edit sample records | Changes the browser's in-memory project graph; a new project opens in Family Tree | Reload restores the seeded state. |
 | Import GEDCOM | Parses and validates GEDCOM 5.5 and 5.5.1 locally, in UTF-8 or Windows-1251 | Commits supported genealogy as a separate session project and reports skipped data. |
 | Edit a Geneograph board | Interactive objects, settings, and undo/redo | Current session unless an editable board file is downloaded. |
 | Export/import a Geneograph `.ggboard` | Real validated board JSON download and current-project import | Explicit file transfer, not automatic save. |

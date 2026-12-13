@@ -79,7 +79,7 @@ function openCreateModal()
         if (!project) return;
 
         closeModal({ force: true });
-        activateProject(project.id, { moduleName: 'Projects' });
+        activateProject(project.id, { moduleName: 'Family Tree' });
         showToast(i18nT('projects:toasts.created'));
     });
 

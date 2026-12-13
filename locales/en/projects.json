@@ -378,6 +378,7 @@
       "title": "Genealogical review",
       "failedTitle": "Consistency check failed",
       "failed": "Open Review center to retry.",
+      "empty": "Records are checked once you add people.",
       "checking": "Checking project records...",
       "updating": "Updating results...",
       "contradictionsTitle": "Contradictions",
@@ -399,14 +400,16 @@
       "needReview_one": "{{count}} place needs review.",
       "needReview_other": "{{count}} places need review.",
       "clearTitle": "No places needing review",
-      "clear": "All project places look consistent."
+      "clear": "All project places look consistent.",
+      "empty": "The project has no places yet."
     },
     "photos": {
       "title": "Unsorted photos",
       "unsorted_one": "{{count}} photo is not assigned to an album.",
       "unsorted_other": "{{count}} photos are not assigned to an album.",
       "clearTitle": "No unsorted photos",
-      "clear": "All project photos are organized in albums."
+      "clear": "All project photos are organized in albums.",
+      "empty": "The project has no photos yet."
     }
   },
   "settings": {

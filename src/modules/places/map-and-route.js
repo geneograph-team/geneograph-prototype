@@ -743,7 +743,8 @@ function fitPlacesMap(places = placesMapRuntime.currentPlaces || [], { markUserM
             center: [PLACES_MAP_CONFIG.defaultCenter.lng, PLACES_MAP_CONFIG.defaultCenter.lat],
             zoom: PLACES_MAP_CONFIG.defaultZoom
         });
-        setPlacesMapStatus('map.noMappedTitle', 'map.noMappedMessage');
+        if (projectPlaces().length) setPlacesMapStatus('map.noMappedTitle', 'map.noMappedMessage', { add: true });
+        else setPlacesMapStatus('map.noPlacesTitle', 'map.noPlacesMessage', { add: true });
     }
     state.placesMapView.lastFitKey = placesMapDataKey(mappedPlaces);
     state.placesMapView.userMoved = markUserMoved;

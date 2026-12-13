@@ -16,7 +16,7 @@ function selectedPlaceFromList(list)
 }
 
 // Title and message are places: catalog keys.
-function setPlacesMapStatus(titleKey = '', messageKey = '', { retry = false, list = false } = {})
+function setPlacesMapStatus(titleKey = '', messageKey = '', { retry = false, list = false, add = false } = {})
 {
     const status = document.querySelector('[data-places-map-status]');
     if (!status) return;
@@ -27,13 +27,14 @@ function setPlacesMapStatus(titleKey = '', messageKey = '', { retry = false, lis
         return;
     }
     status.hidden = false;
-    status.innerHTML = `<strong>${escapeHtml(placesText(titleKey))}</strong><span>${escapeHtml(placesText(messageKey))}</span>${list ? `<button class="button secondary" type="button" data-places-map-list>${escapeHtml(placesText('map.listView'))}</button>` : ''}${retry ? `<button class="button secondary" type="button" data-places-map-retry>${escapeHtml(placesText('map.retry'))}</button>` : ''}`;
+    status.innerHTML = `<strong>${escapeHtml(placesText(titleKey))}</strong><span>${escapeHtml(placesText(messageKey))}</span>${list ? `<button class="button secondary" type="button" data-places-map-list>${escapeHtml(placesText('map.listView'))}</button>` : ''}${add ? `<button class="button secondary" type="button" data-places-map-add>${icon.plus} ${escapeHtml(placesText('editor.addPlace'))}</button>` : ''}${retry ? `<button class="button secondary" type="button" data-places-map-retry>${escapeHtml(placesText('map.retry'))}</button>` : ''}`;
     status.querySelector('[data-places-map-list]')?.addEventListener('click', () =>
     {
         state.placesViewMode = 'list';
         destroyPlacesMap();
         renderPlaces();
     });
+    status.querySelector('[data-places-map-add]')?.addEventListener('click', () => openPlaceModal());
     status.querySelector('[data-places-map-retry]')?.addEventListener('click', () =>
     {
         const places = [...(placesMapRuntime.currentPlaces || [])];

@@ -1095,6 +1095,7 @@ function renderOpenProjectInsightsCardWithDiagnosticsBody(project)
     const projectPhotos = getProjectPhotos(project.id);
     const unsortedPhotos = projectPhotos.filter(photo => !(photo.albumIds || []).length).length;
     const placeCleanup = placeReviewPlaceCount(project.id);
+    const hasPlaces = projectPlaces(project.id).length > 0;
     const insights = typeof getProjectInsightsSnapshot === 'function'
         ? getProjectInsightsSnapshot(project.id, { scheduleIfMissing: true })
         : null;
@@ -1108,7 +1109,11 @@ function renderOpenProjectInsightsCardWithDiagnosticsBody(project)
     });
 
     const items = [];
-    if (insights && insights.status === 'error')
+    if (!getPeople(project.id).length)
+    {
+        items.push({ ...reviewItem('review.empty'), attr: 'data-open-project-module="Family Tree"' });
+    }
+    else if (insights && insights.status === 'error')
     {
         items.push({
             attr: 'data-open-project-review-severity="all"',
@@ -1185,9 +1190,9 @@ function renderOpenProjectInsightsCardWithDiagnosticsBody(project)
             attr: 'data-open-project-module="Places"',
             icon: icon.mapPin,
             tone: 'places',
-            positive: true,
-            title: insightText('places.clearTitle'),
-            detail: insightText('places.clear')
+            positive: hasPlaces,
+            title: insightText(hasPlaces ? 'places.clearTitle' : 'places.title'),
+            detail: insightText(hasPlaces ? 'places.clear' : 'places.empty')
         });
 
     items.push(unsortedPhotos
@@ -1202,9 +1207,9 @@ function renderOpenProjectInsightsCardWithDiagnosticsBody(project)
             attr: 'data-open-project-module="Albums"',
             icon: icon.image,
             tone: 'photos',
-            positive: true,
-            title: insightText('photos.clearTitle'),
-            detail: insightText('photos.clear')
+            positive: projectPhotos.length > 0,
+            title: insightText(projectPhotos.length ? 'photos.clearTitle' : 'photos.title'),
+            detail: insightText(projectPhotos.length ? 'photos.clear' : 'photos.empty')
         });
 
     return `<div class="right-card"><h2 class="project-insights-heading"><span aria-hidden="true">${icon.tip}</span>${escapeHtml(insightText('title'))}</h2><div class="startup-action-list">
