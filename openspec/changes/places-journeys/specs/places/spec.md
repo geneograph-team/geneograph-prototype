@@ -23,6 +23,10 @@ The Places map SHALL show any number of saved or working journeys at once, one l
 
 The Places Journeys action SHALL open a shared modal to add, colour, show, hide and remove journeys and to set stop rules, replacing the route popover. Journey setups SHALL be saveable with the project, like saved filters, and a person's profile SHALL offer Show journey on map.
 
+#### Scenario: Open Journeys from the list view
+- **WHEN** a user opens Journeys in the list view and chooses Show on map with at least one visible journey
+- **THEN** Places switches to the map and fits the journeys, while cancelling or leaving no visible journey keeps the list
+
 #### Scenario: Edit and cancel
 - **WHEN** a user changes journeys or stop rules in the modal and then cancels it
 - **THEN** the map keeps the setup that was open before the modal, because the modal edits a draft that only Show on map applies

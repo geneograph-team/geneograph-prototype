@@ -542,6 +542,8 @@ function openPlacesJourneysModal()
         if (!current.journeys.some(journey => journey.id === current.expandedId))
             current.expandedId = placeJourneysVisible(current)[0]?.id || '';
         placesMapRuntime.pendingJourneyFitKey = placeJourneysVisible(current).length ? placesJourneyFitKey(current) : null;
+        // Journeys are drawn on the map, so choosing some in the list view opens it.
+        if (placesMapRuntime.pendingJourneyFitKey) state.placesViewMode = 'map';
         closeModal();
         renderPlacesMain();
         if (placesMapRuntime.pendingJourneyFitKey && placesMapReady())

@@ -1520,17 +1520,16 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
                   </button>
                 </div>
                 <div class="module-toolbar-actions">
-                  ${!isPlacesListView ? `
-                    <button
-                      class="button secondary module-toolbar-secondary places-journeys-toolbar-button ${journeysShown ? 'active' : ''}"
-                      type="button"
-                      id="placesJourneysButton"
-                      aria-label="${escapeHtml(placesText('journeys.title'))}"
-                      aria-haspopup="dialog"
-                      title="${escapeHtml(placesText('journeys.title'))}">
-                      ${icon.link}
-                      <span class="module-toolbar-label">${escapeHtml(placesText('toolbar.journeys'))}</span>
-                    </button>` : ''}
+                  <button
+                    class="button secondary module-toolbar-secondary places-journeys-toolbar-button ${journeysShown ? 'active' : ''}"
+                    type="button"
+                    id="placesJourneysButton"
+                    aria-label="${escapeHtml(placesText('journeys.title'))}"
+                    aria-haspopup="dialog"
+                    title="${escapeHtml(placesText('journeys.title'))}">
+                    ${icon.link}
+                    <span class="module-toolbar-label">${escapeHtml(placesText('toolbar.journeys'))}</span>
+                  </button>
                   <button
                     class="button primary module-toolbar-primary"
                     type="button"
