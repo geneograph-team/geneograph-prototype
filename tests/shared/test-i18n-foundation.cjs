@@ -88,7 +88,16 @@ assert.equal(sandbox.window.location.href, 'https://example.test/?keep=1#anchor'
 assert.equal(initializeLanguage('https://example.test/', 'ru', 'en'), 'ru');
 assert.equal(initializeLanguage('https://example.test/?lang=xx', 'ru', 'en'), 'ru');
 assert.equal(sandbox.window.location.href, 'https://example.test/?lang=xx');
-assert.equal(initializeLanguage('https://example.test/', null, 'ru'), 'en');
+for (const [browser, expected] of [['en-US', 'en'], ['ru-RU', 'ru'], ['ru', 'ru'], ['uk-UA', 'en'], ['de-DE', 'en']])
+{
+    sandbox.navigator.language = browser;
+    assert.equal(initializeLanguage('https://example.test/', null, 'ru'), expected, `First visit in a ${browser} browser`);
+    assert.equal(storage.has('geneograph.language'), false, 'A detected language is not stored as a choice');
+}
+sandbox.navigator.language = 'ru-RU';
+assert.equal(initializeLanguage('https://example.test/', 'en'), 'en', 'A saved choice wins over the browser');
+assert.equal(initializeLanguage('https://example.test/?lang=uk', null), 'uk', 'The address wins over the browser');
+sandbox.navigator.language = 'en-GB';
 assert.equal(initializeLanguage('https://example.test/', 'invalid', 'ru'), 'en');
 assert.equal(initializeLanguage('https://example.test/?lang=en', 'ru', 'ru'), 'en');
 assert.equal(storage.get('geneograph.language'), 'en');

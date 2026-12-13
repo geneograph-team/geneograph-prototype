@@ -1340,7 +1340,7 @@ function geneoTourOnKeydown(event)
     if (!geneoTourRuntime.root) return;
     if (event.key === 'Tab')
     {
-        const controls = [...geneoTourRuntime.root.querySelectorAll('button:not([disabled])')]
+        const controls = [...geneoTourRuntime.root.querySelectorAll('button:not([disabled]), select')]
             .filter(control => control.getClientRects().length);
         const first = controls[0];
         const last = controls.at(-1);
@@ -1615,7 +1615,7 @@ function geneoTourRenderOverlay(target = null)
                 <button class="geneo-tour-close" type="button" aria-label="${escapeHtml(tourText('skip'))}" data-geneo-tour-action="skip">${icon.close}</button>
             </div>
             <div data-geneo-tour-step-view>
-                ${index < 0 ? `<div class="geneo-tour-welcome"><span class="geneo-tour-brand">${icon.logo}<strong>GeneoGraph</strong></span><div class="geneo-tour-cover" aria-hidden="true">${GENEO_TOUR_COVER_SVG}</div></div>` : ''}
+                ${index < 0 ? `<div class="geneo-tour-welcome"><div class="geneo-tour-brand">${icon.logo}<strong>GeneoGraph</strong><span class="common-select-shell geneo-tour-language"><select class="common-select" data-geneo-tour-language aria-label="${escapeHtml(i18nT('settings:general.regional.languageLabel'))}">${globalLanguageOptions()}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></span></div><div class="geneo-tour-cover" aria-hidden="true">${GENEO_TOUR_COVER_SVG}</div></div>` : ''}
                 <h2 id="geneoTourTitle" data-geneo-tour-title></h2>
                 <p id="geneoTourBody" data-geneo-tour-body></p>
                 <p class="geneo-tour-fallback" data-geneo-tour-fallback hidden>${escapeHtml(tourText('fallback'))}</p>
@@ -1658,6 +1658,12 @@ function geneoTourRenderOverlay(target = null)
         else if (action === 'browse-modules') geneoTourOpenModuleMap();
         else if (action === 'return-to-tour') geneoTourCloseModuleMap();
     }));
+    root.querySelector('[data-geneo-tour-language]')?.addEventListener('change', event =>
+    {
+        setLanguage(event.target.value);
+        geneoTourRenderOverlay();
+        geneoTourRuntime.root.querySelector('[data-geneo-tour-language]').focus({ preventScroll: true });
+    });
     root.querySelectorAll('[data-geneo-tour-module]').forEach(button => button.addEventListener('click', () =>
     {
         const targetIndex = geneoTourSteps.findIndex(step => step.module === button.dataset.geneoTourModule && step.id !== 'tour-navigation-intro');

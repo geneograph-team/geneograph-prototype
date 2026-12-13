@@ -170,16 +170,24 @@ function i18nFormatNumber(value, options = undefined)
     }
 }
 
+// The browser's language when it is fully translated, otherwise English.
+function i18nBrowserLanguage()
+{
+    const language = i18nNormalizeLanguage(navigator.language);
+    return i18nLanguageConfig(language).complete ? language : GENEO_I18N_FALLBACK;
+}
+
 // Startup language: a supported ?lang= value wins and is remembered, then the
-// stored preference, then English.
+// stored preference, then the browser's language, which is not stored.
 function initialLanguage()
 {
     const url = new URL(window.location.href);
     const requested = url.searchParams.get('lang');
     const hasRequestedLanguage = GENEO_I18N_LANGUAGES.includes(requested);
+    const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
     const language = hasRequestedLanguage
         ? requested
-        : i18nNormalizeLanguage(localStorage.getItem(LANGUAGE_STORAGE_KEY));
+        : stored ? i18nNormalizeLanguage(stored) : i18nBrowserLanguage();
 
     if (hasRequestedLanguage)
     {
