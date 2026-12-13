@@ -208,6 +208,7 @@ function createGedcomMapContext(parsed, project, matches, references)
         return note;
     };
     const noteNormalizationMeta = new Map();
+    const personalNotes = new Set();
     const importNotes = (owner, personIds, eventId, placeId, factNotes = null) =>
     {
         const imported = new Set();
@@ -236,6 +237,7 @@ function createGedcomMapContext(parsed, project, matches, references)
                 const urlInfo = (!hasChildren && !hasRichMeta) ? gedcomWholeNoteUrl(content.body) : null;
                 noteNormalizationMeta.set(note, { ineligible: hasChildren || hasRichMeta || !urlInfo, urlInfo });
             }
+            if (owner.tag === 'INDI') personalNotes.add(note);
             const meta = noteNormalizationMeta.get(note);
             if (meta && (owner.tag === 'SOUR' || (pointer && link.children.length > 0)))
                 meta.ineligible = true;
@@ -370,7 +372,7 @@ function createGedcomMapContext(parsed, project, matches, references)
         familiesByXref, places, media, eventOwners, notes, importedAt, myHeritage, importedRelativeDeathIds,
         familio, conflictingPlaces, placeSourceLines, invalidCoordinatePlaces, sourceDefinitions, sources,
         referencedSources, sourceLinks, onlinePhotos, readRichText, readText, readSourceText, addNote,
-        noteNormalizationMeta, importNotes, take, read, restrictionFields, warn, resolve, positiveEvent, readPlace,
+        noteNormalizationMeta, personalNotes, importNotes, take, read, restrictionFields, warn, resolve, positiveEvent, readPlace,
         readDate, vital };
 }
 
@@ -1453,13 +1455,39 @@ function gedcomMapUnusedNodes(map)
     Object.assign(map, { remoteBuckets, onlinePhotoTags, localAttachmentTags });
 }
 
+// A note written directly on a person is that person's biography (#878); several join in file order.
+// A note that also belongs to another person, event, place or source stays a note.
+function gedcomImportBiographies({ checkDeadline, importedAt, notes, personalNotes }, people, sourceLinkedNoteIds)
+{
+    const contents = new Map();
+    for (const [key, note] of notes)
+    {
+        checkDeadline();
+        if (!personalNotes.has(note) || note.linkedPersonIds.length !== 1 || note.linkedEventIds.length
+            || note.linkedPlaceIds.length || sourceLinkedNoteIds.has(note.id)) continue;
+        const [personId] = note.linkedPersonIds;
+        if (!contents.has(personId)) contents.set(personId, []);
+        contents.get(personId).push({ body: note.body, ops: note.bodyDelta?.ops || null });
+        notes.delete(key);
+    }
+    for (const person of people)
+    {
+        if (!contents.has(person.id)) continue;
+        const { body, ops } = gedcomJoinContent(contents.get(person.id));
+        const bodyDelta = { ops: linkBiographyAddresses(ops || [{ insert: body + '\n' }]) };
+        person.profile.biography = {
+            body: bodyDelta.ops.map(operation => operation.insert).join('').replace(/\n$/, ''), bodyDelta, updatedAt: importedAt
+        };
+    }
+}
+
 // Converts URL-only notes to sources, consolidates places, adds containers and validates the draft.
 function gedcomFinishMap(map)
 {
     const {
         archiveFiles, attachmentAssets, attachmentReport, checkDeadline, conflictingPlaces, familiesByXref,
         importedAt, importedRelativeDeathIds, invalidCoordinatePlaces, linkSource, localAttachmentTags, matches,
-        media, noteNormalizationMeta, notes, onlinePhotoTags, onlinePhotos, parsed, peopleByXref, placeSourceLines,
+        media, noteNormalizationMeta, notes, onlinePhotoTags, onlinePhotos, parsed, peopleByXref, personalNotes, placeSourceLines,
         places, project, projectId, references, remoteBuckets, sourceLinks, sources, warn, warnings
     } = map;
     const people = [...peopleByXref.values()];
@@ -1509,6 +1537,7 @@ function gedcomFinishMap(map)
         convertedNoteKeys.add(key);
     }
     for (const key of convertedNoteKeys) notes.delete(key);
+    gedcomImportBiographies(map, people, sourceLinkedNoteIds);
     const records = { people, families, places: placeRecords, media: [...media.values()], notes: [...notes.values()], archiveFiles,
         sources: [...sources.values()], sourceLinks: [...sourceLinks.values()], albums: [], noteCollections: [] };
     // Create ordinary project-owned containers only for final imported records.

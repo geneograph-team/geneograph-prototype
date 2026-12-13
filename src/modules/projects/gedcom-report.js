@@ -18,6 +18,7 @@ function gedcomImportReport(draft)
         ['places', places.length], ['facts', facts]];
     if (draft.records.media.length) rows.push(['photos', draft.records.media.length]);
     if (draft.records.archiveFiles.length) rows.push(['archiveFiles', draft.records.archiveFiles.length]);
+    rows.push(['biographies', people.filter(person => person.profile.biography).length]);
     if (draft.records.notes.length) rows.push(['notes', draft.records.notes.length]);
     if (draft.records.sources.length) rows.push(['sources', draft.records.sources.length]);
     const authored = Object.fromEntries(PROJECT_DRAFT_COLLECTIONS.filter(key => draft.records[key])
