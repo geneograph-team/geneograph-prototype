@@ -200,6 +200,7 @@
       "lock": "Lock",
       "delete": "Delete",
       "openInNotes": "Open in Notes",
+      "syncNote": "Sync with Notes",
       "makeBoardOnly": "Make canvas-only",
       "saveAsNote": "Save as note",
       "editPlace": "Edit place",
@@ -1305,7 +1306,7 @@
   },
   "saveAsNote": {
     "title": "Save as note",
-    "description": "Creates a note in Notes and links this sticky to it. The note is then edited in Notes.",
+    "description": "Creates a note in Notes and links this sticky to it. Each keeps its own text until you sync them.",
     "noteTitle": "Title",
     "collection": "Collection",
     "noCollection": "No collection",
@@ -1323,21 +1324,36 @@
     "locationHelp": "Use decimal degrees. Leave the radius empty for an exact point.",
     "saved": "Place updated on the canvas."
   },
+  "recordSync": {
+    "onCanvas": "On this canvas",
+    "reviewHint": "Review and sync the differences",
+    "applied": "Reviewed changes applied."
+  },
   "placeSync": {
     "title": "Sync place",
     "description": "Choose what to copy between the canvas and Places. Anything you do not choose stays different.",
-    "onCanvas": "On this canvas",
     "inPlaces": "In Places",
     "copyToPlaces": "Copy to Places",
     "differs": "Differs from Places",
-    "reviewHint": "Review and sync the differences",
-    "applied": "Reviewed changes applied.",
     "changed": "The place changed since this review opened. Check the latest values and choose again.",
     "unavailable": "There is nothing left to sync for this place.",
     "fields": {
       "name": "Name",
       "alternativeNames": "Alternative names",
       "location": "Location"
+    }
+  },
+  "noteSync": {
+    "title": "Sync note",
+    "description": "Choose what to copy between the canvas and Notes. Anything you do not choose stays different.",
+    "inNotes": "In Notes",
+    "copyToNotes": "Copy to Notes",
+    "differs": "Differs from Notes",
+    "changed": "The note changed since this review opened. Check the latest values and choose again.",
+    "unavailable": "There is nothing left to sync for this note.",
+    "fields": {
+      "title": "Title",
+      "content": "Content"
     }
   }
 }

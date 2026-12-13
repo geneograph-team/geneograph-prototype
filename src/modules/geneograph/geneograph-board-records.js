@@ -943,17 +943,12 @@ function normalizeGeneographBoardRecord(board)
                     normalizedNode.imageCrop = geneoNormalizeImageCrop(node.imageCrop);
                 }
 
-                // A linked sticky stores no text or name; its note supplies the body
-                // and the object name (#756).
+                // A sticky whose note is gone keeps its own text on the canvas.
                 const noteId = node.type === 'sticky' && node.noteRef?.scope === 'project'
                     ? String(node.noteRef.id || '').trim() : '';
                 if (noteId && getNote(noteId, { projectId: board.projectId, includeArchived: true }))
                 {
                     normalizedNode.noteRef = { scope: 'project', id: noteId };
-                    normalizedNode.text = '';
-                    normalizedNode.textFormat = '';
-                    normalizedNode.textDelta = null;
-                    normalizedNode.name = '';
                 }
                 else delete normalizedNode.noteRef;
 

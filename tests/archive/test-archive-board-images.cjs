@@ -41,7 +41,7 @@ function createContext()
         getPhoto: () => null,
         captureGeneographViewport: () => null,
         geneoSavedViewport: () => null,
-        geneoLinkedNote: () => null
+        geneoUnlinkStickyNote() {}
     });
     context.archiveFileById = (id, projectId) =>
         context.sampleData.archiveFiles.find(file => file.id === id && file.projectId === projectId) || null;

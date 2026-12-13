@@ -98,12 +98,15 @@ function geneoReviewComparisonRow(label, boardText, treeText, source, attributes
         return `<button type="button" class="gr-transfer ${source === direction ? 'is-selected' : ''} ${direction === 'tree' ? 'is-left' : ''}" ${attributes}
             data-source="${direction}" aria-pressed="${source === direction}" aria-label="${escapeHtml(description)}" title="${escapeHtml(description)}" ${options[direction + 'Blocked'] ? 'disabled' : ''}>${icon.arrow}</button>`;
     };
+    // `options.html` marks values that are already markup, such as a formatted note.
+    const show = value => options.html ? value : escapeHtml(value);
     const cell = (value, proposed, direction) =>
     {
         const changed = source === direction;
         return `<div class="gr-value ${changed ? 'is-destination' : ''}">${changed
-            ? `<del>${escapeHtml(value)}</del><strong>${escapeHtml(options.clear ? geneoReviewDisplay('Clear value') : proposed)}</strong>`
-            : `<span>${escapeHtml(value)}</span>`}</div>`;
+            ? `<del>${show(value)}</del>${options.html ? proposed
+                : `<strong>${escapeHtml(options.clear ? geneoReviewDisplay('Clear value') : proposed)}</strong>`}`
+            : options.html ? value : `<span>${escapeHtml(value)}</span>`}</div>`;
     };
     return `<div class="gr-fact"><h4>${escapeHtml(label)}</h4><div class="gr-values">
         ${cell(boardText, treeText, 'tree')}<div class="gr-transfers">${options.boardBlocked ? '' : transfer('board')}${options.treeBlocked ? '' : transfer('tree')}</div>${cell(treeText, boardText, 'board')}</div></div>`;

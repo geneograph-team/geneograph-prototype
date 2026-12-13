@@ -148,11 +148,7 @@ async function buildGeneographBoardFile(board = selectedGeneographBoard())
         return asset.id;
     };
     // A .ggboard file carries a linked note as a board-only sticky (#756).
-    for (const node of diagram.nodes)
-    {
-        const note = geneoLinkedNote(node, board);
-        if (note) geneoDetachStickyNote(node, note);
-    }
+    for (const node of diagram.nodes) geneoUnlinkStickyNote(node, board);
     // The linked place's name lets an import recognise the place again.
     for (const node of diagram.nodes)
     {

@@ -76,8 +76,9 @@ Notes bulk selection is transient in `modules/notes/editor.js`, reconciled again
     - `geneograph-connection-geometry.js`: connection routes and hit tests.
   - After `geneograph-editor-view.js`:
     - `geneograph-place-picker.js`
+    - `geneograph-record-sync.js`: the sync review shared by place cards and note stickies.
     - `geneograph-place-sync.js`: place card details, their edit dialog and the reviewed sync with Places.
-    - `geneograph-note-picker.js`: stickies linked to project notes.
+    - `geneograph-note-picker.js`: stickies linked to project notes and their reviewed sync with Notes.
     - `geneograph-canvas-handlers.js`
     - `geneograph-relative-picker.js`
     - `geneograph-person-matches.js`

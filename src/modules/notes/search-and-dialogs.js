@@ -295,6 +295,8 @@ function deleteNotesRecords(noteIds, projectId = currentProjectId())
 
     sampleData.sourceLinks = (sampleData.sourceLinks || []).filter(link =>
         !(link.projectId === projectId && link.targetType === 'note' && ids.has(link.targetId)));
+    // Linked stickies stay on their canvases with their own text (#756).
+    geneoKeepNoteStickiesOnBoards([...ids], projectId);
     sampleData.notes = sampleData.notes.filter(note => note.projectId !== projectId || !ids.has(note.id));
     if (typeof recordProjectActivity === 'function')
     {
@@ -332,8 +334,6 @@ function deleteNotesRecords(noteIds, projectId = currentProjectId())
             (link.targetType === 'note' && ids.has(link.targetId)) ||
             (link.toType === 'note' && ids.has(link.toId)));
     });
-    // Linked stickies keep the note's last content as board-only stickies (#756).
-    geneoKeepNoteStickiesOnBoards([...ids], projectId);
     for (const id of ids) notesBulkSelection.ids.delete(id);
     if (ids.has(state.selectedNoteId))
     {

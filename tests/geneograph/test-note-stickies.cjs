@@ -1,9 +1,9 @@
 'use strict';
 
-// Stickies linked to project notes (#756, #757, #758): the displayed content,
-// deletion keeping board-only copies, .ggboard export of the note content,
-// adding existing notes from the board toolbar, saving a sticky as a note and
-// editing the note body and title from the board with Undo.
+// Stickies linked to project notes (#756, #757, #758, #862): their own title and
+// text, the differences from the note, the reviewed sync in both directions with
+// Undo and Redo, deletion and .ggboard export keeping the sticky's text, adding
+// existing notes from the toolbar and saving a sticky as a note.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -49,45 +49,53 @@ function createContext()
 
 const note = (id, extra = {}) => ({ id, projectId: 'p1', title: 'Census 1881', body: '', bodyDelta: null, bodyFormat: '',
     checklist: [], updatedAt: '2026-12-01T00:00:00.000Z', ...extra });
-const linkedSticky = (id, noteId) => ({ id, type: 'sticky', noteRef: { scope: 'project', id: noteId }, text: '', textFormat: '', textDelta: null,
-    x: 0, y: 0, width: 220, height: 200 });
+const linkedSticky = (id, noteId, extra = {}) => ({ id, type: 'sticky', noteRef: { scope: 'project', id: noteId }, name: 'Census 1881',
+    text: '', textFormat: '', textDelta: null, x: 0, y: 0, width: 220, height: 200, ...extra });
 const plain = value => JSON.parse(JSON.stringify(value));
 
-function testDisplayedContent()
+function testStickyKeepsItsOwnContent()
 {
     const { context, board } = createContext();
     const rich = note('n1', {
         body: 'Living at Mill Lane',
         bodyDelta: { ops: [{ insert: 'Living at ' }, { insert: 'Mill Lane', attributes: { italic: true } }, { insert: '\n' }] },
         bodyFormat: 'quill-delta-v1',
-        checklist: [{ id: 'c1', text: 'Order copy', done: true }, { id: 'c2', text: 'Transcribe', done: false }]
+        checklist: [{ id: 'c1', text: 'Order copy', done: true }]
     });
     context.sampleData.notes.push(rich, note('n2', { body: 'Plain line' }), note('other', { projectId: 'p2' }));
-    const sticky = linkedSticky('s1', 'n1');
+    const sticky = { id: 's1', ...context.geneoNoteStickyNode(rich) };
     board.diagram.nodes.push(sticky);
+    const differences = () => plain(context.geneoNoteDifferences(sticky, rich));
 
-    assert.equal(context.geneoNodeDisplayText(sticky), 'Living at Mill Lane', 'Only the body; the title is the object name');
-    assert.deepEqual(plain(context.geneoNodeDisplayDelta(sticky).ops), [
-        { insert: 'Living at ' }, { insert: 'Mill Lane', attributes: { italic: true } }, { insert: '\n' }
-    ], 'The formatted body without the checklist');
-    assert.equal(context.geneoNodeTextSource(sticky).textFormat, 'quill-delta-v1');
+    assert.deepEqual([sticky.name, sticky.text, sticky.textFormat], ['Census 1881', 'Living at Mill Lane', 'quill-delta-v1'],
+        'A new linked sticky starts with the note title and body, without the checklist');
+    assert.deepEqual(differences(), []);
     assert.equal(context.geneoNodeDisplayDelta(sticky), context.geneoNodeDisplayDelta(sticky), 'Unchanged notes reuse the content');
 
-    // Editing the note updates the sticky.
+    // A translated sample note is shown translated only while the sticky matches it.
+    context.localizedNoteBodyDelta = () => ({ ops: [{ insert: 'Перевод\n' }] });
+    context.state.language = 'ru';
+    assert.equal(context.geneoNodeDisplayText(sticky), 'Перевод');
     rich.body = 'Living at Mill Road';
     rich.bodyDelta = { ops: [{ insert: 'Living at Mill Road\n' }] };
-    assert.equal(context.geneoNodeDisplayText(sticky), 'Living at Mill Road');
+    assert.equal(context.geneoNodeDisplayText(sticky), 'Living at Mill Lane', 'An edit in Notes never changes the sticky');
+    assert.deepEqual(differences(), ['content']);
+    rich.title = 'Census 1891';
+    assert.deepEqual(differences(), ['title', 'content']);
 
-    sticky.noteRef.id = 'n2';
-    assert.equal(context.geneoNodeDisplayText(sticky), 'Plain line');
-    assert.equal(context.geneoNodeDisplayDelta(sticky), null, 'Plain bodies stay plain');
+    // Equal text compares equal however it is stored; formatting counts as a difference.
+    const plainNote = context.sampleData.notes[1];
+    const other = linkedSticky('s2', 'n2', { text: 'Plain line', textFormat: 'quill-delta-v1', textDelta: { ops: [{ insert: 'Plain line\n' }] } });
+    assert.deepEqual(plain(context.geneoNoteDifferences(other, plainNote)), []);
+    other.textDelta = { ops: [{ insert: 'Plain line', attributes: { bold: true } }, { insert: '\n' }] };
+    assert.deepEqual(plain(context.geneoNoteDifferences(other, plainNote)), ['content']);
+    const longTitle = note('n9', { title: 'Long title '.repeat(20) });
+    assert.deepEqual(plain(context.geneoNoteDifferences({ ...context.geneoNoteStickyNode(longTitle) }, longTitle)), [],
+        'A title cut to the object name length is not a difference');
+
     sticky.noteRef.id = 'other';
-    assert.equal(context.geneoLinkedNote(sticky), null, 'Another project\'s note is not shown');
-    assert.equal(context.geneoNodeDisplayText(sticky), '');
-
-    const boardOnly = { id: 's2', type: 'sticky', text: 'Board text', textFormat: '', textDelta: null };
-    assert.equal(context.geneoLinkedNote(boardOnly), null);
-    assert.equal(context.geneoNodeDisplayText(boardOnly), 'Board text');
+    assert.equal(context.geneoLinkedNote(sticky), null, 'Another project\'s note is not linked');
+    assert.equal(context.geneoNodeDisplayText(sticky), 'Living at Mill Lane', 'A sticky without its note keeps its text');
 }
 
 function testDeletionKeepsBoardCopies()
@@ -96,7 +104,7 @@ function testDeletionKeepsBoardCopies()
     context.sampleData.notes.push(note('n1', { body: 'Kept text' }), note('n2'));
     const otherBoard = { id: 'b2', projectId: 'p2', modifiedAt: 'm1', diagram: { nodes: [linkedSticky('x1', 'n1')] } };
     context.sampleData.boards.push(otherBoard);
-    board.diagram.nodes.push(linkedSticky('s1', 'n1'), linkedSticky('s2', 'n2'),
+    board.diagram.nodes.push(linkedSticky('s1', 'n1', { text: 'Edited on the canvas' }), linkedSticky('s2', 'n2'),
         { id: 's3', type: 'sticky', text: 'Board only', textFormat: '', textDelta: null });
 
     assert.equal(context.geneoBoardsWithNoteStickies(['n1'], 'p1').length, 1);
@@ -104,8 +112,8 @@ function testDeletionKeepsBoardCopies()
     assert.equal(context.geneoKeepNoteStickiesOnBoards(['n1'], 'p1'), 1, 'One board keeps a copy');
     const [kept, linked] = board.diagram.nodes;
     assert.equal('noteRef' in kept, false);
-    assert.equal(kept.text, 'Kept text');
-    assert.equal(kept.name, 'Census 1881', 'The copy is named after the note');
+    assert.equal(kept.text, 'Edited on the canvas', 'Deleting the note keeps the sticky\'s own text');
+    assert.equal(kept.name, 'Census 1881');
     assert.equal(linked.noteRef.id, 'n2', 'Other notes stay linked');
     assert.notEqual(board.modifiedAt, 'm1');
     assert.equal(context.geneoHistoryRuntime.undo.length, 0, 'Undo cannot restore a link to a deleted note');
@@ -126,7 +134,7 @@ function testAddExistingNotes()
         createRuntimeId: prefix => `${prefix}-${++nextId}`,
         geneoImageBatchLayout: items => items.map((item, index) => ({ ...item, position: { x: index * 300, y: 40 } }))
     });
-    context.sampleData.notes.push(note('n1'), note('n2', { archived: true }), note('n3'));
+    context.sampleData.notes.push(note('n1'), note('n2', { archived: true, body: 'Second' }), note('n3'));
     board.diagram.nodes.push(linkedSticky('s1', 'n1'), { id: 'p', type: 'panel', order: 4 });
 
     assert.deepEqual(plain(context.geneoBoardNoteIds(board.diagram)), ['n1']);
@@ -136,7 +144,7 @@ function testAddExistingNotes()
     assert.equal(touched, 1);
     const nodes = board.diagram.nodes.slice(2);
     assert.deepEqual(plain(nodes.map(node => [node.noteRef.id, node.text, node.x, node.y, node.order, node.parentPanelId])),
-        [['n2', '', 0, 40, 5, null], ['n3', '', 300, 40, 6, null]], 'Archived notes are added too, in the grid');
+        [['n2', 'Second', 0, 40, 5, null], ['n3', '', 300, 40, 6, null]], 'Archived notes are added too, in the grid');
     assert.deepEqual(plain(selection), plain({ ids: added, primary: added[1] }), 'The new stickies are selected');
 
     assert.deepEqual(plain(context.geneoAddNoteStickies(board, ['n1', 'n3'])), [], 'Nothing to add changes nothing');
@@ -197,78 +205,96 @@ function testSaveStickyAsNote()
     assert.deepEqual(plain(created), { projectId: 'p1', title: 'Mill Lane', collectionIds: ['c1'], inheritActiveContext: false,
         inheritActiveCollection: false, activate: false, renderAfterCreate: false, focusTitleAfterCreate: false, showCreatedToast: false });
     assert.deepEqual(plain(rich.noteRef), { scope: 'project', id: 'new' });
-    assert.deepEqual([rich.text, rich.textFormat, rich.textDelta], ['', '', null], 'The sticky now shows the note');
+    assert.deepEqual([rich.name, rich.text, rich.textFormat], ['Mill Lane', 'Living at Mill Lane', 'quill-delta-v1']);
+    assert.deepEqual(plain(context.geneoNoteDifferences(rich, saved)), [], 'The sticky and the note start equal');
     assert.equal(pushes, 1, 'One board Undo step');
     assert.equal(context.saveGeneographStickyAsNote('s1', { title: 'Again' }), null, 'A linked sticky cannot be saved again');
     assert.equal(pushes, 1);
 }
 
-function testEditLinkedNoteFromBoard()
+function testSyncBothDirections()
 {
     const { context, board } = createContext();
     const touched = [];
     const authored = [];
+    const undo = [];
     Object.assign(context, {
         markBuiltInSampleFieldAuthored: (_record, field) => authored.push(field),
         touchNote: record => touched.push(record.id),
-        geneoPushHistorySnapshot: snapshot => context.geneoHistoryRuntime.undo.push(snapshot)
+        touchGeneographBoard() {},
+        getGeneographNode: id => board.diagram.nodes.find(node => node.id === id) || null,
+        geneoPushHistory: () => undo.push('diagram'),
+        geneoPushHistorySnapshot: snapshot => undo.push(snapshot)
     });
-    const record = note('n1', { body: 'Old body' });
+    const record = note('n1', { body: 'In Notes', checklist: [{ id: 'c1', text: 'Keep', done: false }], collectionIds: ['c'] });
     context.sampleData.notes.push(record);
-    const sticky = linkedSticky('s1', 'n1');
-    board.diagram.nodes.push(sticky);
-    const undo = context.geneoHistoryRuntime.undo;
-    undo.length = 0;
+    const bold = { ops: [{ insert: 'On canvas', attributes: { bold: true } }, { insert: '\n' }] };
+    const sticky = linkedSticky('s1', 'n1', { name: 'Canvas title', text: 'On canvas', textFormat: 'quill-delta-v1', textDelta: bold });
+    const second = linkedSticky('s2', 'n1', { text: 'In Notes' });
+    board.diagram.nodes.push(sticky, second);
+    const signature = () => context.geneoNoteSyncSignature(context.resolveGeneographStickyNote('s1'));
+    const state = () => JSON.stringify([sticky, record]);
 
-    assert.equal(context.geneoEditLinkedNote(sticky, { body: 'Old body' }), false, 'No change, no Undo step');
-    assert.equal(context.geneoEditLinkedNote(sticky, { body: 'New body', bodyDelta: null, bodyFormat: '' }), true);
-    assert.equal(record.body, 'New body');
-    assert.deepEqual(authored, ['body']);
-    assert.deepEqual(touched, ['n1'], 'Notes records the update');
-    assert.equal(context.geneoEditLinkedNote(sticky, { title: 'Census 1891' }), true);
-    assert.equal(record.title, 'Census 1891');
-    assert.equal(undo.length, 2, 'Each board edit is one Undo step');
+    const before = state();
+    assert.equal(context.applyGeneographNoteSync('s1', {}, signature()), false, 'Nothing is chosen by default');
+    assert.equal(context.applyGeneographNoteSync('s1', { title: 'notes' }, 'stale'), false, 'A stale review is refused');
+    assert.equal(state(), before);
+    assert.equal(undo.length, 0);
 
-    const titleEntry = JSON.parse(undo[1]);
-    assert.equal(titleEntry.geneoNoteHistory, true);
-    assert.equal(context.geneoNoteHistoryCanRestore(titleEntry), true);
-    assert.equal(context.geneoRestoreNoteHistory(titleEntry), true, 'Undo restores the title');
-    assert.equal(record.title, 'Census 1881');
-    assert.equal(record.body, 'New body');
-    const redo = { ...titleEntry, side: 'after' };
-    assert.equal(context.geneoRestoreNoteHistory(redo), true, 'Redo applies it again');
-    assert.equal(record.title, 'Census 1891');
+    // Mixed directions in one review.
+    assert.equal(context.applyGeneographNoteSync('s1', { title: 'board', content: 'notes' }, signature()), true);
+    assert.deepEqual([sticky.name, record.title], ['Census 1881', 'Census 1881']);
+    assert.deepEqual(plain(record.bodyDelta), bold, 'Formatting is kept');
+    assert.equal(record.body, 'On canvas');
+    assert.equal(record.checklist.length, 1);
+    assert.deepEqual(record.collectionIds, ['c'], 'Other note data is kept');
+    assert.deepEqual(plain(context.geneoNoteDifferences(sticky, record)), []);
+    assert.equal(second.text, 'In Notes', 'Another sticky of the note stays as it is');
+    assert.deepEqual(plain(context.geneoNoteDifferences(second, record)), ['content']);
+    assert.deepEqual([undo.length, touched, authored], [1, ['n1'], ['body']]);
 
-    // A later change in Notes is never overwritten.
-    record.title = 'Changed in Notes';
-    assert.equal(context.geneoNoteHistoryCanRestore(titleEntry), false);
-    assert.equal(context.geneoRestoreNoteHistory(titleEntry), false);
-    assert.equal(record.title, 'Changed in Notes');
-    context.selectedGeneographBoard = () => ({ ...board, id: 'b2' });
-    assert.equal(context.geneoNoteHistoryCanRestore(JSON.parse(undo[0])), false, 'Only on the board that made the edit');
+    const entry = JSON.parse(undo[0]);
+    assert.equal(context.geneoRestoreNoteHistory(entry), true, 'Undo restores both');
+    assert.equal(state(), before);
+    assert.equal(context.geneoRestoreNoteHistory({ ...entry, side: 'after' }), true, 'Redo applies it again');
+    assert.equal(record.body, 'On canvas');
+    record.body = 'Changed in Notes';
+    assert.equal(context.geneoNoteHistoryCanRestore(entry), false);
+    assert.equal(context.geneoRestoreNoteHistory(entry), false, 'A later change in Notes is never overwritten');
+
+    // Notes to canvas only: the note is not written.
+    Object.assign(record, { body: 'Plain again', bodyDelta: null, bodyFormat: '' });
+    const noteBefore = JSON.stringify(record);
+    assert.equal(context.applyGeneographNoteSync('s1', { content: 'board' }, signature()), true);
+    assert.deepEqual([sticky.text, sticky.textFormat, sticky.textDelta], ['Plain again', '', null]);
+    assert.equal(JSON.stringify(record), noteBefore);
+    assert.equal(undo.at(-1), 'diagram');
+
+    sticky.name = '';
+    assert.equal(context.applyGeneographNoteSync('s1', { title: 'notes' }, signature()), false, 'A sticky without a title cannot clear the note title');
 }
 
-async function testExportEmbedsNoteContent()
+async function testExportKeepsStickyContent()
 {
     const { context, board } = createContext();
     context.sampleData.notes.push(note('n1', { body: 'Exported' }));
-    board.diagram.nodes.push(linkedSticky('s1', 'n1'));
+    board.diagram.nodes.push(linkedSticky('s1', 'n1', { name: 'Own title', text: 'Own text' }));
     const payload = JSON.parse(await context.buildGeneographBoardFile(board));
     const [sticky] = payload.board.diagram.nodes;
     assert.equal('noteRef' in sticky, false, 'The file holds a board-only sticky');
-    assert.equal(sticky.text, 'Exported');
-    assert.equal(sticky.name, 'Census 1881');
+    assert.equal(sticky.text, 'Own text');
+    assert.equal(sticky.name, 'Own title');
     assert.equal(board.diagram.nodes[0].noteRef.id, 'n1', 'Export leaves the live board linked');
 }
 
 Promise.resolve()
-    .then(testDisplayedContent)
+    .then(testStickyKeepsItsOwnContent)
     .then(testDeletionKeepsBoardCopies)
     .then(testAddExistingNotes)
     .then(testSaveStickyAsNote)
-    .then(testEditLinkedNoteFromBoard)
-    .then(testExportEmbedsNoteContent)
-    .then(() => console.log('Linked note sticky content, deletion copies, add-note, save-as-note and board edit checks passed.'))
+    .then(testSyncBothDirections)
+    .then(testExportKeepsStickyContent)
+    .then(() => console.log('Linked sticky content, reviewed note sync, deletion, export, add-note and save-as-note checks passed.'))
     .catch(error =>
     {
         console.error(error);

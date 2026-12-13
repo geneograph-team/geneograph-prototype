@@ -161,7 +161,7 @@ function bindGeneographNodeHeader(root = main)
             if (finished || input.hidden) return;
             finished = true;
             const originalName = normalizeGeneographLayerName(entity.name);
-            const displayedName = originalName || (node ? geneoNodeTitle(node) : geneoConnectionLabel(connection));
+            const displayedName = node ? geneoNodeTitle(node) : originalName || geneoConnectionLabel(connection);
             if (!cancel)
             {
                 const nextName = input.value === displayedName

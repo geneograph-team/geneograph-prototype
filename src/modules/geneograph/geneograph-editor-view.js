@@ -1149,11 +1149,7 @@ function geneographRichTextDisplayHtml(
         `;
     }
 
-    const glyph = node.noteRef
-        ? `<span class="geneo-note-link-glyph" aria-hidden="true">${icon.note}</span>`
-        : '';
-
-    return glyph + renderRichTextDeltaHtml(
+    return renderRichTextDeltaHtml(
         geneoNodeDisplayDelta(
             node
         ),

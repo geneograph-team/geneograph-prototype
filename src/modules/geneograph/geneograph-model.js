@@ -20,18 +20,58 @@ function geneoBoardSampleText(collection, item, fieldPath, value, board = select
         { projectId: board.projectId, currentValue: text });
 }
 
-// A sticky linked to a project note (#756) shows the note and stores no text of
-// its own. Null when the node is not linked or the note no longer exists.
+// The project note a sticky is linked to (#756). The sticky keeps its own title
+// (the object name) and text, and nothing is copied between the two records
+// until the user reviews a sync (#862). Null when the sticky is not linked or
+// the note no longer exists.
 function geneoLinkedNote(node, board = selectedGeneographBoard())
 {
     if (node?.type !== 'sticky' || node.noteRef?.scope !== 'project' || !board) return null;
     return getNote(node.noteRef.id, { projectId: board.projectId, includeArchived: true });
 }
 
+// A note's title and body as the fields a sticky stores.
+function geneoNoteStickyFields(note)
+{
+    const delta = note.bodyDelta ? normalizeRichTextDelta(note.bodyDelta) : null;
+    return {
+        name: normalizeGeneographLayerName(note.title),
+        text: delta ? plainTextFromRichTextDelta(delta) : String(note.body || ''),
+        textFormat: delta ? 'quill-delta-v1' : '',
+        textDelta: delta
+    };
+}
+
+const geneoNoteDifferencesCache = new WeakMap();
+
+// Which of a linked sticky's fields ('title', 'content') differ from its note.
+// The checklist and other note data are not part of a sticky.
+function geneoNoteDifferences(node, note)
+{
+    const key = [node.name, node.text, node.textDelta, note.title, note.body, note.bodyDelta];
+    const cached = geneoNoteDifferencesCache.get(node);
+    if (cached?.note === note && cached.key.every((value, index) => value === key[index])) return cached.differences;
+    const fields = geneoNoteStickyFields(note);
+    const asDelta = ({ text, textDelta }) => textDelta || { ops: [{ insert: `${text || ''}\n` }] };
+    const differences = [
+        ...(normalizeGeneographLayerName(node.name) !== fields.name ? ['title'] : []),
+        ...(richTextDeltasEqual(asDelta(node), asDelta(fields)) ? [] : ['content'])
+    ];
+    geneoNoteDifferencesCache.set(node, { note, key, differences });
+    return differences;
+}
+
+// The linked note while the sticky's field still matches it, so unchanged
+// sample text shows the same translation as in Notes.
+function geneoMatchingNote(node, field, board = selectedGeneographBoard())
+{
+    const note = geneoLinkedNote(node, board);
+    return note && !geneoNoteDifferences(node, note).includes(field) ? note : null;
+}
+
 const geneoLinkedNoteContentCache = new WeakMap();
 
-// The note body as sticky content. The note title is the sticky's object name
-// and the checklist stays in Notes. A linked sticky edits this body on the board.
+// The note body as Notes displays it.
 function geneoLinkedNoteContent(note)
 {
     const key = [typeof state === 'undefined' ? '' : state.language, note.body, note.bodyDelta, note.bodyFormat];
@@ -45,10 +85,10 @@ function geneoLinkedNoteContent(note)
     return content;
 }
 
-// The stored or linked text of a text or sticky node, before sample localization.
+// The text of a text or sticky node, before the sample localization of boards.
 function geneoNodeTextSource(node, board = selectedGeneographBoard())
 {
-    const note = geneoLinkedNote(node, board);
+    const note = geneoMatchingNote(node, 'content', board);
     if (note) return geneoLinkedNoteContent(note);
     return { text: String(node?.text || ''), textFormat: node?.textFormat || '', textDelta: node?.textDelta || null };
 }
@@ -66,14 +106,14 @@ function geneoHasFormattedText(node, board = selectedGeneographBoard())
 // Text and sticky node content as displayed on the board.
 function geneoNodeDisplayText(node, board = selectedGeneographBoard())
 {
-    const note = geneoLinkedNote(node, board);
+    const note = geneoMatchingNote(node, 'content', board);
     if (note) return geneoLinkedNoteContent(note).text;
     return geneoBoardSampleText('nodes', node, 'text', node?.text, board);
 }
 
 function geneoNodeDisplayDelta(node, board = selectedGeneographBoard())
 {
-    const note = geneoLinkedNote(node, board);
+    const note = geneoMatchingNote(node, 'content', board);
     if (note) return geneoLinkedNoteContent(note).textDelta;
     const delta = node?.textFormat === 'quill-delta-v1' ? node.textDelta : null;
     if (!delta || !Array.isArray(delta.ops)) return delta || null;

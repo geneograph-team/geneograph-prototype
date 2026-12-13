@@ -325,13 +325,6 @@ function renameGeneographEntity(
 
     if (!entity) return false;
 
-    // A linked sticky's name is its note title (#25).
-    if (entityType === 'node' && geneoLinkedNote(entity))
-    {
-        const title = String(value ?? '').trim();
-        return Boolean(title) && geneoEditLinkedNote(entity, { title });
-    }
-
     const currentName =
         normalizeGeneographLayerName(
             entity.name
@@ -342,7 +335,8 @@ function renameGeneographEntity(
             value
         );
 
-    if (currentName === nextName)
+    // A linked sticky's name is compared with the note title, so it cannot be cleared.
+    if (currentName === nextName || (!nextName && entityType === 'node' && geneoLinkedNote(entity)))
     {
         return false;
     }

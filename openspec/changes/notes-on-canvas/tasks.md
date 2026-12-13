@@ -32,6 +32,13 @@
 - [x] 4.4 Note link inspector section, place link row and image details styled like the Family Tree link
 - [x] 4.5 Strings and tests for the body, renaming, Undo, Redo and skipped steps
 
-## 5. Verification
+## 5. Separate text with a reviewed sync (#862)
 
-- [ ] 5.1 Founder QA in English and Russian, both themes, keyboard; PNG export; hosted build
+- [x] 5.1 Linked stickies store their own title and text; nothing is copied without a review, and the note glyph is removed
+- [x] 5.2 Differs from Notes row and Sync with Notes in the inspector and context menu, per field in either direction, with stale-review handling
+- [x] 5.3 One Undo step for both records, skipped when the note changed since; deletion, unlinking and board files keep the sticky's text
+- [x] 5.4 English, Russian and Ukrainian strings; tests for local edits, differences, both directions, Undo and Redo
+
+## 6. Verification
+
+- [ ] 6.1 Founder QA in English and Russian, both themes, keyboard; PNG export; hosted build

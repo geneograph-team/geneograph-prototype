@@ -2044,6 +2044,22 @@ function renderGeneographRecordLinkRow({ iconHtml = '', leadingHtml = '', title,
         </div>`;
 }
 
+// The row that opens the sync review of a place or note that differs from its record.
+function renderGeneographSyncRow(attribute, title)
+{
+    return `
+        <div class="relation-row geneo-tree-link-row">
+          <button class="relation-row-main" type="button" ${attribute}>
+            <span class="geneo-tree-link-warning-icon" aria-hidden="true">${icon.swap}</span>
+            <span class="relation-row-copy">
+              <strong>${escapeHtml(title)}</strong>
+              <span>${escapeHtml(geneoText('recordSync.reviewHint'))}</span>
+            </span>
+            <span class="geneo-tree-link-cta-arrow" aria-hidden="true">${icon.chevron}</span>
+          </button>
+        </div>`;
+}
+
 function renderGeneographPlaceInspectorContent(
     node
 )
@@ -2071,17 +2087,8 @@ function renderGeneographPlaceInspectorContent(
                 { data: `data-geneo-place-board-only="${id}"`, label: geneoText('inspector.makeBoardOnly'), icon: icon.unlink, danger: true }
             ] : [])
         ]
-    }) + (resolved.differences.length ? `
-        <div class="relation-row geneo-tree-link-row">
-          <button class="relation-row-main" type="button" data-geneo-sync-place="${id}">
-            <span class="geneo-tree-link-warning-icon" aria-hidden="true">${icon.swap}</span>
-            <span class="relation-row-copy">
-              <strong>${escapeHtml(geneoText('placeSync.differs'))}</strong>
-              <span>${escapeHtml(geneoText('placeSync.reviewHint'))}</span>
-            </span>
-            <span class="geneo-tree-link-cta-arrow" aria-hidden="true">${icon.chevron}</span>
-          </button>
-        </div>` : '');
+    }) + (resolved.differences.length
+        ? renderGeneographSyncRow(`data-geneo-sync-place="${id}"`, geneoText('placeSync.differs')) : '');
 
     return renderGeneographInspectorSection({
         context: 'place',

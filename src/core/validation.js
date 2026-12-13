@@ -1747,7 +1747,7 @@ function validateProjectBoardNodes(boardValidation)
             if (archiveFile && archiveFile.kind !== 'img') errors.push(nodePath + '.imageRef must reference an Archive image.');
         }
         if (node.placeRef?.scope === 'project') check(node, 'placeRef', indexes.get('places'), node.placeRef.id);
-        // A sticky linked to a project note stores no text of its own (#756).
+        // A sticky linked to a project note keeps its own text and name (#862).
         if (node.type === 'sticky' && Object.hasOwn(node, 'noteRef'))
         {
             if (!isProjectDataRecord(node.noteRef) || node.noteRef.scope !== 'project'
@@ -1758,9 +1758,6 @@ function validateProjectBoardNodes(boardValidation)
                 rejectUnknownFields(nodePath + '.noteRef', node.noteRef, ['scope', 'id']);
                 check(node, 'noteRef', indexes.get('notes'), node.noteRef.id);
             }
-            if ((node.text ?? '') !== '' || (node.textFormat ?? '') !== '' || (node.textDelta ?? null) !== null
-                || (node.name ?? '') !== '')
-                errors.push(nodePath + ' cannot store text or a name while linked to a note.');
         }
     }
 }

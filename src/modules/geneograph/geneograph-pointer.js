@@ -330,7 +330,9 @@ function openGeneographObjectContextMenu(targetId, clientX, clientY, surface = '
         ...(node?.type === 'image' && !geneoImageCropBlocker(node) ? [{ label: '', actions: [['crop', 'cropImage', icon.crop]] }] : []),
         ...(node?.type === 'place' ? [{ label: '', actions: [['edit-place', 'editPlace', icon.edit],
             ...(resolveGeneographPlace(node).differences.length ? [['sync-place', 'syncPlace', icon.swap]] : [])] }] : []),
-        ...(node && geneoLinkedNote(node) ? [{ label: '', actions: [['open-note', 'openInNotes', icon.openlink], ['note-board-only', 'makeBoardOnly', icon.unlink]] }] : []),
+        ...(node && geneoLinkedNote(node) ? [{ label: '', actions: [
+            ...(geneoNoteDifferences(node, geneoLinkedNote(node)).length ? [['sync-note', 'syncNote', icon.swap]] : []),
+            ['open-note', 'openInNotes', icon.openlink], ['note-board-only', 'makeBoardOnly', icon.unlink]] }] : []),
         ...(node && geneoStickyCanSaveAsNote(node) ? [{ label: '', actions: [['save-note', 'saveAsNote', icon.note]] }] : []),
         { label: 'layerOrder', actions: [['forward', 'forward', icon.arrow], ['front', 'front', icon.doublechevronSidebar], ['backward', 'backward', icon.arrow], ['back', 'back', icon.doublechevronSidebar]] },
         { label: 'edit', actions: [['duplicate', 'duplicate', icon.copy], ['copy', 'copy', icon.copy], ['cut', 'cut', icon.cut], ...(geneoObjectClipboard?.boardId === selectedGeneographBoard()?.id ? [['paste', 'paste', icon.paste]] : [])] },
@@ -369,6 +371,7 @@ function openGeneographObjectContextMenu(targetId, clientX, clientY, surface = '
         else if (action === 'crop') geneoBeginImageCrop(node);
         else if (action === 'edit-place') return openGeneographPlaceDetailsModal(node.id);
         else if (action === 'sync-place') return openGeneographPlaceSyncModal(node.id);
+        else if (action === 'sync-note') return openGeneographNoteSyncModal(node.id);
         else if (action === 'open-note') return openGeneographStickyNote(node.id);
         else if (action === 'note-board-only') makeGeneographStickyBoardOnly(node.id);
         else if (action === 'save-note') return openGeneographSaveAsNoteModal(node.id);
@@ -2143,13 +2146,7 @@ function commitGeneoInlineEditWithDiagnosticsBody(
                     )
                 );
 
-            if (changed && node.noteRef)
-            {
-                // Unformatted text stays a plain note body.
-                const bodyDelta = nextDelta?.ops.some(op => op.attributes || typeof op.insert !== 'string') ? nextDelta : null;
-                geneoEditLinkedNote(node, { body: nextText, bodyDelta, bodyFormat: bodyDelta ? 'quill-delta-v1' : '' });
-            }
-            else if (changed)
+            if (changed)
             {
                 geneoPushHistory();
 

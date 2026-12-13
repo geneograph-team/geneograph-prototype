@@ -98,11 +98,6 @@ function geneoValidBoardFilePlaceRef(ref)
             || (ref.coordinates != null && validPlaceRadiusMeters(ref.approximateRadiusMeters)));
 }
 
-function geneoRefreshPlaceCard()
-{
-    renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
-}
-
 // Saves the card's own details. Returns whether anything changed.
 function saveGeneographPlaceDetails(nodeId, details)
 {
@@ -221,7 +216,7 @@ function openGeneographPlaceDetailsModal(nodeId)
         const changed = saveGeneographPlaceDetails(nodeId, result.details);
         closeModal({ force: true });
         if (!changed) return;
-        geneoRefreshPlaceCard();
+        geneoRefreshSyncedCanvas();
         geneoToast('placeDetails.saved');
     });
     requestAnimationFrame(() => field('name').select());
@@ -329,75 +324,23 @@ function renderGeneographPlaceSyncRows(resolved, choices)
     const labels = { board: geneoText('placeSync.copyToPlaces'), tree: geneoText('review.copyToBoard') };
     return resolved.differences.map(field => geneoReviewComparisonRow(geneoText(`placeSync.fields.${field}`),
         text(onCanvas, field), text(inPlaces, field), source[choices[field]] || '',
-        `data-geneo-place-sync-field="${field}"`, { labels })).join('');
+        `data-geneo-sync-field="${field}"`, { labels })).join('');
 }
 
 function openGeneographPlaceSyncModal(nodeId)
 {
-    const read = () =>
-    {
-        const node = getGeneographNode(nodeId);
-        const current = node?.type === 'place' ? resolveGeneographPlace(node) : null;
-        return current?.differences.length ? current : null;
-    };
-    let resolved = read();
-    if (!resolved) return;
-    let signature = geneoPlaceSyncSignature(resolved);
-    let choices = {};
-    const tx = key => escapeHtml(geneoText(`placeSync.${key}`));
-    openModal(`
-        <div class="modal geneo-family-review geneo-place-sync-modal" role="dialog" aria-modal="true" aria-labelledby="geneoPlaceSyncTitle">
-          <header class="modal-header">
-            <div><h2 id="geneoPlaceSyncTitle">${tx('title')}</h2><p>${tx('description')}</p></div>
-            <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
-          </header>
-          <div class="gr-final">
-            <div class="gr-values"><strong>${tx('onCanvas')}</strong><span></span><strong>${tx('inPlaces')}</strong></div>
-            <div data-geneo-place-sync-rows></div>
-          </div>
-          <div class="gr-errors"><span role="alert" data-gr-error></span></div>
-          <footer class="modal-footer">
-            <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
-            <button class="button primary" type="button" data-geneo-place-sync-apply>${escapeHtml(geneoText('review.applyChanges'))}</button>
-          </footer>
-        </div>`);
-    const modal = modalBackdrop.querySelector('.geneo-place-sync-modal');
-    if (!modal) return;
-    const rows = modal.querySelector('[data-geneo-place-sync-rows]');
-    const apply = modal.querySelector('[data-geneo-place-sync-apply]');
-    const refresh = () =>
-    {
-        rows.innerHTML = renderGeneographPlaceSyncRows(resolved, choices);
-        apply.disabled = !Object.values(choices).some(Boolean);
-    };
-    const finish = message =>
-    {
-        closeModal({ force: true });
-        geneoRefreshPlaceCard();
-        geneoToast(message);
-    };
-    refresh();
-    rows.addEventListener('click', event =>
-    {
-        const button = event.target.closest('[data-geneo-place-sync-field]');
-        if (!button) return;
-        const { geneoPlaceSyncField: field, source } = button.dataset;
-        const direction = source === 'board' ? 'places' : 'board';
-        choices[field] = choices[field] === direction ? '' : direction;
-        refresh();
-        rows.querySelector(`[data-geneo-place-sync-field="${field}"][data-source="${source}"]`)?.focus();
+    openGeneographRecordSyncModal({
+        textKey: 'placeSync',
+        recordLabel: geneoText('placeSync.inPlaces'),
+        target: 'places',
+        read: () =>
+        {
+            const node = getGeneographNode(nodeId);
+            const resolved = node?.type === 'place' ? resolveGeneographPlace(node) : null;
+            return resolved?.differences.length ? resolved : null;
+        },
+        signature: geneoPlaceSyncSignature,
+        renderRows: renderGeneographPlaceSyncRows,
+        apply: (choices, signature) => applyGeneographPlaceSync(nodeId, choices, signature)
     });
-    apply.addEventListener('click', () =>
-    {
-        if (applyGeneographPlaceSync(nodeId, choices, signature)) { finish('placeSync.applied'); return; }
-        // Either record changed since the review opened: show the latest values.
-        resolved = read();
-        if (!resolved) { finish('placeSync.unavailable'); return; }
-        signature = geneoPlaceSyncSignature(resolved);
-        choices = {};
-        refresh();
-        modal.querySelector('[data-gr-error]').textContent = geneoText('placeSync.changed');
-        rows.querySelector('button')?.focus();
-    });
-    requestAnimationFrame(() => rows.querySelector('button')?.focus());
 }
