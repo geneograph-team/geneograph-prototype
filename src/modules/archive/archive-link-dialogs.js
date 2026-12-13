@@ -2625,7 +2625,10 @@ function renderArchiveItemActionsMarkup(itemMenu)
             ]
             : [favoriteItem(source.favorite), menuItem('edit', 'dialogs.source.editTitle', icon.edit)];
     const groups = [
-        !menuInInspector && folder && innerWidth <= BREAKPOINTS.tablet ? [menuItem('details', 'details.details', icon.info)] : [],
+        menuInInspector ? [] : [
+            file && archiveCanViewFile(file) && menuItem('preview', 'actions.preview', icon.eye),
+            (!folder || !folderIsCurrentLocation || innerWidth <= BREAKPOINTS.tablet) && menuItem('details', 'details.details', icon.info)
+        ],
         menuInInspector ? [] : headerItems,
         [menuItem('delete', file ? 'actions.deleteFile' : folder ? 'actions.deleteFolder' : 'actions.deleteSource', icon.trash, true)]
     ];
@@ -2649,9 +2652,37 @@ function renderArchiveItemActionsMarkup(itemMenu)
     Object.assign(itemMenu, { menu });
 }
 
+// Selects the item and opens its details: the side panel, or the details sheet on small screens.
+function showArchiveItemDetails({ file, folder, source })
+{
+    if (source) state.archiveSelectedSourceId = source.id;
+    else
+    {
+        state.archiveSelectedFolderItemId = folder?.id || null;
+        state.archiveSelectedFileId = file?.id || null;
+    }
+    state.archiveInspectorCollapsed = false;
+    renderArchiveMain();
+    const id = CSS.escape((file || folder || source).id);
+    main.querySelector(`[data-archive-row-id="${id}"], [data-archive-file-row="${id}"], [data-archive-mobile-file="${id}"], [data-archive-source-row="${id}"]`)
+        ?.focus({ preventScroll: true });
+    openMobileSurface('details');
+}
+
 function runArchiveItemAction(itemMenu, action)
 {
     const { file, folder, source } = itemMenu;
+
+    if (action === 'details')
+    {
+        showArchiveItemDetails(itemMenu);
+        return;
+    }
+    if (action === 'preview')
+    {
+        openArchiveDocumentViewer(file.id);
+        return;
+    }
 
     if (file)
     {
@@ -2710,13 +2741,6 @@ function runArchiveItemAction(itemMenu, action)
         {
             folder.favorite = !folder.favorite;
             renderArchive();
-            return;
-        }
-        if (action === 'details')
-        {
-            selectArchiveFolderItem(folder.id);
-            main.querySelector(`[data-archive-row-id="${CSS.escape(folder.id)}"]`)?.focus({ preventScroll: true });
-            openMobileSurface('details');
             return;
         }
         if (
