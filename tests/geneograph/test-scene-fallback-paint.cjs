@@ -49,6 +49,7 @@ assert.ok(calls.some(call => call[0] === 'moveTo' && call[1] === 50 && call[2] =
 assert.ok(calls.some(call => call[0] === 'lineTo' && call[1] === 100 && call[2] === 40));
 assert.equal(calls.filter(call => call[0] === 'stroke').length, 2);
 assert.equal(context.strokeStyle, 'selection');
+assert.deepEqual(calls.slice(-3).map(call => call[0]), ['beginPath', 'rect', 'stroke'], 'a selected shape gets the box frame, not a second outline');
 calls.length = 0;
 geneoDrawFallbackCard(context, {...shape, shapeKind: 'ellipse'}, 1, 'compact', false, 'selection');
 assert.ok(calls.some(call => call[0] === 'ellipse'));

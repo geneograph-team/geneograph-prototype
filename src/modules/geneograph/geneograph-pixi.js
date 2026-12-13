@@ -2476,34 +2476,8 @@ var GeneoPixiRenderer = (function (global)
                         g.stroke({ color: sel.color, width: (desc?.strokeWidth || 1) + 4 * invScale });
                         continue;
                     }
-                    const shape = desc?.shape || 'rectangle';
-                    if (shape === 'ellipse')
-                    {
-                        g.ellipse(x + width / 2, y + height / 2, width / 2, height / 2);
-                    }
-                    else if (shape === 'diamond')
-                    {
-                        g.poly([x + width / 2, y, x + width, y + height / 2, x + width / 2, y + height, x, y + height / 2]);
-                    }
-                    else if (shape === 'triangle')
-                    {
-                        g.poly([x + width / 2, y, x + width, y + height, x, y + height]);
-                    }
-                    else if (shape === 'hexagon')
-                    {
-                        g.poly([
-                            x + width * 0.25, y,
-                            x + width * 0.75, y,
-                            x + width, y + height * 0.5,
-                            x + width * 0.75, y + height,
-                            x + width * 0.25, y + height,
-                            x, y + height * 0.5
-                        ]);
-                    }
-                    else
-                    {
-                        g.roundRect(x, y, width, height, desc?.radius || 0);
-                    }
+                    // Every object gets the same box frame; a shape's outline is its own border.
+                    g.roundRect(x, y, width, height, node.type === 'shape' ? 0 : desc?.radius || 0);
                     g.stroke({ color: sel.color, width: 2 * invScale });
                 }
             }

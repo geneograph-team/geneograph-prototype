@@ -1126,6 +1126,11 @@ function geneoDrawFallbackCard(context, node, zoom, tier, selected, selectionCol
     if (info.strokeEnabled) context.stroke();
     if (selected)
     {
+        if (node.type === 'shape')
+        {
+            context.beginPath();
+            context.rect(x, y, width, height);
+        }
         context.strokeStyle = selectionColor;
         context.lineWidth = 2 / zoom;
         context.setLineDash([]);
