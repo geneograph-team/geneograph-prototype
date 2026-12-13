@@ -1316,12 +1316,11 @@
   "saveAsNote": {
     "title": "Save as note",
     "description": "Creates a note in Notes and links this sticky to it. Each keeps its own text until you sync them.",
-    "noteTitle": "Title",
+    "noteTitle": "Title (optional)",
     "collection": "Collection",
     "noCollection": "No collection",
     "cancel": "Cancel",
     "save": "Save note",
-    "enterTitle": "Enter a title for the note.",
     "saved": "Sticky saved as a note.",
     "unavailable": "This sticky can no longer be saved as a note."
   },

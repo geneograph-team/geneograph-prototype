@@ -19,8 +19,8 @@
 ## 3. Save a board sticky as a note (#758)
 
 - [x] 3.1 Save as note in the sticky context menu and inspector for board-only stickies with content
-- [x] 3.2 Dialog asks for the title (first line prefilled, required) and an optional collection
-- [x] 3.3 The note is created in Notes with its activity entry; the body drops a first line that matches the title and keeps formatting
+- [x] 3.2 Dialog asks for the title (suggested, optional) and an optional collection
+- [x] 3.3 The note is created in Notes with its activity entry; the body keeps all of the sticky's content and formatting
 - [x] 3.4 The sticky links to the note in one board Undo step; Undo leaves the note; stale stickies, titles and collections change nothing
 - [x] 3.5 English, Russian and Ukrainian strings; tests for the body, the link and refused saves
 

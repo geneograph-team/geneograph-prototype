@@ -297,62 +297,47 @@ function openGeneographNoteSyncModal(nodeId)
 
 // Save as note (#758): a board-only sticky with content becomes a new note in
 // Notes, and the sticky links to it in one board Undo step. Undo leaves the note.
-// The title starts as the sticky's own name or its first line. The sticky then
-// starts with the same title and text as the note.
+// All of the sticky's text becomes the note's content. The title is optional.
 function geneoStickyCanSaveAsNote(node)
 {
     return node?.type === 'sticky' && !node.noteRef && geneoNodeDisplayText(node).trim() !== '';
 }
 
-function geneoStickyFirstLine(node)
+// The sticky's own name, or the start of its first line with text.
+function geneoStickySuggestedTitle(node)
 {
-    return geneoNodeDisplayText(node).split('\n').find(line => line.trim())?.trim() || '';
+    const name = normalizeGeneographLayerName(node.name);
+    if (name) return name;
+    const line = geneoNodeDisplayText(node).split('\n').find(item => item.trim())?.trim() || '';
+    if (line.length <= 60) return line;
+    const start = line.slice(0, 60);
+    return `${(/\s/.test(line[60]) ? start : start.replace(/\s+\S*$/, '')).trimEnd()}…`;
 }
 
-// The note body is the sticky content without its first line when that line is the title.
-function geneoStickyNoteBody(node, title)
+function geneoStickyNoteBody(node)
 {
-    const text = geneoNodeDisplayText(node);
-    let ops = (normalizeRichTextDelta(geneoNodeDisplayDelta(node)) || { ops: [{ insert: `${text}\n` }] }).ops;
-    if (geneoStickyFirstLine(node) === title)
-    {
-        const lineEnd = text.indexOf(title) + title.length;
-        const end = text.indexOf('\n', lineEnd);
-        let skip = end < 0 ? text.length : end + 1;
-        ops = ops.flatMap(op =>
-        {
-            if (typeof op.insert !== 'string') return skip > 0 ? (skip -= 1, []) : [op];
-            if (skip >= op.insert.length) { skip -= op.insert.length; return []; }
-            const insert = op.insert.slice(skip);
-            skip = 0;
-            return [{ ...op, insert }];
-        });
-    }
-    while (ops.length && typeof ops[0].insert === 'string' && !ops[0].attributes && /^\n/.test(ops[0].insert))
-        ops = ops[0].insert.replace(/^\n+/, '') ? [{ ...ops[0], insert: ops[0].insert.replace(/^\n+/, '') }, ...ops.slice(1)] : ops.slice(1);
-    const delta = normalizeRichTextDelta({ ops });
-    const body = delta ? plainTextFromRichTextDelta(delta) : '';
-    if (!body.trim()) return { body: '', bodyDelta: null, bodyFormat: '' };
-    return delta.ops.some(op => op.attributes || typeof op.insert !== 'string')
-        ? { body, bodyDelta: delta, bodyFormat: 'quill-delta-v1' }
-        : { body, bodyDelta: null, bodyFormat: '' };
+    const delta = normalizeRichTextDelta(geneoNodeDisplayDelta(node));
+    return delta?.ops.some(op => op.attributes || typeof op.insert !== 'string')
+        ? { body: plainTextFromRichTextDelta(delta), bodyDelta: delta, bodyFormat: 'quill-delta-v1' }
+        : { body: geneoNodeDisplayText(node), bodyDelta: null, bodyFormat: '' };
 }
 
-// Returns the new note, or null when the sticky, board or title is no longer valid.
-function saveGeneographStickyAsNote(nodeId, { title, collectionId = '' } = {})
+// Returns the new note, or null when the sticky, board or collection is no longer valid.
+function saveGeneographStickyAsNote(nodeId, { title = '', collectionId = '' } = {})
 {
     const board = selectedGeneographBoard();
     const node = getGeneographNode(nodeId);
-    const noteTitle = String(title || '').trim();
-    if (!board || !noteTitle || !geneoStickyCanSaveAsNote(node)) return null;
+    const noteTitle = String(title).trim();
+    if (!board || !geneoStickyCanSaveAsNote(node)) return null;
     const collection = collectionId ? getNoteCollection(collectionId, { projectId: board.projectId }) : null;
     if (collectionId && (!collection || collection.deleted)) return null;
-    const content = geneoStickyNoteBody(node, noteTitle);
+    const content = geneoStickyNoteBody(node);
     const note = createCentralNote({ projectId: board.projectId, title: noteTitle, collectionIds: collection ? [collection.id] : [],
         inheritActiveContext: false, inheritActiveCollection: false, activate: false, renderAfterCreate: false,
         focusTitleAfterCreate: false, showCreatedToast: false });
     if (!note) return null;
-    Object.assign(note, content);
+    // Without a title the note is shown as untitled in every language.
+    Object.assign(note, content, { title: noteTitle });
     markPrototypeSessionEdited(note.projectId, ['notes']);
     geneoPushHistory();
     Object.assign(node, { noteRef: { scope: 'project', id: note.id }, ...geneoNoteStickyFields(note) });
@@ -381,7 +366,7 @@ function openGeneographSaveAsNoteModal(nodeId)
             <div class="modal-body form-grid">
               <div class="field">
                 <label for="geneoSaveNoteName">${tx('saveAsNote.noteTitle')}</label>
-                <input id="geneoSaveNoteName" type="text" required autocomplete="off" data-user-content value="${escapeHtml(normalizeGeneographLayerName(node.name) || geneoStickyFirstLine(node))}">
+                <input id="geneoSaveNoteName" type="text" autocomplete="off" data-user-content value="${escapeHtml(geneoStickySuggestedTitle(node))}">
               </div>
               <div class="field">
                 <label for="geneoSaveNoteCollection">${tx('saveAsNote.collection')}</label>
@@ -402,12 +387,6 @@ function openGeneographSaveAsNoteModal(nodeId)
     modal?.querySelector('[data-geneo-save-note-form]')?.addEventListener('submit', event =>
     {
         event.preventDefault();
-        if (!input.value.trim())
-        {
-            input.focus();
-            geneoToast('saveAsNote.enterTitle');
-            return;
-        }
         const note = saveGeneographStickyAsNote(nodeId, { title: input.value,
             collectionId: modal.querySelector('#geneoSaveNoteCollection').value });
         closeModal({ force: true });

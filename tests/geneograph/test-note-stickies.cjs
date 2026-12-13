@@ -187,29 +187,36 @@ function testSaveStickyAsNote()
     assert.equal(context.geneoStickyCanSaveAsNote(rich), true);
     assert.equal(context.geneoStickyCanSaveAsNote(board.diagram.nodes[2]), false, 'Empty stickies cannot be saved');
     assert.equal(context.geneoStickyCanSaveAsNote(board.diagram.nodes[3]), false, 'Only stickies');
-    assert.equal(context.geneoStickyFirstLine(plainSticky), 'First line', 'The title is the first line with text');
+    assert.equal(context.geneoStickySuggestedTitle(plainSticky), 'First line', 'The first line with text is suggested');
+    assert.equal(context.geneoStickySuggestedTitle({ ...plainSticky, name: 'Census' }), 'Census', 'The sticky\'s own name comes first');
+    assert.equal(context.geneoStickySuggestedTitle({ type: 'sticky', text: 'Barnaby mentioned a relative named Dave, who could have been Archibald\'s brother' }),
+        'Barnaby mentioned a relative named Dave, who could have been…', 'A long line is shortened at a word');
 
-    assert.deepEqual(plain(context.geneoStickyNoteBody(rich, 'Mill Lane')), { body: 'Living at Mill Lane', bodyFormat: 'quill-delta-v1',
-        bodyDelta: { ops: [{ insert: 'Living at ' }, { insert: 'Mill Lane', attributes: { italic: true } }, { insert: '\n' }] } },
-    'A first line that matches the title is dropped and formatting is kept');
-    assert.equal(context.geneoStickyNoteBody(rich, 'Census').body, 'Mill Lane\nLiving at Mill Lane', 'A different title keeps the whole content');
-    assert.deepEqual(plain(context.geneoStickyNoteBody(plainSticky, 'First line')), { body: 'Second', bodyDelta: null, bodyFormat: '' },
-        'Plain content stays plain and leading blank lines go');
+    assert.deepEqual(plain(context.geneoStickyNoteBody(rich)), { body: 'Mill Lane\nLiving at Mill Lane', bodyFormat: 'quill-delta-v1',
+        bodyDelta: rich.textDelta }, 'All formatted content is kept');
+    assert.deepEqual(plain(context.geneoStickyNoteBody(plainSticky)), { body: plainSticky.text, bodyDelta: null, bodyFormat: '' },
+        'All plain content is kept');
 
-    assert.equal(context.saveGeneographStickyAsNote('s1', { title: '  ' }), null, 'A title is required');
     assert.equal(context.saveGeneographStickyAsNote('s1', { title: 'Mill Lane', collectionId: 'c2' }), null, 'Another project\'s collection is refused');
     assert.equal(created, null);
     const saved = context.saveGeneographStickyAsNote('s1', { title: ' Mill Lane ', collectionId: 'c1' });
     assert.equal(saved.title, 'Mill Lane');
-    assert.equal(saved.body, 'Living at Mill Lane');
+    assert.equal(saved.body, 'Mill Lane\nLiving at Mill Lane', 'A title equal to the first line does not take it from the content');
     assert.deepEqual(plain(created), { projectId: 'p1', title: 'Mill Lane', collectionIds: ['c1'], inheritActiveContext: false,
         inheritActiveCollection: false, activate: false, renderAfterCreate: false, focusTitleAfterCreate: false, showCreatedToast: false });
     assert.deepEqual(plain(rich.noteRef), { scope: 'project', id: 'new' });
-    assert.deepEqual([rich.name, rich.text, rich.textFormat], ['Mill Lane', 'Living at Mill Lane', 'quill-delta-v1']);
+    assert.deepEqual([rich.name, rich.text, rich.textFormat], ['Mill Lane', 'Mill Lane\nLiving at Mill Lane', 'quill-delta-v1']);
     assert.deepEqual(plain(context.geneoNoteDifferences(rich, saved)), [], 'The sticky and the note start equal');
     assert.equal(pushes, 1, 'One board Undo step');
     assert.equal(context.saveGeneographStickyAsNote('s1', { title: 'Again' }), null, 'A linked sticky cannot be saved again');
     assert.equal(pushes, 1);
+
+    const single = { id: 's4', type: 'sticky', text: 'One line', textFormat: '', textDelta: null };
+    board.diagram.nodes.push(single);
+    context.sampleData.notes = context.sampleData.notes.filter(item => item !== saved);
+    const untitled = context.saveGeneographStickyAsNote('s4', { title: ' ' });
+    assert.deepEqual([untitled.title, untitled.body, single.text], ['', 'One line', 'One line'], 'The title is optional and the content stays');
+    assert.deepEqual(plain(context.geneoNoteDifferences(single, untitled)), []);
 }
 
 function testSyncBothDirections()

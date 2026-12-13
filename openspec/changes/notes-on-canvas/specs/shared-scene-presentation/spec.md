@@ -31,9 +31,9 @@ A sticky SHALL be able to link to a project note of the same project. The sticky
 - **AND** Make board-only removes the link and keeps the sticky's text and title in one Undo step
 
 #### Scenario: Save a sticky as a note
-- **WHEN** a user chooses Save as note for a board-only sticky with content from its context menu or the Note link in its inspector and confirms a title, prefilled with the sticky's own name or its first line, and an optional collection of the project
-- **THEN** a note is created in Notes with that title and the sticky content, without a first line that matches the title, and the sticky links to it with the same title and content in one board Undo step
-- **AND** empty stickies and linked stickies do not offer the action, a missing title, sticky or collection creates nothing, and Undo unlinks the sticky but leaves the note in Notes
+- **WHEN** a user chooses Save as note for a board-only sticky with content from its context menu or the Note link in its inspector and confirms an optional title, suggested from the sticky's own name or the start of its first line, and an optional collection of the project
+- **THEN** a note is created in Notes with that title, or none, and all of the sticky content, and the sticky links to it with the same title and content in one board Undo step
+- **AND** empty stickies and linked stickies do not offer the action, a missing sticky or collection creates nothing, and Undo unlinks the sticky but leaves the note in Notes
 
 #### Scenario: Delete a linked note
 - **WHEN** a user deletes a note that stickies link to
