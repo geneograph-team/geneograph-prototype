@@ -13,4 +13,4 @@
 
 ## 3. Verification
 
-- [ ] 3.1 Founder QA in English and Russian, both themes, keyboard; PNG, PDF and SVG export
+- [x] 3.1 Founder QA in English and Russian, both themes, keyboard; PNG, PDF and SVG export (founder QA passed)
