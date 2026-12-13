@@ -255,6 +255,7 @@ function makeScene(nodes, connectionEntries, boardId = 'b1')
         }
     };
     const stage = {
+        classList: { contains: () => false },
         parentNode: boardSpace,
         firstChild: null,
         insertBefore(el)
@@ -2363,6 +2364,7 @@ async function runUndoRedoRetentionRegressionTests()
         const boardSpace = { firstChild: null, insertBefore() {} };
         const stage = {
             isConnected: true, parentNode: boardSpace,
+            classList: { contains: () => false },
             closest: () => wrap,
             querySelector: sel => sel === '.geneo-connections' ? { querySelectorAll: () => [] } : null,
             insertBefore() {}, addEventListener() {}, removeEventListener() {},
