@@ -1044,7 +1044,7 @@ function geneoCardPaintDescriptor(node, person, diagram, preview = false, detail
         strokeColor: geneoPaintCssColor(paint.stroke),
         strokeEnabled: Boolean(paint.stroke?.enabled),
         strokeWidth: paint.strokeWidth || 1,
-        dash: paint.strokePattern === 'dashed' ? [8, 7] : [],
+        dash: geneoStrokeDash(paint.strokePattern, paint.strokeWidth || 1),
         shadowEnabled: typeof geneoEffectiveNodeShadow === 'function'
             ? Boolean(geneoEffectiveNodeShadow(node, diagram, paint.fill))
             : false,

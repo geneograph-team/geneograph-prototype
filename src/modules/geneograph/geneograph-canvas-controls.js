@@ -385,7 +385,7 @@ function refreshGeneoCreationToolUi(tool, previewPaint = null)
     {
         preview.style.stroke = geneoPaintCssColor(appearance.stroke);
         preview.style.strokeWidth = String(appearance.strokeWidth);
-        preview.style.strokeDasharray = appearance.strokePattern === 'dashed' ? '8 7' : 'none';
+        preview.style.strokeDasharray = geneoStrokeDash(appearance.strokePattern, appearance.strokeWidth).join(' ') || 'none';
     }
 }
 

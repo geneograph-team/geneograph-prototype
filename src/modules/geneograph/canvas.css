@@ -1685,7 +1685,7 @@
 }
 
 .geneo-node-shape.stroke-dashed .geneo-shape-svg :is(rect, ellipse, polygon, path) {
-    stroke-dasharray: 8 7;
+    stroke-dasharray: max(8px, 4 * var(--geneo-node-stroke-width)) max(7px, 3 * var(--geneo-node-stroke-width));
 }
 
 .geneo-node-shape.stroke-none .geneo-shape-svg :is(rect, ellipse, polygon, path) {
@@ -1737,7 +1737,7 @@
 }
 
 .geneo-node-drawing.stroke-dashed .geneo-drawing-line {
-    stroke-dasharray: 8 7;
+    stroke-dasharray: max(8px, 4 * var(--geneo-node-stroke-width)) max(7px, 3 * var(--geneo-node-stroke-width));
 }
 
 .geneo-node-drawing.stroke-none .geneo-drawing-line {

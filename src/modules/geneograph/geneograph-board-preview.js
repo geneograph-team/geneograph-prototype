@@ -257,10 +257,12 @@ function geneoPreviewSvg(board, mode, nodes, scene, lookup)
         const source = geneoPreviewPort(connection.source, byId, board.diagram);
         const target = geneoPreviewPort(connection.target, byId, board.diagram);
         const points = [source, ...(connection.route?.mode === 'manual' ? connection.route.waypoints || [] : []), target];
+        const width = Math.max(2, connection.style.width || 2);
+        const dash = geneoConnectionDashArray(connection.style.pattern, width);
         return `<polyline points="${points.map(point => `${point.x},${point.y}`).join(' ')}" fill="none"
             stroke="${escapeHtml(geneoPaintCssColor(connection.style.line))}"
-            stroke-width="${Math.max(2, connection.style.width || 2)}"
-            ${connection.style.pattern === 'dashed' ? 'stroke-dasharray="9 7"' : ''}/>`;
+            stroke-width="${width}"
+            ${dash ? `stroke-dasharray="${dash}"` : ''}/>`;
     }).join('');
     const background = geneoPaintCssColor(board.diagram.canvas.backgroundPaint, { disabledColor: '#111A17' });
     const ordered = visible.slice().sort((a, b) => (a.type === 'panel' ? -1000 : 0) + a.order

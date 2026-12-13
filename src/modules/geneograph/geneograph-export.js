@@ -153,13 +153,14 @@ function geneoPngRemoveEditorContent(stage)
             ? 'none'
             : node.style.getPropertyValue('--geneo-node-stroke');
         const width = node.style.getPropertyValue('--geneo-node-stroke-width');
+        const dash = geneoStrokeDash(node.classList.contains('stroke-dashed') ? 'dashed' : 'solid', parseFloat(width));
         node.querySelectorAll('.geneo-shape-svg rect, .geneo-shape-svg ellipse, .geneo-shape-svg path')
             .forEach(geometry =>
             {
                 geometry.style.fill = fill;
                 geometry.style.stroke = stroke;
                 geometry.style.strokeWidth = width;
-                geometry.style.strokeDasharray = node.classList.contains('stroke-dashed') ? '8 7' : 'none';
+                geometry.style.strokeDasharray = dash.join(' ') || 'none';
             });
     });
     stage.querySelectorAll('.geneo-node-drawing').forEach(node =>
@@ -170,8 +171,10 @@ function geneoPngRemoveEditorContent(stage)
         line.style.stroke = node.classList.contains('stroke-none')
             ? 'none'
             : node.style.getPropertyValue('--geneo-node-stroke');
-        line.style.strokeWidth = node.style.getPropertyValue('--geneo-node-stroke-width');
-        line.style.strokeDasharray = node.classList.contains('stroke-dashed') ? '8 7' : 'none';
+        const width = node.style.getPropertyValue('--geneo-node-stroke-width');
+        line.style.strokeWidth = width;
+        line.style.strokeDasharray = geneoStrokeDash(
+            node.classList.contains('stroke-dashed') ? 'dashed' : 'solid', parseFloat(width)).join(' ') || 'none';
     });
     stage.querySelectorAll('.selected, .is-rich-editing, .active')
         .forEach(element => element.classList.remove('selected', 'is-rich-editing', 'active'));
@@ -1125,7 +1128,7 @@ function geneoSvgProjectElement(parent, source, origin, clips, links = [])
         parent.append(geneoSvgElement('rect', {
             ...box, rx: radius, fill: style.backgroundColor,
             stroke: stroke ? style.borderTopColor : 'none', 'stroke-width': stroke,
-            'stroke-dasharray': style.borderTopStyle === 'dashed' ? '8 7' : ''
+            'stroke-dasharray': geneoStrokeDash(style.borderTopStyle, stroke).join(' ')
         }));
     }
     if (rect.width && rect.height && (style.overflowX === 'hidden' || style.overflowX === 'clip' || radius && source.localName === 'img'))

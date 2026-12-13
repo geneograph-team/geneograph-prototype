@@ -5,11 +5,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const presentation = fs.readFileSync(path.join(__dirname, '../../src/shared/scene-presentation.js'), 'utf8');
 const source = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-scene.js'), 'utf8');
+const strokeDash = require('./source-section.cjs')(fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-editor-core.js'), 'utf8'),
+    'geneoStrokeDash', 'geneoConnectionDashArray');
 const start = source.indexOf('function geneoDrawFallbackPerson(');
 const end = source.indexOf('function geneoObjectCanvasRuns(', start);
 assert.ok(start >= 0 && end > start);
 
-new Function('assert', presentation + '\n' + source.slice(start, end) + `
+new Function('assert', presentation + '\n' + strokeDash + source.slice(start, end) + `
 const state = { language: 'en' };
 const normalizeGeneographPersonNames = person => ({ first: '', middle: '', last: '', maiden: '', ...(person?.names || {}) });
 const geneoPersonDisplayNames = normalizeGeneographPersonNames;
@@ -23,7 +25,8 @@ const context = new Proxy({getLineDash: () => []}, {
 });
 const GENEO_EXPORT_FONT_STACK = 'Export';
 const document = { createElement: () => ({ getContext: () => ({ measureText: text => ({ width: text.length * 10 }) }) }) };
-const geneoResolveVisibleNodeAppearance = () => ({ fill: 'fill', stroke: { enabled: true }, text: 'ink', strokeWidth: 1 });
+let outline = { strokeWidth: 1 };
+const geneoResolveVisibleNodeAppearance = () => ({ fill: 'fill', stroke: { enabled: true }, text: 'ink', ...outline });
 const geneoPaintCssColor = value => typeof value === 'string' ? value : 'border';
 const geneoNodeCornerRadius = () => 0;
 const normalizeGeneographShapeKind = kind => kind;
@@ -81,6 +84,17 @@ assert.deepEqual(geneoExportChartRows([
 for (const type of ['text', 'sticky'])
     assert.equal(geneoCardPaintDescriptor({...shape, type, text:'Note', appearance:{fontSize:40}}, null, {}).fontSize, 40,
         type + ' keeps its authored font size');
+// Dashes grow with the outline, so round line ends leave a visible gap at every width (#868).
+for (const type of ['shape', 'drawing', 'sticky', 'person'])
+    for (const strokeWidth of [1, 2, 6, 12])
+    {
+        outline = { strokeWidth, strokePattern: 'dashed' };
+        const person = type === 'person' ? {} : null;
+        const { dash } = geneoCardPaintDescriptor({...personNode, type, points: [], appearance: {}}, person, {});
+        assert.ok(dash[0] >= strokeWidth * 3 && dash[1] - strokeWidth >= strokeWidth * 2, type + ' stays dashed at ' + strokeWidth + ' px');
+        outline = { strokeWidth, strokePattern: 'solid' };
+        assert.deepEqual(geneoCardPaintDescriptor({...personNode, type, points: [], appearance: {}}, person, {}).dash, []);
+    }
 `)(assert);
 
 console.log('Geneograph fallback painter selection and shape regression passed.');

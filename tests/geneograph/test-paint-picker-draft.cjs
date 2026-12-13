@@ -119,6 +119,7 @@ console.log('Rich-text adapter preserves palette, selected range, one format ope
 
 
 const previewSource = source
+    + slice(read('geneograph-editor-core.js'), 'geneoStrokeDash(', 'geneoConnectionDashArray(')
     + slice(sidebar, 'geneoResolveVisibleNodeAppearance(', 'geneoTextContrastRatio(')
     + slice(sidebar, 'geneoApplyLiveNodePaint(', 'applyGeneoPaintTargetToDom(')
     + slice(sidebar, 'closeGeneoPaintPopover(', 'updateGeneoPaintFromSv(')

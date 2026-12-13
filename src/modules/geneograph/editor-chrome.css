@@ -966,7 +966,7 @@
 .geneo-panel-draft.shape-preview { border: 0; background: transparent; }
 .geneo-panel-draft.shape-preview .geneo-shape-svg { width: 100%; height: 100%; }
 .geneo-panel-draft.shape-preview .geneo-shape-svg :is(rect, ellipse, path) { fill: var(--geneo-node-bg); stroke: var(--geneo-node-stroke); stroke-width: var(--geneo-node-stroke-width); }
-.geneo-panel-draft.shape-preview.stroke-dashed .geneo-shape-svg :is(rect, ellipse, path) { stroke-dasharray: 8 7; }
+.geneo-panel-draft.shape-preview.stroke-dashed .geneo-shape-svg :is(rect, ellipse, path) { stroke-dasharray: max(8px, 4 * var(--geneo-node-stroke-width)) max(7px, 3 * var(--geneo-node-stroke-width)); }
 .geneo-connection-style-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .geneo-connection-style-fields > .geneo-field { min-width: 0; }
 .geneo-connection-arrows { grid-column: 1 / -1; }

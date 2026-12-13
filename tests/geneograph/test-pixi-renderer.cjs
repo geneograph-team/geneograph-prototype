@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const sourceSection = require('./source-section.cjs');
 
 const pixiSrc = fs.readFileSync(
     path.join(__dirname, '../../src/modules/geneograph/geneograph-pixi.js'),
@@ -314,6 +315,7 @@ const runtime = {
 
 // Board display owners return stored text in these English-only renderer harnesses.
 const geneoDisplayOwnerStubs = {
+    geneoStrokeDash: pattern => pattern === 'dashed' ? [8, 7] : [],
     geneoText: key => key,
     geneoBoardSampleText: (_collection, _item, _field, value) => String(value ?? ''),
     geneoNodeDisplayText: node => String(node?.text || ''),
@@ -441,6 +443,26 @@ const ctx = vm.createContext({
 vm.runInContext(presentationSrc, ctx);
 vm.runInContext(pixiSrc, ctx);
 vm.runInContext(sceneSrc, ctx);
+
+// Without a fill, only the dashes may be stroked: a leftover outline would cover their gaps (#868).
+{
+    const paint = new Function(
+        `${sourceSection(pixiSrc, 'strokeDashedPolyline', 'buildShapeBorderPoints')}
+        const parseCssColor = value => value;
+        const buildShapeBorderPoints = (shape, w, h) => [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }];
+        ${sourceSection(pixiSrc, 'paintImageBackground', 'syncBoardImage')}
+        return paintImageBackground;`)();
+    const outlines = (alpha, dash) =>
+    {
+        const graphic = new ctx.PIXI.Graphics();
+        paint(graphic, { width: 200, height: 100 },
+            { radius: 8, dash, fillColor: { color: 0, alpha }, strokeColor: { color: 0, alpha: 1 }, strokeEnabled: true, strokeWidth: 12 }, {});
+        return graphic.ops.filter(op => op[0] === 'roundRect').length;
+    };
+    assert.equal(outlines(0, [48, 36]), 0, 'a dashed image border without a fill has no solid outline');
+    assert.equal(outlines(1, [48, 36]), 1, 'a filled image still paints its background');
+    assert.equal(outlines(0, []), 1, 'a solid image border keeps its outline');
+}
 
 // Enabled by default when PIXI.Application exists; missing PIXI disables safely for DOM/SVG fallback.
 assert.equal(ctx.GeneoPixiRenderer.isEnabled(), true, 'PixiJS enabled by default when PIXI.Application exists');

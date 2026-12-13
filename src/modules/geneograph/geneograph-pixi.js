@@ -1035,7 +1035,8 @@ var GeneoPixiRenderer = (function (global)
                     drawShadowOnGraphics(graphic, shape, w, h, descriptor.radius, 0, 4, 2, 0.06);
                     drawShadowOnGraphics(graphic, shape, w, h, descriptor.radius, 0, 2, 1, 0.08);
                 }
-                traceShapePath(graphic, shape, w, h, descriptor.radius);
+                // An outline left unfilled would be stroked solid beneath the dashes.
+                if (fill.alpha > 0 || !hasDash) traceShapePath(graphic, shape, w, h, descriptor.radius);
                 if (fill.alpha > 0)
                 {
                     graphic.fill({ color: fill.color, alpha: fill.alpha });
@@ -1315,7 +1316,10 @@ var GeneoPixiRenderer = (function (global)
             drawShadowOnGraphics(graphic, 'rectangle', width, height, radius, 0, 4, 2, .06);
             drawShadowOnGraphics(graphic, 'rectangle', width, height, radius, 0, 2, 1, .08);
         }
-        graphic.roundRect(0, 0, width, height, radius);
+        if (fill.alpha > 0 || needsPlaceholderSurface || !dash?.length)
+        {
+            graphic.roundRect(0, 0, width, height, radius);
+        }
         if (fill.alpha > 0)
         {
             graphic.fill(fill);
@@ -2111,9 +2115,9 @@ var GeneoPixiRenderer = (function (global)
         else
         {
             container = new PIXI.Graphics();
-            container.roundRect(0, 0, node.width, node.height, descriptor.radius);
             if (fill.alpha > 0)
             {
+                container.roundRect(0, 0, node.width, node.height, descriptor.radius);
                 container.fill({ color: fill.color, alpha: fill.alpha });
             }
             if (descriptor.strokeEnabled && stroke.alpha > 0)

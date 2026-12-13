@@ -70,6 +70,13 @@ function geneoConnectionToolStyle()
     return { ...(selectedGeneographDiagram()?.connectionDefaults || geneoDefaultConnectionStyle()), ...geneoConnectionToolRuntime.overrides };
 }
 
+// Dashes of an item's outline or drawn line: 8/7 up to 2 px, then longer with the width, so round
+// line ends never close the gaps. canvas.css repeats this rule for the items drawn by the browser.
+function geneoStrokeDash(pattern, width)
+{
+    return pattern === 'dashed' ? [Math.max(8, width * 4), Math.max(7, width * 3)] : [];
+}
+
 function geneoConnectionDashArray(pattern, width)
 {
     if (pattern === 'dotted') return `${width} ${width * 3}`;
