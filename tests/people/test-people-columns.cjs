@@ -70,7 +70,7 @@ function createTableHarness(html)
         style: { minWidth: html.match(/min-width:([^\"]+)/)?.[1] || '' },
         querySelectorAll(selector)
         {
-            if (selector === '[data-people-table-column]') return cells;
+            if (selector === '[data-people-table-column]') return [...cells];
             return [];
         },
         visibleColumnSet()
@@ -263,9 +263,11 @@ function assertTable()
     assert.equal(currentTable.style.minWidth, context.peopleTableMinimumWidth(state.peopleVisibleColumns) + 'px');
     assert.ok(currentTable.html.includes('people-actions-column'), 'sticky Actions remain in the table');
 }
-for (const [width, birth, death, minWidth] of [[780, false, false, 740], [920, true, false, 915], [1200, true, true, 1090]])
+for (const [width, birth, death, minWidth] of [[590, false, false, 560], [780, false, false, 660], [920, true, false, 835], [1200, true, true, 1010]])
 {
     firstMount(width);
+    assert.equal(snapshot().birth && snapshot().death, true, 'birth and death dates are always shown by default');
+    assert.equal(snapshot().living, width > 590);
     assert.equal(snapshot().birthPlace, birth);
     assert.equal(snapshot().deathPlace, death);
     assert.equal(context.peopleTableMinimumWidth(snapshot()), minWidth);

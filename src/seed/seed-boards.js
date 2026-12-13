@@ -8,7 +8,6 @@ sampleData.boards = geneoSeedBoardEntries.map(entry =>
         || !sampleData.projects.some(project => project.id === entry.projectId))
         throw new Error('The seeded Geneograph board has invalid project or board identifiers.');
     geneoSeedBoardIds.add(entry.id);
-    if (payload.viewport) state.geneoBoardViewports[entry.id] = structuredClone(payload.viewport);
     const diagram = structuredClone(payload.board.diagram);
     geneoApplyThemeDefaultsToDiagram(diagram);
     for (const node of diagram.nodes)

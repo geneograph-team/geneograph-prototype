@@ -401,12 +401,12 @@ function resetPeopleFilterFields(
 
 const peopleColumnGroups = [
     ['Identity & personal', [
-        ['living', 'Living status', 120, true], ['gender', 'Gender', 104],
+        ['living', 'Living status', 100, true], ['gender', 'Gender', 104],
         ['middle', 'Middle name / Patronymic', 200], ['maiden', 'Maiden name', 145], ['religion', 'Religion', 135]
     ]],
     ['Life events', [
-        ['birth', 'Birth date', 150, true], ['birthPlace', 'Birth place', 175, true],
-        ['death', 'Death date', 150, true], ['deathPlace', 'Death place', 175, true],
+        ['birth', 'Birth date', 120, true], ['birthPlace', 'Birth place', 175, true],
+        ['death', 'Death date', 120, true], ['deathPlace', 'Death place', 175, true],
         ['age', 'Age / Age at death', 150], ['baptismDate', 'Baptism date', 150],
         ['baptismPlace', 'Baptism place', 175], ['burialPlace', 'Burial place', 175], ['causeOfDeath', 'Cause of death', 160]
     ]],
@@ -824,11 +824,12 @@ function peopleTableMinimumWidth(columns)
         total + (columns[key] ? width : 0), 0);
 }
 
-// Calculate defaults only on first directory mount or an explicit Reset.
+// Calculate defaults only on first directory mount or an explicit Reset. Names and
+// birth and death dates stay; the other default columns give way on narrow screens.
 function initialPeopleColumns(width)
 {
     const columns = { ...defaultPeopleColumns };
-    for (const key of ['deathPlace', 'birthPlace'])
+    for (const key of ['deathPlace', 'birthPlace', 'living'])
         if (peopleTableMinimumWidth(columns) > width) columns[key] = false;
     return columns;
 }

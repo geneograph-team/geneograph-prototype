@@ -934,18 +934,20 @@ function geneoSelectionFocusCenter(diagram = selectedGeneographDiagram())
     };
 }
 
-// Fits all board content above the zoom bar. A board opening for the first time
-// stays at a readable scale, centered on `openingCenter` when it cannot fit.
-function fitGeneographViewport({ opening = false, openingCenter = null } = {})
+// Fits all board content, or the given items, above the zoom bar. A board opening
+// for the first time and newly added items stay at a readable scale; a board that
+// cannot fit at it is centered on `openingCenter`.
+function fitGeneographViewport({ opening = false, openingCenter = null, nodes = null, maxScale = 1 } = {})
 {
     const wrap = main.querySelector('[data-geneo-canvas-wrap]');
     if (!wrap) return false;
     const margin = 16;
-    const content = geneoContentBounds();
-    const fit = sceneFit(content, wrap.clientWidth, wrap.clientHeight, { margin, bottom: SCENE_ZOOM_BAR_SPACE, maxScale: 1 });
+    const content = geneoContentBounds(nodes ? { nodes } : undefined);
+    const fit = sceneFit(content, wrap.clientWidth, wrap.clientHeight, { margin, bottom: SCENE_ZOOM_BAR_SPACE, maxScale });
     const readable = !opening || fit.k >= SCENE_READABLE_SCALE;
     const zoom = readable ? Math.max(3, Math.floor(fit.k * 100)) : SCENE_READABLE_SCALE * 100;
-    const center = !readable && openingCenter || geneoContentCenter();
+    const center = !readable && openingCenter
+        || { x: (content.left + content.right) / 2, y: (content.top + content.bottom) / 2 };
     setGeneographZoom(zoom, { center });
     return centerGeneographViewportOn({ x: center.x, y: center.y + (SCENE_ZOOM_BAR_SPACE - margin) * 50 / zoom });
 }

@@ -233,6 +233,7 @@ async function testAddToCanvasAndOrganizeAndSyncEndToEnd()
         }
     };
 
+    let shownNodes = [];
     let historyCount = 0;
     let idSeq = 1;
     let refreshedNodes = null;
@@ -322,6 +323,7 @@ async function testAddToCanvasAndOrganizeAndSyncEndToEnd()
         touchGeneographBoard() {},
         setGeneographNodeSelection() {},
         renderGeneographEditorPreserveCenter() {},
+        fitGeneographViewport({ nodes }) { shownNodes = nodes; },
         geneoNodeCenter: n => ({ x: n.x + n.width / 2, y: n.y + n.height / 2 }),
         showToast() {},
         geneoToast() {},
@@ -342,6 +344,7 @@ async function testAddToCanvasAndOrganizeAndSyncEndToEnd()
     assert.equal(existingNode.x, 100);
     assert.equal(existingNode.y, 100, 'Existing card never moved');
     const addedNodes = board.diagram.nodes.filter(n => n.id !== 'n-existing');
+    assert.deepEqual(shownNodes.map(node => node.id).sort(), addedNodes.map(node => node.id).sort(), 'The added cards are brought into view');
     assertNoOverlaps(board.diagram.nodes, 'Add to canvas all cards');
     const gap = 80; // the partner and card gap of the layout
     const clearOfExisting = n => n.x >= 100 + 220 + gap || n.x + n.width <= 100 - gap
@@ -846,7 +849,7 @@ async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
         navigateToProjectModule() {}, openGeneographBoard() {},
         geneoPushHistory: () => { atomicHistory++; },
         recordProjectActivity: () => { atomicActivity++; },
-        touchGeneographBoard() {}, setGeneographNodeSelection() {}, renderGeneographEditorPreserveCenter() {},
+        touchGeneographBoard() {}, setGeneographNodeSelection() {}, renderGeneographEditorPreserveCenter() {}, fitGeneographViewport() {},
         geneoNodeCenter: n => n, showToast() {}, geneoToast() {}, escapeHtml: String
     });
     vm.runInContext(layoutSrc, atomicCtx);
@@ -997,7 +1000,7 @@ async function testItemAddToCanvas()
         recordProjectActivity: () => { activity++; },
         touchGeneographBoard() {},
         setGeneographNodeSelection: ids => { selection = [...ids]; },
-        renderGeneographEditorPreserveCenter() {},
+        renderGeneographEditorPreserveCenter() {}, fitGeneographViewport() {},
         geneoNodeCenter: n => n,
         geneoToast: (key, options) => { toasts.push([key, options?.count]); }
     });

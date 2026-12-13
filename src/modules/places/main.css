@@ -244,6 +244,7 @@
     flex: 1 1 auto;
     height: auto;
     min-height: 0;
+    container: places-review / inline-size;
 }
 
 .places-review-group {
@@ -574,6 +575,28 @@
 
 .places-review-list-row.is-editing-reason .places-review-row-actions {
     display: none;
+}
+
+/* A pane narrowed by both side panels puts the actions below the text. */
+@container places-review (max-width: 600px) {
+    .places-review-list-panel .places-review-list-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-3);
+    }
+
+    .places-review-row-actions {
+        justify-content: flex-start;
+    }
+}
+
+@container places-review (max-width: 420px) {
+    .places-review-pair-members { grid-template-columns: 1fr; }
+    .places-review-pair-member + .places-review-pair-member {
+        border-left: 0;
+        border-top: 1px solid var(--border-default);
+        padding-left: 0;
+        padding-top: var(--space-2);
+    }
 }
 
 .places-review-row-actions .button {

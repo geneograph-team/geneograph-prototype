@@ -733,6 +733,13 @@ function geneoTransferRecordBoardCreated(board)
     });
 }
 
+// Shows these items in full between the open panels, zooming out only when needed.
+function geneoShowTransferredNodes(nodes)
+{
+    renderGeneographEditorPreserveCenter();
+    fitGeneographViewport({ opening: true, nodes, maxScale: state.geneoZoom / 100 });
+}
+
 // Shared commit: validates the sources and board, adds only missing items
 // beside existing content, and commits a new board, nodes and one history
 // step together, or nothing at all.
@@ -763,7 +770,7 @@ async function geneoAddItemsToBoard(boardId, { pendingBoard = null } = {})
         if (existingNodes.length)
         {
             setGeneographNodeSelection(existingNodes.map(node => node.id), existingNodes[0].id);
-            renderGeneographEditorPreserveCenter(geneoNodeCenter(existingNodes[0]));
+            geneoShowTransferredNodes(existingNodes);
         }
         geneoBoardChooserDraft = null;
         geneoToast('transfer.boardOpened');
@@ -876,16 +883,7 @@ async function geneoAddItemsToBoard(boardId, { pendingBoard = null } = {})
     if (selectedNodes.length)
     {
         setGeneographNodeSelection(selectedNodes.map(node => node.id), selectedNodes[0].id);
-        const clusterBounds = prepared.nodes.reduce((acc, node) => ({
-            left: Math.min(acc.left, node.x),
-            top: Math.min(acc.top, node.y),
-            right: Math.max(acc.right, node.x + node.width),
-            bottom: Math.max(acc.bottom, node.y + node.height)
-        }), { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity });
-        const centerPoint = Number.isFinite(clusterBounds.left)
-            ? { x: (clusterBounds.left + clusterBounds.right) / 2, y: (clusterBounds.top + clusterBounds.bottom) / 2 }
-            : geneoNodeCenter(selectedNodes[0]);
-        renderGeneographEditorPreserveCenter(centerPoint);
+        geneoShowTransferredNodes(prepared.nodes.length ? prepared.nodes : selectedNodes);
     }
     geneoBoardChooserDraft = null;
     geneoToast(items.textKeys.added, { count: addedCount });
