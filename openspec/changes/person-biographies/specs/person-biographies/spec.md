@@ -29,5 +29,10 @@ A biography SHALL be edited where it is read, with Notes formatting, Undo and Re
 
 #### Scenario: Finish editing
 
-- **WHEN** a user chooses Done or opens another module
-- **THEN** the typed text is already saved and the editor closes
+- **WHEN** a user chooses Done, clicks outside the biography, collapses its section, or opens another person or module
+- **THEN** the typed text is already saved and the editor closes, and the click still does what it was meant to do
+
+#### Scenario: Format in a narrow editor
+
+- **WHEN** the formatting controls do not fit on one line
+- **THEN** the common controls stay on one line and More formatting shows the rest

@@ -3,4 +3,6 @@
 - [x] 3 Person panel section above Timeline
 - [x] 4 Notes Record type filter, rows and reading pane
 - [x] 5 English and Russian strings, focused tests, data contract and source map
-- [ ] 6 Founder browser QA in English and Russian, both themes, phone width
+- [x] 6 Compact controls, close on an outside click, consistent empty text
+- [x] 7 GEDCOM personal notes
+- [ ] 8 Founder browser QA in English and Russian, both themes, phone width

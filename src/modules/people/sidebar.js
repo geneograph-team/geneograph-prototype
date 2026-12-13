@@ -920,6 +920,14 @@ function bindPersonSidebarViewControls(root, context)
         const personId = event.currentTarget.dataset.treeViewProfile;
         if (personId) openPeopleProfileFromRow(personId);
     });
+    bindPersonSidebarSectionToggles(root, context);
+    bindRelationshipList(root, context);
+    bindPersonSidebarInsights(root, context);
+    bindToasts(root);
+}
+
+function bindPersonSidebarSectionToggles(root, context)
+{
     root
         .querySelectorAll(
             '[data-toggle-section]'
@@ -957,9 +965,6 @@ function bindPersonSidebarViewControls(root, context)
                 }
             )
         );
-    bindRelationshipList(root, context);
-    bindPersonSidebarInsights(root, context);
-    bindToasts(root);
 }
 
 function bindPersonSidebar(root, context = 'tree')
@@ -968,11 +973,7 @@ function bindPersonSidebar(root, context = 'tree')
     bindPersonSidebarResourceAdds(root, context);
     bindPersonSidebarSources(root, context);
     bindPersonSidebarViewControls(root, context);
-    bindPersonBiography(root, personSidebarSelectedId(context), context, focusSelector =>
-    {
-        rerenderPersonSidebarContext(context);
-        if (focusSelector) getPersonSidebarElement(context)?.querySelector(focusSelector)?.focus({ preventScroll: true });
-    });
+    bindBiographyPanelSection(root, personSidebarSelectedId(context), context);
 }
 
 function openPersonInsightActionsMenu(personId, finding, context, anchor)

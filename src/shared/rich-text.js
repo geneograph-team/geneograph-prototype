@@ -35,7 +35,8 @@ function renderRichTextToolbar({
     id,
     className = '',
     ariaLabel = i18nT('shared:richText.textFormatting'),
-    historyControls = false
+    historyControls = false,
+    moreControl = false
 } = {})
 {
     const richTextLabel = key => escapeHtml(i18nT('shared:richText.' + key));
@@ -210,6 +211,7 @@ function renderRichTextToolbar({
               title="${richTextLabel('clearFormatting')}">
             </button>
           </span>
+          ${moreControl ? `<button type="button" class="rich-text-more" data-rich-text-more aria-expanded="false" aria-label="${richTextLabel('moreFormatting')}" title="${richTextLabel('moreFormatting')}">${icon.more}</button>` : ''}
         </div>
       `;
 }

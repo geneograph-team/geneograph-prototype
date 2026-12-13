@@ -5,7 +5,7 @@
 const BIOGRAPHY_BODY_FIELD = 'profile.biography.body';
 const NOTES_BIOGRAPHY_ID_PREFIX = 'biography:';
 const BIOGRAPHY_CONTEXT_MODULES = Object.freeze({ profile: 'People', people: 'People', tree: 'Family Tree', notes: 'Notes' });
-const biographyEditor = { personId: '', context: '', instance: null, focused: false, historyCleanup: null, savedTimer: null, activityRecorded: false };
+const biographyEditor = { personId: '', context: '', instance: null, focused: false, historyCleanup: null, outsideCleanup: null, savedTimer: null, activityRecorded: false, moreOpen: false };
 
 function biographyText(key, options)
 {
@@ -126,14 +126,14 @@ function renderBiographyBody(person, context)
     if (biographyIsEditing(person, context))
     {
         return `<div class="notes-rich-editor-shell biography-editor" data-biography-editor>
-            ${renderRichTextToolbar({ id: 'biographyToolbar', ariaLabel: biographyText('formatting'), historyControls: true })}
+            ${renderRichTextToolbar({ id: 'biographyToolbar', ariaLabel: biographyText('formatting'), historyControls: true, moreControl: true })}
             <div data-biography-input></div>
         </div>`;
     }
     const delta = personBiographyDisplayDelta(person);
     return delta
         ? `<div class="biography-text" data-user-content>${renderRichTextDeltaHtml(delta)}</div>`
-        : `<p class="biography-empty">${escapeHtml(biographyText('empty'))}</p>`;
+        : renderInspectorSectionEmpty(biographyText('empty'));
 }
 
 function renderBiographyCard(person, context)
@@ -148,7 +148,8 @@ function renderBiographyCard(person, context)
 
 function renderBiographyPanelSection(person, context)
 {
-    return renderInspectorSection('biography', biographyText('title'), personBiography(person) ? '' : biographyText('notWritten'),
+    return renderInspectorSection('biography', biographyText('title'),
+        personBiography(person) || biographyIsEditing(person, context) ? '' : biographyText('notWritten'),
         renderBiographyBody(person, context), renderBiographyActions(person, context), { inlineAction: true });
 }
 
@@ -156,15 +157,16 @@ function releaseBiographyInstance()
 {
     closeGeneoRichTextColorPicker(biographyEditor.instance);
     biographyEditor.historyCleanup?.();
+    biographyEditor.outsideCleanup?.();
     clearTimeout(biographyEditor.savedTimer);
-    Object.assign(biographyEditor, { instance: null, historyCleanup: null, savedTimer: null });
+    Object.assign(biographyEditor, { instance: null, historyCleanup: null, outsideCleanup: null, savedTimer: null });
 }
 
 function closeBiographyEditor()
 {
     if (!biographyEditor.personId) return;
     releaseBiographyInstance();
-    Object.assign(biographyEditor, { personId: '', context: '', focused: false, activityRecorded: false });
+    Object.assign(biographyEditor, { personId: '', context: '', focused: false, activityRecorded: false, moreOpen: false });
 }
 
 // Text is saved as it is typed, so leaving the module only closes the editor.
@@ -197,6 +199,23 @@ function biographyInputChanged(host, personId, delta)
     biographyEditor.savedTimer = setTimeout(show, 450, 'Saved');
 }
 
+// Narrow editors show the common controls; More reveals the rest (biography.css decides by width).
+function bindBiographyMoreControls(toolbar)
+{
+    const button = toolbar.querySelector('[data-rich-text-more]');
+    const show = () =>
+    {
+        toolbar.classList.toggle('is-expanded', biographyEditor.moreOpen);
+        button.setAttribute('aria-expanded', String(biographyEditor.moreOpen));
+    };
+    button.addEventListener('click', () =>
+    {
+        biographyEditor.moreOpen = !biographyEditor.moreOpen;
+        show();
+    });
+    show();
+}
+
 function mountBiographyEditor(host, person)
 {
     // A view drawn again mid-edit gives focus back only when nothing else has taken it.
@@ -225,6 +244,7 @@ function mountBiographyEditor(host, person)
         return;
     }
     biographyEditor.instance = instance;
+    bindBiographyMoreControls(toolbar);
     const delta = cloneRichTextDelta(personBiographyDisplayDelta(person));
     if (delta) instance.setContents(delta, 'silent');
     instance.history.clear();
@@ -251,13 +271,53 @@ function mountBiographyEditor(host, person)
     instance.setSelection(range ? Math.min(range.index, end) : end, range ? range.length : 0);
 }
 
+// Text is already saved, so a click anywhere else just closes the editor, like Done. The click runs
+// first: its own handler may have drawn the view again or opened something, and it keeps focus.
+function bindBiographyOutsideClose(host, close)
+{
+    const inside = target => !(target instanceof Element) || !target.isConnected
+        || host.contains(target) || Boolean(target.closest('#geneoPaintPopover'));
+    let pressedInside = true;
+    const press = event => { pressedInside = inside(event.target); };
+    const click = event =>
+    {
+        // Selecting text can end outside; only a click that also started there counts.
+        // Keyboard clicks have no press to compare.
+        if ((event.detail && pressedInside) || inside(event.target)) return;
+        const { instance } = biographyEditor;
+        setTimeout(() => { if (instance === biographyEditor.instance && host.isConnected) close(); });
+    };
+    document.addEventListener('pointerdown', press, true);
+    document.addEventListener('click', click, true);
+    biographyEditor.outsideCleanup = () =>
+    {
+        document.removeEventListener('pointerdown', press, true);
+        document.removeEventListener('click', click, true);
+    };
+}
+
 // host holds the rendered heading actions and body; rerender draws them again after Edit or Done.
 function bindPersonBiography(host, personId, context, rerender)
 {
     const person = getPerson(personId);
-    if (!host?.querySelector('[data-biography-editor]'))
+    const editor = host?.querySelector('[data-biography-editor]');
+    if (editor?.closest('[hidden]'))
+    {
+        // The section was collapsed while writing.
         closeBiographyEditor();
-    else mountBiographyEditor(host, person);
+        rerender();
+        return;
+    }
+    if (!editor) closeBiographyEditor();
+    else
+    {
+        mountBiographyEditor(host, person);
+        bindBiographyOutsideClose(host, () =>
+        {
+            closeBiographyEditor();
+            rerender();
+        });
+    }
     host?.querySelector('[data-biography-edit]')?.addEventListener('click', () =>
     {
         closeBiographyEditor();
@@ -276,12 +336,31 @@ function bindBiographyCard(personId, context)
     const card = main.querySelector('[data-biography-card]');
     bindPersonBiography(card, personId, context, focusSelector =>
     {
+        // Done in Notes also brings the list up to date.
+        if (context === 'notes' && focusSelector) return renderNotesPreservingInteraction({ focusSelector });
         const person = getPerson(personId);
         if (!person || !card?.isConnected) return;
         card.insertAdjacentHTML('afterend', renderBiographyCard(person, context));
         const next = card.nextElementSibling;
         card.remove();
         bindBiographyCard(personId, context);
+        if (focusSelector) next.querySelector(focusSelector)?.focus({ preventScroll: true });
+    });
+}
+
+// Only this section is drawn again, so menus and dialogs opened from the rest of the panel keep their anchor.
+function bindBiographyPanelSection(root, personId, context)
+{
+    const section = root.querySelector('[data-toggle-section="biography"]')?.closest('.panel-section');
+    bindPersonBiography(section, personId, context, focusSelector =>
+    {
+        const person = getPerson(personId);
+        if (!person || !section?.isConnected) return;
+        section.insertAdjacentHTML('afterend', renderBiographyPanelSection(person, context));
+        const next = section.nextElementSibling;
+        section.remove();
+        bindPersonSidebarSectionToggles(next, context);
+        bindBiographyPanelSection(root, personId, context);
         if (focusSelector) next.querySelector(focusSelector)?.focus({ preventScroll: true });
     });
 }
@@ -388,7 +467,6 @@ function bindNotesBiographyPane()
         closeBiographyEditor();
         return;
     }
-    bindPersonBiography(card, person.id, 'notes', focusSelector =>
-        renderNotesPreservingInteraction(focusSelector ? { focusSelector } : {}));
+    bindBiographyCard(person.id, 'notes');
     main.querySelector('[data-biography-open-profile]').addEventListener('click', () => openPeopleProfileFromRow(person.id));
 }

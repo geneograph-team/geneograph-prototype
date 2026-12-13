@@ -41,10 +41,8 @@
     overflow-wrap: anywhere;
 }
 
-.biography-empty {
-    margin: 0;
-    padding: var(--space-3) var(--biography-inset, 0);
-    color: var(--text-secondary);
+.biography-card .inspector-section-empty {
+    padding: var(--space-3) var(--biography-inset);
 }
 
 .biography-text :is(p, ul, ol) {
@@ -98,6 +96,10 @@
     border-color: var(--control-field-focus-color);
 }
 
+.biography-editor.notes-rich-editor-shell {
+    container: biography-editor / inline-size;
+}
+
 .biography-editor.notes-rich-editor-shell,
 .biography-editor.notes-rich-editor-shell:focus-within {
     border: 0;
@@ -108,8 +110,48 @@
 
 .biography-editor .rich-text-toolbar.ql-toolbar.ql-snow {
     padding: 6px calc(var(--biography-inset, 7px) - 7px);
+    position: relative;
     border-radius: 0;
     background: transparent;
+}
+
+/* More stays in the corner, so it does not move when it opens the other controls. */
+.biography-editor .rich-text-toolbar.ql-toolbar.ql-snow .rich-text-more {
+    position: absolute;
+    top: 6px;
+    right: calc(var(--biography-inset, 7px) - 7px);
+    display: none;
+}
+
+.biography-editor .rich-text-toolbar.ql-toolbar.ql-snow .rich-text-more[aria-expanded="true"] {
+    background: var(--surface-card-hover);
+}
+
+/* Where all controls do not fit on one line, show the common ones until More is chosen. */
+@container biography-editor (max-width: 959px) {
+    .biography-editor .rich-text-toolbar.ql-toolbar.ql-snow {
+        padding-right: calc(var(--biography-inset, 7px) + 29px);
+    }
+
+    .biography-editor .rich-text-toolbar.ql-toolbar.ql-snow .rich-text-more {
+        display: grid;
+    }
+
+    .biography-editor .rich-text-toolbar:not(.is-expanded) :is(
+        .ql-formats:has(.ql-header), .ql-formats:has(.ql-color), .ql-formats:has(.ql-align),
+        .ql-strike, .ql-indent, .ql-blockquote, .ql-clean) {
+        display: none;
+    }
+}
+
+@container biography-editor (max-width: 359px) {
+    .biography-editor .rich-text-toolbar.ql-toolbar.ql-snow {
+        gap: 2px;
+    }
+
+    .biography-editor .rich-text-toolbar:not(.is-expanded) .ql-list[value="ordered"] {
+        display: none;
+    }
 }
 
 .biography-editor.notes-rich-editor-shell .ql-editor {

@@ -507,7 +507,8 @@
     "startWriting": "Начните писать…",
     "linkPlaceholder": "Вставьте или введите URL",
     "linkUrl": "URL ссылки",
-    "selectTextForLink": "Выделите текст, прежде чем добавлять ссылку."
+    "selectTextForLink": "Выделите текст, прежде чем добавлять ссылку.",
+    "moreFormatting": "Ещё форматирование"
   },
   "filters": {
     "errors": {

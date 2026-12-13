@@ -463,7 +463,8 @@
     "startWriting": "Start writing…",
     "linkPlaceholder": "Paste or enter a URL",
     "linkUrl": "Link URL",
-    "selectTextForLink": "Select text before adding a link."
+    "selectTextForLink": "Select text before adding a link.",
+    "moreFormatting": "More formatting"
   },
   "filters": {
     "errors": {
