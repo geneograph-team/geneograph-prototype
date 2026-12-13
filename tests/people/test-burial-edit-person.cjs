@@ -178,6 +178,18 @@ collectAddPersonAdditionalFacts = () => ({ activeFactIds: [], targetEventId: '' 
 saveEditPersonModalValues(eventOnly.id);
 assert.equal(eventOnly.events.filter(e => e.gedcomTag === 'BURI').length, 0);
 
+// A person saved as Living has no death date; Unknown keeps the recorded one.
+const statusFields = readAddPersonModalValue;
+eventOnly.death = { ...build, placeId: null, placeText: '', address: '', cause: 'Fever' };
+readAddPersonModalValue = selector => selector === '#addPersonLivingStatus' ? 'Unknown' : statusFields(selector);
+saveEditPersonModalValues(eventOnly.id);
+assert.equal(eventOnly.death.date, build.date);
+readAddPersonModalValue = selector => selector === '#addPersonLivingStatus' ? 'Living' : statusFields(selector);
+saveEditPersonModalValues(eventOnly.id);
+assert.equal(eventOnly.death.state, 'empty');
+assert.equal(eventOnly.death.date, '');
+readAddPersonModalValue = statusFields;
+
 // 5. Profile setter creates and updates BURI event directly without writing death.burial*
 const profileBurial = {
     id: 'person-profile-burial',

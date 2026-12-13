@@ -1002,6 +1002,7 @@ function saveEditPersonModalValues(personId, initialRelationships = [])
     else
     {
         person.death = normalizeGenealogyDateInput(person.death);
+        if (person.livingStatus === 'Living') Object.assign(person.death, emptyGenealogyDate());
     }
 
     if (birthRestriction) person.birth.importedRestriction = birthRestriction;
@@ -1173,20 +1174,8 @@ function bindAddPersonModalControls(personId = '')
             const check = item.querySelector('[data-status-check]');
             if (check) check.innerHTML = item.dataset.statusValue === status ? icon.check : '';
         });
-        const deathModel = modalBackdrop.querySelector('[data-genealogy-date-field="addPersonDeath"] [data-genealogy-date-model]');
-        if (deathModel)
-        {
-            const currentDeath = normalizeGenealogyDateInput(JSON.parse(deathModel.value || '{}'));
-            if (status === 'Deceased' && !currentDeath.date && !currentDeath.dateLabel)
-            {
-                applyGenealogyDateToField('addPersonDeath', emptyGenealogyDate('Exact date'));
-            }
-
-            if (status !== 'Deceased')
-            {
-                applyGenealogyDateToField('addPersonDeath', emptyGenealogyDate('Exact date'));
-            }
-        }
+        // Another status only hides the death fields, so switching back before saving
+        // brings the entered date and place back.
         updateAddPersonConditionalFields();
     }));
     modalBackdrop.querySelectorAll('[data-possible-match]').forEach(button => button.addEventListener('click', () => showToast(`Possible match selected: ${button.dataset.possibleMatch}. Connect/merge flow will be added later.`)));

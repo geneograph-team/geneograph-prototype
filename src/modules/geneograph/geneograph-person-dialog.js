@@ -193,7 +193,8 @@ function renderGeneographPersonModal(
       </div>`;
 }
 
-function updateGeneographPersonModalConditionalFields({ clearDeath = false } = {})
+// Hidden death fields keep their values, so switching the status back restores them.
+function updateGeneographPersonModalConditionalFields()
 {
     const gender = modalBackdrop.querySelector('#geneoPersonGender')?.value || 'unknown';
     const status = modalBackdrop.querySelector('#geneoPersonLivingStatus')?.value || 'Living';
@@ -201,15 +202,6 @@ function updateGeneographPersonModalConditionalFields({ clearDeath = false } = {
     const maiden = modalBackdrop.querySelector('[data-geneo-maiden-name]');
     if (maiden) maiden.hidden = gender !== 'female';
     if (deathFields) deathFields.hidden = status !== 'Deceased';
-    if (clearDeath && status !== 'Deceased')
-    {
-        applyGenealogyDateToField('geneoPersonDeath', emptyGenealogyDate('Exact date'));
-        const input = modalBackdrop.querySelector('#geneoPersonDeathPlace');
-        if (input)
-        {
-            input.value = ''; input.dataset.placeId = '';
-        }
-    }
 }
 
 function geneoBoardRepresentationForTreePerson(
@@ -1244,7 +1236,7 @@ function bindGeneographPersonModal(personId = '', options = {})
             const check = option.querySelector('[data-status-check]');
             if (check) check.innerHTML = selected ? icon.check : '';
         });
-        updateGeneographPersonModalConditionalFields({ clearDeath: true });
+        updateGeneographPersonModalConditionalFields();
         scheduleGeneographPersonPossibleMatchesRefresh(options);
     }));
 
