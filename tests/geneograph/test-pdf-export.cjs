@@ -90,17 +90,27 @@ const labels = [];
 doc.setFont = () => doc;
 const text = doc.text;
 doc.text = (value, x, y) => { labels.push([value, x, y]); return text.call(doc, 'sheet', x, y); };
-const drawing = { doc, width: 4268, height: 1478 };
+// A link over the strip that two sheets share is clickable on both, inside the printed area.
+const links = [];
+const addLink = doc.link;
+doc.link = (...args) => { links.push([doc.getCurrentPageInfo().pageNumber, ...args]); return addLink.apply(doc, args); };
+const seam = ctx.geneoPdfLayout({ mode: 'split', paper: 'a4', orientation: 'landscape' }, 4268, 1478);
+const drawing = { doc, width: 4268, height: 1478,
+    links: [{ url: 'https://example.com/', x: (seam.stepX - seam.offsetX) / seam.scale, y: 200, width: 400, height: 20 }] };
 const write = options => ctx.writeGeneographPdf(drawing, ctx.geneoPdfLayout(options, 4268, 1478));
 write({ mode: 'split', paper: 'a4', orientation: 'landscape' });
 assert.equal(doc.getNumberOfPages(), 6);
 assert.equal(labels.length, 6);
+assert.equal(links.length, 2);
+for (const [, x, , width] of links)
+    assert.ok(x >= seam.margin - 0.01 && x + width <= seam.margin + seam.area.width + 0.01 && width > 0, 'link stays on the sheet');
 assert.match(labels[4][0], /sheetLabel {"row":2,"column":2,"page":5,"pages":6}/);
 assert.ok(labels.every(([, , y]) => y > 595.28 - 28.35 && y < 595.28), 'Labels stay in the margin');
 write({ mode: 'fit', paper: 'a3', orientation: 'portrait' });
 assert.equal(doc.getNumberOfPages(), 1);
 assert.equal(labels.length, 6, 'A single page has no sheet label');
 const output = doc.output();
+assert.equal((output.match(/\/URI \(https:\/\/example\.com\/\)/g) || []).length, 1, 'One page, one link');
 assert.match(output, /^%PDF-/);
 assert.equal((output.match(/\/Subtype \/Form/g) || []).length, 1, 'The canvas is stored once');
 

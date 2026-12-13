@@ -204,7 +204,7 @@ async function geneoPdfPrepareText(svg, doc, faces)
 async function createGeneographPdfDrawing()
 {
     const [{ jsPDF, svg2pdf }, scene] = await Promise.all([window.loadPdfWriter(), buildGeneographExportSvg({ pdf: true })]);
-    const { svg, width, height, revision, title } = scene;
+    const { svg, width, height, revision, title, links } = scene;
     const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true, putOnlyUsedFonts: true });
     doc.setProperties({ title, creator: 'GeneoGraph' });
     doc.setLanguage(state.language === 'ru' ? 'ru-RU' : 'en-US');
@@ -223,7 +223,7 @@ async function createGeneographPdfDrawing()
         await svg2pdf(svg, doc, { x: 0, y: 0, width, height });
         doc.endFormObject('canvas');
         doc.compatAPI();
-        return { doc, width, height, revision, ...text };
+        return { doc, width, height, revision, links, ...text };
     }
     finally
     {
@@ -232,7 +232,7 @@ async function createGeneographPdfDrawing()
     }
 }
 
-function writeGeneographPdf({ doc, width, height }, layout)
+function writeGeneographPdf({ doc, links }, layout)
 {
     const { page, area, margin, scale, columns, rows } = layout;
     const previousPages = doc.getNumberOfPages();
@@ -249,6 +249,14 @@ function writeGeneographPdf({ doc, width, height }, layout)
             doc.discardPath();
             doc.advancedAPI(() => doc.doFormObject('canvas', doc.Matrix(scale, 0, 0, scale, left, top)));
             doc.restoreGraphicsState();
+            // Links belong to pages, not to the shared drawing, so each page marks the parts it shows.
+            for (const link of links)
+            {
+                const x = Math.max(margin, left + link.x * scale), y = Math.max(margin, top + link.y * scale);
+                const linkWidth = Math.min(margin + area.width, left + (link.x + link.width) * scale) - x;
+                const linkHeight = Math.min(margin + area.height, top + (link.y + link.height) * scale) - y;
+                if (linkWidth > 0 && linkHeight > 0) doc.link(x, y, linkWidth, linkHeight, { url: link.url });
+            }
             if (columns * rows > 1) writeGeneographPdfAssembly(doc, layout, row, column);
         }
     }

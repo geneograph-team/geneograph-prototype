@@ -1090,7 +1090,8 @@ function geneoSvgClip(clips, rect)
     return id;
 }
 
-function geneoSvgProjectElement(parent, source, origin, clips)
+// `links`, when given, collects where the links in notes are.
+function geneoSvgProjectElement(parent, source, origin, clips, links = [])
 {
     const style = getComputedStyle(source);
     if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return;
@@ -1110,6 +1111,7 @@ function geneoSvgProjectElement(parent, source, origin, clips)
         const group = geneoSvgElement('g', { 'clip-path': `url(#${geneoSvgClip(clips, box)})` });
         parent.append(group);
         geneoSvgProjectRichText(group, source, origin);
+        links.push(...geneoExportNoteLinks(source, origin));
         return;
     }
     if (Number(style.opacity) < 1)
@@ -1143,9 +1145,21 @@ function geneoSvgProjectElement(parent, source, origin, clips)
     }
     for (const child of source.childNodes)
     {
-        if (child.nodeType === 1) geneoSvgProjectElement(parent, child, origin, clips);
+        if (child.nodeType === 1) geneoSvgProjectElement(parent, child, origin, clips, links);
         else if (child.nodeType === 3) geneoSvgText(parent, child, origin);
     }
+}
+
+// The visible area of every link in a note, one for each line it covers.
+function geneoExportNoteLinks(copy, origin)
+{
+    const box = copy.getBoundingClientRect();
+    return [...copy.querySelectorAll('a[href]')].flatMap(link => [...link.getClientRects()].flatMap(rect =>
+    {
+        const left = Math.max(rect.left, box.left), top = Math.max(rect.top, box.top);
+        const width = Math.min(rect.right, box.right) - left, height = Math.min(rect.bottom, box.bottom) - top;
+        return width > 0 && height > 0 ? [{ url: link.href, x: left - origin.left, y: top - origin.top, width, height }] : [];
+    }));
 }
 
 // Headings, lists, quotes and inline styles of a formatted note as text and shapes.
@@ -1616,6 +1630,7 @@ async function buildGeneographExportSvg({ pdf = false } = {})
         }
         const attribution = geneoText('export.attribution');
         const background = geneoPaintCssColor(board.diagram.canvas.backgroundPaint);
+        const links = [];
         let x, y, width, height, brand, svg, clips;
         await loadGeneographCardFonts();
 
@@ -1671,7 +1686,7 @@ async function buildGeneographExportSvg({ pdf = false } = {})
                     : element.matches('.geneo-connections') ? 1 : 2;
                 return rank(a) - rank(b);
             });
-            for (const element of ordered) geneoSvgProjectElement(svg, element, origin, clips);
+            for (const element of ordered) geneoSvgProjectElement(svg, element, origin, clips, links);
         }
 
         const palette = getComputedStyle(document.documentElement);
@@ -1698,7 +1713,10 @@ async function buildGeneographExportSvg({ pdf = false } = {})
             'font-weight': 600, 'dominant-baseline': 'central'
         }, attribution));
         geneoAssertExportBoardRevision(revision);
-        return { svg, revision, width, height, title: geneoBoardDisplayTitle(board) };
+        return {
+            svg, revision, width, height, title: geneoBoardDisplayTitle(board),
+            links: links.map(link => ({ ...link, x: link.x - x, y: link.y - y }))
+        };
     }
     finally
     {
