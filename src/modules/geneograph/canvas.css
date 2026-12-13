@@ -1996,7 +1996,7 @@
         var(--surface-card-hover);
 }
 
-.geneo-place-picker-option:focus-visible {
+.geneo-place-picker-option:has(input:focus-visible) {
     position: relative;
     z-index: 1;
 
@@ -2049,34 +2049,6 @@
     white-space: nowrap;
 }
 
-.geneo-place-picker-check {
-    width: 22px;
-    height: 22px;
-
-    display: grid;
-    place-items: center;
-
-    border-radius:
-        50%;
-
-    color:
-        var(--gg-on-primary);
-
-    background:
-        var(--brand-green-300);
-}
-
-.geneo-place-picker-check[hidden] {
-    display: none;
-}
-
-.geneo-place-picker-check svg {
-    width: 14px;
-    height: 14px;
-
-    display: block;
-}
-
 .geneo-place-picker-status:not([hidden]) {
     padding: 14px 12px;
     color: var(--text-secondary);
@@ -2124,7 +2096,7 @@
         color-mix(in srgb, var(--gg-primary) 9%, transparent);
 }
 
-.geneo-place-board-choice:focus-visible {
+.geneo-place-board-choice:has(input:focus-visible) {
     outline:
         2px solid var(--brand-green-300);
 

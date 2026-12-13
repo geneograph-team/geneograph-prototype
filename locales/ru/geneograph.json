@@ -467,7 +467,6 @@
   },
   "pickers": {
     "projectPlace": "Место проекта",
-    "select": "Выделение",
     "useOnThisBoardOnly": "Только на этом холсте",
     "notAddedToPlaces": "Не добавится в раздел «Места»",
     "searchProjectPlacesOrTheMap": "Найдите место проекта или место на карте.",

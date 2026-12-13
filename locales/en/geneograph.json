@@ -463,7 +463,6 @@
   },
   "pickers": {
     "projectPlace": "Project place",
-    "select": "Select",
     "useOnThisBoardOnly": "Use on this canvas only",
     "notAddedToPlaces": "Not added to Places",
     "searchProjectPlacesOrTheMap": "Search project places or the map.",
