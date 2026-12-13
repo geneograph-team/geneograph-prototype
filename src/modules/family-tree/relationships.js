@@ -195,6 +195,7 @@ function getRelationshipGroups(personId, index)
 
     return [
         {
+            key: 'parents',
             title: peopleText('relationships.parents'),
             items: parents.map(parent =>
             {
@@ -227,6 +228,7 @@ function getRelationshipGroups(personId, index)
             })
         },
         {
+            key: 'siblings',
             title: peopleText('relationships.siblings'),
             items: siblings.map(sibling => ({
                 kind: 'sibling',
@@ -243,6 +245,7 @@ function getRelationshipGroups(personId, index)
             }))
         },
         {
+            key: 'partners',
             title: peopleText('relationships.partners'),
             items: partnerRelationships
                 .map(relationship =>
@@ -265,6 +268,7 @@ function getRelationshipGroups(personId, index)
                 .filter(Boolean)
         },
         {
+            key: 'children',
             title: peopleText('relationships.children'),
             items: children.map(child =>
             {

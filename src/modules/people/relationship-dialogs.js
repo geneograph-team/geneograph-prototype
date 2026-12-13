@@ -173,15 +173,9 @@ function openManageRelationshipsModal(personId, sidebarContext = 'tree', returnS
     }
 
     const personDisplayLabel = peopleDisplayPersonName(person);
-    const groupTitleKey = {
-        Parents: 'parents',
-        Partners: 'partners',
-        Children: 'children',
-        Siblings: 'siblings'
-    };
-    const order = ['Parents', 'Partners', 'Children', 'Siblings'];
+    const order = ['parents', 'partners', 'children', 'siblings'];
     const groups = getRelationshipGroups(personId)
-        .sort((a, b) => order.indexOf(a.title) - order.indexOf(b.title))
+        .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
         .map(group => ({ ...group, items: group.items.filter(item => item.person?.projectId === person.projectId) }))
         .filter(group => group.items.length);
     const items = groups.flatMap(group => group.items);
@@ -196,7 +190,7 @@ function openManageRelationshipsModal(personId, sidebarContext = 'tree', returnS
         : [];
     const noImmediateText = peopleText('relationships.noImmediateRelationships');
     const personList = groups.length ? groups.map(group => `<section class="manage-relationships-group">
-        <h3>${escapeHtml(peopleText(`relationships.${groupTitleKey[group.title] || 'parents'}`, { defaultValue: group.title }))}<span>${group.items.length}</span></h3>
+        <h3>${escapeHtml(group.title)}<span>${group.items.length}</span></h3>
         ${group.items.map(item => {
             const itemName = peopleDisplayPersonName(item.person);
             const itemMeta = item.kind === 'sibling'
