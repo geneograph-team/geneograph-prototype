@@ -123,7 +123,7 @@ async function archiveDocumentRenderPdf(blob, host, modal, { preview = false, on
     const bytes = await blob.arrayBuffer();
     const pdf = await pdfjs.getDocument({ data: bytes, isEvalSupported: false, useSystemFonts: true }).promise;
     if (!modal.isConnected) {
-        await pdf.destroy();
+        await pdf.loadingTask.destroy();
         return;
     }
     if (!pdf.numPages) throw new Error('Empty PDF');
@@ -195,7 +195,7 @@ async function archiveDocumentRenderPdf(blob, host, modal, { preview = false, on
         cleanup.disconnect();
         document.removeEventListener('keydown', onKeyDown);
         renderTask?.cancel();
-        pdf.destroy();
+        pdf.loadingTask.destroy();
     };
     const fail = error => {
         if (failed || !modal.isConnected) return;
