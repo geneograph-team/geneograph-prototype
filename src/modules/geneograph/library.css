@@ -535,6 +535,7 @@
     gap: var(--space-3);
 }
 
+.geneo-export-options > .geneo-check[hidden],
 .geneo-export-pdf-options[hidden],
 .geneo-export-pdf-options .geneo-field[hidden] {
     display: none;

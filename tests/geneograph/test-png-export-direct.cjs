@@ -319,6 +319,7 @@ async function runTest()
     ctx.geneoText = (key, options) => ctx.i18nT(`geneograph:${key}`, options);
     ctx.geneoToast = (key, options) => ctx.showToast(ctx.geneoText(key, options), { translated: true });
     ctx.geneoBoardDisplayTitle = board => board.title;
+    ctx.GENEO_GRID_SIZE = 20;
     ctx.GENEO_EXPORT_FONT = ctx.GENEO_EXPORT_FONT_STACK = 'Export';
     ctx.loadGeneographCardFonts = async () => {};
     ctx.loadGeneographElementFonts = async () => new Map();
@@ -396,6 +397,8 @@ async function runTest()
             querySelector: selector => pdfFields[selector] ||= {},
             querySelectorAll: () => selects
         };
+        const pattern = { addEventListener(_type, listener) { this.change = checked => listener({ target: { checked } }); } };
+        const patternOption = { querySelector: () => pattern };
         const form = {
             isConnected: true, radios: [],
             querySelector(selector)
@@ -403,6 +406,7 @@ async function runTest()
                 if (selector === '[data-geneo-export-preview]') return parts.preview;
                 if (selector === '[data-geneo-export-details]') return parts.details;
                 if (selector === '[data-geneo-export-pdf]') return pdfOptions;
+                if (selector === '[data-geneo-export-pattern]') return patternOption;
                 if (selector === '[type="submit"]') return parts.submit;
                 if (selector === 'input[name="format"]:checked') return this.radios.find(input => input.checked);
             },
@@ -426,7 +430,7 @@ async function runTest()
             select.value = value;
             select.change();
         };
-        return { form, ...parts, markup, pdfOptions, choosePdf, choose(value)
+        return { form, ...parts, markup, pdfOptions, patternOption, pattern, choosePdf, choose(value)
         {
             form.radios.forEach(input => { input.checked = input.value === value; });
             form.radios.find(input => input.checked).change();
@@ -473,12 +477,44 @@ async function runTest()
     assert.deepEqual(renders, [], 'A closed dialog prepares nothing');
     assert.equal(downloaded, null);
 
+    // The canvas's dots or grid are an option for the picture formats, off at first and kept for the next export.
+    board.diagram.canvas.backgroundPattern = 'dots';
+    const drawnPatterns = [];
+    ctx.renderGeneographPngExport = async ({ pattern }) => { drawnPatterns.push(pattern); return output('png'); };
+    dialog = openDialog();
+    assert.equal(dialog.patternOption.hidden, true, 'The editable file always keeps the pattern');
+    dialog.choose('png');
+    await settle();
+    assert.equal(dialog.patternOption.hidden, false);
+    for (const checked of [true, false, true])
+    {
+        dialog.pattern.change(checked);
+        await settle();
+    }
+    assert.deepEqual(drawnPatterns, [false, true], 'Each choice is prepared once');
+    dialog.form.isConnected = false;
+    assert.match((dialog = openDialog()).markup, /data-geneo-export-pattern>\s*<input type="checkbox" checked/);
+    dialog.pattern.change(false);
+    board.diagram.canvas.backgroundPattern = 'clear';
+    dialog.choose('png');
+    assert.equal(dialog.patternOption.hidden, true, 'Nothing to include on a plain canvas');
+    dialog.form.isConnected = false;
+    await settle();
+
+    const patternArea = { x: -45, y: 10, width: 50, height: 35 };
+    assert.equal(ctx.geneoExportPattern('clear', patternArea), null);
+    assert.equal(ctx.geneoExportPattern('dots', patternArea).getAttribute('d'), 'M-39.5 20.5H5M-39.5 40.5H5');
+    assert.equal(ctx.geneoExportPattern('dots', patternArea, { left: -1003, top: 8 }).getAttribute('d'), 'M-36.5 12.5H5M-36.5 32.5H5',
+        'The pattern stays on the canvas grid wherever the area starts');
+    assert.equal(ctx.geneoExportPattern('grid', patternArea).getAttribute('d'),
+        'M-45 20.5H5M-45 40.5H5M-39.5 10V45M-19.5 10V45M0.5 10V45');
+
     // PDF page options each prepare their own file and reuse it when chosen again.
     const pdfRenders = [];
     let pdfSession;
     ctx.renderGeneographPdfExport = async (options, session) =>
     {
-        pdfRenders.push(Object.values(options).join(' '));
+        pdfRenders.push([options.mode, options.paper, options.orientation].join(' '));
         assert.ok(!pdfSession || pdfSession === session, 'One drawing is shared while the dialog is open');
         pdfSession = session;
         return output('pdf', { width: 0, textSize: 12, textPictures: 0, preview: new FakeElement('canvas'),

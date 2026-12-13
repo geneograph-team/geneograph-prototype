@@ -917,7 +917,6 @@ function geneoPngRenderDirectCanvas({
     boardWidth,
     boardHeight,
     scale,
-    background,
     loadedImages = new Map(),
     textLayers = new Map(),
     canvasWidth = 0,
@@ -931,9 +930,6 @@ function geneoPngRenderDirectCanvas({
     if (!canvas.width || !canvas.height) throw new Error('PNG canvas allocation failed.');
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Canvas drawing is unavailable.');
-
-    context.fillStyle = background;
-    context.fillRect(0, 0, canvas.width, canvas.height);
 
     context.setTransform(scale, 0, 0, scale, offsetX - worldOriginX * scale, -worldOriginY * scale);
     const orderedNodes = typeof geneoOrderedBoardNodes === 'function'
@@ -1323,6 +1319,26 @@ function geneoSvgShapeElement(node, info)
     });
 }
 
+// The canvas's dots or grid over an area, as one small path. `origin` is the canvas position of the area's zero point.
+function geneoExportPattern(kind, { x, y, width, height }, origin = { left: 0, top: 0 })
+{
+    if (kind !== 'dots' && kind !== 'grid') return null;
+    // Stylesheet dots and lines start at the grid point, so their middle is half a pixel in.
+    const first = (value, offset) => Math.ceil((value + offset - 0.5) / GENEO_GRID_SIZE) * GENEO_GRID_SIZE + 0.5 - offset;
+    const firstRow = first(y, origin.top), firstColumn = first(x, origin.left);
+    const rows = [], columns = [];
+    for (let top = firstRow; top < y + height; top += GENEO_GRID_SIZE)
+        rows.push(`M${kind === 'dots' ? firstColumn : x} ${top}H${x + width}`);
+    if (kind === 'grid')
+        for (let left = firstColumn; left < x + width; left += GENEO_GRID_SIZE) columns.push(`M${left} ${y}V${y + height}`);
+    return geneoSvgElement('path', {
+        d: [...rows, ...columns].join(''), fill: 'none',
+        stroke: getComputedStyle(document.documentElement).getPropertyValue('--gg-text').trim(),
+        ...(kind === 'grid' ? { 'stroke-width': 1, 'stroke-opacity': 0.1 }
+            : { 'stroke-width': 1.25, 'stroke-opacity': 0.16, 'stroke-linecap': 'round', 'stroke-dasharray': `0 ${GENEO_GRID_SIZE}` })
+    });
+}
+
 // The two soft layers that the canvas paints under an item with a shadow.
 function geneoExportShadow(node, info)
 {
@@ -1613,7 +1629,7 @@ async function geneoSvgRenderDirectBoard({
 
 // The scene shared by the SVG and PDF exports. PDF always lays out the full cards; large
 // SVG exports use the simplified direct renderer.
-async function buildGeneographExportSvg({ pdf = false } = {})
+async function buildGeneographExportSvg({ pdf = false, pattern = false } = {})
 {
     let host;
     let logoCanvas;
@@ -1632,6 +1648,12 @@ async function buildGeneographExportSvg({ pdf = false } = {})
         const background = geneoPaintCssColor(board.diagram.canvas.backgroundPaint);
         const links = [];
         let x, y, width, height, brand, svg, clips;
+        const paintBackground = canvasOrigin =>
+        {
+            svg.append(geneoSvgElement('rect', { x, y, width, height, fill: background }));
+            const path = pattern && geneoExportPattern(board.diagram.canvas.backgroundPattern, { x, y, width, height }, canvasOrigin);
+            if (path) svg.append(path);
+        };
         await loadGeneographCardFonts();
 
         if (!pdf && geneoPngUsesDirectCanvas(board, nodes))
@@ -1650,7 +1672,7 @@ async function buildGeneographExportSvg({ pdf = false } = {})
             ({ width, height, brand } = dimensions);
             svg = geneoSvgElement('svg', { width, height, viewBox: [x, y, width, height].join(' ') });
             svg.append(geneoSvgElement('title', {}, geneoBoardDisplayTitle(board)));
-            svg.append(geneoSvgElement('rect', { x, y, width, height, fill: background }));
+            paintBackground();
             clips = geneoSvgElement('defs');
             svg.append(clips);
             await geneoExportTextItems(nodes, (elements, origin) =>
@@ -1658,7 +1680,8 @@ async function buildGeneographExportSvg({ pdf = false } = {})
         }
         else
         {
-            const stage = geneoPngBuildStage(nodes, geneoCanvasRuntime.bounds || geneoDerivedCanvasBounds(board.diagram));
+            const stageBounds = geneoCanvasRuntime.bounds || geneoDerivedCanvasBounds(board.diagram);
+            const stage = geneoPngBuildStage(nodes, stageBounds);
             geneoExportAddShadows(stage, nodes, board.diagram);
             host = document.createElement('div');
             host.className = 'geneo-export-host';
@@ -1677,7 +1700,7 @@ async function buildGeneographExportSvg({ pdf = false } = {})
             ({ width, height, brand } = dimensions);
             svg = geneoSvgElement('svg', { width, height, viewBox: [x, y, width, height].join(' ') });
             svg.append(geneoSvgElement('title', {}, geneoBoardDisplayTitle(board)));
-            svg.append(geneoSvgElement('rect', { x, y, width, height, fill: background }));
+            paintBackground(stageBounds);
             clips = geneoSvgElement('defs');
             svg.append(clips);
             const ordered = [...stage.children].sort((a, b) =>
@@ -1742,11 +1765,11 @@ async function geneoSvgEmbedFonts(svg)
     svg.prepend(geneoSvgElement('style', {}, await geneoExportFontCss(use, 'Inter')));
 }
 
-async function renderGeneographSvgExport()
+async function renderGeneographSvgExport({ pattern = false } = {})
 {
     try
     {
-        const { svg, revision, width, height } = await buildGeneographExportSvg();
+        const { svg, revision, width, height } = await buildGeneographExportSvg({ pattern });
         await geneoSvgEmbedFonts(svg);
         return {
             ok: true, revision, width, height,
@@ -1760,7 +1783,7 @@ async function renderGeneographSvgExport()
     }
 }
 
-async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
+async function renderGeneographPngExport({ pattern = false } = {})
 {
     let host = null;
     let capturedCanvas = null;
@@ -1787,6 +1810,7 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
         let scale;
         let dimensions;
         let logo = null;
+        let canvasOrigin;
         await loadGeneographCardFonts();
 
         if (preferDirectCanvas)
@@ -1800,7 +1824,7 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
             {
                 throw new Error('Invalid board bounds.');
             }
-            scale = geneoPngOutputScale(boardWidth, boardHeight, attribution, profile);
+            scale = geneoPngOutputScale(boardWidth, boardHeight, attribution);
             dimensions = geneoPngDimensions(boardWidth, boardHeight, scale, attribution);
             if (!Number.isSafeInteger(dimensions.width) || !Number.isSafeInteger(dimensions.height))
                 throw new Error('PNG dimensions cannot be represented.');
@@ -1820,7 +1844,6 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
                 boardWidth,
                 boardHeight,
                 scale,
-                background,
                 loadedImages,
                 textLayers,
                 canvasWidth: dimensions.width,
@@ -1831,6 +1854,7 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
         else
         {
             const stageBounds = geneoCanvasRuntime.bounds || geneoDerivedCanvasBounds(board.diagram);
+            canvasOrigin = stageBounds;
             const stage = geneoPngBuildStage(visibleNodes, stageBounds);
             geneoExportAddShadows(stage, visibleNodes, board.diagram);
             host = document.createElement('div');
@@ -1847,7 +1871,7 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
             {
                 throw new Error('Invalid board bounds.');
             }
-            scale = geneoPngOutputScale(boardWidth, boardHeight, attribution, profile);
+            scale = geneoPngOutputScale(boardWidth, boardHeight, attribution);
             dimensions = geneoPngDimensions(boardWidth, boardHeight, scale, attribution);
             if (!Number.isSafeInteger(dimensions.width) || !Number.isSafeInteger(dimensions.height))
                 throw new Error('PNG dimensions cannot be represented.');
@@ -1855,7 +1879,6 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
             frame.className = 'geneo-export-snapshot';
             frame.style.width = `${boardWidth}px`;
             frame.style.height = `${boardHeight}px`;
-            frame.style.backgroundColor = background;
             stage.style.position = 'absolute';
             stage.style.left = `${GENEO_PNG_PADDING - bounds.left}px`;
             stage.style.top = `${GENEO_PNG_PADDING - bounds.top}px`;
@@ -1875,8 +1898,7 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
                     height: boardHeight,
                     pixelRatio: scale,
                     skipAutoScale: true,
-                    fontEmbedCSS: await geneoExportFontCss(fontUse, GENEO_EXPORT_FONT),
-                    backgroundColor: background
+                    fontEmbedCSS: await geneoExportFontCss(fontUse, GENEO_EXPORT_FONT)
                 });
             }
             catch (captureError)
@@ -1899,7 +1921,6 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
                     boardWidth,
                     boardHeight,
                     scale,
-                    background,
                     loadedImages,
                     textLayers,
                     canvasWidth: dimensions.width,
@@ -1915,9 +1936,9 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
 
         const finalWidth = Math.max(dimensions.width, capturedCanvas.width);
         const finalHeight = Math.max(dimensions.height, capturedCanvas.height);
-        if (finalWidth > profile.maxSide
-            || finalHeight > profile.maxSide
-            || finalWidth * finalHeight > profile.maxPixels)
+        if (finalWidth > GENEO_PNG_ADAPTIVE_PROFILE.maxSide
+            || finalHeight > GENEO_PNG_ADAPTIVE_PROFILE.maxSide
+            || finalWidth * finalHeight > GENEO_PNG_ADAPTIVE_PROFILE.maxPixels)
         {
             const error = new Error('PNG dimensions exceed capacity.');
             error.kind = 'capacity';
@@ -1935,8 +1956,6 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
         if (!context) throw new Error('Canvas drawing is unavailable.');
         if (finalCanvas !== capturedCanvas)
         {
-            context.fillStyle = background;
-            context.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
             context.drawImage(capturedCanvas, (finalCanvas.width - capturedCanvas.width) / 2, 0);
             capturedCanvas.width = 0;
             capturedCanvas.height = 0;
@@ -1956,6 +1975,22 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
         const centerY = badgeTop + brand.height / 2;
         context.drawImage(logo, badgeLeft + brand.paddingX, centerY - brand.logoHeight / 2, brand.logoWidth, brand.logoHeight);
         context.fillText(attribution, badgeLeft + brand.paddingX + brand.logoWidth + brand.gap, centerY);
+
+        // The background goes under the finished picture, margins included.
+        context.globalCompositeOperation = 'destination-over';
+        const area = {
+            x: bounds.left - GENEO_PNG_PADDING - Math.max(0, finalWidth - Math.ceil(boardWidth * scale)) / 2 / scale,
+            y: bounds.top - GENEO_PNG_PADDING, width: finalWidth / scale, height: finalHeight / scale
+        };
+        const path = pattern && geneoExportPattern(board.diagram.canvas.backgroundPattern, area, canvasOrigin);
+        if (path)
+        {
+            context.setTransform(scale, 0, 0, scale, -area.x * scale, -area.y * scale);
+            geneoPngPaintSvg(context, path);
+            context.setTransform(1, 0, 0, 1, 0, 0);
+        }
+        context.fillStyle = background;
+        context.fillRect(0, 0, finalWidth, finalHeight);
 
         const blob = await geneoPngCanvasBlob(finalCanvas);
         geneoAssertExportBoardRevision(revision);

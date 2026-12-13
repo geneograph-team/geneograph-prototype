@@ -11,21 +11,23 @@ const GENEO_EXPORT_FORMATS = Object.freeze({
     },
     png: {
         tag: 'PNG', icon: () => icon.image, errorCode: 'image_export_failed',
-        render: () => renderGeneographPngExport(),
+        render: () => renderGeneographPngExport({ pattern: geneoExportBackgroundPattern }),
         completed: output => output.scale < 1 ? 'export.pngReduced' : 'export.pngStarted'
     },
     pdf: {
         tag: 'PDF', icon: () => icon.file, errorCode: 'image_export_failed',
-        render: session => renderGeneographPdfExport(geneoPdfExportOptions, session), completed: () => 'export.pdfStarted'
+        render: session => renderGeneographPdfExport({ ...geneoPdfExportOptions, pattern: geneoExportBackgroundPattern }, session),
+        completed: () => 'export.pdfStarted'
     },
     svg: {
         tag: 'SVG', icon: () => icon.shape, errorCode: 'image_export_failed',
-        render: () => renderGeneographSvgExport(), completed: () => 'export.svgStarted'
+        render: () => renderGeneographSvgExport({ pattern: geneoExportBackgroundPattern }), completed: () => 'export.svgStarted'
     }
 });
 
 // Kept until the page reloads.
 let geneoPdfExportOptions = { mode: 'canvas', paper: 'a4', orientation: 'auto' };
+let geneoExportBackgroundPattern = false;
 
 function geneoLastExportFormat()
 {
@@ -207,6 +209,12 @@ function openGeneographExportDialog()
                             ${Object.keys(GENEO_EXPORT_FORMATS).map(format =>
                                 renderGeneographExportFormat(format, format === initialFormat)).join('')}
                         </fieldset>
+                        <label class="geneo-check" data-geneo-export-pattern>
+                            <input type="checkbox" ${geneoExportBackgroundPattern ? 'checked' : ''}>
+                            <span>${escapeHtml(geneoText('inspector.backgroundPattern'))}
+                                <small class="geneo-check-help">${escapeHtml(geneoText('export.patternHelp'))}</small>
+                            </span>
+                        </label>
                         ${renderGeneographPdfOptions(initialFormat !== 'pdf')}
                     </div>
                 </div>
@@ -221,11 +229,15 @@ function openGeneographExportDialog()
     const details = form.querySelector('[data-geneo-export-details]');
     const submit = form.querySelector('[type="submit"]');
     const pdfOptions = form.querySelector('[data-geneo-export-pdf]');
+    const patternOption = form.querySelector('[data-geneo-export-pattern]');
     const outputs = new Map();
     const session = {};
     const selectedFormat = () => form.querySelector('input[name="format"]:checked').value;
-    const outputKey = () => selectedFormat() === 'pdf'
-        ? ['pdf', ...Object.values(geneoPdfExportOptions)].join() : selectedFormat();
+    const outputKey = () => [
+        selectedFormat(),
+        selectedFormat() !== 'ggboard' && geneoExportBackgroundPattern,
+        ...(selectedFormat() === 'pdf' ? Object.values(geneoPdfExportOptions) : [])
+    ].join();
     const isShown = key => form.isConnected && outputKey() === key;
 
     const showError = (format, { message, messageKey, expected }) =>
@@ -245,6 +257,7 @@ function openGeneographExportDialog()
         const format = selectedFormat();
         const key = outputKey();
         pdfOptions.hidden = format !== 'pdf';
+        patternOption.hidden = format === 'ggboard' || board.diagram.canvas.backgroundPattern === 'clear';
         ['paper', 'orientation'].forEach(name =>
         {
             pdfOptions.querySelector(`[data-geneo-export-pdf-field="${name}"]`).hidden = geneoPdfExportOptions.mode === 'canvas';
@@ -286,6 +299,11 @@ function openGeneographExportDialog()
         geneoPdfExportOptions = { ...geneoPdfExportOptions, [select.name]: select.value };
         showFormat();
     }));
+    patternOption.querySelector('input').addEventListener('change', event =>
+    {
+        geneoExportBackgroundPattern = event.target.checked;
+        showFormat();
+    });
     form.addEventListener('submit', event =>
     {
         event.preventDefault();

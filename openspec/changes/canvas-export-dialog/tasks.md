@@ -11,6 +11,7 @@
 - [x] 2.4 English and Russian strings; tests
 - [ ] 2.5 Founder QA
 - [x] 2.6 Compare PNG, SVG and PDF with the canvas for every formatting option, and fix the differences
+- [x] 2.7 Canvas shadows and Inter in every picture format, clickable note links in PDF, no empty-note hint, optional background pattern
 
 ## 3. PDF: Canvas size and Fit to paper
 

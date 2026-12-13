@@ -1218,6 +1218,7 @@
     "svgNote": "Vector text and shapes stay sharp when enlarged. Photos are embedded as images.",
     "scaledWarning": "Large canvas scaled down to fit safely. For sharp text at deep zoom, choose SVG.",
     "exportAs": "Export {{format}}",
+    "patternHelp": "Include the canvas dots or grid.",
     "preparing": "Preparing the file…",
     "previewLabel": "Preview of the {{format}} file",
     "previewFailed": "The file is ready, but its preview could not be shown.",

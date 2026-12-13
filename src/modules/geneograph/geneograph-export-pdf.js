@@ -201,9 +201,9 @@ async function geneoPdfPrepareText(svg, doc, faces)
 /* ---------------------------------------------------------------- output */
 
 // The whole canvas as one drawing inside a document that has no pages yet.
-async function createGeneographPdfDrawing()
+async function createGeneographPdfDrawing(pattern)
 {
-    const [{ jsPDF, svg2pdf }, scene] = await Promise.all([window.loadPdfWriter(), buildGeneographExportSvg({ pdf: true })]);
+    const [{ jsPDF, svg2pdf }, scene] = await Promise.all([window.loadPdfWriter(), buildGeneographExportSvg({ pdf: true, pattern })]);
     const { svg, width, height, revision, title, links } = scene;
     const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true, putOnlyUsedFonts: true });
     doc.setProperties({ title, creator: 'GeneoGraph' });
@@ -223,7 +223,7 @@ async function createGeneographPdfDrawing()
         await svg2pdf(svg, doc, { x: 0, y: 0, width, height });
         doc.endFormObject('canvas');
         doc.compatAPI();
-        return { doc, width, height, revision, links, ...text };
+        return { doc, width, height, revision, links, pattern, ...text };
     }
     finally
     {
@@ -298,7 +298,8 @@ async function renderGeneographPdfExport(options, session)
 {
     try
     {
-        session.pdfDrawing ||= await createGeneographPdfDrawing();
+        if (session.pdfDrawing?.pattern !== options.pattern) session.pdfDrawing = session.pdfPicture = null;
+        session.pdfDrawing ||= await createGeneographPdfDrawing(options.pattern);
         const drawing = session.pdfDrawing;
         const layout = geneoPdfLayout(options, drawing.width, drawing.height);
         if (!session.pdfPicture)

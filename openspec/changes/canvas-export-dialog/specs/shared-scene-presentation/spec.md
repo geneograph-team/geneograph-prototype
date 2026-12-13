@@ -12,6 +12,7 @@ Every canvas export entry point SHALL open one Export canvas dialog that offers 
 - **AND** SVG SHALL keep standalone vector geometry and text, including formatted notes, with embedded raster photos
 - **AND** PNG, SVG and PDF SHALL draw text in Inter, and SVG SHALL embed the characters it uses
 - **AND** PNG, SVG and PDF SHALL draw item shadows as the canvas does, and empty notes without the editing hint
+- **AND** an option, off by default, SHALL add the canvas's background pattern to PNG, SVG and PDF in its canvas position
 
 #### Scenario: Export is cancelled, fails or becomes outdated
 
@@ -27,7 +28,7 @@ Every canvas export entry point SHALL open one Export canvas dialog that offers 
 
 ### Requirement: A canvas exports to a vector PDF
 
-PDF export SHALL draw the whole visible canvas, including formatted notes, as vector shapes and selectable text with embedded fonts and photos. It SHALL offer Canvas size, Fit to one page and Split into pages, with A4, A3 and Letter in automatic, portrait or landscape orientation for the last two. The PDF libraries SHALL load only when a PDF is prepared, and the export fonts only when a PNG, SVG or PDF is.
+PDF export SHALL draw the whole visible canvas, including formatted notes, as vector shapes and selectable text with embedded fonts and photos, and links in notes SHALL stay clickable. It SHALL offer Canvas size, Fit to one page and Split into pages, with A4, A3 and Letter in automatic, portrait or landscape orientation for the last two. The PDF libraries SHALL load only when a PDF is prepared, and the export fonts only when a PNG, SVG or PDF is.
 
 #### Scenario: A user splits a canvas into pages
 

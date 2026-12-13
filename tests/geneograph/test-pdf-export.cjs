@@ -150,6 +150,18 @@ assert.equal((output.match(/\/Subtype \/Form/g) || []).length, 1, 'The canvas is
     const session = { pdfDrawing: { ...drawing, textSize: 16, pictures: 0, revision: {} }, pdfPicture: null };
     const result = await ctx.renderGeneographPdfExport({ mode: 'canvas' }, session);
     assert.deepEqual([result.ok, result.messageKey, session.pdfDrawing, session.pdfPicture], [false, 'changed', null, null]);
+    ctx.geneoAssertExportBoardRevision = () => {};
+    const made = [];
+    ctx.createGeneographPdfDrawing = async pattern =>
+    {
+        made.push(pattern);
+        return { ...drawing, textSize: 16, pictures: 0, revision: {}, pattern };
+    };
+    ctx.drawGeneographPdfSheets = () => ({});
+    for (const options of [{ pattern: false }, { pattern: true }, { pattern: true, mode: 'fit' }])
+        assert.equal((await ctx.renderGeneographPdfExport({ mode: 'canvas', paper: 'a4', orientation: 'auto', ...options }, session)).ok, true);
+    assert.deepEqual(made, [false, true], 'A drawing without the pattern is not reused for one with it');
+    session.pdfDrawing = null;
     ctx.createGeneographPdfDrawing = async () => { throw new Error('offline'); };
     assert.equal((await ctx.renderGeneographPdfExport({ mode: 'canvas' }, session)).messageKey, 'export.errors.pdfFailed');
     console.log('PDF export layout, sheets, fonts, notes and reuse checks passed.');
