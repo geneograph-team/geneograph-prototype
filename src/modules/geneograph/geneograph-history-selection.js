@@ -224,7 +224,7 @@ function selectAllGeneographObjects()
     const connections = diagram.connections.filter(connection => geneoConnectionEffectiveVisible(connection)
         && ![connection.source, connection.target].some(reference =>
             geneoConnectionReferenceNodes(reference).some(geneoNodeEffectiveLocked)));
-    setGeneographSelection(geneoMarqueeRootIds(nodes), connections.map(connection => connection.id));
+    setGeneographSelection(geneoGroupSelectionIds(nodes), connections.map(connection => connection.id));
 }
 function setGeneographNodeSelection(nodeIds, primaryId = '')
 {

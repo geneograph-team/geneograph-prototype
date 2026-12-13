@@ -391,9 +391,14 @@ function geneoDetachCutPeople(personIds)
 
 function cutGeneographSelection()
 {
-    const nodes = geneoObjectGroupNodes();
+    const selected = geneoObjectGroupNodes();
+    const nodes = selected.filter(node => !geneoNodeEffectiveLocked(node));
     const snapshot = geneoObjectSnapshot(nodes);
-    if (!snapshot) return false;
+    if (!snapshot)
+    {
+        if (selected.length) geneoToast('objectMenu.unlockToRemove');
+        return false;
+    }
     geneoObjectClipboard = { ...snapshot, mode: 'cut' };
     setGeneographNodeSelection(nodes.map(node => node.id));
     deleteGeneographSelection({ detachFamilies: true });

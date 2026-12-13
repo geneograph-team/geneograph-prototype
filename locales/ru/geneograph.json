@@ -176,6 +176,7 @@
     "cutUnavailable": "Вырезанные объекты больше недоступны."
   },
   "objectMenu": {
+    "unlockToRemove": "Разблокируйте выбранное, чтобы удалить или вырезать его.",
     "connectionActions": "Действия со связями",
     "objectActions": "Действия с объектом",
     "groups": {

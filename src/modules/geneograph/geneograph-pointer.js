@@ -449,8 +449,13 @@ function deleteGeneographSelectionWithDiagnosticsBody({ detachFamilies = false }
 {
     const diagram = selectedGeneographDiagram();
     const connections = selectedGeneographConnections();
-    const nodes = selectedGeneographNodes();
-    if (!connections.length && !nodes.length) return;
+    const selectedNodes = selectedGeneographNodes();
+    const nodes = selectedNodes.filter(node => !geneoNodeEffectiveLocked(node));
+    if (!connections.length && !nodes.length)
+    {
+        if (selectedNodes.length) geneoToast('objectMenu.unlockToRemove');
+        return;
+    }
     geneoPushHistory();
     if (detachFamilies)
         geneoDetachCutPeople(new Set(nodes.filter(node => node.type === 'person').map(node => node.personId)));
@@ -1074,20 +1079,36 @@ function geneoDiagnosticPointerOwner(event)
     return { owner, kind: owner.kind, current: () => geneoPointerState === owner };
 }
 
-function geneoMarqueeRootIds(hitNodes)
+// A panel taken as a whole brings its visible, unlocked contents into the selection.
+function geneoGroupSelectionIds(hitNodes)
 {
-    const byId = new Map(hitNodes.map(node => [node.id, node]));
-    const selectedPanels = new Set(hitNodes.filter(node => node.type === 'panel').map(node => node.id));
-    return hitNodes.filter(node =>
+    const hitIds = new Set(hitNodes.map(node => node.id));
+    if (!hitNodes.some(node => node.type === 'panel')) return [...hitIds];
+    const nodes = selectedGeneographDiagram().nodes;
+    const byId = new Map(nodes.map(node => [node.id, node]));
+    return nodes.filter(node =>
     {
-        let parentId = node.parentPanelId;
-        while (parentId)
+        let grouped = false;
+        let available = node.visible && !node.locked;
+        for (let panel = byId.get(node.parentPanelId); panel; panel = byId.get(panel.parentPanelId))
         {
-            if (selectedPanels.has(parentId)) return false;
-            parentId = (byId.get(parentId) || getGeneographNode(parentId))?.parentPanelId;
+            grouped ||= hitIds.has(panel.id);
+            available &&= panel.visible && !panel.locked;
         }
-        return true;
+        return grouped ? available : hitIds.has(node.id);
     }).map(node => node.id);
+}
+
+// Lines that join only locked objects stay with them.
+function geneoLockedConnectionIds(diagram)
+{
+    const lockedIds = new Set(diagram.nodes.filter(geneoNodeEffectiveLocked).map(node => node.id));
+    if (!lockedIds.size) return lockedIds;
+    return new Set(diagram.connections.filter(connection =>
+    {
+        const ends = [connection.source, connection.target].flatMap(geneoConnectionReferenceNodes);
+        return ends.length && ends.every(node => lockedIds.has(node.id));
+    }).map(connection => connection.id));
 }
 
 function moveGeneographObject(event)
@@ -1264,21 +1285,23 @@ function moveGeneographObjectBody(event)
             if (node.type === 'drawing') return geneoDrawingIntersectsRect(node, rect);
             return node.x < right && node.x + node.width > left && node.y < bottom && node.y + node.height > top;
         });
-        const rootHitIds = geneoMarqueeRootIds(hitNodes);
+        const hitIds = geneoGroupSelectionIds(hitNodes);
         const diagram = selectedGeneographDiagram();
-        const hitConnectionIds = geneoConnectionsIntersectingRect(diagram, rect, geneoSceneConnectionCandidates(rect));
-        const nextIds = geneoPointerState.additive ? [...new Set([...geneoPointerState.baseIds, ...rootHitIds])] : rootHitIds;
-        const nextConnectionIds = geneoPointerState.additive ? [...new Set([...geneoPointerState.baseConnectionIds, ...hitConnectionIds])] : hitConnectionIds;
         if (geneoPointerState.marqueeIndexes?.diagram !== diagram)
         {
             geneoPointerState.marqueeIndexes = {
                 diagram,
                 nodes: new Set(diagram.nodes.map(node => node.id)),
-                connections: new Set(diagram.connections.map(connection => connection.id))
+                connections: new Set(diagram.connections.map(connection => connection.id)),
+                lockedConnections: geneoLockedConnectionIds(diagram)
             };
         }
+        const hitConnectionIds = geneoConnectionsIntersectingRect(diagram, rect, geneoSceneConnectionCandidates(rect))
+            .filter(id => !geneoPointerState.marqueeIndexes.lockedConnections.has(id));
+        const nextIds = geneoPointerState.additive ? [...new Set([...geneoPointerState.baseIds, ...hitIds])] : hitIds;
+        const nextConnectionIds = geneoPointerState.additive ? [...new Set([...geneoPointerState.baseConnectionIds, ...hitConnectionIds])] : hitConnectionIds;
         setGeneographSelection(nextIds, nextConnectionIds,
-            { nodeId: rootHitIds.at(-1) || nextIds.at(-1), connectionId: hitConnectionIds.at(-1) || nextConnectionIds.at(-1) },
+            { nodeId: hitIds.at(-1) || nextIds.at(-1), connectionId: hitConnectionIds.at(-1) || nextConnectionIds.at(-1) },
             geneoPointerState.marqueeIndexes);
         const bounds = geneoCanvasRuntime.bounds || { left: 0, top: 0 };
         const marquee = main.querySelector('[data-geneo-marquee]');

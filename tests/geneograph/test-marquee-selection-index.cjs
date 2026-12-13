@@ -2,6 +2,7 @@
 
 const geneographFiles = require('./geneograph-files.cjs');
 const assert = require('node:assert/strict');
+const sourceSection = require('./source-section.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const source = geneographFiles.source('editor-core');
@@ -71,20 +72,82 @@ e = make({ metaKey: true }); geneoHandleCanvasCardInput(scene, e);
 assert.equal(e.stopped, false, 'Ctrl/Meta inside panel interior still allows additive marquee');
 `)(assert);
 const pointer = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-pointer.js'), 'utf8');
-const rootStart = pointer.indexOf('function geneoMarqueeRootIds(');
-const rootEnd = pointer.indexOf('function moveGeneographObject(', rootStart);
-assert.ok(rootStart >= 0 && rootEnd > rootStart);
-new Function('assert', pointer.slice(rootStart, rootEnd) + `
-const outside = {id:'outside', type:'person'};
-const parent = {id:'parent', type:'panel'};
-const inner = {id:'inner', type:'panel', parentPanelId:'parent'};
-const child = {id:'child', type:'person', parentPanelId:'inner'};
-let lookups = 0;
-const getGeneographNode = id => { lookups++; return [parent,inner].find(node => node.id === id); };
-assert.deepEqual(geneoMarqueeRootIds([child, inner, parent, outside]), ['parent','outside']);
-assert.equal(lookups, 0, 'hit ancestors use the local index');
-assert.deepEqual(geneoMarqueeRootIds([child, parent]), ['parent']);
-assert.equal(lookups, 1, 'unhit intermediate panel still resolves correctly');
+const history = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-history-selection.js'), 'utf8');
+const relationships = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-relationships.js'), 'utf8');
+new Function('assert', [
+    sourceSection(pointer, 'geneoGroupSelectionIds', 'moveGeneographObject'),
+    sourceSection(pointer, 'deleteGeneographSelectionWithDiagnosticsBody', 'geneoNodeHasSelectedAncestor'),
+    sourceSection(history, 'geneoNodeEffectiveLocked', 'geneoNodeFullyInsidePanel'),
+    sourceSection(relationships, 'geneoObjectGroupNodes', 'geneoObjectSnapshot'),
+    sourceSection(relationships, 'cutGeneographSelection', 'pasteGeneographObjects')
+].join('\n') + `
+let diagram, selected, lines, undo, toasts, geneoObjectClipboard;
+const reset = () =>
+{
+    const node = (id, type, parentPanelId = null, extra = {}) => ({ id, type, parentPanelId, visible: true, locked: false, ...extra });
+    diagram = { nodes: [
+        node('panel', 'panel'), node('card', 'place', 'panel'), node('locked', 'place', 'panel', { locked: true }),
+        node('hidden', 'place', 'panel', { visible: false }), node('inner', 'panel', 'panel'), node('deep', 'place', 'inner'),
+        node('outside', 'place'), node('safe', 'panel', null, { locked: true }), node('safeCard', 'place', 'safe')
+    ], connections: [
+        { id: 'line', source: { nodeId: 'card' }, target: { nodeId: 'outside' } },
+        { id: 'safeLine', source: { nodeId: 'safeCard' }, target: { nodeId: 'locked' } }
+    ] };
+    selected = []; lines = []; undo = 0; toasts = []; geneoObjectClipboard = null;
+};
+const selectedGeneographDiagram = () => diagram;
+const getGeneographNode = id => diagram.nodes.find(node => node.id === id) || null;
+const getGeneographConnection = id => diagram.connections.find(line => line.id === id) || null;
+const geneoConnectionReferenceNodes = reference => [getGeneographNode(reference.nodeId)].filter(Boolean);
+const geneoSelectedNodeIdSet = () => new Set(selected);
+const selectedGeneographNodes = () => diagram.nodes.filter(node => selected.includes(node.id));
+const selectedGeneographConnections = () => diagram.connections.filter(line => lines.includes(line.id));
+const setGeneographNodeSelection = ids => { selected = ids; lines = []; };
+const selectGeneographCanvas = () => { selected = []; lines = []; };
+const removeGeneographRelationship = id => { diagram.connections = diagram.connections.filter(line => line.id !== id); };
+const geneoObjectSnapshot = nodes => nodes.length ? structuredClone({ nodes }) : null;
+const geneoPushHistory = () => { undo++; };
+const geneoToast = key => { toasts.push(key); };
+const geneoDetachCutPeople = () => {}, pruneGeneographBoardAssets = () => {}, rebuildGeneographSiblingFamily = () => {};
+const touchGeneographBoard = () => {}, renderGeneographEditorPreserveScroll = () => {};
+const deleteGeneographSelection = options => deleteGeneographSelectionWithDiagnosticsBody(options);
+const hit = (...ids) => geneoGroupSelectionIds(ids.map(getGeneographNode));
+const left = () => diagram.nodes.map(node => node.id);
+
+reset();
+assert.deepEqual(hit('card', 'locked', 'outside'), ['card', 'locked', 'outside'], 'objects boxed without their panel stay as hit');
+assert.deepEqual(hit('panel'), ['panel', 'card', 'inner', 'deep'], 'a whole panel brings nested contents, without locked or hidden ones');
+assert.deepEqual(hit('panel', 'locked', 'outside'), ['panel', 'card', 'inner', 'deep', 'outside']);
+assert.deepEqual(hit('safe', 'safeCard'), ['safe'], 'a locked panel does not offer its contents');
+assert.deepEqual([...geneoLockedConnectionIds(diagram)], ['safeLine'], 'a line between locked objects stays with them');
+
+selected = hit('panel');
+deleteGeneographSelectionWithDiagnosticsBody();
+assert.deepEqual(left(), ['locked', 'hidden', 'outside', 'safe', 'safeCard']);
+assert.ok(['locked', 'hidden'].every(id => getGeneographNode(id).parentPanelId === null), 'remaining contents move to the canvas');
+assert.deepEqual(diagram.connections.map(line => line.id), ['safeLine']);
+assert.equal(undo, 1, 'the group is one Undo step');
+
+reset(); selected = ['panel'];
+deleteGeneographSelectionWithDiagnosticsBody();
+assert.deepEqual(left(), ['card', 'locked', 'hidden', 'inner', 'deep', 'outside', 'safe', 'safeCard'], 'a panel selected alone keeps its contents');
+
+for (const remove of [deleteGeneographSelection, cutGeneographSelection])
+{
+    reset(); selected = ['safe', 'locked'];
+    remove();
+    assert.equal(diagram.nodes.length, 9, 'locked objects stay');
+    assert.equal(undo, 0);
+    assert.equal(geneoObjectClipboard, null);
+    assert.deepEqual(toasts, ['objectMenu.unlockToRemove']);
+    assert.deepEqual(selected, ['safe', 'locked'], 'the selection stays so it can be unlocked');
+}
+
+reset(); selected = ['panel'];
+assert.equal(cutGeneographSelection(), true);
+assert.ok(!geneoObjectClipboard.nodes.some(node => node.id === 'locked'), 'a locked object is not cut');
+assert.ok(left().includes('locked'));
+assert.deepEqual(toasts, []);
 `)(assert);
 
 const pickers = geneographFiles.source('pickers');
@@ -137,7 +200,8 @@ const refreshGeneographToolChrome = () => {};
 const geneoPointerToCanvas = event => ({ x: event.clientX, y: event.clientY });
 const geneoNodeEffectiveVisible = node => node.visible;
 const geneoNodeInsidePanel = () => true;
-const geneoMarqueeRootIds = hit => hit.map(node => node.id);
+const geneoGroupSelectionIds = hit => hit.map(node => node.id);
+const geneoLockedConnectionIds = () => new Set();
 const geneoSceneNodeCandidates = () => nodes;
 const geneoSceneConnectionCandidates = () => new Set(['y']);
 const geneoConnectionsIntersectingRect = (_, rect) => rect.right >= 120 ? ['y'] : [];
