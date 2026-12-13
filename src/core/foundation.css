@@ -1770,15 +1770,6 @@ button {
     margin-top: 3px;
 }
 
-.offline-card-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--space-3);
-    color: var(--text-tertiary);
-    font-size: 12px;
-}
-
 .project-overview-link {
     display: inline-flex;
     align-items: center;

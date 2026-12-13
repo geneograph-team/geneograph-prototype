@@ -1048,9 +1048,8 @@ function renderStartupRecentActivityCard()
 function renderOfflineProjectsCard()
 {
     const text = key => escapeHtml(projectsText(key));
-    return `<div class="right-card offline-project-card"><div class="offline-card-titlebar"><h2>${text('sync.title')}</h2><span class="project-settings-coming-later">${text('comingLater')}</span></div><div class="offline-card-body">
+    return `<div class="right-card offline-project-card"><div class="offline-card-titlebar"><h2>${text('sync.savingTitle')}</h2></div><div class="offline-card-body">
         <div class="offline-card-main"><div class="sync-icon offline-icon">${icon.syncoffline}</div><div><strong>${text('sync.localTitle')}</strong><span>${text('sync.localMessage')}</span></div></div>
-        <div class="offline-card-footer"><span>${text('sync.enableHint')}</span></div>
       </div></div>`;
 }
 

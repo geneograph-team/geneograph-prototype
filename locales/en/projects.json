@@ -361,9 +361,9 @@
   },
   "sync": {
     "title": "Sync status",
-    "localTitle": "All files are stored locally",
-    "localMessage": "Your projects, photos, archive files, notes, and canvases stay on this device.",
-    "enableHint": "Enable cloud sync to protect your files.",
+    "savingTitle": "Saving your work",
+    "localTitle": "Your work lasts until you reload the page",
+    "localMessage": "This demo keeps everything only in this browser tab. Reloading or closing it deletes your projects and changes.",
     "offlineTitle": "Offline project",
     "offlineMessage": "Cloud sync is not available yet. This project has no cloud backup.",
     "helpUnavailable": "Cloud backup help is not available yet.",

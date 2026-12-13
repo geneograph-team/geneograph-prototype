@@ -34,7 +34,7 @@
   },
   "storage": {
     "heading": "Storage & backup",
-    "description": "Backup and sync are not available in this demo.",
+    "description": "Projects and changes last until you reload or close the page. Backup and sync are not available in this demo.",
     "localBackupsLabel": "Local backups",
     "localBackupsDescription": "This demo cannot create backup files.",
     "cloudSyncLabel": "Cloud sync",
