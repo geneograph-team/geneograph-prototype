@@ -98,11 +98,8 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 
 #### Scenario: A user exports a board image
 
-- **WHEN** a user opens Board image export
-- **THEN** the dialog SHALL offer PNG (default) and SVG as selectable format options without separate Standard/High PNG presets or user-facing scale multipliers
-- **AND** the selected format SHALL have a non-color selection indicator and a format-specific export action, including after a retry
-- **AND** PNG settings SHALL automatically choose a safe bounded resolution (recommending SVG when a large board requires significant downscaling) and show labeled, locale-formatted planned pixel dimensions before export
-- **AND** SVG SHALL render standalone vector geometry and text where supported (using direct-model serialization for large boards) and embed raster photos and complex rich-text captures directly in the file
+- **WHEN** a user exports a board as a picture
+- **THEN** it SHALL use the Export canvas dialog of [One dialog exports a canvas](#requirement-one-dialog-exports-a-canvas)
 
 ### Requirement: Geneograph retains compatible board media across remounts
 
@@ -269,3 +266,44 @@ A sticky SHALL be able to link to a project note of the same project. The sticky
 - **WHEN** a board with a linked sticky is exported as `.ggboard`
 - **THEN** the file holds a board-only sticky with the sticky's own text and title, and importing a file never links to a note
 - **AND** project validation rejects a `noteRef` on a node other than a sticky or to a missing or other-project note
+
+### Requirement: One dialog exports a canvas
+
+Every canvas export entry point SHALL open one Export canvas dialog that offers the editable `.ggboard` file, PNG, PDF and SVG as a labelled single choice with a non-color selection indicator and a format-specific export action. It SHALL open on the last exported format, or PNG when there is none.
+
+#### Scenario: A user previews and exports a format
+
+- **WHEN** a user chooses a format
+- **THEN** the dialog SHALL prepare that file, show it (a picture for PNG and SVG, the pages on paper for PDF, a contents summary for the editable file) with its file size and, for images, its locale-formatted pixel dimensions, and Export SHALL download that same file
+- **AND** PNG SHALL choose a safe bounded resolution automatically and recommend SVG when a large canvas requires significant downscaling
+- **AND** SVG SHALL keep standalone vector geometry and text, including formatted notes, with each raster photo embedded once
+- **AND** PNG, SVG and PDF SHALL draw text in Inter, and SVG SHALL embed the characters it uses
+- **AND** PNG, SVG and PDF SHALL draw item shadows as the canvas does, and empty notes without the editing hint
+- **AND** an option, off by default, SHALL add the canvas's background pattern to PNG, SVG and PDF in its canvas position
+
+#### Scenario: Export is cancelled, fails or becomes outdated
+
+- **WHEN** the dialog closes or the format changes while a file is prepared
+- **THEN** no file SHALL be downloaded for the abandoned work, and only one file SHALL be prepared at a time
+- **AND** a failure SHALL show its reason with a retry while the other formats stay available
+- **AND** a file prepared before the canvas changed SHALL NOT be downloaded
+
+#### Scenario: A canvas has no visible objects
+
+- **WHEN** a user exports an empty canvas
+- **THEN** PNG, PDF and SVG SHALL explain that there is nothing to show, and the editable file SHALL remain available
+
+### Requirement: A canvas exports to a vector PDF
+
+PDF export SHALL draw the whole visible canvas, including formatted notes, as vector shapes and selectable text with embedded fonts and photos, and links in notes SHALL stay clickable. It SHALL offer Canvas size, Fit to one page and Split into pages, with A4, A3 and Letter in automatic, portrait or landscape orientation for the last two. The PDF libraries SHALL load only when a PDF is prepared, and the export fonts only when a PNG, SVG or PDF is.
+
+#### Scenario: A user splits a canvas into pages
+
+- **WHEN** a user chooses Split into pages
+- **THEN** the canvas SHALL be spread over pages at a readable scale without cropping, neighbouring pages SHALL repeat a strip, and each page SHALL show its row, column and number in the margin
+- **AND** the preview SHALL show every page
+
+#### Scenario: A PDF cannot keep everything as it is on the canvas
+
+- **WHEN** one page would print text too small to read, the canvas exceeds the largest PDF page, or text uses characters the PDF font lacks
+- **THEN** the dialog SHALL say so: respectively suggesting Split into pages, stating the reduced scale, or stating that this text is placed as a picture

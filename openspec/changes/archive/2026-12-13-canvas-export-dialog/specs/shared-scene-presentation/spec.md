@@ -95,3 +95,8 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 
 - **WHEN** a user presses an arrow key with a movable selection
 - **THEN** it SHALL move one grid cell, or five with Shift, while snapping is on, and 1 or 10 pixels while it is off
+
+#### Scenario: A user exports a board image
+
+- **WHEN** a user exports a board as a picture
+- **THEN** it SHALL use the Export canvas dialog of [One dialog exports a canvas](#requirement-one-dialog-exports-a-canvas)

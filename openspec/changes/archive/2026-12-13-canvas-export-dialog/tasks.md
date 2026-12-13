@@ -9,7 +9,7 @@
 - [x] 2.2 Editable file, PNG and SVG through the existing serializer and renderers; one at a time, no late downloads
 - [x] 2.3 All entry points use the dialog; old menu, dialog, styles and strings removed
 - [x] 2.4 English and Russian strings; tests
-- [ ] 2.5 Founder QA
+- [ ] 2.5 Founder QA (no result recorded; founder approved archiving on 13 Dec 2026)
 - [x] 2.6 Compare PNG, SVG and PDF with the canvas for every formatting option, and fix the differences
 - [x] 2.7 Canvas shadows and Inter in every picture format, clickable note links in PDF, no empty-note hint, optional background pattern
 
@@ -17,7 +17,7 @@
 
 - [x] 3.1 Implementation, tests and checks in PDF.js and the Windows PDF engine
 - [x] 3.2 Formatted notes as text, pictures with a notice for scripts outside Inter, advice for small text and oversized canvases
-- [ ] 3.3 Founder QA, including a print
+- [ ] 3.3 Founder QA, including a print (no result recorded; founder approved archiving on 13 Dec 2026)
 
 ## 4. PDF: Split into pages
 
