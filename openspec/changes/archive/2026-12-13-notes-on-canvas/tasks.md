@@ -41,4 +41,4 @@
 
 ## 6. Verification
 
-- [ ] 6.1 Founder QA in English and Russian, both themes, keyboard; PNG export; hosted build
+- [x] 6.1 Founder QA in English and Russian, both themes, keyboard; PNG export; hosted build (founder QA passed)
