@@ -886,15 +886,36 @@ body.mobile-person-details-open .relative-popover-body {
     width: min(940px, 100%);
 }
 
+/* The header and buttons stay in place while only the body scrolls. */
+.add-person-modal,
+.add-person-modal > form,
+.people-review-rules-modal {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.add-person-modal .modal-header,
+.add-person-modal .modal-footer,
+.people-review-rules-modal .modal-header,
+.people-review-rules-modal .modal-footer {
+    flex: 0 0 auto;
+}
+
+.add-person-modal .modal-body,
+.people-review-rules-modal .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
 .add-person-header {
     display: grid;
     grid-template-columns: 48px 1fr auto;
     gap: var(--space-4);
     align-items: start;
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background: var(--surface-card);
 }
 
 .add-person-icon {
@@ -1722,16 +1743,6 @@ body.mobile-person-details-open .relative-popover-body {
     border-bottom: 1px solid var(--border-default);
 }
 
-.add-person-name-fields > .field:nth-child(2) {
-    grid-column: 1;
-    grid-row: 2;
-}
-
-.add-person-name-fields > .field:nth-child(3) {
-    grid-column: 2;
-    grid-row: 1;
-}
-
 .fact-buttons {
     display: flex;
     flex-wrap: wrap;
@@ -1962,12 +1973,25 @@ body.mobile-person-details-open .relative-popover-body {
 
 .add-person-select-field {
     position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.add-person-select-field[hidden] {
+    display: none;
+}
+
+/* The chevron shares the select's row, so text under the field cannot move it. */
+.add-person-select-field > select,
+.add-person-select-chevron {
+    grid-area: 2 / 1;
 }
 
 .add-person-select-chevron {
-    position: absolute;
-    right: 14px;
-    bottom: 12px;
+    justify-self: end;
+    align-self: center;
+    margin-right: 14px;
+    z-index: 1;
     width: 18px;
     height: 18px;
     display: grid;
@@ -2162,15 +2186,27 @@ body.mobile-person-details-open .relative-popover-body {
     min-width: 0;
 }
 
-.add-person-family-error {
+.add-person-field-error,
+.add-person-field-note {
     display: block;
     margin-top: var(--space-2);
     color: var(--status-danger, var(--gg-status-error-accent));
     font-size: 12px;
+    line-height: 1.4;
 }
 
-.add-person-family-error[hidden] {
+.add-person-field-note {
+    color: var(--text-secondary);
+}
+
+.add-person-field-error[hidden],
+.add-person-field-note[hidden],
+.field:has(> .add-person-field-error:not([hidden])) > .add-person-field-note {
     display: none;
+}
+
+.add-person-modal :is(input, select)[aria-invalid="true"] {
+    border-color: color-mix(in srgb, var(--gg-status-error-accent) 65%, transparent);
 }
 
 @media (max-width: 600px) {
@@ -3070,23 +3106,6 @@ body.mobile-person-details-open .relative-popover-body {
 
     .two-col-form {
         grid-template-columns: 1fr;
-    }
-
-    .add-person-name-fields > .field:nth-child(2),
-    .add-person-name-fields > .field:nth-child(3) {
-        grid-column: 1;
-    }
-
-    .add-person-name-fields > .field:nth-child(2) {
-        grid-row: 3;
-    }
-
-    .add-person-name-fields > .field:nth-child(3) {
-        grid-row: 2;
-    }
-
-    .add-person-name-fields > .field:nth-child(4) {
-        grid-row: 4;
     }
 
     .add-person-fact-grid {

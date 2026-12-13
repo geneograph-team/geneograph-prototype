@@ -174,15 +174,6 @@ function addPersonHasCoreIdentifyingValue()
     );
 }
 
-function focusAddPersonFirstIdentifyingField()
-{
-    const target = modalBackdrop?.querySelector('#addPersonFirstName')
-        || modalBackdrop?.querySelector('#addPersonLastName')
-        || modalBackdrop?.querySelector('#addPersonBirthDate');
-
-    target?.focus({ preventScroll: true });
-}
-
 function validateAddPersonCreateIdentity(options = {}, additionalFacts = {})
 {
     const connectionIntent = addPersonCreateConnectionIntent(options);
@@ -270,7 +261,7 @@ function commitAddPersonModalCreate(options = {})
 
     if (additionalFacts.invalid)
     {
-        showToast(additionalFacts.message || peopleText('relationships.checkAdditionalFactsBeforeCreating'));
+        showAddPersonDateError(additionalFacts.message || peopleText('relationships.checkAdditionalFactsBeforeCreating'));
         return null;
     }
 
@@ -278,16 +269,14 @@ function commitAddPersonModalCreate(options = {})
 
     if (!identityValidation.ok)
     {
-        showToast(identityValidation.message);
-        focusAddPersonFirstIdentifyingField();
+        showAddPersonFieldError('#addPersonFirstName', identityValidation.message);
         return null;
     }
 
     const birthDate = collectGenealogyDateField('addPersonBirth');
     if (!birthDate)
     {
-        showToast(peopleText('editor.checkBirthDate'));
-        modalBackdrop.querySelector('#addPersonBirthDate')?.focus({ preventScroll: true });
+        showAddPersonDateError(peopleText('editor.checkBirthDate'));
         return null;
     }
 
@@ -296,8 +285,7 @@ function commitAddPersonModalCreate(options = {})
         ? collectGenealogyDateField('addPersonDeath') : emptyGenealogyDate('Exact date');
     if (!deathDate)
     {
-        showToast(peopleText('editor.checkDeathDate'));
-        modalBackdrop.querySelector('#addPersonDeathDate')?.focus({ preventScroll: true });
+        showAddPersonDateError(peopleText('editor.checkDeathDate'));
         return null;
     }
 
@@ -305,7 +293,7 @@ function commitAddPersonModalCreate(options = {})
 
     if (relationshipValues.invalid)
     {
-        showToast(relationshipValues.message || peopleText('relationships.checkRelationshipBeforeCreating'));
+        showAddPersonDateError(relationshipValues.message || peopleText('relationships.checkRelationshipBeforeCreating'));
         return null;
     }
 
@@ -323,8 +311,7 @@ function commitAddPersonModalCreate(options = {})
 
         if (!familySelectionValidation.ok)
         {
-            showToast(familySelectionValidation.message);
-            showAddPersonFamilyError('#addPersonParentFamily', familySelectionValidation.message);
+            showAddPersonFieldError('#addPersonParentFamily', familySelectionValidation.message);
             return null;
         }
     }
@@ -363,7 +350,9 @@ function commitAddPersonModalCreate(options = {})
             const index = sampleData.people.indexOf(newPerson);
             if (index >= 0) sampleData.people.splice(index, 1);
             sampleData.places.splice(placesBeforeCreate);
-            showToast(connectionResult.message || peopleText('relationships.cannotCreateRelationship'));
+            showAddPersonFieldError('#addPersonConnectionDetailType',
+                modalBackdrop.querySelector('[data-biological-parent-note]:not([hidden])')?.textContent
+                || connectionResult.message || peopleText('relationships.cannotCreateRelationship'));
             return null;
         }
     }

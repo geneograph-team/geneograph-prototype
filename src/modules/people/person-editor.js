@@ -82,8 +82,12 @@ function openAddPersonModal(options = {})
           || options.parentFamilySelection
           || ''
     );
+    const initialParentRole = ['father', 'mother'].includes(options.relativeType) ? options.relativeType : '';
     const initialConnectionDetailType = options.connectionDetailType
-        || (connectionIntent.relationshipType === 'sibling'
+        || (connectionIntent.relationshipType === 'parent'
+            && recordedBiologicalParentText(connectionIntent.anchorPersonId, getGenderForRelativeType(options.relativeType), initialParentRole)
+            ? 'Adoptive'
+            : connectionIntent.relationshipType === 'sibling'
             && unknownSiblingParentChoice(initialParentFamilySelection)
             ? 'Unknown parentage'
             : 'Biological');
@@ -140,13 +144,13 @@ function openAddPersonModal(options = {})
               </div>
 
               <div class="field">
-                <label for="addPersonMiddleName">${escapeHtml(peopleText('editor.middleNamePatronym'))}</label>
-                <input id="addPersonMiddleName"${nameSampleAttr('middle')} value="${escapeHtml(formDisplayValue('middle', editValues.middleName))}" placeholder="${escapeHtml(peopleText('editor.middleNamePlaceholder'))}">
+                <label for="addPersonLastName">${escapeHtml(peopleText('editor.lastName'))}</label>
+                <input id="addPersonLastName"${nameSampleAttr('last')} value="${escapeHtml(formDisplayValue('last', editValues.lastName) || suggestedLastName)}" placeholder="${escapeHtml(peopleText('editor.lastNamePlaceholder'))}">
               </div>
 
               <div class="field">
-                <label for="addPersonLastName">${escapeHtml(peopleText('editor.lastName'))}</label>
-                <input id="addPersonLastName"${nameSampleAttr('last')} value="${escapeHtml(formDisplayValue('last', editValues.lastName) || suggestedLastName)}" placeholder="${escapeHtml(peopleText('editor.lastNamePlaceholder'))}">
+                <label for="addPersonMiddleName">${escapeHtml(peopleText('editor.middleNamePatronym'))}</label>
+                <input id="addPersonMiddleName"${nameSampleAttr('middle')} value="${escapeHtml(formDisplayValue('middle', editValues.middleName))}" placeholder="${escapeHtml(peopleText('editor.middleNamePlaceholder'))}">
               </div>
 
               <div class="field add-person-conditional-field" id="maidenNameField">
@@ -159,6 +163,7 @@ function openAddPersonModal(options = {})
               <label for="addPersonConnectionDetailType">${escapeHtml(parentChildRelationshipTypeFieldLabel())}</label>
               <select class="compact-select add-person-select" id="addPersonConnectionDetailType">${parentChildRelationshipTypeOptions(initialConnectionDetailType)}</select>
               <span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>
+              <span class="add-person-field-note" data-biological-parent-note data-child-id="${escapeHtml(connectionIntent.anchorPersonId)}" data-parent-role="${escapeHtml(initialParentRole)}" role="status" hidden></span>
             </div>` : ''}
           <section>
             <h3 class="form-section-title">${escapeHtml(peopleText('editor.lifeEvents'))}</h3>
@@ -223,7 +228,7 @@ function openAddPersonModal(options = {})
                     <label for="addPersonConnectionDetailType">${escapeHtml(parentChildRelationshipTypeFieldLabel())}</label>
                     <select class="compact-select add-person-select" id="addPersonConnectionDetailType">${parentChildRelationshipTypeOptions(initialConnectionDetailType)}</select>
                     <span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>
-                    <span class="add-person-family-error" data-add-person-detail-error hidden></span>
+                    <span class="add-person-field-error" hidden></span>
                   </div>
                   ${renderParentFamilySelector({
                     anchorPersonId: connectionIntent.anchorPersonId,
@@ -261,8 +266,19 @@ function openAddPersonModal(options = {})
         </div>
       </div>`);
     bindAddPersonModalControls(options.mode === 'edit' ? options.personId || '' : '');
-    modalBackdrop.querySelector('.add-person-modal')?.addEventListener('change', event =>
+    const personModal = modalBackdrop.querySelector('.add-person-modal');
+    personModal.addEventListener('input', event => clearAddPersonFieldError(event.target));
+    // Enter in a text field saves, as in the canvas person window. Fields with their own
+    // use for Enter (dates, suggestion lists) have already handled the event.
+    personModal.addEventListener('keydown', event =>
     {
+        if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing || !event.target.matches('input')) return;
+        event.preventDefault();
+        personModal.querySelector('[data-save-edit-person], [data-create-person]').click();
+    });
+    personModal.addEventListener('change', event =>
+    {
+        clearAddPersonFieldError(event.target);
         if (event.target.matches('[data-parent-family-selection]'))
             updateSiblingParentSelectionHelp(event.target);
     });
@@ -681,14 +697,13 @@ function confirmRemoveAddPersonFact(
 
 function scrollAddPersonSectionIntoView(section, focusTarget = null)
 {
-    const modal = section?.closest('.add-person-modal');
-    if (!modal) return;
+    const body = section?.closest('.modal-body');
+    if (!body) return;
     requestAnimationFrame(() =>
     {
         if (!section.isConnected) return;
-        const headerHeight = modal.querySelector('.add-person-header')?.getBoundingClientRect().height || 0;
-        const sectionTop = section.getBoundingClientRect().top - modal.getBoundingClientRect().top;
-        modal.scrollTo({ top: modal.scrollTop + sectionTop - headerHeight - 12 });
+        const sectionTop = section.getBoundingClientRect().top - body.getBoundingClientRect().top;
+        body.scrollTo({ top: body.scrollTop + sectionTop - 12 });
         focusTarget?.focus({ preventScroll: true });
     });
 }
@@ -910,25 +925,25 @@ function saveEditPersonModalValues(personId, initialRelationships = [])
     const additionalFacts = collectAddPersonAdditionalFacts(personId);
     if (additionalFacts.invalid)
     {
-        showToast(additionalFacts.message || peopleText('editor.checkAdditionalFactsBeforeSaving'));
+        showAddPersonDateError(additionalFacts.message || peopleText('editor.checkAdditionalFactsBeforeSaving'));
         return;
     }
 
     const relationshipValues = collectAddPersonRelationshipBlock();
     if (relationshipValues.invalid)
     {
-        showToast(relationshipValues.message || peopleText('editor.checkRelationshipBeforeSaving'));
+        showAddPersonDateError(relationshipValues.message || peopleText('editor.checkRelationshipBeforeSaving'));
         return;
     }
 
     const birthDate = collectGenealogyDateField('addPersonBirth');
     if (!birthDate)
     {
-        showToast(peopleText('editor.checkBirthDate'));
+        showAddPersonDateError(peopleText('editor.checkBirthDate'));
         return;
     }
     const deathDate = livingStatus === 'Deceased' ? collectGenealogyDateField('addPersonDeath') : null;
-    if (livingStatus === 'Deceased' && !deathDate) return showToast(peopleText('editor.checkDeathDate'));
+    if (livingStatus === 'Deceased' && !deathDate) return showAddPersonDateError(peopleText('editor.checkDeathDate'));
 
     const changes = new Map();
     const placeCount = sampleData.places.length;
@@ -1097,20 +1112,46 @@ function setAddPersonFamilyExpanded(expanded)
     body.hidden = !expanded;
 }
 
-function showAddPersonFamilyError(selector, message)
+// A rejected save marks the field, gives the reason under it and moves there.
+function showAddPersonFieldError(selector, message)
 {
-    const control = modalBackdrop?.querySelector(selector);
-    if (!control) return;
-    setAddPersonFamilyExpanded(true);
-    const error = control.closest('.field')?.querySelector('.add-person-family-error');
-    if (error)
+    const control = modalBackdrop?.querySelector(selector), field = control?.closest('.field');
+    if (!field) return showToast(message);
+    if (control.closest('[data-add-person-family-body]')) setAddPersonFamilyExpanded(true);
+    let error = field.querySelector('.add-person-field-error');
+    if (!error)
     {
-        error.textContent = message;
-        error.hidden = false;
-        control.setAttribute('aria-invalid', 'true');
+        error = document.createElement('span');
+        error.className = 'add-person-field-error';
+        field.append(error);
     }
+    error.textContent = message;
+    error.hidden = false;
+    error.setAttribute('role', 'alert');
+    control.setAttribute('aria-invalid', 'true');
+    field.scrollIntoView({ block: 'center' });
     control.focus({ preventScroll: true });
-    control.scrollIntoView({ block: 'nearest' });
+}
+
+function clearAddPersonFieldError(control)
+{
+    if (!control.matches('[aria-invalid="true"]')) return;
+    const error = control.closest('.field')?.querySelector('.add-person-field-error');
+    if (!error) return;
+    error.hidden = true;
+    control.removeAttribute('aria-invalid');
+}
+
+// Date fields carry their own reason; the message is for a date that is not on screen.
+function showAddPersonDateError(message)
+{
+    const body = modalBackdrop.querySelector('.genealogy-date-field.has-error')?.closest('[data-add-person-facts-body]');
+    if (body?.hidden)
+    {
+        body.hidden = false;
+        body.parentElement.querySelector('[data-add-person-facts-toggle]')?.setAttribute('aria-expanded', 'true');
+    }
+    if (!revealGenealogyDateError(modalBackdrop)) showToast(message);
 }
 
 function bindAddPersonFamilyConnection()
@@ -1121,12 +1162,6 @@ function bindAddPersonFamilyConnection()
     {
         setAddPersonFamilyExpanded(event.currentTarget.getAttribute('aria-expanded') !== 'true');
     });
-    section.querySelectorAll('select').forEach(control => control.addEventListener('change', () =>
-    {
-        const error = control.closest('.field')?.querySelector('.add-person-family-error');
-        if (error) error.hidden = true;
-        control.removeAttribute('aria-invalid');
-    }));
 }
 
 function bindAddPersonModalControls(personId = '')
@@ -1181,6 +1216,16 @@ function bindAddPersonModalControls(personId = '')
     modalBackdrop.querySelectorAll('[data-possible-match]').forEach(button => button.addEventListener('click', () => showToast(`Possible match selected: ${button.dataset.possibleMatch}. Connect/merge flow will be added later.`)));
 }
 
+// Says above the form's buttons, before anything is filled in, that the person already
+// has a biological parent of the new parent's sex.
+function updateBiologicalParentNote(gender)
+{
+    const note = modalBackdrop.querySelector('[data-biological-parent-note]');
+    if (!note) return;
+    note.textContent = recordedBiologicalParentText(note.dataset.childId, gender, note.dataset.parentRole);
+    note.hidden = !note.textContent;
+}
+
 function updateAddPersonConditionalFields()
 {
     const gender = modalBackdrop.querySelector('#addPersonGender')?.value || 'Unknown';
@@ -1189,6 +1234,7 @@ function updateAddPersonConditionalFields()
     const death = modalBackdrop.querySelector('#deathFieldsGroup');
     if (maiden) maiden.hidden = gender !== 'Female';
     if (death) death.hidden = status !== 'Deceased';
+    updateBiologicalParentNote(gender);
     updateDeceasedOnlyFactButtons();
 }
 

@@ -104,13 +104,13 @@ function renderGeneographPersonModal(
                   </div>
 
                   <div class="field">
-                    <label for="geneoPersonMiddleName">${escapeHtml(i18nT('people:editor.middleNamePatronym'))}</label>
-                    <input id="geneoPersonMiddleName" value="${escapeHtml(displayNames.middle)}" placeholder="${escapeHtml(geneoText('personDialog.middleNamePlaceholder'))}" title="${escapeHtml(geneoText('pickers.middleNameOrPatronymIfRecorded'))}">
+                    <label for="geneoPersonLastName">${escapeHtml(i18nT('people:editor.lastName'))}</label>
+                    <input id="geneoPersonLastName" value="${escapeHtml(displayNames.last)}" placeholder="${escapeHtml(geneoText('personDialog.lastNamePlaceholder'))}">
                   </div>
 
                   <div class="field">
-                    <label for="geneoPersonLastName">${escapeHtml(i18nT('people:editor.lastName'))}</label>
-                    <input id="geneoPersonLastName" value="${escapeHtml(displayNames.last)}" placeholder="${escapeHtml(geneoText('personDialog.lastNamePlaceholder'))}">
+                    <label for="geneoPersonMiddleName">${escapeHtml(i18nT('people:editor.middleNamePatronym'))}</label>
+                    <input id="geneoPersonMiddleName" value="${escapeHtml(displayNames.middle)}" placeholder="${escapeHtml(geneoText('personDialog.middleNamePlaceholder'))}" title="${escapeHtml(geneoText('pickers.middleNameOrPatronymIfRecorded'))}">
                   </div>
 
                   <div class="field" data-geneo-maiden-name ${gender === 'female' ? '' : 'hidden'}>
@@ -194,7 +194,7 @@ function renderGeneographPersonModal(
 }
 
 // Hidden death fields keep their values, so switching the status back restores them.
-function updateGeneographPersonModalConditionalFields()
+function updateGeneographPersonModalConditionalFields(relative = null)
 {
     const gender = modalBackdrop.querySelector('#geneoPersonGender')?.value || 'unknown';
     const status = modalBackdrop.querySelector('#geneoPersonLivingStatus')?.value || 'Living';
@@ -202,6 +202,10 @@ function updateGeneographPersonModalConditionalFields()
     const maiden = modalBackdrop.querySelector('[data-geneo-maiden-name]');
     if (maiden) maiden.hidden = gender !== 'female';
     if (deathFields) deathFields.hidden = status !== 'Deceased';
+    const parentNote = modalBackdrop.querySelector('[data-geneo-biological-parent-note]');
+    if (!parentNote) return;
+    parentNote.textContent = geneoBiologicalParentText(getGeneographNode(relative?.anchorNodeId)?.personId, gender);
+    parentNote.hidden = !parentNote.textContent;
 }
 
 function geneoBoardRepresentationForTreePerson(
@@ -840,14 +844,7 @@ function saveGeneographPersonModalDraft(
 
     if (!birthDate || !deathDate)
     {
-        modalBackdrop
-            .querySelector(
-                '.genealogy-date-field.has-error input'
-            )
-            ?.focus({
-                preventScroll: true
-            });
-
+        revealGenealogyDateError(modalBackdrop);
         return;
     }
 
@@ -1209,7 +1206,7 @@ function bindGeneographPersonModal(personId = '', options = {})
     });
     modalBackdrop.querySelector('#geneoPersonGender')?.addEventListener('change', () =>
     {
-        updateGeneographPersonModalConditionalFields();
+        updateGeneographPersonModalConditionalFields(options.relative);
         scheduleGeneographPersonPossibleMatchesRefresh(options);
     });
     statusButton?.addEventListener('click', event =>
@@ -1236,7 +1233,7 @@ function bindGeneographPersonModal(personId = '', options = {})
             const check = option.querySelector('[data-status-check]');
             if (check) check.innerHTML = selected ? icon.check : '';
         });
-        updateGeneographPersonModalConditionalFields();
+        updateGeneographPersonModalConditionalFields(options.relative);
         scheduleGeneographPersonPossibleMatchesRefresh(options);
     }));
 
@@ -1291,7 +1288,7 @@ function bindGeneographPersonModal(personId = '', options = {})
             );
         }
     );
-    updateGeneographPersonModalConditionalFields();
+    updateGeneographPersonModalConditionalFields(options.relative);
 }
 
 function openGeneographPersonModal(

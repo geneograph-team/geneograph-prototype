@@ -125,6 +125,26 @@ function validatePartnerConnection(personAId, personBId)
     return { ok: true };
 }
 
+// Why a new parent of this sex cannot be biological, naming the parents already
+// recorded, or an empty string when a biological parent can be added.
+function recordedBiologicalParentText(childId, gender, role = '')
+{
+    if (!childId || !biologicalParentConflict('', childId, [], gender, role)) return '';
+    const parents = getParents(childId).filter(parent => parentChildFamilies(parent.id, childId)
+        .some(family => parentChildRelationshipType(family, parent.id, childId) === 'Biological'));
+    return biologicalParentRecordedText(parents.map(parent => ({ name: personDisplayName(parent), gender: parent.gender })), gender);
+}
+
+// Shared by the tree and canvas person windows.
+function biologicalParentRecordedText(parents, gender)
+{
+    const sex = String(gender || '').toLowerCase();
+    const same = ['male', 'female'].includes(sex) ? parents.filter(parent => parent.gender === sex) : [];
+    if (same.length) return peopleText(sex === 'male' ? 'relationships.biologicalFatherRecorded' : 'relationships.biologicalMotherRecorded', { name: same[0].name });
+    return parents.length >= 2
+        ? peopleText('relationships.biologicalParentsRecorded', { first: parents[0].name, second: parents[1].name }) : '';
+}
+
 function additionalParentWarningText(childId, parentCount)
 {
     return peopleText(parentCount === 1 ? 'relationships.additionalParentWarningSingle' : 'relationships.additionalParentWarning',

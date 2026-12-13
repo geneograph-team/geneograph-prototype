@@ -352,7 +352,7 @@ function renderParentFamilySelector({
                 aria-hidden="true">
                 ${icon.chevron}
               </span>
-              ${showHeading ? '' : '<span class="add-person-family-error" data-add-person-family-error hidden></span>'}
+              ${showHeading ? '' : '<span class="add-person-field-error" hidden></span>'}
             </div>
 
             <span class="field-help" data-parent-family-help>

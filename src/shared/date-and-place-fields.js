@@ -233,6 +233,23 @@ function setGenealogyDateFieldError(
         validation.dataset.endpoint = String(parsed?.endpoint || 1);
         validation.innerHTML = `${escapeHtml(message)}${genealogyDateAmbiguityHtml(parsed)}`;
     }
+    for (const [selector, endpoint] of [['[data-genealogy-date-input]', 1], ['[data-genealogy-date-input-to]', 2]])
+    {
+        const input = fieldRoot.querySelector(selector);
+        if (message && endpoint === (parsed?.endpoint || 1)) input?.setAttribute('aria-invalid', 'true');
+        else input?.removeAttribute('aria-invalid');
+    }
+}
+
+// After a rejected save: show and focus the first marked date, whose reason stands
+// next to it. Returns false when no visible date is marked.
+function revealGenealogyDateError(root)
+{
+    const field = [...root.querySelectorAll('.genealogy-date-field.has-error')].find(item => item.offsetParent);
+    if (!field) return false;
+    field.scrollIntoView({ block: 'center' });
+    field.querySelector('[aria-invalid="true"]')?.focus({ preventScroll: true });
+    return true;
 }
 
 function collectGenealogyDateField(fieldId, options = {})

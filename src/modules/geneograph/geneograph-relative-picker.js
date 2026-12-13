@@ -330,6 +330,15 @@ function geneoRelativeFamilyDefault(relative)
         : choices.length === 1 ? choices[0].value : '';
 }
 
+// Why a new parent of this sex cannot be biological on this canvas; empty when one can be added.
+function geneoBiologicalParentText(childId, gender)
+{
+    const parentIds = new Set(selectedGeneographDiagram().families.flatMap(family =>
+        family.children.some(child => child.personId === childId && child.parentageType === 'biological') ? family.partnerIds : []));
+    const parents = [...parentIds].map(id => getGeneographPerson(id)).filter(Boolean);
+    return biologicalParentRecordedText(parents.map(parent => ({ name: geneoPersonDisplayName(parent), gender: parent.gender })), gender);
+}
+
 function renderGeneoRelativeConfiguration(relative)
 {
     if (!relative) return '';
@@ -350,12 +359,10 @@ function renderGeneoRelativeConfiguration(relative)
     const selected = geneoRelativeFamilyDefault(relative);
     const autoFather = choices.some(choice => choice.value === 'unknown-father');
     const anchor = getGeneographNode(relative.anchorNodeId);
-    const biologicalParents = [...new Set(selectedGeneographDiagram().families.flatMap(family => family.children.some(child => child.personId === anchor?.personId && child.parentageType === 'biological') ? family.partnerIds : []))];
-    const suggestedGender = geneoRelativeDefaultGender(relative.type, relative.anchorNodeId);
-    const initialType = relative.detailType || (category === 'parent' && (biologicalParents.length >= 2
-        || (suggestedGender !== 'unknown' && biologicalParents.some(id => getGeneographPerson(id)?.gender === suggestedGender))) ? 'Adoptive' : 'Biological');
+    const initialType = relative.detailType || (category === 'parent'
+        && geneoBiologicalParentText(anchor?.personId, geneoRelativeDefaultGender(relative.type, relative.anchorNodeId)) ? 'Adoptive' : 'Biological');
     const fields = `<div class="add-person-family-body">
-      <div class="field add-person-select-field"><label for="geneoRelativeType">${escapeHtml(parentChildRelationshipTypeFieldLabel())}</label><select id="geneoRelativeType" class="compact-select add-person-select" ${autoFather ? 'disabled' : ''}>${parentChildRelationshipTypeOptions(initialType)}</select><span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span></div>
+      <div class="field add-person-select-field"><label for="geneoRelativeType">${escapeHtml(parentChildRelationshipTypeFieldLabel())}</label><select id="geneoRelativeType" class="compact-select add-person-select" ${autoFather ? 'disabled' : ''}>${parentChildRelationshipTypeOptions(initialType)}</select><span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>${category === 'parent' ? '<span class="add-person-field-note" data-geneo-biological-parent-note role="status" hidden></span>' : ''}</div>
       ${['child', 'sibling'].includes(category) ? `<div class="field add-person-select-field"><label for="geneoRelativeFamily">${escapeHtml(category === 'sibling' ? geneoText('relatives.sharedParents') : i18nT('people:relationships.parents'))}</label><select id="geneoRelativeFamily" class="compact-select add-person-select"><option value="">${escapeHtml(geneoText('pickers.chooseParents'))}</option>${choices.map(choice =>
       {
           const names = choice.parentIds.map(id => geneoPersonDisplayName(getGeneographPerson(id)));

@@ -189,6 +189,7 @@ const savePersonRelationshipBlock = () => {};
 const applyAddPersonAttachmentDrafts = () => {};
 const closeModal = () => {};
 const showToast = () => {};
+const revealGenealogyDateError = () => false;
 const render = () =>
 {
     rendered++;
