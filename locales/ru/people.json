@@ -133,7 +133,7 @@
       "recordMetadata": "Метаданные записи"
     },
     "columnHeaders": {
-      "living": "Жизненный статус",
+      "living": "Статус",
       "gender": "Пол",
       "middle": "Второе имя / отчество",
       "maiden": "Девичья фамилия",

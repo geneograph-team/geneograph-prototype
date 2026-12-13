@@ -344,7 +344,7 @@ async function testAddToCanvasAndOrganizeAndSyncEndToEnd()
     assert.equal(existingNode.x, 100);
     assert.equal(existingNode.y, 100, 'Existing card never moved');
     const addedNodes = board.diagram.nodes.filter(n => n.id !== 'n-existing');
-    assert.deepEqual(shownNodes.map(node => node.id).sort(), addedNodes.map(node => node.id).sort(), 'The added cards are brought into view');
+    assert.equal(shownNodes.map(node => node.id).sort().join(), addedNodes.map(node => node.id).sort().join(), 'The added cards are brought into view');
     assertNoOverlaps(board.diagram.nodes, 'Add to canvas all cards');
     const gap = 80; // the partner and card gap of the layout
     const clearOfExisting = n => n.x >= 100 + 220 + gap || n.x + n.width <= 100 - gap
@@ -849,7 +849,7 @@ async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
         navigateToProjectModule() {}, openGeneographBoard() {},
         geneoPushHistory: () => { atomicHistory++; },
         recordProjectActivity: () => { atomicActivity++; },
-        touchGeneographBoard() {}, setGeneographNodeSelection() {}, renderGeneographEditorPreserveCenter() {}, fitGeneographViewport() {},
+        touchGeneographBoard() {}, setGeneographNodeSelection() {}, renderGeneographEditorPreserveCenter() {}, fitGeneographViewport() {}, state: { geneoZoom: 100 },
         geneoNodeCenter: n => n, showToast() {}, geneoToast() {}, escapeHtml: String
     });
     vm.runInContext(layoutSrc, atomicCtx);
@@ -1000,7 +1000,7 @@ async function testItemAddToCanvas()
         recordProjectActivity: () => { activity++; },
         touchGeneographBoard() {},
         setGeneographNodeSelection: ids => { selection = [...ids]; },
-        renderGeneographEditorPreserveCenter() {}, fitGeneographViewport() {},
+        renderGeneographEditorPreserveCenter() {}, fitGeneographViewport() {}, state: { geneoZoom: 100 },
         geneoNodeCenter: n => n,
         geneoToast: (key, options) => { toasts.push([key, options?.count]); }
     });
