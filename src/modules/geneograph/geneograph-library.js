@@ -210,7 +210,7 @@ function renderGeneographHomeWithDiagnosticsBody()
             </div>
           </div>
 
-          ${filtered.length <= GENEO_LIBRARY_ART_MAX_CARDS ? GENEO_LIBRARY_ART_SVG : ''}
+          ${GENEO_LIBRARY_ART_SVG}
 
           <div
             class="
@@ -521,8 +521,7 @@ function filteredGeneographBoardsWithDiagnosticsBody()
 }
 
 // Original decorative artwork in the spirit of the website cover: overlapping
-// arcs in the corner. A well-filled library leaves no room for it.
-const GENEO_LIBRARY_ART_MAX_CARDS = 6;
+// arcs in the corner, behind the canvases.
 const GENEO_LIBRARY_ART_SVG = `
     <svg class="geneo-library-art" viewBox="0 0 900 560" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">
       <circle class="is-green" cx="900" cy="560" r="420"/>
