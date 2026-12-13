@@ -401,9 +401,11 @@ function commitAddPersonModalCreate(options = {})
 
     if (state.activeModule === 'Family Tree')
     {
-        treeProjectViewState(newPerson.projectId).focusPersonId = newPerson.id;
+        treeProjectViewState(newPerson.projectId).focusPersonId = connectionResult?.ok
+            ? treeFocusAfterAddingRelative(newPerson.id, connectionIntent.anchorPersonId, newPerson.projectId)
+            : newPerson.id;
         state.treeCenterTargetId = newPerson.id;
-        state.treeCenterWithId = connectionResult?.ok ? connectionIntent.anchorPersonId : '';
+        state.treeInspectorCollapsed = false;
         renderFamilyTreePreserveScroll();
     }
     else

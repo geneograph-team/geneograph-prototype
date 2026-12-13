@@ -114,12 +114,16 @@ function openAddPersonModal(options = {})
     const { title: modalTitle, subtitle: modalSubtitle } = addPersonModalHeading(options, editPerson);
     const formDisplayValue = (seg, fallback) => createPeopleFormFieldSession('person', editPerson, `names.${seg}`, fallback).displayedValue;
     const nameSampleAttr = seg => isEditMode && editPerson ? ` data-sample-field="names.${seg}"` : '';
-    // A new child starts with the parent's surname as an editable suggestion;
-    // nothing is stored unless the person is created with it.
-    const childAnchor = !isEditMode && connectionIntent.shouldConnect && connectionIntent.relationshipType === 'child'
+    // A new child starts with the parent's surname and a new father with the child's
+    // birth surname, as an editable suggestion; nothing is stored unless the person
+    // is created with it.
+    const surnameAnchor = !isEditMode && connectionIntent.shouldConnect
+        && (connectionIntent.relationshipType === 'child' || options.relativeType === 'father')
         ? getPerson(connectionIntent.anchorPersonId) : null;
-    const suggestedLastName = childAnchor
-        ? createPeopleFormFieldSession('person', childAnchor, 'names.last', cleanEditFieldValue(childAnchor.names?.last)).displayedValue
+    const surnameField = options.relativeType === 'father' && cleanEditFieldValue(surnameAnchor?.names?.maiden) ? 'maiden' : 'last';
+    const suggestedLastName = surnameAnchor
+        ? createPeopleFormFieldSession('person', surnameAnchor, 'names.' + surnameField,
+            cleanEditFieldValue(surnameAnchor.names?.[surnameField])).displayedValue
         : '';
 
     openModal(`<div class="modal add-person-modal" role="dialog" aria-modal="true" aria-labelledby="addPersonTitle">

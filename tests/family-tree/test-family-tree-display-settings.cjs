@@ -174,3 +174,18 @@ assert.equal(getView('p2').orientation, 'vertical');
 save('p2', { ancestorGenerations: 7 });
 assert.equal(getView('p2').ancestorGenerations, 7);
 console.log('Tree defaults, legacy cleanup, session isolation, orientation, palette, depth and blocked storage passed.');
+
+// Adding a relative keeps the focus, then tries the person they were added to.
+const visibleFrom = { a: ['a', 'b'], b: ['b', 'c'], d: ['d'] };
+const focusView = { focusPersonId: 'a' };
+const focusContext = vm.createContext({
+    treeProjectViewState: () => focusView,
+    treeNavigationFocusForPerson: id => visibleFrom[focusView.focusPersonId].includes(id) ? focusView.focusPersonId : id
+});
+vm.runInContext(source.slice(source.indexOf('function treeFocusAfterAddingRelative'),
+    source.indexOf('function navigateFamilyTreeToPerson')), focusContext);
+for (const [person, anchor, expected] of [['b', 'a', 'a'], ['c', 'b', 'b'], ['c', 'd', 'c']])
+{
+    focusView.focusPersonId = 'a';
+    assert.equal(focusContext.treeFocusAfterAddingRelative(person, anchor, 'p1'), expected);
+}

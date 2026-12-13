@@ -50,6 +50,17 @@ Family Tree SHALL use the local ELK placement provider, preserve canonical ident
 - **WHEN** a user selects or explicitly focuses a visual occurrence of a repeated canonical person
 - **THEN** selection resolves to the same person, while focus centers the compatible occurrence and compatible geometry is reused and incompatible layout inputs require new geometry
 
+#### Scenario: Add a relative
+
+- **WHEN** a user adds a relative from Family Tree
+- **THEN** the focus person stays the same, the new person is selected with their details open, and their card is centered at the current zoom
+- **AND** when the new person is not visible from that focus, the focus moves to the person they were added to, or to the new person when that does not show them either
+
+#### Scenario: Add an unconnected or first person
+
+- **WHEN** a user adds a person without a connection, or the first person of a project
+- **THEN** the new person becomes the focus and is selected
+
 ### Requirement: Visibility and settings
 
 Family Tree SHALL apply the approved generation limits and extended-family visibility settings.

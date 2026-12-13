@@ -12,7 +12,6 @@ const state = {
     treeProjectViews: {},
     treeCenterTargetId: 'silver',
     treeCenterScale: null,
-    treeCenterWithId: '',
     treeInspectorCollapsed: false,
     inspectorSections: {
         insights: false,
@@ -687,6 +686,18 @@ function treeNavigationFocusForPerson(
     if (!projection.visiblePersonIds.has(personId)) return personId;
     preparation.projection = projection;
     return projection.focusPersonId;
+}
+
+// Adding a relative keeps the focus while the new person is visible from it,
+// then tries the person they were added to, then the new person.
+function treeFocusAfterAddingRelative(personId, anchorPersonId, projectId)
+{
+    const view = treeProjectViewState(projectId);
+    const preparation = {};
+    const kept = treeNavigationFocusForPerson(personId, { projectId, preparation });
+    if (kept !== personId) return kept;
+    view.focusPersonId = anchorPersonId;
+    return treeNavigationFocusForPerson(personId, { projectId, preparation });
 }
 
 function navigateFamilyTreeToPerson(
