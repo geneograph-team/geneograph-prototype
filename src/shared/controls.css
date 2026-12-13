@@ -43,6 +43,14 @@
     border-color: var(--border-strong);
 }
 
+.button.primary:disabled,
+.button.primary:disabled:hover {
+    cursor: not-allowed;
+    filter: none;
+    opacity: .5;
+    transform: none;
+}
+
 .button.secondary:disabled,
 .button.secondary:disabled:hover {
     background: var(--surface-raised);

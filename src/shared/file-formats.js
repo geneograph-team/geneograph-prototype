@@ -18,6 +18,7 @@ const FILE_FORMATS = Object.freeze([
     { extensions: ['bmp'], mimeType: 'image/bmp', kind: 'img' },
     { extensions: ['tif', 'tiff'], mimeType: 'image/tiff', kind: 'img' },
     { extensions: ['heic'], mimeType: 'image/heic', kind: 'img' },
+    { extensions: ['djvu'], mimeType: 'image/vnd.djvu', kind: 'img' },
     { extensions: ['xls'], kind: 'sheet' },
     { extensions: ['doc'], kind: 'doc' },
     { extensions: ['rtf'], kind: 'doc' },

@@ -160,7 +160,7 @@ const runTests = (async () => {
         currentProjectId: () => 'p', validProjectById: () => current, archiveFolderById: () => ({ id: 'f' }),
         archiveText: key => key, archiveDocumentExtension: name => name.split('.').at(-1),
         archiveDocumentExtensions: new Set(['txt']), archiveImageExtensions: new Set(['jpg']), archiveDocumentMaxBytes: 20 * 1024 * 1024,
-        fileFormatFor: extension => ({ jpg: { kind: 'img' }, txt: { kind: 'doc' } })[extension] || null,
+        fileFormatFor: extension => ({ jpg: { kind: 'img' }, tif: { kind: 'img' }, txt: { kind: 'doc' } })[extension] || null,
         archiveValidateDocument: async () => {}, archiveValidateImage: async file => { if (file.name === 'broken.jpg') throw Error('bad'); },
         uploadCommitBatchSize: 16, uploadYield: async () => { yields++; },
         crypto: { randomUUID: () => String(++ids) }, URL: { createObjectURL: () => 'blob:original' },
@@ -169,7 +169,13 @@ const runTests = (async () => {
             assert.equal(options.placeReferences, false); dirty++;
         }
     });
+    const rejectionStart = archive.indexOf('function archiveFileRejection(');
+    vm.runInContext(archive.slice(rejectionStart, archive.indexOf('function archiveValidateImage(', rejectionStart)), archiveContext);
     vm.runInContext(archive.slice(start, end), archiveContext);
+    archiveContext.formatMediaBytes = String;
+    for (const [name, size, reason] of [['scan.tif', 5, 'unsupportedScan'], ['clip.mp4', 5, 'unsupportedFormat'],
+        ['empty.txt', 0, 'emptyFile'], ['large.txt', 21 * 1024 * 1024, 'tooLarge'], ['note.txt', 5, '']])
+        assert.equal(archiveContext.archiveFileRejection({ name, size }), reason && 'documents.' + reason, name);
     const good = { name: 'good.jpg', size: 10, type: 'image/jpeg' }, bad = { name: 'broken.jpg', size: 10 }, unsupported = { name: 'bad.exe', size: 10 };
     archiveContext.files = [good, bad, unsupported];
     archiveContext.onResult = (file, status) => events.push(file.name + ':' + status);

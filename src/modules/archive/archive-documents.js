@@ -103,6 +103,23 @@ function archiveReleaseDocument(fileId) {
     archiveDocumentBytes.delete(fileId);
 }
 
+// Why a chosen file cannot be added, judging by its name and size, or '' when it can.
+function archiveFileRejection(file) {
+    const extension = archiveDocumentExtension(file.name);
+    if (!archiveDocumentExtensions.has(extension) && !archiveImageExtensions.has(extension)) {
+        const scan = fileFormatFor(extension)?.kind === 'img';
+        return archiveText(scan ? 'documents.unsupportedScan' : 'documents.unsupportedFormat', {
+            format: extension.toUpperCase(),
+            formats: [...archiveImageExtensions, ...archiveDocumentExtensions].filter(item => item !== 'jpeg')
+                .map(item => item.toUpperCase()).join(', ')
+        });
+    }
+    if (!file.size) return archiveText('documents.emptyFile');
+    if (file.size > archiveDocumentMaxBytes)
+        return archiveText('documents.tooLarge', { size: formatMediaBytes(file.size), mb: archiveDocumentMaxBytes / 1048576 });
+    return '';
+}
+
 function archiveValidateImage(source, extension) {
     return inspectUploadImage(source, { mimeType: fileFormatFor(extension)?.mimeType || '', maxBytes: archiveDocumentMaxBytes });
 }
@@ -543,8 +560,9 @@ async function archiveImportFiles(selected, { projectId = currentProjectId(), fo
                 continue;
             }
             const extension = archiveDocumentExtension(source.name);
-            if (!(archiveDocumentExtensions.has(extension) || archiveImageExtensions.has(extension)) || source.size > archiveDocumentMaxBytes || source.size === 0) {
-                report('error', archiveText('documents.unsupported'));
+            const rejection = archiveFileRejection(source);
+            if (rejection) {
+                report('error', rejection);
                 continue;
             }
             try {
@@ -627,9 +645,10 @@ function archiveBindStagedImport({ modal, input, drop, errorHost, chooseButton, 
             let processed = 0;
             for (const file of incoming) {
                 const extension = archiveDocumentExtension(file.name);
-                if (!(archiveDocumentExtensions.has(extension) || archiveImageExtensions.has(extension)) || !file.size || file.size > archiveDocumentMaxBytes)
+                const rejection = archiveFileRejection(file);
+                if (rejection)
                 {
-                    errors.reject(file, archiveText('documents.unsupported'));
+                    errors.reject(file, rejection);
                     failed++;
                 }
                 else
