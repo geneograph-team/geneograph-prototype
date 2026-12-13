@@ -200,7 +200,9 @@
       "delete": "Delete",
       "openInNotes": "Open in Notes",
       "makeBoardOnly": "Make canvas-only",
-      "saveAsNote": "Save as note"
+      "saveAsNote": "Save as note",
+      "editPlace": "Edit place",
+      "syncPlace": "Sync with Places"
     }
   },
   "create": {
@@ -327,7 +329,7 @@
     "fitToImage": "Fit to image",
     "linkedProjectPlace": "Linked project place",
     "boardOnlyPlace": "Canvas-only place",
-    "changePlace": "Change place",
+    "changePlace": "Change linked place",
     "openInPlaces": "Open in Places",
     "makeBoardOnly": "Make canvas-only",
     "opacity": "Opacity",
@@ -454,7 +456,8 @@
     "archivedProjectNote": "Archived project note",
     "saveAsNoteHint": "Save as note to keep this text in Notes",
     "placeActions": "Place actions",
-    "imageActions": "Image actions"
+    "imageActions": "Image actions",
+    "linkPlace": "Link to a place"
   },
   "pickers": {
     "projectPlace": "Project place",
@@ -699,7 +702,8 @@
     "chooseOrUseName": "Choose a place from the results or use the entered name on this canvas.",
     "updated": "Place object updated.",
     "added": "Place added to canvas.",
-    "nowBoardOnly": "Place is now canvas-only."
+    "nowBoardOnly": "Place is now canvas-only.",
+    "linkedKeepsData": "Place linked. The canvas keeps its own details, which differ from Places."
   },
   "imagePicker": {
     "noProjectPhotos": "No project photos yet.",
@@ -742,7 +746,8 @@
   "history": {
     "reviewUndoBlocked": "This review cannot be undone because affected records changed.",
     "reviewRedoBlocked": "This review cannot be redone because affected records changed.",
-    "noteChangedSkipped": "The note changed in Notes, so this step was skipped."
+    "noteChangedSkipped": "The note changed in Notes, so this step was skipped.",
+    "placeChangedSkipped": "The place changed in Places, so this step was skipped."
   },
   "library": {
     "discover": {
@@ -1307,5 +1312,30 @@
     "enterTitle": "Enter a title for the note.",
     "saved": "Sticky saved as a note.",
     "unavailable": "This sticky can no longer be saved as a note."
+  },
+  "placeDetails": {
+    "title": "Edit place",
+    "name": "Place name",
+    "linkedDescription": "Changes stay on this canvas. The linked place in Places does not change until you sync it.",
+    "boardOnlyDescription": "This place exists only on this canvas.",
+    "locationHelp": "Use decimal degrees. Leave the radius empty for an exact point.",
+    "saved": "Place updated on the canvas."
+  },
+  "placeSync": {
+    "title": "Sync place",
+    "description": "Choose what to copy between the canvas and Places. Anything you do not choose stays different.",
+    "onCanvas": "On this canvas",
+    "inPlaces": "In Places",
+    "copyToPlaces": "Copy to Places",
+    "differs": "Differs from Places",
+    "reviewHint": "Review and sync the differences",
+    "applied": "Reviewed changes applied.",
+    "changed": "The place changed since this review opened. Check the latest values and choose again.",
+    "unavailable": "There is nothing left to sync for this place.",
+    "fields": {
+      "name": "Name",
+      "alternativeNames": "Alternative names",
+      "location": "Location"
+    }
   }
 }

@@ -870,6 +870,43 @@ function setPlaceEditorNameError(message = '')
     input?.setAttribute('aria-invalid', String(Boolean(message)));
 }
 
+function placeLocationKey(place)
+{
+    return JSON.stringify([storedPlaceCoordinateKey(place.coordinates),
+        placeHasRadiusValue(place) ? Number(place.approximateRadiusMeters) : null]);
+}
+
+// Writes the given name, alternative names and location to a place, and keeps
+// its sample provenance, import match and review decisions in step. Location is
+// coordinates and approximateRadiusMeters together; a null radius means exact.
+function writePlaceDetails(place, details)
+{
+    const isNew = place.name === undefined;
+    const previousName = place.name;
+    const previousAlternatives = placeAlternativeNames(place).slice();
+    const previousLocation = placeLocationKey(place);
+    if (!isNew && typeof invalidateGedcomPlaceMatch === 'function') invalidateGedcomPlaceMatch(place);
+    if (Object.hasOwn(details, 'name')) place.name = details.name;
+    place.alternativeNames = normalizePlaceAlternativeNames(details.alternativeNames || previousAlternatives, place.name);
+    if (Object.hasOwn(details, 'coordinates'))
+    {
+        place.coordinates = clonePlaceEditorCoordinates(details.coordinates);
+        if (details.approximateRadiusMeters === null) delete place.approximateRadiusMeters;
+        else place.approximateRadiusMeters = details.approximateRadiusMeters;
+    }
+    if (!isNew)
+    {
+        if (place.name !== previousName) markBuiltInSampleFieldAuthored(place, 'name');
+        place.alternativeNames.forEach((name, index) =>
+        {
+            if (name !== previousAlternatives[index]) markBuiltInSampleFieldAuthored(place, `alternativeNames.${index}`);
+        });
+        if (placeLocationKey(place) !== previousLocation)
+            clearPlaceReviewDismissals(place.id, PLACE_REVIEW_COORDINATE_ISSUE_TYPES);
+    }
+    place.updatedAt = new Date().toISOString();
+}
+
 function commitPlaceEditorDraft()
 {
     const draft = syncPlaceEditorDraftFromModal();
@@ -924,32 +961,14 @@ function commitPlaceEditorDraft()
         || JSON.stringify(existing.alternativeNames || []) !== JSON.stringify(draft.alternativeNames)
         || coordinatesChanged
         || radiusChanged;
-    if (existing && typeof invalidateGedcomPlaceMatch === 'function') invalidateGedcomPlaceMatch(existing);
-    const previousAlternatives = existing ? placeAlternativeNames(existing).slice() : [];
-    const nameChanged = Boolean(existing && existing.name !== draft.name);
-    place.name = draft.name;
-    place.alternativeNames = draft.alternativeNames.slice();
-    if (existing)
-    {
-        if (nameChanged) markBuiltInSampleFieldAuthored(place, 'name');
-        place.alternativeNames.forEach((name, index) =>
-        {
-            if (name !== previousAlternatives[index]) markBuiltInSampleFieldAuthored(place, `alternativeNames.${index}`);
-        });
-    }
-    place.coordinates = clonePlaceEditorCoordinates(draft.coordinates);
-    if (draft.approximateRadiusMeters !== null)
-    {
-        place.approximateRadiusMeters = draft.approximateRadiusMeters;
-    }
-    else delete place.approximateRadiusMeters;
+    writePlaceDetails(place, {
+        name: draft.name,
+        alternativeNames: draft.alternativeNames,
+        coordinates: draft.coordinates,
+        approximateRadiusMeters: draft.approximateRadiusMeters
+    });
     if (marker) place.marker = marker;
     else delete place.marker;
-    place.updatedAt = new Date().toISOString();
-    if (coordinatesChanged || radiusChanged)
-    {
-        clearPlaceReviewDismissals(place.id, PLACE_REVIEW_COORDINATE_ISSUE_TYPES);
-    }
     if (!existing) sampleData.places.unshift(place);
     if (placeChanged && typeof recordProjectActivity === 'function')
     {

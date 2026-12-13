@@ -569,18 +569,12 @@ function rewriteProjectPlaceReferences(place, replacement = null, changes = null
         }
         else if (kind === 'boardPlace')
         {
-            if (replacement)
-            {
-                record.id = keepId;
-                record.fallbackName = placePrimaryName(replacement) || replacement.name;
-            }
+            // The card keeps its own details; only the link changes.
+            if (replacement) record.id = keepId;
             else
             {
-                const name = String(record.fallbackName || placePrimaryName(place) || place.name || 'Place').trim();
                 delete record.id;
-                delete record.fallbackName;
                 record.scope = 'board';
-                record.name = name;
             }
         }
         else if (kind === 'array')

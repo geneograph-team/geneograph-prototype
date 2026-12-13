@@ -227,7 +227,7 @@ function validateSampleGeneographBoardNodes(sampleBoard)
                 if (
                     !ref
             || !['project', 'board'].includes(ref.scope)
-            || (ref.scope === 'board' && !String(ref.name || '').trim())
+            || !String(ref.name || '').trim()
             || (ref.scope === 'project' && (
                 !projectPlace
               || projectPlace.projectId !== board.projectId

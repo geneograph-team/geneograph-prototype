@@ -147,10 +147,14 @@ const authoredBoardInput = JSON.parse(before);
 const authoredBoardAsset = context.window.GENEO_SEED_BOARD_ASSETS[0];
 const authoredBoardRecord = authoredBoardInput.boards.find(board => board.id === authoredBoardAsset.id);
 authoredBoardRecord.diagram = structuredClone(authoredBoardAsset.payload.board.diagram);
+// The board file holds only the linked place's name; opening it fills in the card's own details (#876).
+for (const node of authoredBoardRecord.diagram.nodes)
+    if (node.type === 'place') node.placeRef = context.geneoBoardFilePlaceRef(node.placeRef, project.id);
+const authoredDiagram = JSON.stringify(authoredBoardRecord.diagram);
 const directlyAuthoredBoard = context.prepareProjectDraft(project, authoredBoardInput);
 assert.deepEqual(Array.from(directlyAuthoredBoard.errors), []);
 assert.equal(JSON.stringify(directlyAuthoredBoard.records.boards.find(board => board.id === authoredBoardAsset.id).diagram),
-    JSON.stringify(authoredBoardAsset.payload.board.diagram));
+    authoredDiagram);
 context.geneoApplyThemeDefaultsToDiagram(authoredBoardRecord.diagram);
 assert.equal(JSON.stringify(authoredBoardRecord.diagram), JSON.stringify(seededDiagram));
 const normalizedBoardInput = JSON.parse(before);
@@ -917,9 +921,13 @@ badImage.imageRef.legacyId = badImage.imageRef.id;
 badImage.imageCrop = { zoom: 0, x: 0, y: 0 };
 badPlaceNode.placeSizeMode = false;
 badPlaceNode.placeRef.legacyName = 'Old place';
+badPlaceNode.placeRef.alternativeNames = [''];
+badPlaceNode.placeRef.coordinates = { lat: 95, lng: 0 };
+badPlaceNode.placeRef.approximateRadiusMeters = 0;
 const invalidNodeDetails = context.prepareProjectDraft(project, invalidNodeDetailsInput);
 for (const [node, field] of [[badImage, 'imageRef.legacyId'], [badImage, 'imageCrop'],
-    [badPlaceNode, 'placeSizeMode'], [badPlaceNode, 'placeRef.legacyName']])
+    [badPlaceNode, 'placeSizeMode'], [badPlaceNode, 'placeRef.legacyName'], [badPlaceNode, 'placeRef.alternativeNames'],
+    [badPlaceNode, 'placeRef.coordinates'], [badPlaceNode, 'placeRef.approximateRadiusMeters']])
     assert.ok(invalidNodeDetails.errors.some(error => error.includes('/' + node.id + '.' + field)));
 const badCardInput = JSON.parse(before);
 const badCardNode = badCardInput.boards[0].diagram.nodes.find(node => node.type === 'person');

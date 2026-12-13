@@ -328,6 +328,8 @@ function openGeneographObjectContextMenu(targetId, clientX, clientY, surface = '
         { label: '', actions: [['delete', connections.length > 1 ? 'deleteConnections' : 'deleteConnection', icon.trash]] }
     ] : [
         ...(node?.type === 'image' && !geneoImageCropBlocker(node) ? [{ label: '', actions: [['crop', 'cropImage', icon.crop]] }] : []),
+        ...(node?.type === 'place' ? [{ label: '', actions: [['edit-place', 'editPlace', icon.edit],
+            ...(resolveGeneographPlace(node).differences.length ? [['sync-place', 'syncPlace', icon.swap]] : [])] }] : []),
         ...(node && geneoLinkedNote(node) ? [{ label: '', actions: [['open-note', 'openInNotes', icon.openlink], ['note-board-only', 'makeBoardOnly', icon.unlink]] }] : []),
         ...(node && geneoStickyCanSaveAsNote(node) ? [{ label: '', actions: [['save-note', 'saveAsNote', icon.note]] }] : []),
         { label: 'layerOrder', actions: [['forward', 'forward', icon.arrow], ['front', 'front', icon.doublechevronSidebar], ['backward', 'backward', icon.arrow], ['back', 'back', icon.doublechevronSidebar]] },
@@ -365,6 +367,8 @@ function openGeneographObjectContextMenu(targetId, clientX, clientY, surface = '
         closeGeneographObjectContextMenu();
         if (['forward', 'front', 'backward', 'back'].includes(action)) geneoApplyLayerOrder(action);
         else if (action === 'crop') geneoBeginImageCrop(node);
+        else if (action === 'edit-place') return openGeneographPlaceDetailsModal(node.id);
+        else if (action === 'sync-place') return openGeneographPlaceSyncModal(node.id);
         else if (action === 'open-note') return openGeneographStickyNote(node.id);
         else if (action === 'note-board-only') makeGeneographStickyBoardOnly(node.id);
         else if (action === 'save-note') return openGeneographSaveAsNoteModal(node.id);

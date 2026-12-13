@@ -337,54 +337,25 @@ function normalizeGeneographDrawingPoints(value)
 function normalizeGeneographPlaceRef(node, projectId = selectedGeneographBoard()?.projectId || '')
 {
     const source = node?.placeRef;
-    if (source?.scope === 'project')
-    {
-        const id = String(source.id || '').trim();
-        const place = id ? getPlace(id) : null;
-        if (place && place.projectId === projectId)
-        {
-            return {
-                scope: 'project',
-                id,
-                fallbackName: String(placePrimaryName(place) || place.name || source.fallbackName || 'Place').trim().slice(0, 160)
-            };
-        }
-        const fallbackName = String(source.fallbackName || '').trim().slice(0, 160);
-        return fallbackName ? { scope: 'board', name: fallbackName } : null;
-    }
-    if (source?.scope === 'board')
-    {
-        const name = String(source.name || '').replace(/\s+/g, ' ').trim().slice(0, 160);
-        return name ? { scope: 'board', name } : null;
-    }
-    return null;
+    if (!['project', 'board'].includes(source?.scope)) return null;
+    const details = geneoPlaceDetails(source);
+    if (!details.name) return null;
+    const place = source.scope === 'project' ? getPlace(source.id) : null;
+    // A card whose place is gone keeps its own details on the canvas.
+    return place && place.projectId === projectId
+        ? { scope: 'project', id: place.id, ...details } : { scope: 'board', ...details };
 }
 
+// A place card shows its own details; the linked place is read only to report
+// the fields that differ and to translate unchanged sample names.
 function resolveGeneographPlace(node, board = selectedGeneographBoard())
 {
     const ref = normalizeGeneographPlaceRef(node, board?.projectId || '');
-    if (!ref) return { ref: null, place: null, linked: false, name: 'Place', displayName: geneoText('node.place') };
-    if (ref.scope === 'project')
-    {
-        const place = getPlace(ref.id);
-        if (place && place.projectId === board?.projectId)
-        {
-            return {
-                ref,
-                place,
-                linked: true,
-                name: placePrimaryName(place) || place.name || ref.fallbackName || 'Place',
-                displayName: placePrimaryName(placeDisplayRecord(place))
-            };
-        }
-    }
-    return {
-        ref,
-        place: null,
-        linked: false,
-        name: ref.name || ref.fallbackName || 'Place',
-        displayName: ref.name || ref.fallbackName || geneoText('node.place')
-    };
+    if (!ref) return { ref: null, place: null, linked: false, differences: [], displayName: geneoText('node.place'), secondaryName: '' };
+    const place = ref.scope === 'project' ? getPlace(ref.id) : null;
+    const resolved = { ref, place, linked: Boolean(place), differences: place ? geneoPlaceDifferences(ref, place) : [] };
+    const shown = geneoPlaceShownDetails(resolved);
+    return { ...resolved, displayName: placePrimaryName(shown), secondaryName: placeSecondaryName(shown) };
 }
 
 function normalizeGeneographBoardAsset(asset)

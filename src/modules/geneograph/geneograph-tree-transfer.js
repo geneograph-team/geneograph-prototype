@@ -135,7 +135,7 @@ function geneoPlaceTransferItems(placeIds)
             const defaults = geneoNodeDefaults('place');
             return {
                 type: 'place',
-                placeRef: { scope: 'project', id: place.id, fallbackName: placeName(place).slice(0, 160) },
+                placeRef: geneoProjectPlaceRef(place),
                 placeSizeMode: 'auto',
                 width: defaults.width,
                 height: defaults.height,

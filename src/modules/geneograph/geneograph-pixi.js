@@ -1079,6 +1079,7 @@ var GeneoPixiRenderer = (function (global)
             container.addChild(pin, buildCardName(node, { nameText: descriptor.placeName, nameFont: fontSize + 'px',
                 nameX: node.x + 44, nameY: node.y + node.height / 2, align: 'left',
                 available: Math.max(1, node.width - 58) }, color));
+            syncPersonLinkIndicator(shared, view, descriptor);
         }
         else if (descriptor.richText?.texture)
         {

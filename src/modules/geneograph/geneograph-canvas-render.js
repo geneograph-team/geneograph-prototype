@@ -1170,6 +1170,7 @@ function renderGeneographObject(node, { snapshot = false } = {})
     const boardPerson = node.type === 'person' ? getGeneographPerson(node.personId) : null;
     const treeMatch = boardPerson?.treePersonId ? getPerson(boardPerson.treePersonId) : null;
     const personLinked = Boolean(treeMatch && !treeMatch.deleted && treeMatch.projectId === currentProjectId());
+    const placeDiffers = !snapshot && node.type === 'place' && resolveGeneographPlace(node).differences.length > 0;
     const personCardCount = boardPerson ? geneoPersonOccurrenceCounts(selectedGeneographDiagram()).get(boardPerson.id) || 0 : 0;
     const highlight = geneoCanvasRuntime.objectHighlight || 'none';
     const highlighted = highlight === node.type
@@ -1311,6 +1312,7 @@ function renderGeneographObject(node, { snapshot = false } = {})
                 node.id
             )}"
           ${node.type === 'shape' ? `data-geneo-shape-kind="${escapeHtml(normalizeGeneographShapeKind(node.shapeKind))}"` : ''}
+          ${placeDiffers ? 'data-geneo-place-differs' : ''}
           ${boardPerson && personSettings?.fields.linkIndicator ? `data-geneo-person-link-status="${personLinked ? 'linked' : boardPerson.treePersonId ? 'attention' : 'board'}"` : ''}
           ${
                 personSettings
@@ -1339,7 +1341,7 @@ function renderGeneographObject(node, { snapshot = false } = {})
           tabindex="0"
           aria-label="${escapeHtml(
                 geneoNodeTitle(node)
-            )}${boardPerson && personSettings?.fields.linkIndicator ? `, ${geneoText(personLinked ? 'link.linked' : boardPerson.treePersonId ? 'link.needsAttention' : 'link.boardOnly')}` : ''}${boardPerson && personCardCount > 1 ? `, ${geneoText('card.occurrences', { count: personCardCount })}` : ''}">
+            )}${boardPerson && personSettings?.fields.linkIndicator ? `, ${geneoText(personLinked ? 'link.linked' : boardPerson.treePersonId ? 'link.needsAttention' : 'link.boardOnly')}` : ''}${boardPerson && personCardCount > 1 ? `, ${geneoText('card.occurrences', { count: personCardCount })}` : ''}${placeDiffers ? `, ${escapeHtml(geneoText('placeSync.differs'))}` : ''}">
           <div
             class="geneo-node-content">
             ${renderGeneographNodeContent(

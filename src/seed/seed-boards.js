@@ -11,6 +11,8 @@ sampleData.boards = geneoSeedBoardEntries.map(entry =>
     if (payload.viewport) state.geneoBoardViewports[entry.id] = structuredClone(payload.viewport);
     const diagram = structuredClone(payload.board.diagram);
     geneoApplyThemeDefaultsToDiagram(diagram);
+    for (const node of diagram.nodes)
+        if (node.type === 'place') node.placeRef = geneoBoardFilePlaceRef(node.placeRef, entry.projectId);
     return {
         id: entry.id,
         projectId: entry.projectId,

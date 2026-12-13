@@ -946,6 +946,13 @@ function bindGeneographCanvasObjects(root)
                         return;
                     }
 
+                    if (node?.type === 'place' && !geneoNodeEffectiveLocked(node))
+                    {
+                        event.preventDefault();
+                        openGeneographPlaceDetailsModal(node.id);
+                        return;
+                    }
+
                     if (
                         node
                 && [

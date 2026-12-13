@@ -19,6 +19,7 @@ const GROUPS = {
     ],
     'pickers': [
         'geneograph-place-picker.js',
+        'geneograph-place-sync.js',
         'geneograph-note-picker.js',
         'geneograph-canvas-handlers.js',
         'geneograph-relative-picker.js',

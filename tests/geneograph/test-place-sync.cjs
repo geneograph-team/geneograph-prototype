@@ -1,0 +1,223 @@
+'use strict';
+
+// Place cards keep their own details (#876): local edits, the differences from
+// the linked place, reviewed sync in both directions with Undo and Redo,
+// linking and unlinking, place deletion and merge, and .ggboard files.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const section = require('./source-section.cjs');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
+
+const read = file => fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8');
+const plain = value => JSON.parse(JSON.stringify(value));
+const town = () => ({ id: 'p', projectId: 'p1', name: 'Old Town, Norfolk', alternativeNames: ['Oldtown'],
+    coordinates: { lat: 52.5, lng: 1.25 }, approximateRadiusMeters: 2000, marker: { color: 'red' }, description: 'Keep me' });
+const townDetails = () => ({ name: 'Old Town, Norfolk', alternativeNames: ['Oldtown'],
+    coordinates: { lat: 52.5, lng: 1.25 }, approximateRadiusMeters: 2000 });
+
+function createContext()
+{
+    const board = { id: 'b1', projectId: 'p1', diagram: { nodes: [] } };
+    const undo = [];
+    const toasts = [];
+    const calls = { edited: 0, activity: 0, touched: 0 };
+    const context = installI18n(vm.createContext({
+        console, structuredClone,
+        state: { language: 'en' },
+        document: { documentElement: { lang: 'en' } },
+        sampleData: { places: [town(), { id: 'q', projectId: 'p1', name: 'New Town', alternativeNames: [], coordinates: null },
+            { id: 'x', projectId: 'p2', name: 'Old Town, Norfolk', alternativeNames: [], coordinates: null }], boards: [board] },
+        cleanEditFieldValue: value => String(value ?? '').trim(),
+        placeLocalizedDisplayText: place => place?.name || '',
+        selectedGeneographBoard: () => board,
+        getGeneographNode: id => board.diagram.nodes.find(node => node.id === id) || null,
+        geneoPushHistory: () => undo.push(JSON.stringify(board.diagram)),
+        geneoPushHistorySnapshot: snapshot => undo.push(snapshot),
+        touchGeneographBoard: () => { calls.touched++; },
+        markPrototypeSessionEdited: () => { calls.edited++; },
+        recordProjectActivity: () => { calls.activity++; },
+        renderGeneographEditorPreserveScroll() {},
+        geneoToast: key => toasts.push(key),
+        markBuiltInSampleFieldAuthored() {},
+        clearPlaceReviewDismissals() {},
+        PLACE_REVIEW_COORDINATE_ISSUE_TYPES: []
+    }));
+    context.geneoText = key => key;
+    vm.runInContext(read('modules/places/place-record-helpers.js'), context);
+    vm.runInContext(read('modules/places/editor.js'), context);
+    vm.runInContext(read('modules/geneograph/geneograph-place-sync.js'), context);
+    const records = read('modules/geneograph/geneograph-board-records.js');
+    vm.runInContext(section(records, 'normalizeGeneographPlaceRef', 'normalizeGeneographBoardAsset'), context);
+    vm.runInContext(section(read('modules/geneograph/geneograph-place-picker.js'), 'makeGeneographPlaceBoardOnly', 'openGeneographPlaceInPlaces'), context);
+    vm.runInContext('markBuiltInSampleFieldAuthored = () => {}; clearPlaceReviewDismissals = () => {};', context);
+    const add = placeRef => { const node = { id: `n${board.diagram.nodes.length}`, type: 'place', placeRef }; board.diagram.nodes.push(node); return node; };
+    const place = id => context.sampleData.places.find(item => item.id === id);
+    const linked = () => add(plain(context.geneoProjectPlaceRef(place('p'))));
+    const resolve = node => context.resolveGeneographPlace(node);
+    return { context, board, undo, toasts, calls, add, place, linked, resolve };
+}
+
+function testLocalEditsStayLocal()
+{
+    const { context, undo, place, linked, resolve, add, board } = createContext();
+    const node = linked();
+    assert.deepEqual(plain(resolve(node).differences), [], 'A new linked card matches its place');
+    assert.equal(resolve(node).displayName, 'Old Town');
+    const before = JSON.stringify(place('p'));
+    assert.equal(context.saveGeneographPlaceDetails(node.id, { ...townDetails(), name: 'Canvas Town', coordinates: null }), true);
+    assert.equal(JSON.stringify(place('p')), before, 'A card edit never changes the place');
+    assert.deepEqual(plain(node.placeRef), { scope: 'project', id: 'p', name: 'Canvas Town', alternativeNames: ['Oldtown'],
+        coordinates: null, approximateRadiusMeters: null }, 'The link stays and a radius needs a point');
+    assert.deepEqual(plain(resolve(node).differences), ['name', 'location']);
+    assert.equal(undo.length, 1, 'One Undo step');
+    assert.equal(context.saveGeneographPlaceDetails(node.id, node.placeRef), false, 'An unchanged save does nothing');
+    assert.equal(context.saveGeneographPlaceDetails(node.id, { name: '  ' }), false, 'A name is required');
+    assert.equal(undo.length, 1);
+
+    place('p').name = 'Renamed in Places';
+    assert.equal(resolve(node).displayName, 'Canvas Town', 'A change in Places never changes the card');
+    const reopened = plain(board);
+    assert.equal(context.resolveGeneographPlace(reopened.diagram.nodes[0], reopened).displayName, 'Canvas Town');
+
+    const local = add({ scope: 'board', name: 'Paris, France', alternativeNames: [], coordinates: null, approximateRadiusMeters: null });
+    assert.equal(context.saveGeneographPlaceDetails(local.id, { name: 'Lyon, France', alternativeNames: ['Lugdunum'],
+        coordinates: { lat: 45.76, lng: 4.84 }, approximateRadiusMeters: 500 }), true);
+    assert.equal(resolve(local).displayName, 'Lyon');
+    assert.equal(resolve(local).secondaryName, 'France');
+    assert.deepEqual(plain(local.placeRef.alternativeNames), ['Lugdunum']);
+    assert.deepEqual(plain(resolve(local).differences), [], 'A canvas-only place has nothing to compare');
+}
+
+function testReadForm()
+{
+    const { context } = createContext();
+    const stored = { ...townDetails(), coordinates: { lat: 52.123456789, lng: 1.25 } };
+    const shown = { ...stored, name: 'Старый город', alternativeNames: ['Олдтаун'] };
+    const values = { name: shown.name, alternativeNames: shown.alternativeNames.join('\n'), ...plain(context.geneoPlaceLocationText(stored)) };
+    const readForm = changes => context.geneoReadPlaceForm({ ...values, ...changes }, shown, stored);
+    assert.deepEqual(plain(readForm({}).details), stored, 'Untouched text keeps the stored values');
+    assert.equal(readForm({ name: '' }).field, 'name');
+    assert.equal(readForm({ latitude: '95' }).field, 'latitude');
+    assert.equal(readForm({ latitude: '', longitude: '' }).field, 'latitude', 'A radius needs a point');
+    assert.equal(readForm({ radius: 'far' }).field, 'radius');
+    const edited = readForm({ latitude: '10', longitude: '20', radius: '', alternativeNames: 'Олдтаун\nNew' }).details;
+    assert.deepEqual(plain(edited), { name: 'Old Town, Norfolk', alternativeNames: ['Oldtown', 'New'],
+        coordinates: { lat: 10, lng: 20 }, approximateRadiusMeters: null });
+    assert.equal(readForm({ latitude: '', longitude: '', radius: '' }).details.coordinates, null);
+}
+
+function testSyncBothDirections()
+{
+    const { context, undo, calls, place, linked, resolve } = createContext();
+    const node = linked();
+    const details = { name: 'Canvas Town', alternativeNames: ['Canvas alias'], coordinates: { lat: 10, lng: 20 }, approximateRadiusMeters: null };
+    context.saveGeneographPlaceDetails(node.id, details);
+    undo.length = 0;
+    const signature = () => context.geneoPlaceSyncSignature(resolve(node));
+    const state = () => JSON.stringify([node.placeRef, place('p')]);
+    let before = state();
+    assert.equal(context.applyGeneographPlaceSync(node.id, {}, signature()), false, 'Nothing is chosen by default');
+    assert.equal(context.applyGeneographPlaceSync(node.id, { name: 'places' }, 'stale'), false, 'A stale review is refused');
+    assert.equal(state(), before);
+    assert.equal(undo.length, 0);
+
+    // Mixed directions in one review; the unchosen field stays different.
+    assert.equal(context.applyGeneographPlaceSync(node.id, { name: 'places', location: 'board' }, signature()), true);
+    assert.equal(place('p').name, 'Canvas Town');
+    assert.deepEqual(plain(place('p').coordinates), { lat: 52.5, lng: 1.25 });
+    assert.deepEqual(plain(node.placeRef.coordinates), { lat: 52.5, lng: 1.25 });
+    assert.equal(node.placeRef.approximateRadiusMeters, 2000);
+    assert.deepEqual(plain(resolve(node).differences), ['alternativeNames']);
+    assert.equal(place('p').description, 'Keep me');
+    assert.deepEqual(plain(place('p').marker), { color: 'red' }, 'Other place data is kept');
+    assert.deepEqual([undo.length, calls.edited, calls.activity], [1, 1, 1]);
+
+    const entry = JSON.parse(undo[0]);
+    assert.equal(context.geneoRestorePlaceHistory(entry), true, 'Undo restores both records');
+    assert.deepEqual(plain(node.placeRef), { scope: 'project', id: 'p', ...details });
+    assert.equal(place('p').name, 'Old Town, Norfolk');
+    assert.equal(context.geneoRestorePlaceHistory({ ...entry, side: 'after' }), true, 'Redo applies it again');
+    assert.equal(place('p').name, 'Canvas Town');
+    place('p').name = 'Later edit';
+    assert.equal(context.geneoPlaceHistoryCanRestore(entry), false);
+    assert.equal(context.geneoRestorePlaceHistory(entry), false, 'A later change in Places is never overwritten');
+    assert.equal(place('p').name, 'Later edit');
+
+    // Places to canvas only: the place is not written.
+    before = JSON.stringify(place('p'));
+    assert.equal(context.applyGeneographPlaceSync(node.id, { name: 'board', alternativeNames: 'board' }, signature()), true);
+    assert.equal(JSON.stringify(place('p')), before);
+    assert.equal(node.placeRef.name, 'Later edit');
+    assert.deepEqual(plain(resolve(node).differences), []);
+    assert.equal(context.applyGeneographPlaceSync(node.id, { name: 'board' }, signature()), false, 'A repeat does nothing');
+}
+
+function testLinks()
+{
+    const { context, place, linked, resolve, add, toasts } = createContext();
+    assert.equal(context.geneoPlaceRefForLink(null, place('q')).name, 'New Town');
+    const same = linked();
+    assert.equal(context.geneoPlaceRefForLink(same, place('q')).name, 'New Town', 'An unedited card takes the new place');
+    context.saveGeneographPlaceDetails(same.id, { ...townDetails(), name: 'Canvas Town' });
+    const relinked = plain(context.geneoPlaceRefForLink(same, place('q')));
+    assert.deepEqual([relinked.id, relinked.name], ['q', 'Canvas Town'], 'An edited card keeps its data');
+    const local = add({ scope: 'board', name: 'Local', alternativeNames: [], coordinates: null, approximateRadiusMeters: null });
+    local.placeRef = plain(context.geneoPlaceRefForLink(local, place('p')));
+    assert.equal(local.placeRef.name, 'Local');
+    assert.deepEqual(plain(resolve(local).differences), ['name', 'alternativeNames', 'location']);
+
+    const before = JSON.stringify(place('p'));
+    context.makeGeneographPlaceBoardOnly(same.id);
+    assert.deepEqual(plain(same.placeRef), { scope: 'board', ...townDetails(), name: 'Canvas Town' }, 'Unlinking keeps the details');
+    assert.equal(JSON.stringify(place('p')), before);
+    assert.equal(toasts.at(-1), 'placePicker.nowBoardOnly');
+
+    // A place of another project or a missing place is never shown as linked.
+    for (const id of ['x', 'missing'])
+        assert.equal(resolve(add({ scope: 'project', id, ...townDetails() })).linked, false);
+}
+
+function testBoardFiles()
+{
+    const { context, place } = createContext();
+    const open = ref => plain(context.geneoBoardFilePlaceRef(ref, 'p1'));
+    const details = { name: 'Canvas Town', alternativeNames: ['Alias'], coordinates: { lat: 1, lng: 2 }, approximateRadiusMeters: 300 };
+    const file = { scope: 'project', id: 'p', fallbackName: 'Old Town', ...details };
+    assert.equal(context.geneoValidBoardFilePlaceRef(file), true);
+    assert.deepEqual(open(file), { scope: 'project', id: 'p', ...details }, 'The card keeps its own details and link');
+    assert.deepEqual(open({ ...file, fallbackName: 'Elsewhere' }), { scope: 'board', ...details }, 'Another place is not linked');
+    assert.deepEqual(open({ ...file, id: 'x' }), { scope: 'board', ...details });
+    // Files saved before cards had their own details.
+    assert.deepEqual(open({ scope: 'project', id: 'p', fallbackName: 'Old Town' }), plain(context.geneoProjectPlaceRef(place('p'))));
+    assert.deepEqual(open({ scope: 'project', id: 'gone', fallbackName: 'Lost' }),
+        { scope: 'board', name: 'Lost', alternativeNames: [], coordinates: null, approximateRadiusMeters: null });
+    assert.equal(context.geneoValidBoardFilePlaceRef({ scope: 'board', name: 'Paris' }), true);
+    for (const bad of [{ scope: 'board', name: ' ' }, { scope: 'project', id: 'p' }, { ...file, name: '' },
+        { ...file, alternativeNames: 'Alias' }, { ...file, alternativeNames: [1] }, { ...file, coordinates: { lat: 95, lng: 0 } },
+        { ...file, coordinates: null }, { ...file, approximateRadiusMeters: -1 }, null])
+        assert.equal(context.geneoValidBoardFilePlaceRef(bad), false, JSON.stringify(bad));
+}
+
+function testReviewRows()
+{
+    const { context, resolve, linked } = createContext();
+    const node = linked();
+    context.saveGeneographPlaceDetails(node.id, { ...townDetails(), name: '<b>Canvas</b>', coordinates: null });
+    const rendered = [];
+    context.geneoReviewComparisonRow = (...args) => { rendered.push(args); return ''; };
+    context.renderGeneographPlaceSyncRows(resolve(node), { name: 'places' });
+    assert.deepEqual(rendered.map(row => row.slice(0, 4)), [
+        ['placeSync.fields.name', '<b>Canvas</b>', 'Old Town, Norfolk', 'board'],
+        ['placeSync.fields.location', 'review.empty', rendered[1][2], '']], 'Only differing fields, with nothing chosen by default');
+    assert.match(rendered[1][2], /52\.5.*1\.25/);
+}
+
+testLocalEditsStayLocal();
+testReadForm();
+testSyncBothDirections();
+testLinks();
+testBoardFiles();
+testReviewRows();
+console.log('Canvas place details, reviewed sync, link and board file checks passed.');

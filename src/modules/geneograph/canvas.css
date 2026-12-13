@@ -209,7 +209,8 @@
     container-type: size;
 }
 
-.geneo-node-person[data-geneo-person-link-status]::after {
+.geneo-node-person[data-geneo-person-link-status]::after,
+.geneo-node-place[data-geneo-place-differs]::after {
     content: '';
     position: absolute;
     top: 7px;
@@ -226,7 +227,8 @@
     background: var(--brand-green-500);
 }
 
-.geneo-node-person[data-geneo-person-link-status="attention"]::after {
+.geneo-node-person[data-geneo-person-link-status="attention"]::after,
+.geneo-node-place[data-geneo-place-differs]::after {
     background: var(--red);
 }
 
@@ -3029,3 +3031,39 @@ body.mobile-details-open:has(.geneo-inspector) #modalBackdrop.modal-backdrop.ope
     z-index: 180;
 }
 
+
+/* Place details and sync with Places (#876). */
+.geneo-place-details-modal {
+    width: min(560px, calc(100vw - 48px));
+}
+
+.geneo-place-details-modal .modal-body {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.geneo-place-details-modal .field,
+.geneo-place-details-location {
+    min-width: 0;
+}
+
+.geneo-place-details-modal textarea {
+    min-height: 76px;
+    resize: vertical;
+}
+
+.geneo-place-details-location {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: var(--space-3);
+}
+
+.geneo-place-details-error {
+    margin: 0;
+    color: var(--red);
+    font-size: 13px;
+}
+
+.geneo-place-details-error:empty {
+    display: none;
+}

@@ -94,7 +94,7 @@ function geneoReviewComparisonRow(label, boardText, treeText, source, attributes
 {
     const transfer = direction =>
     {
-        const description = `${label}: ${geneoReviewDisplay(direction === 'board' ? 'Copy to Family Tree' : 'Copy to board')}`;
+        const description = `${label}: ${options.labels?.[direction] || geneoReviewDisplay(direction === 'board' ? 'Copy to Family Tree' : 'Copy to board')}`;
         return `<button type="button" class="gr-transfer ${source === direction ? 'is-selected' : ''} ${direction === 'tree' ? 'is-left' : ''}" ${attributes}
             data-source="${direction}" aria-pressed="${source === direction}" aria-label="${escapeHtml(description)}" title="${escapeHtml(description)}" ${options[direction + 'Blocked'] ? 'disabled' : ''}>${icon.arrow}</button>`;
     };

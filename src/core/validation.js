@@ -1706,15 +1706,26 @@ function validateProjectBoardNodes(boardValidation)
             for (const field of ['placeId', 'placeName'])
                 if (Object.hasOwn(node, field)) errors.push(owner + '/' + node.id + ' contains retired place field ' + field);
         if (node.type === 'place' && (!isProjectDataRecord(node.placeRef) || !(node.placeRef.scope === 'board'
-            ? typeof node.placeRef.name === 'string' && node.placeRef.name.trim()
-            : node.placeRef?.scope === 'project' && typeof node.placeRef.id === 'string' && node.placeRef.id.trim()
-                && typeof node.placeRef.fallbackName === 'string')))
-            errors.push(owner + '/' + node.id + '.placeRef requires a local name or project place ID.');
+            || (node.placeRef.scope === 'project' && typeof node.placeRef.id === 'string' && node.placeRef.id.trim()))
+            || typeof node.placeRef.name !== 'string' || !node.placeRef.name.trim()))
+            errors.push(owner + '/' + node.id + '.placeRef requires a name and, when linked, a project place ID.');
         if (node.type === 'image' && isProjectDataRecord(node.imageRef))
             rejectUnknownFields(nodePath + '.imageRef', node.imageRef, ['scope', 'id']);
         if (node.type === 'place' && isProjectDataRecord(node.placeRef))
             rejectUnknownFields(nodePath + '.placeRef', node.placeRef,
-                node.placeRef.scope === 'board' ? ['scope', 'name'] : ['scope', 'id', 'fallbackName']);
+                ['scope', 'name', 'alternativeNames', 'coordinates', 'approximateRadiusMeters', ...(node.placeRef.scope === 'project' ? ['id'] : [])]);
+        if (node.type === 'place' && isProjectDataRecord(node.placeRef))
+        {
+            const { alternativeNames, coordinates, approximateRadiusMeters: radius } = node.placeRef;
+            if (!Array.isArray(alternativeNames) || alternativeNames.some(name => typeof name !== 'string' || !name.trim()))
+                errors.push(nodePath + '.placeRef.alternativeNames must be a list of names.');
+            if (coordinates !== null && !(isProjectDataRecord(coordinates)
+                && Number.isFinite(coordinates.lat) && Math.abs(coordinates.lat) <= 90
+                && Number.isFinite(coordinates.lng) && Math.abs(coordinates.lng) <= 180))
+                errors.push(nodePath + '.placeRef.coordinates must be null or a valid point.');
+            if (radius !== null && !(Number.isFinite(radius) && radius >= 1 && radius <= 1000000 && coordinates))
+                errors.push(nodePath + '.placeRef.approximateRadiusMeters must be null or 1 to 1,000,000 metres around a point.');
+        }
         if (node.type === 'place' && !['auto', 'manual'].includes(node.placeSizeMode))
             errors.push(nodePath + '.placeSizeMode must be auto or manual.');
         if (node.type === 'image' && node.imageCrop != null)

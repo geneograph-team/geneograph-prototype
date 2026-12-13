@@ -153,6 +153,13 @@ async function buildGeneographBoardFile(board = selectedGeneographBoard())
         const note = geneoLinkedNote(node, board);
         if (note) geneoDetachStickyNote(node, note);
     }
+    // The linked place's name lets an import recognise the place again.
+    for (const node of diagram.nodes)
+    {
+        if (node.type !== 'place') continue;
+        const { ref, place } = resolveGeneographPlace(node, board);
+        node.placeRef = place ? { ...ref, fallbackName: placePrimaryName(place) } : ref;
+    }
     for (const node of diagram.nodes)
     {
         if (node.type !== 'image') continue;
@@ -313,10 +320,7 @@ function validateGeneographBoardFile(payload)
         if (Object.hasOwn(node, 'noteRef')) throw geneoBoardFileError('objectInvalid');
         if (node.type === 'image' && (node.imageRef?.scope !== 'board' || !assets.has(node.imageRef.id)))
             throw geneoBoardFileError('imageRefInvalid');
-        if (node.type === 'place' && !(node.placeRef?.scope === 'board'
-            ? typeof node.placeRef.name === 'string' && node.placeRef.name.trim()
-            : node.placeRef?.scope === 'project' && typeof node.placeRef.id === 'string'
-              && typeof node.placeRef.fallbackName === 'string'))
+        if (node.type === 'place' && !geneoValidBoardFilePlaceRef(node.placeRef))
             throw geneoBoardFileError('objectInvalid');
         if (node.type === 'drawing' && (!Array.isArray(node.points) || node.points.length < 2
             || node.points.some(point => !Number.isFinite(point?.x) || !Number.isFinite(point?.y))))
@@ -365,13 +369,7 @@ function importGeneographBoardPayload(payload, projectId = currentProjectId())
         person.photoId = null;
     }
     for (const node of diagram.nodes)
-    {
-        if (node.type !== 'place' || node.placeRef?.scope !== 'project') continue;
-        const place = getPlace(node.placeRef.id);
-        if (!place || place.projectId !== projectId
-            || (placePrimaryName(place) || place.name) !== node.placeRef.fallbackName)
-            node.placeRef = { scope: 'board', name: node.placeRef.fallbackName || 'Place' };
-    }
+        if (node.type === 'place') node.placeRef = geneoBoardFilePlaceRef(node.placeRef, projectId);
     const now = new Date().toISOString();
     const board = normalizeGeneographBoardRecord({
         id: createRuntimeId('board'), projectId,

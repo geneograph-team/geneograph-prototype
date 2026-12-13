@@ -988,7 +988,7 @@ async function testItemAddToCanvas()
         noteDisplayTitle: note => note.title,
         structuredClone,
         getPlace: id => places.find(place => place.id === id) || null,
-        placePrimaryName: place => place.name,
+        geneoProjectPlaceRef: place => ({ scope: 'project', id: place.id, name: place.name }),
         archiveFileById: (id, projectId) => archiveFiles.find(file => file.id === id && file.projectId === projectId) || null,
         archiveImageSource: file => file?.previewUrl || '',
         geneoImageNodeSize: photo => ({ width: Math.round(photo.width / 2), height: Math.round(photo.height / 2) }),
@@ -1066,7 +1066,7 @@ async function testItemAddToCanvas()
     assert.deepEqual([...vm.runInContext('geneoBoardChooserDraft.ids', ctx)], ['pl1'], 'Other-project places are rejected');
     assert.equal(await ctx.geneoAddItemsToBoard('b1'), true);
     const placeNode = board.diagram.nodes.find(node => node.type === 'place');
-    assert.deepEqual({ ...placeNode.placeRef }, { scope: 'project', id: 'pl1', fallbackName: 'Pawford' });
+    assert.deepEqual({ ...placeNode.placeRef }, { scope: 'project', id: 'pl1', name: 'Pawford' });
     assert.equal(placeNode.placeSizeMode, 'auto');
     assert.equal(ctx.geneoPlaceTransferItems(['pl1']).onBoard(board, 'pl1'), true, 'Repeat place adds are skipped');
 

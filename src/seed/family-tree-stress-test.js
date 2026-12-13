@@ -110,7 +110,7 @@ function buildFamilyTreeStressTestBoards(draft)
         }
         addNode('text', 'qa-heading', -40, -180, 720, 80, { text: count + ' person cards · internal canvas QA' });
         addNode('place', 'qa-place', 940, -180, 240, 54,
-            { placeRef: { scope: 'board', name: 'QA location' }, placeSizeMode: 'manual' });
+            { placeRef: { scope: 'board', ...geneoPlaceDetails({ name: 'QA location' }) }, placeSizeMode: 'manual' });
         const familyId = 'family-rail', partners = members.slice(0, 2);
         diagram.families.push({ id: familyId, partnerIds: partners.map(personId),
             children: family.childIds.map(childId =>

@@ -2046,25 +2046,38 @@ function renderGeneographPlaceInspectorContent(
 {
     const resolved =
         resolveGeneographPlace(node);
-    const secondaryName = resolved.linked
-        ? placeSecondaryName(resolved.place)
-        : '';
+    const details = geneoPlaceShownDetails(resolved);
     const id = escapeHtml(node.id);
 
     const content = renderGeneographRecordLinkRow({
         iconHtml: icon.mapPin,
         title: resolved.displayName,
-        meta: [geneoText(resolved.linked ? 'inspector.linkedProjectPlace' : 'inspector.boardOnlyPlace'), secondaryName]
-            .filter(Boolean).join(' · '),
+        meta: [
+            [geneoText(resolved.linked ? 'inspector.linkedProjectPlace' : 'inspector.boardOnlyPlace'), resolved.secondaryName]
+                .filter(Boolean).join(' · '),
+            geneoPlaceFieldText(details, 'alternativeNames'),
+            geneoPlaceFieldText(details, 'location')
+        ],
         label: geneoText('inspector.placeActions'),
         actions: [
-            { data: `data-geneo-edit-place="${id}"`, label: geneoText('inspector.changePlace'), icon: icon.edit },
+            { data: `data-geneo-edit-place="${id}"`, label: geneoText('placeDetails.title'), icon: icon.edit },
+            { data: `data-geneo-change-place="${id}"`, label: geneoText(resolved.linked ? 'inspector.changePlace' : 'inspector.linkPlace'), icon: icon.link },
             ...(resolved.linked ? [
                 { data: `data-geneo-open-place="${id}"`, label: geneoText('inspector.openInPlaces'), icon: icon.openlink },
                 { data: `data-geneo-place-board-only="${id}"`, label: geneoText('inspector.makeBoardOnly'), icon: icon.unlink, danger: true }
             ] : [])
         ]
-    });
+    }) + (resolved.differences.length ? `
+        <div class="relation-row geneo-tree-link-row">
+          <button class="relation-row-main" type="button" data-geneo-sync-place="${id}">
+            <span class="geneo-tree-link-warning-icon" aria-hidden="true">${icon.swap}</span>
+            <span class="relation-row-copy">
+              <strong>${escapeHtml(geneoText('placeSync.differs'))}</strong>
+              <span>${escapeHtml(geneoText('placeSync.reviewHint'))}</span>
+            </span>
+            <span class="geneo-tree-link-cta-arrow" aria-hidden="true">${icon.chevron}</span>
+          </button>
+        </div>` : '');
 
     return renderGeneographInspectorSection({
         context: 'place',

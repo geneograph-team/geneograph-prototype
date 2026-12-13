@@ -1037,6 +1037,7 @@ function geneoCardPaintDescriptor(node, person, diagram, preview = false, detail
     const personInfo = node.type === 'person' && person ? geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetrics, detail) : null;
     if (personInfo && !personInfo.chart && (detail === 'short' || detail === 'full'))
         personInfo.detailLines = geneoPersonDetailLines(node, diagram, person, detail);
+    const place = node.type === 'place' ? resolveGeneographPlace(node) : null;
     return {
         node: originalNode, person,
         fillColor: geneoPaintCssColor(paint.fill),
@@ -1051,7 +1052,7 @@ function geneoCardPaintDescriptor(node, person, diagram, preview = false, detail
         shape: node.type === 'shape' ? normalizeGeneographShapeKind(node.shapeKind) : 'rectangle',
         drawingPoints: isDrawing ? geneoDrawingWorldPoints(node) : null,
         textColor: geneoPaintCssColor(paint.text),
-        placeName: node.type === 'place' ? resolveGeneographPlace(node).displayName : null,
+        placeName: place?.displayName || null,
         fontSize: node.appearance?.fontSize,
         imageDetail: node.type === 'image' ? detail : null,
         imageOpacity: node.type === 'image' ? geneoNumber(node.appearance?.imageOpacity, 100, 0, 100) / 100 : null,
@@ -1065,8 +1066,9 @@ function geneoCardPaintDescriptor(node, person, diagram, preview = false, detail
         imageUnavailableLabel: node.type === 'image'
             ? geneoText('scene.imageUnavailable')
             : '',
-        // Keep the indicator independent of semantic text/portrait content.
-        personLinkStatus: personInfo?.linkStatus || null,
+        // Keep the indicator independent of semantic text/portrait content. A place
+        // card shows the same dot while it differs from its linked place.
+        personLinkStatus: personInfo?.linkStatus || (place?.differences.length ? 'attention' : null),
         personInfo
     };
 }

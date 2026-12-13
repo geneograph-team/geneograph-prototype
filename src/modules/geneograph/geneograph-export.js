@@ -128,6 +128,8 @@ function geneoPngRemoveEditorContent(stage)
     stage.style.transform = 'none';
     stage.querySelectorAll('[data-geneo-person-link-status]')
         .forEach(person => person.removeAttribute('data-geneo-person-link-status'));
+    stage.querySelectorAll('[data-geneo-place-differs]')
+        .forEach(place => place.removeAttribute('data-geneo-place-differs'));
     stage.querySelectorAll(
         '.geneo-panel-draft, .geneo-selection-marquee, '
         + '.geneo-image-crop-preview, .geneo-image-crop-bounds, .geneo-image-crop-toolbar, '

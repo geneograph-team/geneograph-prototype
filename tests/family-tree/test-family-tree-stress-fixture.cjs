@@ -33,7 +33,7 @@ for (const file of [
     'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',
     'modules/geneograph/geneograph-runtime', 'modules/geneograph/geneograph-shadow',
     'modules/geneograph/geneograph-model', ...geneographFiles.files('editor-core'),
-    'modules/geneograph/geneograph-sidebar'
+    'modules/geneograph/geneograph-place-sync', 'modules/geneograph/geneograph-sidebar'
 ])
 {
     const filename = path.join(__dirname, '../../src', file + '.js');

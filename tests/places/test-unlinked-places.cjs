@@ -44,7 +44,7 @@ const fixtures = [
     ['links', { fromType: 'note', fromId: 'n', toType: 'place', toId: 'p', label: '' }],
     ['boards', { diagram: { people: [{ birth: { placeId: 'p' } }] } }],
     ['boards', { diagram: { families: [{ events: [{ date: { placeId: 'p' } }] }] } }],
-    ['boards', { diagram: { nodes: [{ type: 'place', placeRef: { scope: 'project', id: 'p', fallbackName: 'Town' } }] } }]
+    ['boards', { diagram: { nodes: [{ type: 'place', placeRef: { scope: 'project', id: 'p', name: 'Town', alternativeNames: [], coordinates: null, approximateRadiusMeters: null } }] } }]
 ];
 const collections = [...new Set(fixtures.map(([key]) => key))];
 function reset()

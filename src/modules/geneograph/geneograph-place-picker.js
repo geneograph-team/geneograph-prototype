@@ -289,6 +289,7 @@ function geneographPlacePickerPrimaryLabel(
 
 function renderGeneographPlacePickerModal({
     editing,
+    linked,
     pickerState,
     model
 })
@@ -310,7 +311,7 @@ function renderGeneographPlacePickerModal({
             <div class="modal-header">
               <div>
                 <h2 id="geneoPlaceModalTitle">
-                  ${escapeHtml(editing ? geneoText('inspector.changePlace') : geneoText('placePicker.addPlace'))}
+                  ${escapeHtml(editing ? geneoText(linked ? 'inspector.changePlace' : 'inspector.linkPlace') : geneoText('placePicker.addPlace'))}
                 </h2>
 
                 <p>
@@ -469,7 +470,7 @@ function openGeneographPlacePickerMarkup(placeModal)
     const initialBoardName =
         resolved && !resolved.linked
             ? cleanGeneographPlacePickerName(
-                resolved.name
+                resolved.ref?.name
             )
             : '';
 
@@ -510,6 +511,7 @@ function openGeneographPlacePickerMarkup(placeModal)
     openModal(
         renderGeneographPlacePickerModal({
             editing,
+            linked: Boolean(resolved?.linked),
             pickerState,
             model: initialModel
         })
@@ -1057,23 +1059,7 @@ function submitGeneographPlacePicker(placeModal, event)
 
         if (validProjectPlace)
         {
-            nextRef = {
-                scope: 'project',
-                id: projectPlace.id,
-                fallbackName:
-          String(
-              placePrimaryName(
-                  projectPlace
-              )
-            || projectPlace.name
-            || ''
-          )
-              .trim()
-              .slice(
-                  0,
-                  160
-              )
-            };
+            nextRef = geneoPlaceRefForLink(node, projectPlace);
         }
         else staleProjectPlace = true;
     }
@@ -1089,10 +1075,9 @@ function submitGeneographPlacePicker(placeModal, event)
 
         if (boardOnlyName)
         {
-            nextRef = {
-                scope: 'board',
-                name: boardOnlyName
-            };
+            // Renaming a canvas-only place keeps its other details.
+            const current = node ? resolveGeneographPlace(node) : null;
+            nextRef = { scope: 'board', ...geneoPlaceDetails({ ...(current?.linked ? {} : current?.ref), name: boardOnlyName }) };
         }
     }
 
@@ -1108,7 +1093,7 @@ function submitGeneographPlacePicker(placeModal, event)
         if (resolvedPlace.created) createdPlace = place;
         if (place && place.projectId === board.projectId)
         {
-            nextRef = { scope: 'project', id: place.id, fallbackName: placePrimaryName(place) || place.name };
+            nextRef = geneoPlaceRefForLink(node, place);
         }
     }
 
@@ -1186,7 +1171,8 @@ function submitGeneographPlacePicker(placeModal, event)
             ?.focus({ preventScroll: true });
     });
 
-    geneoToast(editing ? 'placePicker.updated' : 'placePicker.added');
+    geneoToast(!editing ? 'placePicker.added'
+        : resolveGeneographPlace(target).differences.length ? 'placePicker.linkedKeepsData' : 'placePicker.updated');
 }
 
 function bindGeneographPlacePickerSubmit(placeModal)
@@ -1266,9 +1252,10 @@ function makeGeneographPlaceBoardOnly(nodeId)
 {
     const node = getGeneographNode(nodeId);
     if (node?.type !== 'place') return;
-    const name = resolveGeneographPlace(node).name;
+    const { ref } = resolveGeneographPlace(node);
+    if (!ref) return;
     geneoPushHistory();
-    node.placeRef = { scope: 'board', name };
+    node.placeRef = { scope: 'board', ...geneoPlaceDetails(ref) };
     touchGeneographBoard();
     renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
     geneoToast('placePicker.nowBoardOnly');

@@ -1044,6 +1044,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         normalizeRichTextDelta: delta => delta || null,
         createRuntimeId: prefix => `${prefix}-rt`,
         validateGeneographBoardFile: x => x,
+        geneoBoardFilePlaceRef: ref => ref,
         geneoApplyThemeDefaultsToDiagram: () => {},
         PLACE_GEO: {},
         state: { language: 'ru', selectedProjectId: 'p1', currentProjectId: 'p1', projectOpen: true, geneoBoardViewports: {} },
