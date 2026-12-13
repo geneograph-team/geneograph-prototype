@@ -247,10 +247,7 @@ function renderGeneographHomeWithDiagnosticsBody()
                     : ''
             }
 
-            <div class="geneo-library-layout ${showDiscover ? 'has-discover' : ''}">
-              ${renderGeneographBoardCollection(filtered)}
-              ${showDiscover ? renderGeneographDiscoverCard() : ''}
-            </div>
+            ${renderGeneographBoardCollection(filtered, { showDiscover })}
           </div>
         </section>
       `);
@@ -582,7 +579,8 @@ function renderGeneographBoardEmptyState()
 }
 
 function renderGeneographBoardCollection(
-    list
+    list,
+    { showDiscover = false } = {}
 )
 {
     const viewClass =
@@ -625,6 +623,7 @@ function renderGeneographBoardCollection(
                     ? renderGeneographNewBoardTile()
                     : ''
             }
+          ${showDiscover ? renderGeneographDiscoverCard() : ''}
         </div>
       `;
 }

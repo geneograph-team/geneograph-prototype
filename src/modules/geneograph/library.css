@@ -1121,15 +1121,32 @@
     isolation: isolate;
 }
 
-.geneo-library-layout {
+/* Discover closes the first row of canvases; the rows below use the full
+   width. In list view it sits beside the first three rows. */
+.geneo-discover {
     min-width: 0;
 }
 
-.geneo-library-layout.has-discover {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--right-w);
-    align-items: start;
-    gap: var(--space-6);
+@media (min-width: 1181px) {
+    .geneo-board-grid > .geneo-discover {
+        grid-column: -2 / -1;
+        grid-row: 1;
+    }
+
+    .geneo-board-list:has(> .geneo-discover) {
+        grid-template-columns: minmax(0, 1fr) var(--right-w);
+        column-gap: var(--space-4);
+    }
+
+    .geneo-board-list:has(> .geneo-discover) > :nth-child(n + 4) {
+        grid-column: 1 / -1;
+    }
+
+    .geneo-board-list:has(> .geneo-discover) > .geneo-discover {
+        grid-column: 2;
+        grid-row: 1 / span 3;
+        align-self: start;
+    }
 }
 
 .geneo-discover-body {
@@ -1231,9 +1248,9 @@
 .geneo-library-art .is-faint { opacity: .35; }
 
 @media (max-width: 1180px) {
-    .geneo-library-layout.has-discover {
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--space-8);
+    .geneo-discover {
+        grid-column: 1 / -1;
+        margin-top: var(--space-4);
     }
 
     .geneo-library-art {
