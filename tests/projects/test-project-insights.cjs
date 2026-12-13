@@ -822,6 +822,8 @@ function makePerson(id, overrides = {}, context = null)
     const overviewStale = context.renderOpenProjectInsightsCardWithDiagnosticsBody({ id: 'p-stale' });
     assert.match(overviewStale, /Updating results/, 'Stale Overview card must show Updating results');
     assert.doesNotMatch(overviewStale, /No inconsistencies detected/, 'Stale Overview card must not claim No inconsistencies detected');
+    for (const [age, expected] of [['121', '121 год'], ['122', '122 года'], ['125', '125 лет']])
+        assert.equal(context.resolveInsightTemplateText({ key: 'minimumAgeYears', params: { age } }, { lng: 'ru' }), 'Минимальный возраст: ' + expected);
     const overviewEmpty = context.renderOpenProjectInsightsCardWithDiagnosticsBody({ id: 'p-without-records' });
     for (const message of [/Records are checked once you add people/, /has no places yet/, /has no photos yet/])
         assert.match(overviewEmpty, message, 'Hints for an empty project say what is missing');

@@ -90,7 +90,7 @@ function renderRichTextToolbar({
               </option>
 
               <option value="" selected>
-                ${richTextLabel('normal')}
+                ${richTextLabel('medium')}
               </option>
 
               <option value="large">

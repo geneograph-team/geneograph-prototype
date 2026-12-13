@@ -2106,7 +2106,7 @@ function prepareRichTextAccessibility(
 
             const text =
                 sizeLabels[value]
-            || label('normal');
+            || label('medium');
 
             item.setAttribute(
                 'aria-label',

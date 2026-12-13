@@ -60,7 +60,7 @@
   "helpPopover": {
     "ariaLabel": "Help center",
     "heading": "Help center",
-    "description": "Find guides, shortcuts, and support for GeneoGraph.",
+    "description": "Find guides and support for GeneoGraph.",
     "takeTour": "Take the tour",
     "tourDescription": "Explore the sample project across GeneoGraph.",
     "helpCenterTitle": "Help center",

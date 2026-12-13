@@ -62,7 +62,7 @@
   "helpPopover": {
     "ariaLabel": "Справочный центр",
     "heading": "Справочный центр",
-    "description": "Здесь доступны руководства, сочетания клавиш и справка по GeneoGraph.",
+    "description": "Здесь доступны руководства и справка по GeneoGraph.",
     "takeTour": "Пройти экскурсию",
     "tourDescription": "Познакомьтесь с разделами GeneoGraph на примере проекта.",
     "helpCenterTitle": "Справочный центр",

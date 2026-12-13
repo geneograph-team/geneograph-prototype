@@ -558,6 +558,7 @@ function resolveInsightTemplateText(template, { lng = undefined, overrides = nul
     {
         if (name.endsWith('Key')) params[name.slice(0, -3)] = resolveInsightEventLabel(value, lng);
         else if (value?.dateText !== undefined) params[name] = lng ? value.dateText : formatGenealogyDateLabel(value.dateText);
+        else if (name === 'age') params.age = insightPeopleText('review.ageYears', { count: Number(value), lng });
         else params[name] = value;
     }
     if (overrides) Object.assign(params, overrides);
