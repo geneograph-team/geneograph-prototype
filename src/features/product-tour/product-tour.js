@@ -147,9 +147,10 @@ const geneoTourSeedTargets = (() =>
             && node.text?.startsWith("Photo from Barnaby's family album"))?.id
     };
 })();
-const geneoTourNodeSelector = id => `[data-geneo-node="${id || ''}"]`;
-const geneoTourSocketSelector = (id, port) => `[data-geneo-port-node="${id || ''}"][data-geneo-port="${port}"]`;
-const geneoTourFamilySelector = id => `[data-geneo-family-junction="${id || ''}"]`;
+// Canvas items are painted, not HTML, so the tour points at invisible markers
+// that geneoTourSyncCanvasMarkers keeps over them.
+const GENEO_TOUR_SOCKET_SIZE = 18;
+const geneoTourMarkerSelector = key => `[data-geneo-tour-marker="${key}"]`;
 
 const geneoTourSecondarySelectors = {
     'tour-navigation-intro': '[data-topbar-help]',
@@ -162,15 +163,15 @@ const geneoTourSecondarySelectors = {
     'places-add-coordinates': '#modalBackdrop [data-place-coordinate-details]',
     'places-add-map': '[data-places-coordinate-bar]:not([hidden]) #placesConfirmMapEdit',
     'places-outro': '[data-topbar-help]',
-    'geneograph-sockets-intro': geneoTourFamilySelector(geneoTourSeedTargets.couple),
-    'geneograph-sockets-partners': geneoTourSocketSelector(geneoTourSeedTargets.silver, 'right'),
-    'geneograph-sockets-children': geneoTourSocketSelector(geneoTourSeedTargets.silver, 'bottom'),
-    'geneograph-sockets-context': geneoTourNodeSelector(geneoTourSeedTargets.note),
+    'geneograph-sockets-intro': geneoTourMarkerSelector('couple'),
+    'geneograph-sockets-partners': geneoTourMarkerSelector('silver-right'),
+    'geneograph-sockets-children': geneoTourMarkerSelector('silver-bottom'),
+    'geneograph-sockets-context': geneoTourMarkerSelector('note'),
     'geneograph-other-objects': '#projectMenu.geneo-toolbar-overflow-menu [data-geneo-toolbar-action="image"]'
 };
 const geneoTourTertiarySelectors = {
     'archive-folder-actions': '.archive-folder-inspector-actions [data-archive-create-folder]',
-    'geneograph-sockets-children': geneoTourFamilySelector(geneoTourSeedTargets.couple)
+    'geneograph-sockets-children': geneoTourMarkerSelector('couple')
 };
 const geneoTourQuaternarySelectors = {};
 
@@ -553,14 +554,56 @@ function geneoTourPrepare(index)
     if (step.module === 'Places') window.scrollTo(0, 0);
 }
 
+function geneoTourSyncCanvasMarkers()
+{
+    const stepId = geneoTourSteps[geneoTourRuntime.index]?.id || '';
+    if (stepId !== 'geneograph-objects' && !stepId.startsWith('geneograph-sockets-')) return;
+    const stage = main.querySelector('.geneo-canvas-stage');
+    const bounds = geneoCanvasRuntime.bounds;
+    const diagram = selectedGeneographDiagram();
+    if (!stage || !bounds || !diagram) return;
+    const socketSize = GENEO_TOUR_SOCKET_SIZE / (state.geneoZoom / 100);
+    const socketRect = point => ({ x: point.x - socketSize / 2, y: point.y - socketSize / 2,
+        width: socketSize, height: socketSize });
+    const rects = {};
+    ['panel', 'silver', 'image', 'note'].forEach(key =>
+    {
+        rects[key] = diagram.nodes.find(node => node.id === geneoTourSeedTargets[key]);
+    });
+    if (rects.silver)
+        ['top', 'right', 'bottom', 'left'].forEach(port =>
+        {
+            rects[`silver-${port}`] = socketRect(geneoCanvasPointForNode(rects.silver, port));
+        });
+    if (getGeneographFamily(geneoTourSeedTargets.couple))
+        rects.couple = socketRect(geneoFamilyJunction(geneoTourSeedTargets.couple));
+    Object.entries(rects).forEach(([key, rect]) =>
+    {
+        if (!rect) return;
+        let marker = stage.querySelector(geneoTourMarkerSelector(key));
+        if (!marker)
+        {
+            marker = document.createElement('div');
+            marker.className = 'geneo-tour-canvas-marker';
+            marker.dataset.geneoTourMarker = key;
+            marker.setAttribute('aria-hidden', 'true');
+            stage.append(marker);
+        }
+        const css = `left: ${rect.x - bounds.left}px; top: ${rect.y - bounds.top}px; width: ${rect.width}px; height: ${rect.height}px;`;
+        if (marker.style.cssText !== css) marker.style.cssText = css;
+    });
+}
+
 function geneoTourApplySockets(step)
 {
+    geneoTourSyncCanvasMarkers();
     if (!step?.id.startsWith('geneograph-sockets-')) return;
     const stage = main.querySelector('.geneo-canvas-stage');
     if (stage && !stage.classList.contains('show-sockets'))
     {
         stage.classList.add('show-sockets');
         stage.dataset.geneoTourSockets = 'true';
+        geneoRequestSceneVisibility();
     }
 }
 
@@ -571,10 +614,12 @@ function geneoTourClearTreeReveal({ keepSocketViewport = false } = {})
         restoreGeneographViewportCenter(geneoTourRuntime.geneoSocketsOrigin);
         geneoTourRuntime.geneoSocketsOrigin = null;
     }
+    main.querySelectorAll('[data-geneo-tour-marker]').forEach(marker => marker.remove());
     main.querySelectorAll('.geneo-canvas-stage[data-geneo-tour-sockets]').forEach(stage =>
     {
         stage.classList.remove('show-sockets');
         delete stage.dataset.geneoTourSockets;
+        geneoRequestSceneVisibility();
     });
     const canvasCenter = document.body.classList.contains('geneo-tour-geneo-focus-canvas')
         ? geneoCurrentViewportCenter() : null;
@@ -836,7 +881,7 @@ function geneoTourTarget(index)
         'places-add-create': '#modalBackdrop [data-place-editor] [type="submit"]',
         'places-routes': '#placesJourneysButton',
         'places-inspector': '[data-places-inspector]',
-        'places-actions': '[data-places-inspector-edit="place-meowbridge"]',
+        'places-actions': '[data-places-inspector-edit]',
         'tour-navigation-intro': '#topbarPopover [data-help-tour]',
         'places-outro': '#topbarPopover [data-help-tour]',
         'places-map': '.places-map-panel',
@@ -848,16 +893,16 @@ function geneoTourTarget(index)
         'geneograph-all-boards': '[data-geneo-all-boards]',
         'geneograph-current-board': '.geneo-inspector:not(.collapsed) .geneo-inspector-header',
         'geneograph-layers': '.geneo-board-panel .geneo-layers',
-        'geneograph-objects': geneoTourNodeSelector(geneoTourSeedTargets.panel),
+        'geneograph-objects': geneoTourMarkerSelector('panel'),
         'geneograph-topbar': '.geneo-editor-toolbar',
         'geneograph-modes': '.geneo-editor-toolbar .geneo-tool-group',
         'geneograph-connect': '[data-geneo-toolbar-item="connect"]',
         'geneograph-person': '[data-geneo-toolbar-item="person"]',
         'geneograph-other-objects': '[data-geneo-toolbar-item="place"]',
-        'geneograph-sockets-intro': geneoTourNodeSelector(geneoTourSeedTargets.silver),
-        'geneograph-sockets-partners': geneoTourSocketSelector(geneoTourSeedTargets.silver, 'left'),
-        'geneograph-sockets-children': geneoTourSocketSelector(geneoTourSeedTargets.silver, 'top'),
-        'geneograph-sockets-context': geneoTourNodeSelector(geneoTourSeedTargets.image),
+        'geneograph-sockets-intro': geneoTourMarkerSelector('silver'),
+        'geneograph-sockets-partners': geneoTourMarkerSelector('silver-left'),
+        'geneograph-sockets-children': geneoTourMarkerSelector('silver-top'),
+        'geneograph-sockets-context': geneoTourMarkerSelector('image'),
         'geneograph-inspector': '.geneo-inspector:not(.collapsed)',
         'geneograph-export': '.geneo-editor-toolbar [data-geneo-export]',
         'geneograph-to-albums': '.topnav [data-module="Albums"]'
@@ -1714,6 +1759,7 @@ function geneoTourPosition()
 {
     const root = geneoTourRuntime.root;
     if (!root) return;
+    geneoTourSyncCanvasMarkers();
     const stepId = geneoTourSteps[geneoTourRuntime.index]?.id;
     const block = root.querySelector('[data-geneo-tour-block]');
     const secondaryBlock = root.querySelector('[data-geneo-tour-block-secondary]');
@@ -2317,6 +2363,7 @@ function geneoTourFocusBoard(stepId)
     const zoom = stepId === 'geneograph-sockets-context' && innerWidth <= BREAKPOINTS.narrow ? 33 : 78;
     setGeneographZoom(zoom, { center });
     restoreGeneographViewportCenter(center);
+    geneoTourSyncCanvasMarkers();
 }
 
 function geneoTourAlignSocketFocus(stepId, target)

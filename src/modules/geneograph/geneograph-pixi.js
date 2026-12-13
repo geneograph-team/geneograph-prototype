@@ -2419,9 +2419,9 @@ var GeneoPixiRenderer = (function (global)
     {
         const { shared } = st;
         const drawingFn = getDrawingWorldPointsFn();
-        // Cards are painted here, so "Always show sockets" draws their four
+        // Cards are painted here, so the stage's show-sockets class draws their four
         // sockets too; the HTML sockets exist only on cards being worked on.
-        const sockets = Boolean(scene.board?.diagram?.canvas?.alwaysShowSockets);
+        const sockets = Boolean(scene.stage?.classList.contains('show-sockets'));
         if (sockets && st.socketRunsRef !== cardRuns)
         {
             st.socketRunsRef = cardRuns;

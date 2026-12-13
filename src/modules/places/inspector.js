@@ -844,7 +844,7 @@ function renderPlacesInspector(
                     albums-detail-action
                   "
                   type="button"
-                  data-places-inspector-edit=""${
+                  data-places-inspector-edit="${
                         escapeHtml(place.id)
                     }"
                   aria-label="${escapeHtml(placesText('inspector.editPlace'))}"

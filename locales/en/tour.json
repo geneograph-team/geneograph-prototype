@@ -61,7 +61,7 @@
     },
     "projects-back": {
       "title": "All projects",
-      "body": "All projects in Navigation returns to the project library. Your changes save automatically."
+      "body": "All projects in Navigation returns to the project library. Your changes stay until you reload or close the page."
     },
     "projects-tabs": {
       "title": "Move between modules",
@@ -209,7 +209,7 @@
     },
     "geneograph-all-boards": {
       "title": "Return to all canvases",
-      "body": "All canvases opens the canvas library. Your edits save automatically."
+      "body": "All canvases opens the canvas library."
     },
     "geneograph-layers": {
       "title": "Find and manage items",

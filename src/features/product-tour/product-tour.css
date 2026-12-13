@@ -577,6 +577,18 @@ body.geneo-tour-geneo-toolbar .geneo-editor-toolbar-left {
     scrollbar-width: thin;
 }
 
+.geneo-tour-canvas-marker {
+    position: absolute;
+    pointer-events: none;
+}
+
+/* The canvas draws no socket on a couple's line until it is selected. */
+.show-sockets > .geneo-tour-canvas-marker[data-geneo-tour-marker="couple"] {
+    border: 3px solid var(--gg-accent-heritage-green-outline);
+    border-radius: 50%;
+    background: var(--gg-panel);
+}
+
 body.geneo-tour-geneo-focus-canvas .geneo-editor-main {
     grid-template-columns: minmax(0, 1fr);
 }
