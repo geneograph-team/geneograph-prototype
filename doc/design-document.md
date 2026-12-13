@@ -108,7 +108,7 @@ Interface text lives in the EN/RU i18next catalogs under `locales/`; `src/locali
 
 ## 5. Shared application flows
 
-**Projects.** A user can navigate projects, create a blank tree, or import a UTF-8 GEDCOM 5.5.1 file locally. The preview shows supported records and warnings. A successful import creates a separate in-memory project and opens its Family Tree. The project overview retains the import report for the session. Reloading discards the import and later edits.
+**Projects.** A user can navigate projects, create a blank tree, or import a GEDCOM 5.5 or 5.5.1 file locally. The text encoding (UTF-8 or Windows-1251) is recognized automatically, and an unsupported version is named with the next step. The preview shows supported records and warnings. A successful import creates a separate in-memory project and opens its Family Tree. The project overview retains the import report for the session. Reloading discards the import and later edits.
 
 **Search, sorting, and selection.** People and other collections provide module-specific search, filters, sorting, selected items, and batch actions. Keep filter logic on stable record fields, preserve selection context when opening detail views, and show mixed values explicitly rather than silently taking the first selected object's value.
 
@@ -263,7 +263,7 @@ The hosted Places map uses OpenFreeMap Liberty in light mode and `src/assets/map
 Other important boundaries:
 
 - No durable project database, account authentication, permissions, or collaborative synchronization.
-- GEDCOM import supports a selected set of 5.5.1 genealogy records. Export and round-trip interchange remain outside the prototype.
+- GEDCOM import supports a selected set of 5.5 and 5.5.1 genealogy records. Export and round-trip interchange remain outside the prototype.
 - MyHeritage exports may supply redundant portrait files without a parent-photo reference, or coordinates that do not align with the staged image. Import consolidates only verified matches; otherwise a separate portrait is intentionally retained to preserve the selected portrait. See [GEDCOM portrait matching limitations](../openspec/specs/gedcom-import/spec.md#requirement-verify-myheritage-portraits-without-parent-identity).
 - No production upload/storage service for photos and archive files.
 - No general server-side map/geocoding authority; map rendering and geocoding rely on browser configuration and external providers; there is no private geocoding proxy.
@@ -274,7 +274,7 @@ Other important boundaries:
 | Workflow | Current result | Persistence boundary |
 | --- | --- | --- |
 | Create a blank project or edit sample records | Changes the browser's in-memory project graph | Reload restores the seeded state. |
-| Import GEDCOM | Parses and validates UTF-8 GEDCOM 5.5.1 locally | Commits supported genealogy as a separate session project and reports skipped data. |
+| Import GEDCOM | Parses and validates GEDCOM 5.5 and 5.5.1 locally, in UTF-8 or Windows-1251 | Commits supported genealogy as a separate session project and reports skipped data. |
 | Edit a Geneograph board | Interactive objects, settings, and undo/redo | Current session unless an editable board file is downloaded. |
 | Export/import a Geneograph `.ggboard` | Real validated board JSON download and current-project import | Explicit file transfer, not automatic save. |
 | Export Geneograph PNG, SVG or PDF | Real browser-side download | Static image only; it is not an editable board. |

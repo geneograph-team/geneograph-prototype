@@ -675,9 +675,9 @@ function gedcomPhotoReferenceOrder(references)
 
 const GEDCOM_ATTACHMENT_LIMIT = 500;
 const GEDCOM_ATTACHMENT_BYTES = 200 * 1024 * 1024;
-const GEDCOM_ATTACHMENT_TOTAL_LIMIT = 'Attachments exceed 200 MiB in total. Remove some files or import without them.';
+const GEDCOM_ATTACHMENT_TOTAL_LIMIT = 'Attachments exceed 200 MB in total. Remove some files or import without them.';
 const GEDCOM_ATTACHMENT_COUNT_LIMIT = 'Attachments exceed the 500-file limit. Remove some files or import without them.';
-const GEDCOM_ATTACHMENT_FILE_LIMIT = 'This attachment exceeds 20 MiB. Use a smaller file or import without it.';
+const GEDCOM_ATTACHMENT_FILE_LIMIT = 'This attachment exceeds 20 MB. Use a smaller file or import without it.';
 
 function gedcomAttachmentUsage(matches)
 {

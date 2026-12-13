@@ -388,7 +388,7 @@ function gedcomImportErrorDetail(failure)
     if (failure?.name === 'NotReadableError') return gedcomText('errors.unreadable');
     if (!(failure instanceof GedcomImportError)) return gedcomText('errors.failed');
     const message = failure.localizationKey
-        ? i18nT(failure.localizationKey, { defaultValue: failure.message })
+        ? i18nT(failure.localizationKey, { ...failure.localizationOptions, defaultValue: failure.message })
         : failure.message;
     return failure.line ? gedcomText('errors.atLine', { message, line: failure.line }) : message;
 }

@@ -8,7 +8,7 @@ Define local detached import, evidence preservation, attachment consent and post
 
 ### Requirement: Local versioned GEDCOM import
 
-The prototype SHALL read UTF-8 GEDCOM 5.5.1 locally and import all supported people and families into one separate session project. It SHALL show the file version, editable project name, counts, unsupported data, and the reload warning before commit.
+The prototype SHALL read GEDCOM 5.5 and 5.5.1 files in UTF-8 or Windows-1251 locally and import all supported people and families into one separate session project. It SHALL show the file version, editable project name, counts, unsupported data, and the reload warning before commit.
 
 #### Scenario: Import a genealogy
 
@@ -43,6 +43,27 @@ Qualified and bounded dates SHALL use canonical date fields, with unsupported da
 
 - **WHEN** a supported file contains uncertain, qualified or bounded dates
 - **THEN** the importer keeps supported date precision in canonical date fields and retains and discloses unsupported date text
+
+### Requirement: Identify the version and encoding
+
+The importer SHALL read the version from the file header before it checks the text encoding or the records. Versions other than 5.5 and 5.5.1 SHALL stop the import with a message that names the file's version and asks for an export in GEDCOM 5.5.1 or 5.5. A file without a readable version SHALL get its own message. Requirements for the file SHALL NOT be listed before a file is chosen.
+
+The importer SHALL identify the encoding itself and never ask about it. A file that is valid UTF-8 is read as UTF-8 whatever its header declares, including after the repair of characters split across CONC lines. Any other file is read as Windows-1251 only when its text reads as Russian, Ukrainian or Belarusian; a header that declares Windows-1251 only replaces the check of letter frequency. Otherwise nothing is imported, and the message suggests exporting the file again as UTF-8.
+
+#### Scenario: Import a Windows-1251 file
+
+- **WHEN** a person chooses a Russian GEDCOM 5.5 file in Windows-1251, whatever encoding its header declares
+- **THEN** names, places and notes are imported with correct letters, without an extra step
+
+#### Scenario: Refuse text that cannot be identified
+
+- **WHEN** a file uses another encoding, such as KOI8-R, CP866 or ANSEL accents, or contains damaged UTF-8
+- **THEN** nothing is imported, and the window suggests exporting the file again as UTF-8
+
+#### Scenario: Refuse an unsupported version
+
+- **WHEN** a person chooses a GEDCOM 7.0 file
+- **THEN** the window names version 7.0 and the supported versions, even when the file also has encoding or record problems
 
 ### Requirement: Fail without partial imports
 

@@ -7,14 +7,14 @@
       "tooLargeForDevice": "This file is too large for this device. No project was created. Try again on a device with more memory.",
       "unreadable": "The file could not be read. It may have been moved, or it is too large for this device.",
       "chooseGed": "Choose a .ged file.",
-      "invalidUtf8": "The GEDCOM file must use valid UTF-8 encoding.",
+      "unknownEncoding": "The text encoding of this file could not be identified, so nothing was imported. Export the file from your program again and choose UTF-8.",
       "malformedLine": "Malformed GEDCOM line.",
       "invalidHierarchy": "Invalid GEDCOM hierarchy.",
       "duplicateId": "Duplicate GEDCOM record ID.",
       "headerTrailer": "GEDCOM must contain one header and one final trailer.",
       "headerIncomplete": "The GEDCOM header is incomplete or ambiguous.",
-      "unsupportedVersion": "Only GEDCOM version 5.5.1 is supported.",
-      "headerEncoding": "The GEDCOM header must declare UTF-8 encoding.",
+      "unsupportedVersion": "This is a GEDCOM {{version}} file. This version is not supported yet. Export the file from your program again and choose GEDCOM 5.5.1 or 5.5.",
+      "unreadableVersion": "The file does not state its GEDCOM version. Export it from your program again and choose GEDCOM 5.5.1 or 5.5.",
       "missingId": "A person or family record is missing its GEDCOM ID.",
       "repeatedField": "A GEDCOM record repeats a field that must be unique.",
       "brokenLink": "A GEDCOM link points to a missing or incompatible record.",
@@ -82,9 +82,9 @@
         "ambiguous": "More than one file matches",
         "unsupportedType": "Unsupported file type",
         "unreadable": "File could not be read",
-        "fileLimit": "This attachment exceeds 20 MiB. Use a smaller file or import without it.",
+        "fileLimit": "This attachment exceeds 20 MB. Use a smaller file or import without it.",
         "countLimit": "Attachments exceed the 500-file limit. Remove some files or import without them.",
-        "totalLimit": "Attachments exceed 200 MiB in total. Remove some files or import without them."
+        "totalLimit": "Attachments exceed 200 MB in total. Remove some files or import without them."
       }
     },
     "download": {
@@ -207,7 +207,7 @@
       "lookupReason": "Affected places remain without coordinates.",
       "backupRecords": "This project exceeds the 50,000-record limit for project backups.",
       "backupValues": "This project has more than 1,000,000 values, which exceeds the limit for project backups.",
-      "backupManifest": "This project exceeds the 32 MiB metadata limit for project backups.",
+      "backupManifest": "This project exceeds the 32 MB metadata limit for project backups.",
       "lines": "Lines {{lines}}",
       "technicalDetails": "Technical details",
       "firstTagTypes": "Showing the first 25 tag types."

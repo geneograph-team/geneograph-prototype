@@ -372,8 +372,8 @@ const splitConc = Buffer.concat([
     Buffer.from([0xb5]), Buffer.from('B')
 ]);
 assert.equal(context.decodeGedcomImport(splitConc), '1 NOTE Aе\r\n2 CONC B');
-assert.throws(() => context.decodeGedcomImport(Buffer.concat([splitConc, Buffer.from([0xff])])), /valid UTF-8/);
-assert.throws(() => context.decodeGedcomImport(Buffer.from(splitConc.toString('latin1').replace('CONC', 'CONT'), 'latin1')), /valid UTF-8/);
+assert.throws(() => context.decodeGedcomImport(Buffer.concat([splitConc, Buffer.from([0xff])])), /encoding could not be identified/);
+assert.throws(() => context.decodeGedcomImport(Buffer.from(splitConc.toString('latin1').replace('CONC', 'CONT'), 'latin1')), /encoding could not be identified/);
 const wrappedNote = map(file(['0 @I1@ INDI', '1 NOTE First line', 'Unprefixed note text', '2 CONC Last part']));
 assert.deepEqual(Array.from(wrappedNote.errors), []);
 assert.equal(wrappedNote.records.notes[0].body, 'First line\nUnprefixed note textLast part');
@@ -391,18 +391,56 @@ assert.equal(deathNote.records.notes[0].body, 'First part\nSecond line');
 assert.equal(deathNote.records.notes[0].linkedEventIds[0], deathNote.records.events.find(event => event.type === 'death').id);
 assert.ok(!deathNote.warnings.some(item => ['SUBM', 'NAME', '_UID', 'FORM', 'CAUS', 'NOTE', 'CONC', 'CONT'].includes(item.tag)));
 assert.throws(() => parse(file(['0 @I1@ INDI', '1 NOTE First line', '2 invalid tag'])), /Malformed/);
-assert.throws(() => context.decodeGedcomImport(Uint8Array.of(0xff)), /valid UTF-8/);
+assert.throws(() => context.decodeGedcomImport(Uint8Array.of(0xff)), /encoding could not be identified/);
 assert.throws(() => context.decodeGedcomImport(new Uint8Array(0)), /empty/);
 assert.throws(() => parse(file(Array.from({ length: 34 }, (_, level) => level ? level + ' NOTE' : '0 @N1@ NOTE'))), /hierarchy/);
 for (const [invalid, diagnostic] of [
-    [source.replace('5.5.1', '7.0'), /5.5.1/],
-    [source.replace('UTF-8', 'ANSEL'), /UTF-8/],
+    [source.replace('5.5.1', '7.0'), /version 7.0 is not supported/],
     [source.replace('1 NAME', '3 NAME'), /hierarchy/],
     [source.replace('0 @I3@ INDI', '0 @I1@ INDI'), /Duplicate/],
     [source.replace('0 @I3@ INDI', '0 INDI'), /missing its GEDCOM ID/],
     [source.replace('1 CHIL @I2@', '1 CHIL @missing@'), /missing or incompatible/]
 ])
     assert.throws(() => map(invalid), diagnostic);
+
+// Encoding is identified from the content; the header only helps with short Windows-1251 files.
+const singleByte = (text, encoding) =>
+{
+    const codes = new Map(Array.from({ length: 256 }, (_, byte) => [new TextDecoder(encoding).decode(Uint8Array.of(byte)), byte]));
+    return Uint8Array.from(text, char => codes.get(char));
+};
+const russianFile = charset => [
+    '0 HEAD', '1 SOUR ДРЕВО', '2 VERS 4.1', '1 GEDC', '2 VERS 5.5', '2 FORM LINEAGE-LINKED', ...charset ? ['1 CHAR ' + charset] : [],
+    '0 @I1@ INDI', '1 NAME Фёдор Ильич /Щукин/', '1 SEX M', '1 BIRT', '2 DATE 4 янв 1890', '2 PLAC Нижний Новгород, Россия',
+    '1 NOTE Родился в семье «мещан» — см. метрику № 12.', '0 @I2@ INDI', '1 NAME Юлія /Їжакевич/', '1 SEX F', '0 TRLR'
+].join('\r\n');
+for (const charset of ['WINDOWS-1251', 'CP1251', 'ANSI', 'ANSEL', 'UTF-8', ''])
+{
+    const decodedRussian = context.decodeGedcomImport(singleByte(russianFile(charset), 'windows-1251'));
+    assert.equal(decodedRussian, russianFile(charset), `Windows-1251 declared as ${charset || 'nothing'}`);
+    const mapped = map(decodedRussian);
+    assert.deepEqual(Array.from(mapped.errors), []);
+    assert.equal(mapped.records.people[0].names.last, 'Щукин');
+    assert.ok(mapped.records.places.some(place => place.name.includes('Нижний Новгород')));
+    assert.match(mapped.records.notes[0].body, /«мещан»/);
+}
+assert.equal(parse(russianFile('ANSEL')).version, '5.5', 'The file version is kept');
+assert.equal(context.decodeGedcomImport(Buffer.from(russianFile('WINDOWS-1251'))), russianFile('WINDOWS-1251'), 'Valid UTF-8 wins over the header');
+for (const encoding of ['koi8-r', 'ibm866', 'x-mac-cyrillic'])
+    for (const charset of ['ANSI', 'WINDOWS-1251'])
+        assert.throws(() => context.decodeGedcomImport(singleByte(russianFile(charset).replace(/[«»—№їЇі]/g, ''), encoding)),
+            /encoding could not be identified/, `${encoding} declared as ${charset}`);
+const westernFile = russianFile('WINDOWS-1251').replace(/[^\x00-\x7f]+/g, 'Müller-Élodie à Besançon');
+assert.throws(() => context.decodeGedcomImport(singleByte(westernFile, 'windows-1252')), /encoding could not be identified/);
+const quotedFile = russianFile('ANSI').replace(/[^\x00-\x7f]+/g, '“Smith” – 1890');
+assert.equal(context.decodeGedcomImport(singleByte(quotedFile, 'windows-1252')), quotedFile, 'Shared punctuation is unambiguous');
+const brokenUtf8 = Buffer.concat([Buffer.from(russianFile('UTF-8')), Uint8Array.of(0xff)]);
+assert.throws(() => context.decodeGedcomImport(brokenUtf8), /encoding could not be identified/);
+
+// The version is checked before encoding and record problems.
+assert.throws(() => context.decodeGedcomImport(Buffer.concat([Buffer.from(source.replace('5.5.1', '7.0')), Uint8Array.of(0xff)])), error =>
+    /7\.0/.test(error.message) && error.localizationOptions.version === '7.0');
+assert.throws(() => context.decodeGedcomImport(Buffer.from(source.replace('2 VERS 5.5.1', '2 FORM LINEAGE-LINKED'))), /version could not be read/);
 
 assert.ok(map(file([
     '0 @I1@ INDI', '0 @I2@ INDI',
@@ -1001,7 +1039,7 @@ async function verifyAttachments()
     assert.equal(matches.get('notes.csv').status, 'File not found');
     assert.equal(matches.get('bad.exe').status, 'Unsupported file type');
     assert.equal(matches.get('unreadable.txt').status, 'File could not be read');
-    assert.match(matches.get('huge.txt').status, /exceeds 20 MiB/);
+    assert.match(matches.get('huge.txt').status, /exceeds 20 MB/);
     assert.equal((await context.matchGedcomAttachments(references, folder, () => false)).size, 0);
     const draft = context.mapGedcomImport(source, project, matches, references);
     assert.deepEqual(Array.from(draft.errors), []);
@@ -1654,7 +1692,7 @@ async function verifyCancellableOnlinePhotos()
         ]);
         const byteMatches = await context.downloadGedcomPhotos(refs, byteReserved, new AbortController().signal, () => {});
         assert.equal(byteMatches.get(first).status, 'Ready to import', 'Exactly 200 MiB is accepted');
-        assert.match(byteMatches.get(second).status, /200 MiB in total/, 'One additional byte exceeds the import budget');
+        assert.match(byteMatches.get(second).status, /200 MB in total/, 'One additional byte exceeds the import budget');
     }
     finally
     {

@@ -4,6 +4,11 @@
 // only by the device.
 const GEDCOM_MAX_DEPTH = 32;
 
+const GEDCOM_VERSIONS = Object.freeze(['5.5', '5.5.1']);
+
+// The longest text a browser can hold; larger files fail to decode.
+const GEDCOM_MAX_TEXT_LENGTH = 0x1fffffe8;
+
 // Runs a stepped import task in slices, so the page can paint and respond to
 // Cancel. Steps yield nothing or { phase, progress }. Returns null once
 // isCurrent() turns false.
@@ -53,14 +58,13 @@ function gedcomText(key, options = undefined)
 const GEDCOM_IMPORT_ERROR_KEYS = Object.freeze({
     'The GEDCOM file is empty.': 'emptyFile',
     'Choose a .ged file.': 'chooseGed',
-    'The GEDCOM file must use valid UTF-8 encoding.': 'invalidUtf8',
+    'The GEDCOM text encoding could not be identified.': 'unknownEncoding',
     'Malformed GEDCOM line.': 'malformedLine',
     'Invalid GEDCOM hierarchy.': 'invalidHierarchy',
     'Duplicate GEDCOM record ID.': 'duplicateId',
     'GEDCOM must contain one header and one final trailer.': 'headerTrailer',
     'The GEDCOM header is incomplete or ambiguous.': 'headerIncomplete',
-    'Only GEDCOM version 5.5.1 is supported.': 'unsupportedVersion',
-    'The GEDCOM header must declare UTF-8 encoding.': 'headerEncoding',
+    'The GEDCOM version could not be read.': 'unreadableVersion',
     'A person or family record is missing its GEDCOM ID.': 'missingId',
     'A GEDCOM record repeats a field that must be unique.': 'repeatedField',
     'A GEDCOM link points to a missing or incompatible record.': 'brokenLink',
@@ -74,10 +78,11 @@ const GEDCOM_IMPORT_ERROR_KEYS = Object.freeze({
 
 class GedcomImportError extends Error
 {
-    constructor(message, line = null, localizationKey = null)
+    constructor(message, line = null, localizationKey = null, localizationOptions = undefined)
     {
         super(message);
         this.line = line;
+        this.localizationOptions = localizationOptions;
         this.localizationKey = localizationKey
             || (GEDCOM_IMPORT_ERROR_KEYS[message] ? `projects:gedcom.errors.${GEDCOM_IMPORT_ERROR_KEYS[message]}` : null);
     }
@@ -110,20 +115,71 @@ function repairGedcomConcBytes(bytes)
     return repaired;
 }
 
+// Headers are ASCII in every supported encoding, so the version and the declared
+// encoding can be read before the text is decoded.
+function readGedcomHeader(bytes)
+{
+    const start = new TextDecoder('windows-1252').decode(
+        new Uint8Array(bytes.buffer || bytes, bytes.byteOffset || 0, Math.min(bytes.byteLength, 65536)));
+    const header = /^(?:\u00ef\u00bb\u00bf)?\s*0 +HEAD\s[\s\S]*?(?=[\r\n]\s*0 +|$)/.exec(start)?.[0];
+    if (!header) return null;
+    return {
+        version: /[\r\n]\s*1 +GEDC\b[^\r\n]*(?:[\r\n]+\s*[2-9] [^\r\n]*)*?[\r\n]+\s*2 +VERS +([^\r\n]+)/.exec(header)?.[1].trim() || '',
+        encoding: /[\r\n]\s*1 +CHAR +([^\r\n]+)/.exec(header)?.[1].trim() || ''
+    };
+}
+
+function requireGedcomVersion(version)
+{
+    if (!version) throw new GedcomImportError('The GEDCOM version could not be read.');
+    if (!GEDCOM_VERSIONS.includes(version))
+        throw new GedcomImportError(`GEDCOM version ${version} is not supported.`, null,
+            'projects:gedcom.errors.unsupportedVersion', { version: version.slice(0, 20) });
+}
+
+// Windows-1251 text of a file that is not UTF-8, or '' unless it reads as Russian,
+// Ukrainian or Belarusian. Any byte is valid Windows-1251, so other encodings show
+// only as mixed words, misplaced capitals, stray symbols or unlikely letters.
+function gedcomWindows1251Text(bytes, declaredEncoding = '')
+{
+    const text = new TextDecoder('windows-1251').decode(bytes);
+    let words = 0, good = 0, letters = 0, common = 0;
+    for (const [word] of text.slice(0, 4e6).matchAll(/[\p{L}\u0098†‡‰‹›€]+/gu))
+    {
+        if (!/[^A-Za-z]/.test(word)) continue;
+        words++;
+        if (!/^[А-Яа-яЁёІіЇїЄєҐґЎў]+$/.test(word) || /\p{Ll}\p{Lu}/u.test(word)) continue;
+        good++;
+        letters += word.length;
+        common += word.match(/[оеаиінтрсвл]/gi)?.length || 0;
+    }
+    // Quotes and dashes are the same in both Windows encodings, so no letter can be wrong.
+    if (!words) return text === new TextDecoder('windows-1252').decode(bytes) ? text : '';
+    const declared = /(?:^|[^0-9])1251$/.test(declaredEncoding);
+    return good >= words * .9 && (declared || common >= letters * .45) ? text : '';
+}
+
+// UTF-8 wins whatever the header says, because other encodings rarely form valid
+// UTF-8; a character split across lines is repaired before Windows-1251 is tried.
 function decodeGedcomImport(bytes)
 {
     if (!bytes.byteLength) throw new GedcomImportError('The GEDCOM file is empty.');
+    const header = readGedcomHeader(bytes);
+    if (header) requireGedcomVersion(header.version);
     const decoder = new TextDecoder('utf-8', { fatal: true });
     try { return decoder.decode(bytes); }
     catch
     {
+        if (bytes.byteLength > GEDCOM_MAX_TEXT_LENGTH) throw new RangeError('The GEDCOM file is too large to decode.');
         const repaired = repairGedcomConcBytes(bytes);
         if (repaired)
         {
             try { return decoder.decode(repaired); }
-            catch { /* Reject any remaining malformed UTF-8. */ }
+            catch { /* The file is not UTF-8. */ }
         }
-        throw new GedcomImportError('The GEDCOM file must use valid UTF-8 encoding.');
+        const text = gedcomWindows1251Text(bytes, header?.encoding);
+        if (text) return text;
+        throw new GedcomImportError('The GEDCOM text encoding could not be identified.');
     }
 }
 
@@ -189,10 +245,7 @@ function* parseGedcomImportSteps(text)
         return children[0];
     };
     const version = one(one(head, 'GEDC'), 'VERS').value.trim();
-    if (version !== '5.5.1')
-        throw new GedcomImportError('Only GEDCOM version 5.5.1 is supported.');
-    if (one(head, 'CHAR').value.trim().toUpperCase() !== 'UTF-8')
-        throw new GedcomImportError('The GEDCOM header must declare UTF-8 encoding.');
+    requireGedcomVersion(version);
     for (const record of roots)
         if (['INDI', 'FAM'].includes(record.tag) && !record.xref)
             throw new GedcomImportError('A person or family record is missing its GEDCOM ID.', record.line);
