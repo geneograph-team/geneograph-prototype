@@ -717,6 +717,7 @@ function makePerson(id, overrides = {}, context = null)
     assert.doesNotMatch(insMarkup, /app-review-severity/, 'Inspector must not render glowing severity pill capsule');
 
     context.renderInspectorSection = (id, title, meta, body) => `<section data-sec="${id}" data-meta="${meta}">${body}</section>`;
+    context.renderInspectorSectionEmpty = message => `<div class="inspector-section-empty">${message}</div>`;
     context.getProjectPhotos = () => [];
     context.placeReviewPlaceCount = () => 0;
     context.currentProject = () => context.validProjectById(context.currentProjectId());

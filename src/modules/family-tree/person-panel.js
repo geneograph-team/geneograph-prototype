@@ -737,7 +737,7 @@ function personSidebarTreePerson(personOrId)
 function renderPersonInsightsSection(person)
 {
     if (!person?.id || typeof getPersonInsights !== 'function')
-        return renderInspectorSection('insights', i18nT('tree:inspector.insights'), i18nT('tree:inspector.noIssues'), `<div class="panel-muted">${escapeHtml(i18nT('tree:inspector.noInconsistencies'))}</div>`);
+        return renderInspectorSection('insights', i18nT('tree:inspector.insights'), i18nT('tree:inspector.noIssues'), renderInspectorSectionEmpty(i18nT('tree:inspector.noInconsistencies')));
 
     const projectId = person.projectId || currentProjectId();
     const { status, hasCompletedScan, items, counts } = getPersonInsights(projectId, person.id);
@@ -755,17 +755,17 @@ function renderPersonInsightsSection(person)
     if (status === 'error')
     {
         body = `<div class="person-insights-empty">
-            <div class="panel-muted">${escapeHtml(i18nT('tree:inspector.couldNotCheck'))}</div>
+            ${renderInspectorSectionEmpty(i18nT('tree:inspector.couldNotCheck'))}
             <button class="link" type="button" data-person-insight-review="${escapeHtml(person.id)}">${escapeHtml(peopleText('review.openInReviewCenter'))}</button>
         </div>`;
     }
     else if (!hasCompletedScan)
     {
-        body = `<div class="panel-muted">${escapeHtml(peopleText('review.checkingRecords'))}</div>`;
+        body = renderInspectorSectionEmpty(peopleText('review.checkingRecords'));
     }
     else if (!items.length && status !== 'current')
     {
-        body = `<div class="panel-muted">${escapeHtml(peopleText('review.updatingResults'))}</div>`;
+        body = renderInspectorSectionEmpty(peopleText('review.updatingResults'));
     }
     else if (!items.length)
     {
@@ -773,13 +773,13 @@ function renderPersonInsightsSection(person)
         if (counts.dismissed > 0) qualifiers.push(peopleText('review.dismissedCount', { count: counts.dismissed }));
         if (counts.disabledRules > 0) qualifiers.push(i18nT('tree:inspector.rulesDisabled', { count: counts.disabledRules }));
         body = `<div class="person-insights-positive">
-            <p class="panel-muted">${escapeHtml(i18nT('tree:inspector.noInconsistencies'))}${qualifiers.length ? ` (${escapeHtml(qualifiers.join(' · '))})` : ''}</p>
+            ${renderInspectorSectionEmpty(i18nT('tree:inspector.noInconsistencies') + (qualifiers.length ? ` (${qualifiers.join(' · ')})` : ''))}
             ${counts.dismissed > 0 ? `<button class="link" type="button" data-person-insight-review-dismissed="${escapeHtml(person.id)}">${escapeHtml(i18nT('tree:inspector.viewDismissed'))}</button>` : ''}
         </div>`;
     }
     else
     {
-        body = `${status === 'stale' ? `<p class="panel-muted person-insights-stale-note">${escapeHtml(peopleText('review.updatingResults'))}</p>` : ''}<div class="person-insights-list" role="list">
+        body = `${status === 'stale' ? renderInspectorSectionEmpty(peopleText('review.updatingResults')) : ''}<div class="person-insights-list" role="list">
             ${items.map(item =>
             {
                 const isContradiction = item.severity === 'contradiction';
@@ -868,7 +868,7 @@ function renderPersonSidebar(
             "
             ${contextAttribute}
             aria-label="${escapeHtml(i18nT('tree:inspector.selectedPersonDetails'))}">
-            <div class="panel-muted">${escapeHtml(i18nT('tree:inspector.selectPersonPrompt'))}</div>
+            ${renderInspectorSectionEmpty(i18nT('tree:inspector.selectPersonPrompt'))}
           </aside>
         `;
     }

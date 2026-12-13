@@ -2698,20 +2698,6 @@
         var(--space-3);
 }
 
-.inspector-section-empty {
-    padding:
-        var(--space-2) 0;
-
-    color:
-        var(--text-tertiary);
-
-    font-size:
-        13px;
-
-    line-height:
-        1.5;
-}
-
 .places-inspector-name-list {
     display:
         grid;

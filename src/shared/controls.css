@@ -1090,6 +1090,14 @@
     font-size: 12px;
 }
 
+/* Empty and status lines in inspector sections share one readable, quiet style. */
+.inspector-section-empty {
+    padding: var(--space-2) 0;
+    color: var(--text-tertiary);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
 .panel-section-arrow {
     width: 8px;
     height: 8px;

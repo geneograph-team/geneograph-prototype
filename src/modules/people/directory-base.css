@@ -497,11 +497,6 @@
     color: var(--text-secondary);
 }
 
-.person-insights-stale-note {
-    margin: 0 0 6px;
-    font-size: 12px;
-}
-
 .person-insights-list {
     display: grid;
 }
