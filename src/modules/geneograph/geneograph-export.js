@@ -119,7 +119,7 @@ function geneoPngRemoveEditorContent(stage)
         + '.geneo-pencil-preview, .geneo-drawing-hit, '
         + '.geneo-person-add-relative, .geneo-person-edit-action, '
         + '.geneo-port, .geneo-resize-handle, .geneo-resize-edge, '
-        + '.geneo-rich-text-toolbar, .geneo-image-layer-label, '
+        + '.geneo-rich-text-toolbar, .geneo-rich-text-placeholder, .geneo-image-layer-label, '
         + '[data-geneo-inline-input], button, textarea'
     ).forEach(element => element.remove());
 
