@@ -19,4 +19,4 @@
 - [x] 3.1 Invariant checks: menu groups, automatic preview order, cover cleanup and validation round trip
 - [x] 3.2 Build, catalog and literal-key checks, maintained suite
 - [x] 3.3 Agent browser spot checks of the Albums browser, Edit album, the picker and every migrated menu
-- [ ] 3.4 Founder visual QA in EN/RU, light/dark, keyboard and mobile
+- [ ] 3.4 Founder visual QA in EN/RU, light/dark, keyboard and mobile (no result recorded; founder approved archiving on 13 Dec 2026)
