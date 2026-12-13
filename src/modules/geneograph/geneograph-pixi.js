@@ -1114,6 +1114,8 @@ var GeneoPixiRenderer = (function (global)
         if (node.type === 'image')
         {
             view.portrait = retainedPortrait || createPortraitTarget(shared, node, boardImageInfo(node, descriptor));
+            // The name stands in until the photo is ready, so it never shows through a translucent one.
+            view.portrait.setInitials(view.imageTitle);
             container.addChild(view.portrait.layer);
             syncBoardImage(view, node, descriptor, shared);
         }
@@ -1349,7 +1351,7 @@ var GeneoPixiRenderer = (function (global)
         syncImageFallback(shared, view, node, descriptor);
         if (view.imageTitle)
         {
-            view.imageTitle.visible = visible && !descriptor.imageFailed;
+            view.imageTitle.visible = visible && !descriptor.imageFailed && !view.portrait.hasReadyTexture();
             const key = [descriptor.titleLine, descriptor.textColor, node.width].join('|');
             if (key !== view.imageTitleKey)
             {
