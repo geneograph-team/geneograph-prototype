@@ -746,13 +746,35 @@ function renderGeneographPersonCardSection(
     });
 }
 
+// A canvas setting: a short explanation, and an info tooltip for any details.
+function renderGeneoCanvasSetting({ id, attributes, label, help, detailsHtml = '' })
+{
+    return `<div class="geneo-canvas-setting">
+      <label class="geneo-check"><input type="checkbox" ${attributes}>
+        <span>${escapeHtml(label)}<small class="geneo-check-help">${escapeHtml(help)}</small></span>
+      </label>
+      ${detailsHtml ? `<button class="geneo-setting-info" type="button" aria-label="${escapeHtml(geneoText('inspector.moreAbout', { setting: label }))}"
+        aria-describedby="geneoSettingInfo-${id}">${icon.info}</button>
+      <div class="geneo-setting-tooltip" id="geneoSettingInfo-${id}" role="tooltip">${detailsHtml}</div>` : ''}
+    </div>`;
+}
+
+function renderGeneoLinkIndicatorLegend()
+{
+    return `<ul>${[['linked', 'linked'], ['differs', 'differs'], ['attention', 'attention'], ['board', 'canvasOnly']].map(([status, key]) =>
+        `<li data-geneo-link-legend="${status}">${escapeHtml(geneoText('inspector.linkLegend.' + key))}</li>`).join('')}</ul>
+      <p>${escapeHtml(geneoText('inspector.objectOverrideHelp'))}</p>`;
+}
+
 function renderGeneoShadowControl(scope, enabled)
 {
+    if (scope === 'canvas') return renderGeneoCanvasSetting({ id: 'shadow', attributes: `data-geneo-shadow="canvas" ${enabled ? 'checked' : ''}`,
+        label: geneoText('inspector.shadow'), help: geneoText('inspector.shadowHelp'),
+        detailsHtml: escapeHtml(geneoText('inspector.objectOverrideHelp')) });
     return `<label class="geneo-check geneo-shadow-control">
       <input type="checkbox" data-geneo-shadow="${scope}" ${enabled === true ? 'checked' : ''}
         ${enabled === null ? 'data-mixed="true" aria-checked="mixed"' : ''}>
       <span>${escapeHtml(geneoText('inspector.shadow'))}${enabled === null ? ` · ${escapeHtml(geneoText('sidebar.mixed'))}` : ''}
-        ${scope === 'canvas' ? `<small class="geneo-check-help">${escapeHtml(geneoText('inspector.defaultForBoardObjectsIndividualSettings'))}</small>` : ''}
       </span>
     </label>`;
 }
@@ -945,45 +967,17 @@ function renderGeneographInspector()
           </div>
         </div>
 
-        <label class="geneo-check">
-          <input
-            type="checkbox"
-            data-geneo-snap
-            ${
-                canvas.snapToGrid
-                    ? 'checked'
-                    : ''
-            }>
-          <span>${escapeHtml(geneoText('inspector.snapToGrid'))}
-            <small class="geneo-check-help">${escapeHtml(geneoText('inspector.snapToGridHelp'))}</small>
-          </span>
-        </label>
-        <label class="geneo-check">
-          <input type="checkbox" data-geneo-semantic-zoom ${canvas.semanticZoom !== false ? 'checked' : ''}>
-          <span>${escapeHtml(geneoText('inspector.semanticZoom'))}
-            <small class="geneo-check-help">${escapeHtml(geneoText('inspector.adaptObjectDetailToTheZoom'))}</small>
-          </span>
-        </label>
+        ${renderGeneoCanvasSetting({ id: 'snap', attributes: `data-geneo-snap ${canvas.snapToGrid ? 'checked' : ''}`,
+            label: geneoText('inspector.snapToGrid'), help: geneoText('inspector.snapToGridHelp') })}
+        ${renderGeneoCanvasSetting({ id: 'semanticZoom', attributes: `data-geneo-semantic-zoom ${canvas.semanticZoom !== false ? 'checked' : ''}`,
+            label: geneoText('inspector.semanticZoom'), help: geneoText('inspector.semanticZoomHelp'),
+            detailsHtml: escapeHtml(geneoText('inspector.semanticZoomDetails')) })}
         ${renderGeneoShadowControl('canvas', canvas.shadowEnabled)}
-        <label class="geneo-check">
-          <input
-            type="checkbox"
-            data-geneo-sockets
-            ${
-                canvas.alwaysShowSockets
-                    ? 'checked'
-                    : ''
-            }>
-          <span>${escapeHtml(geneoText('inspector.alwaysShowSockets'))}
-            <small class="geneo-check-help">${escapeHtml(geneoText('inspector.alwaysShowSocketsHelp'))}</small>
-          </span>
-        </label>
-        <label class="geneo-check">
-          <input type="checkbox" data-geneo-link-indicators ${canvas.linkIndicators ? 'checked' : ''}>
-          <span>${escapeHtml(geneoText('inspector.linkIndicators'))}
-            <small class="geneo-check-help">${escapeHtml(geneoText('inspector.linkIndicatorsHelp'))}</small>
-          </span>
-        </label>
+        ${renderGeneoCanvasSetting({ id: 'sockets', attributes: `data-geneo-sockets ${canvas.alwaysShowSockets ? 'checked' : ''}`,
+            label: geneoText('inspector.alwaysShowSockets'), help: geneoText('inspector.alwaysShowSocketsHelp') })}
+        ${renderGeneoCanvasSetting({ id: 'linkIndicators', attributes: `data-geneo-link-indicators ${canvas.linkIndicators ? 'checked' : ''}`,
+            label: geneoText('inspector.linkIndicators'), help: geneoText('inspector.linkIndicatorsHelp'),
+            detailsHtml: renderGeneoLinkIndicatorLegend() })}
         <div class="geneo-field">
           <label for="geneoObjectHighlight">${escapeHtml(geneoText('inspector.highlightObjects'))}</label>
           <div class="common-select-shell">
