@@ -430,6 +430,7 @@ const ctx = vm.createContext({
     }),
     geneoPaintCssColor: paint => paint?.color || '#334455',
     geneoEffectiveNodeShadow: node => node.id !== 'n3',
+    geneoNodeLinkStatus: () => null,
     geneoNodeCornerRadius: () => 6,
     normalizeGeneographShapeKind: kind => kind || 'rectangle',
     ...geneoDisplayOwnerStubs,
@@ -840,7 +841,8 @@ function runRealAppearancePixiRegressionTests()
         slice('src/modules/geneograph/geneograph-editor-core.js', 'function geneoNodeDefaults', 'function geneoNodeMinimumSize('),
         slice('src/modules/geneograph/geneograph-sidebar.js', 'function geneoCompositeRgb', 'function geneoTextContrastRatio'),
         slice('src/modules/geneograph/geneograph-theme-board.js', 'function geneoApplyThemeDefaultsToDiagram', 'window.addEventListener'),
-        read('src/modules/geneograph/geneograph-shadow.js')
+        read('src/modules/geneograph/geneograph-shadow.js'),
+        read('src/modules/geneograph/geneograph-link-indicator.js')
     ].join('\n');
 
     let realTheme = 'light';
@@ -1382,6 +1384,7 @@ async function runImageLifecyclePixiRegressionTests()
         }),
         geneoPaintCssColor: paint => (paint?.enabled === false ? 'transparent' : paint?.color || '#ffffff'),
         geneoEffectiveNodeShadow: () => false,
+        geneoNodeLinkStatus: () => null,
         resolveGeneographImageSource: node =>
             sourceMap.get(node.imageRef?.id) || { available: false, photo: null, width: 0, height: 0 },
         geneoImageCropMetrics: (_node, _source, crop) => crop || null,
@@ -1884,6 +1887,7 @@ async function runMsdfTypographyRegressionTests()
         }),
         geneoPaintCssColor: paint => paint?.color || '#ffffff',
         geneoEffectiveNodeShadow: () => false,
+        geneoNodeLinkStatus: () => null,
         geneoCardPaintDescriptor: node => ({
             node,
             shape: 'rectangle',
@@ -2043,9 +2047,9 @@ async function runMsdfTypographyRegressionTests()
     const linkDescriptor = { ...chartDescriptor, personInfo: { ...chartDescriptor.personInfo,
         chart: true, chartStage: 'full', chartRows: [] } };
     let indicatorView;
-    for (const status of ['linked', 'attention', 'board', null])
+    for (const status of ['linked', 'differs', 'attention', 'board', null])
     {
-        msdfScene.cardPaintCache.set('p-ru', { ...linkDescriptor, personLinkStatus: status });
+        msdfScene.cardPaintCache.set('p-ru', { ...linkDescriptor, linkStatus: status });
         assert.equal(msdfCtx.GeneoPixiRenderer.beginScenePass(msdfScene), true);
         assert.equal(msdfCtx.GeneoPixiRenderer.presentCards(msdfScene, { x: 0, y: 0, k: 1 }, cardRuns), true);
         assert.equal(msdfCtx.GeneoPixiRenderer.endScenePass(msdfScene, { x: 0, y: 0, k: 1 }), true);
@@ -2061,7 +2065,7 @@ async function runMsdfTypographyRegressionTests()
         }
         else assert.equal(view.linkIndicator, null, 'disabled field removes the status dot');
     }
-    msdfScene.cardPaintCache.set('p-ru', { ...linkDescriptor, personInfo: null, personLinkStatus: 'linked' });
+    msdfScene.cardPaintCache.set('p-ru', { ...linkDescriptor, personInfo: null, linkStatus: 'linked' });
     assert.equal(msdfCtx.GeneoPixiRenderer.presentCards(msdfScene, { x: 0, y: 0, k: .1 }, cardRuns), true);
     assert.ok(msdfScene._pixi.cardViews.get('p-ru').linkIndicator, 'semantic reduction does not discard the enabled indicator');
 
@@ -2134,6 +2138,7 @@ async function runWebgl2GracefulFailureTests()
             geneoResolveVisibleNodeAppearance: () => ({ fill: { color: '#ffffff', enabled: true }, stroke: { color: '#cccccc', enabled: true }, text: { color: '#111111', enabled: true }, strokeWidth: 1, strokePattern: 'solid' }),
             geneoPaintCssColor: p => p?.color || '#ffffff',
             geneoEffectiveNodeShadow: () => false,
+            geneoNodeLinkStatus: () => null,
             requestAnimationFrame: () => 1,
             cancelAnimationFrame: () => {}
         });
@@ -2312,6 +2317,7 @@ async function runUndoRedoRetentionRegressionTests()
         geneoResolveVisibleNodeAppearance: () => ({ fill: { color: '#ffffff', enabled: true }, stroke: { color: '#ccc', enabled: true }, text: { color: '#111', enabled: true }, strokeWidth: 1, strokePattern: 'solid' }),
         geneoPaintCssColor: p => p?.color || '#ffffff',
         geneoEffectiveNodeShadow: () => false,
+        geneoNodeLinkStatus: () => null,
         resolveGeneographImageSource: n => sourceById.get(n.imageRef?.id) || { available: false, photo: null, width: 0, height: 0 },
         geneoImageCropMetrics: () => null,
         portraitThumbnailSource: p => p.src,

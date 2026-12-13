@@ -84,10 +84,7 @@ function geneoPersonCardFieldLabels()
           geneoText('cardFields.deathPlace'),
 
         maidenName:
-          geneoText('cardFields.maidenName'),
-
-        linkIndicator:
-          geneoText('cardFields.linkIndicator')
+          geneoText('cardFields.maidenName')
     };
 }
 
@@ -760,6 +757,22 @@ function renderGeneoShadowControl(scope, enabled)
     </label>`;
 }
 
+// Whether objects follow the canvas link indicator setting or override it.
+function renderGeneoLinkIndicatorControl(scope, nodes)
+{
+    if (!nodes.length || !nodes.every(node => geneoSupportsLinkIndicator(node.type))) return '';
+    const option = node => ({ true: 'show', false: 'hide' })[geneoLinkIndicatorOverride(node)] || 'canvas';
+    const current = nodes.every(node => option(node) === option(nodes[0])) ? option(nodes[0]) : '';
+    return `<label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoText('inspector.linkIndicator'))}</span>
+      <span class="common-select-shell"><select class="common-select" data-geneo-link-indicator="${scope}">
+        ${current ? '' : `<option value="" selected>${escapeHtml(geneoText('sidebar.mixed'))}</option>`}
+        ${[['canvas', geneoText(selectedGeneographDiagram().canvas.linkIndicators
+                ? 'inspector.linkIndicatorCanvasShown' : 'inspector.linkIndicatorCanvasHidden')],
+            ['show', geneoText('inspector.linkIndicatorShow')], ['hide', geneoText('inspector.linkIndicatorHide')]]
+            .map(([value, label]) => `<option value="${value}" ${current === value ? 'selected' : ''}>${escapeHtml(label)}</option>`).join('')}
+      </select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></span></label>`;
+}
+
 function renderGeneoPersonAppearanceControls({ scope, id, appearance, radius })
 {
     const boardDefault = scope === 'card-default';
@@ -799,7 +812,8 @@ function renderGeneoPersonAppearanceControls({ scope, id, appearance, radius })
                 ? `data-geneo-card-default-radius="${id}"`
                 : `data-geneo-person-card-radius="node" data-geneo-person-card-node="${escapeHtml(id)}"`}>
         </div>
-        ${scope === 'node' ? renderGeneoShadowControl('node', geneoEffectiveNodeShadow(getGeneographNode(id), selectedGeneographDiagram(), appearance.fill)) : ''}
+        ${scope === 'node' ? renderGeneoShadowControl('node', geneoEffectiveNodeShadow(getGeneographNode(id), selectedGeneographDiagram(), appearance.fill))
+            + renderGeneoLinkIndicatorControl('node', [getGeneographNode(id)]) : ''}
       </div>`;
 }
 
@@ -962,6 +976,12 @@ function renderGeneographInspector()
             }>
           <span>${escapeHtml(geneoText('inspector.alwaysShowSockets'))}
             <small class="geneo-check-help">${escapeHtml(geneoText('inspector.alwaysShowSocketsHelp'))}</small>
+          </span>
+        </label>
+        <label class="geneo-check">
+          <input type="checkbox" data-geneo-link-indicators ${canvas.linkIndicators ? 'checked' : ''}>
+          <span>${escapeHtml(geneoText('inspector.linkIndicators'))}
+            <small class="geneo-check-help">${escapeHtml(geneoText('inspector.linkIndicatorsHelp'))}</small>
           </span>
         </label>
         <div class="geneo-field">
@@ -1139,6 +1159,7 @@ function renderGeneographPersonMultiAppearance(nodes)
               data-geneo-person-multi-appearance="cornerRadius">
           </div>
           ${renderGeneoShadowControl('person-multi', geneoSharedNodeShadow(nodes, selectedGeneographDiagram(), node => geneoResolveVisibleNodeAppearance(node).fill))}
+          ${renderGeneoLinkIndicatorControl('person-multi', nodes)}
         </div>
         <button class="button secondary geneo-apply-gender" type="button"
           data-geneo-person-multi-apply-gender>${escapeHtml(geneoText('inspector.applyGenderColor'))}</button>`
@@ -1354,6 +1375,7 @@ function geneoBulkNodeAppearanceIsDefault(node)
     return ['fill', 'stroke', 'text'].some(key => appearance.paintOverrides?.[key] === true)
         || ['strokeWidth', 'strokePattern'].some(key => appearance.styleOverrides?.[key] === true)
         || appearance.shadowEnabled !== null
+        || geneoLinkIndicatorOverride(node) !== null
         || normalizeGeneographPersonCardOverrides(node.personCard).cornerRadius != null;
 }
 
@@ -1424,6 +1446,7 @@ function renderGeneographGenericMultiAppearance(nodes)
               ${GENEO_SHAPE_KINDS.map(shape => `<option value="${shape.id}" ${shapeKind === shape.id ? 'selected' : ''}>${escapeHtml(geneoShapeDisplayLabel(shape.id))}</option>`).join('')}
             </select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></span></label>` : ''}
           ${renderGeneoShadowControl('bulk', geneoSharedNodeShadow(nodes, selectedGeneographDiagram(), node => node.type === 'person' ? geneoResolveVisibleNodeAppearance(node).fill : node.appearance.fill))}
+          ${renderGeneoLinkIndicatorControl('bulk', nodes)}
         </div>`
     });
 }
@@ -2313,6 +2336,7 @@ function renderGeneographNodeInspector(
         ${renderGeneoNodeFontSizeControl(node)}
         ${renderGeneoPlaceIconControl(node)}
         ${renderGeneoShadowControl('node', geneoEffectiveNodeShadow(node, selectedGeneographDiagram(), appearance.fill))}
+        ${renderGeneoLinkIndicatorControl('node', [node])}
 
       `;
 

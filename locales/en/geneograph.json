@@ -20,7 +20,10 @@
   "link": {
     "linked": "Linked to Family Tree",
     "needsAttention": "Link needs attention",
-    "boardOnly": "Canvas only"
+    "boardOnly": "Canvas only",
+    "linkedPlace": "Linked to Places",
+    "linkedNote": "Linked to Notes",
+    "personDiffers": "Differs from Family Tree"
   },
   "node": {
     "canvas": "Canvas",
@@ -368,6 +371,13 @@
     "snapToGridHelp": "Align objects to the canvas grid when moving them.",
     "alwaysShowSockets": "Always show sockets",
     "alwaysShowSocketsHelp": "Show connection points on every object.",
+    "linkIndicators": "Show link indicators",
+    "linkIndicatorsHelp": "Mark people, places and notes with a dot: green when linked and matching, amber when the data differs, red when the link needs attention, gray when canvas only. Individual settings can override it.",
+    "linkIndicator": "Link indicator",
+    "linkIndicatorCanvasShown": "Canvas setting (shown)",
+    "linkIndicatorCanvasHidden": "Canvas setting (hidden)",
+    "linkIndicatorShow": "Show",
+    "linkIndicatorHide": "Hide",
     "highlightObjects": "Highlight objects",
     "highlight": {
       "none": "No highlight",
@@ -536,8 +546,7 @@
     "dates": "Life dates",
     "birthPlace": "Birth place",
     "deathPlace": "Death place",
-    "maidenName": "Maiden surname",
-    "linkIndicator": "Family Tree link indicator"
+    "maidenName": "Maiden surname"
   },
   "cardStyles": {
     "chart": "Chart",

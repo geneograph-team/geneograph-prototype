@@ -815,7 +815,7 @@ function refreshGeneographInspectorOnly(editorMain = main.querySelector('.geneo-
         ? ['data-geneo-layout', 'data-geneo-stroke-pattern', 'data-geneo-stroke-width',
             'data-geneo-node-corner-radius', 'data-geneo-image-opacity', 'data-geneo-node-font-size', 'data-geneo-place-icon',
             'data-geneo-bulk-appearance', 'data-geneo-connection-radius', 'data-geneo-connection-routing',
-            'data-geneo-shadow', 'data-geneo-sockets', 'data-geneo-snap', 'data-geneo-object-highlight',
+            'data-geneo-shadow', 'data-geneo-link-indicator', 'data-geneo-link-indicators', 'data-geneo-sockets', 'data-geneo-snap', 'data-geneo-object-highlight',
             'data-geneo-inspector-shape-kind', 'data-geneo-bulk-shape-kind', 'data-geneo-show-relationship-dates']
             .find(attr => focused.hasAttribute?.(attr))
         : null;

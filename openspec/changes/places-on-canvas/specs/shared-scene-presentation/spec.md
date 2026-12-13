@@ -11,7 +11,7 @@ A place card SHALL keep its own name, alternative names, point and approximate r
 
 #### Scenario: A linked card differs from its place
 - **WHEN** the card or the place is edited so that their details differ
-- **THEN** neither record is overwritten, the card shows an attention mark and its inspector offers to review the differences
+- **THEN** neither record is overwritten, the inspector of the card offers to review the differences
 
 #### Scenario: Sync with review
 - **WHEN** a user opens the review, picks a direction for one or more differing fields and applies it

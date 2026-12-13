@@ -1267,10 +1267,12 @@ function validateProjectBoardCanvas(boardValidation)
             return;
         }
         rejectUnknownFields(path, appearance, ['fill', 'stroke', 'text', 'strokeWidth', 'strokePattern',
-            'paintOverrides', 'styleOverrides', 'shadowEnabled', 'cornerRadius', 'fontSize', 'imageOpacity', 'showIcon',
+            'paintOverrides', 'styleOverrides', 'shadowEnabled', 'cornerRadius', 'fontSize', 'imageOpacity', 'showIcon', 'linkIndicator',
             'backgroundColor', 'strokeColor', 'textColor', 'strokeType']);
         if (appearance.shadowEnabled != null && typeof appearance.shadowEnabled !== 'boolean')
             errors.push(path + '.shadowEnabled must be boolean or null.');
+        if (Object.hasOwn(appearance, 'linkIndicator') && typeof appearance.linkIndicator !== 'boolean')
+            errors.push(path + '.linkIndicator must be boolean.');
         if (Object.hasOwn(appearance, 'showIcon') && typeof appearance.showIcon !== 'boolean')
             errors.push(path + '.showIcon must be boolean.');
         if (Object.hasOwn(appearance, 'styleOverrides'))
@@ -1309,7 +1311,7 @@ function validateProjectBoardCanvas(boardValidation)
         errors.push(canvasPath + ' requires a background pattern and paint.');
     if (isProjectDataRecord(canvas))
     {
-        const flags = ['snapToGrid', 'alwaysShowSockets', 'shadowEnabled', 'colorPersonCardsByGender'];
+        const flags = ['snapToGrid', 'alwaysShowSockets', 'shadowEnabled', 'linkIndicators', 'colorPersonCardsByGender'];
         rejectUnknownFields(canvasPath, canvas, ['backgroundPattern', 'backgroundPaint', 'backgroundOverride', ...flags, 'semanticZoom',
             'gridVisible', 'backgroundColor']);
         for (const field of flags)

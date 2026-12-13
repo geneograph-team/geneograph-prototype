@@ -760,8 +760,8 @@ var GeneoPixiRenderer = (function (global)
             descriptor.strokeColor || '',
             descriptor.strokeWidth || 1,
             Array.isArray(descriptor.dash) && descriptor.dash.length ? descriptor.dash.join(',') : '',
-            descriptor.personLinkStatus || '',
-            descriptor.personLinkStatus ? getThemeKey() : '',
+            descriptor.linkStatus || '',
+            descriptor.linkStatus ? getThemeKey() : '',
             tail
         ].join('|');
     }
@@ -1071,10 +1071,10 @@ var GeneoPixiRenderer = (function (global)
         }
         if (node.type === 'person')
         {
-            view.personBase = cardViewSignature(node, { ...descriptor, personInfo: null, personLinkStatus: null });
+            view.personBase = cardViewSignature(node, { ...descriptor, personInfo: null, linkStatus: null });
             view.portrait = retainedPortrait;
             syncPersonCard(shared, view, descriptor);
-            syncPersonLinkIndicator(shared, view, descriptor);
+            syncLinkIndicator(shared, view, descriptor);
             syncPersonOccurrenceBadge(view, descriptor);
             return view;
         }
@@ -1102,7 +1102,6 @@ var GeneoPixiRenderer = (function (global)
             name.scale.set(fontSize / nameFontSize);
             name.position.y -= boardFontCapOffset(name.geneoBoardFont) * fontSize;
             container.addChild(name);
-            syncPersonLinkIndicator(shared, view, descriptor);
         }
         else if (descriptor.richText?.texture)
         {
@@ -1143,6 +1142,7 @@ var GeneoPixiRenderer = (function (global)
             container.addChild(view.portrait.layer);
             syncBoardImage(view, node, descriptor, shared);
         }
+        syncLinkIndicator(shared, view, descriptor);
         return view;
     }
 
@@ -1394,27 +1394,28 @@ var GeneoPixiRenderer = (function (global)
 
     // The native ::after marker is hidden for Pixi-owned card overlays.
     // Paint the same status dot here so passive and selected cards agree.
-    function getPersonLinkPalette(shared)
+    function getLinkPalette(shared)
     {
         const theme = getThemeKey();
-        if (shared.personLinkPalette?.theme === theme) return shared.personLinkPalette;
+        if (shared.linkPalette?.theme === theme) return shared.linkPalette;
         const style = shared.activeScene?.stage && typeof getComputedStyle === 'function'
             ? getComputedStyle(shared.activeScene.stage) : null;
         const color = (token, fallback) => parseCssColor(style?.getPropertyValue(token)?.trim() || fallback);
         const palette = {
             theme,
             linked: color('--brand-green-500', '#2b7a58'),
+            differs: color('--gg-status-warning-accent', '#b07a1e'),
             attention: color('--red', '#b94a48'),
             board: color('--text-tertiary', '#888888'),
             border: color('--surface-card', theme.split('|').includes('dark') ? '#30393d' : '#ffffff')
         };
-        shared.personLinkPalette = palette;
+        shared.linkPalette = palette;
         return palette;
     }
 
-    function syncPersonLinkIndicator(shared, view, descriptor)
+    function syncLinkIndicator(shared, view, descriptor)
     {
-        const status = descriptor.personLinkStatus;
+        const status = descriptor.linkStatus;
         if (!status)
         {
             view.linkIndicator?.destroy();
@@ -1423,7 +1424,7 @@ var GeneoPixiRenderer = (function (global)
             return;
         }
         const { node, container } = view;
-        const palette = getPersonLinkPalette(shared);
+        const palette = getLinkPalette(shared);
         // Match the native 7px content dot, 1px ring and 7px corner inset.
         const inset = (descriptor.strokeEnabled ? descriptor.strokeWidth || 1 : 0) + 11.5;
         const key = [palette.theme, status, node.width, inset].join('|');
@@ -1986,10 +1987,10 @@ var GeneoPixiRenderer = (function (global)
             }
             if (view?.personBase && view.node === node && !view.dirty && preparedDesc
                 && view.sig !== preparedSig
-                && view.personBase === cardViewSignature(node, { ...preparedDesc, personInfo: null, personLinkStatus: null }))
+                && view.personBase === cardViewSignature(node, { ...preparedDesc, personInfo: null, linkStatus: null }))
             {
                 syncPersonCard(shared, view, preparedDesc);
-                syncPersonLinkIndicator(shared, view, preparedDesc);
+                syncLinkIndicator(shared, view, preparedDesc);
                 syncPersonOccurrenceBadge(view, preparedDesc);
                 view.sig = preparedSig;
                 if (trace) (typeof appPerf !== 'undefined' ? appPerf : global.appPerf)

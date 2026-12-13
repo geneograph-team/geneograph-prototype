@@ -7,7 +7,7 @@
 
 ## 2. Sync with Places
 
-- [x] 2.1 Differences between a linked card and its place; attention dot, accessible label and inspector row
+- [x] 2.1 Differences between a linked card and its place; inspector row
 - [x] 2.2 Reviewed sync per field in either direction, with Cancel and stale-review handling
 - [x] 2.3 One Undo step for both records, skipped when the place changed since
 - [x] 2.4 English, Russian and Ukrainian strings

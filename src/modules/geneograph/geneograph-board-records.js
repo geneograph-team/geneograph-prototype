@@ -149,6 +149,7 @@ function geneoAppearance(value, defaults = {}, nodeType = '')
     const defaultPattern = defaults.strokePattern === 'dashed' ? 'dashed' : 'solid';
     const result = { ...defaults, ...source };
     result.shadowEnabled = geneoShadowOverride(source.shadowEnabled);
+    if (!geneoSupportsLinkIndicator(nodeType) || typeof source.linkIndicator !== 'boolean') delete result.linkIndicator;
     if (nodeType === 'image') delete result.fill;
     else result.fill = normalizeGeneoPaint(source.fill ?? defaults.fill, defaults.fill);
     if (nodeType === 'image')
@@ -724,6 +725,7 @@ function normalizeGeneographBoardRecord(board)
                 snapToGrid: Boolean(canvas.snapToGrid),
                 alwaysShowSockets: Boolean(canvas.alwaysShowSockets),
                 shadowEnabled: canvas.shadowEnabled !== false,
+                linkIndicators: canvas.linkIndicators === true,
                 colorPersonCardsByGender:
               Boolean(canvas.colorPersonCardsByGender)
             },

@@ -687,10 +687,9 @@ function applyGeneographPersonCardFieldChange(input, diagram, commit, ensureCust
         geneoPushHistory();
 
         diagram.personCardDefaults.fields[field] = input.checked;
-        if (field !== 'linkIndicator')
-            diagram.personCardDefaults.styleSettings[
-                diagram.personCardDefaults.style
-            ].fields[field] = input.checked;
+        diagram.personCardDefaults.styleSettings[
+            diagram.personCardDefaults.style
+        ].fields[field] = input.checked;
 
         if (field === 'photo')
         {
@@ -1250,6 +1249,7 @@ function geneoResetBulkNodeAppearance(node, diagram)
     node.appearance.strokeWidth = inherited.strokeWidth;
     node.appearance.strokePattern = inherited.strokePattern;
     node.appearance.shadowEnabled = null;
+    geneoSetLinkIndicatorOverride(node, null);
     node.appearance.paintOverrides = { fill: false, stroke: false, text: false };
     node.appearance.styleOverrides = { strokeWidth: false, strokePattern: false };
     node.personCard = normalizeGeneographPersonCardOverrides(node.personCard);

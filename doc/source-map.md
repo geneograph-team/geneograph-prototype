@@ -65,6 +65,8 @@ Notes bulk selection is transient in `modules/notes/editor.js`, reconciled again
 
   Tests load the same list through `tests/projects/gedcom-files.cjs`.
 - Geneograph editing is split by owner (#696), in load order:
+  - Before `geneograph-model.js`:
+    - `geneograph-link-indicator.js`: the link indicator setting, its overrides and the status shared by person cards, place cards and note stickies.
   - After `geneograph-library.js`:
     - `geneograph-toolbar.js`: toolbar and split-tool menus.
     - `geneograph-board-validation.js`: seed validation.

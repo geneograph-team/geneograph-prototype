@@ -1222,6 +1222,7 @@ function bindGeneographCanvasSettings(root)
     root.querySelectorAll('[data-geneo-background-pattern]').forEach(button => button.addEventListener('click', () => updateGeneoCanvasSetting('backgroundPattern', button.dataset.geneoBackgroundPattern)));
     root.querySelector('[data-geneo-semantic-zoom]')?.addEventListener('change', event => updateGeneoCanvasSetting('semanticZoom', event.target.checked));
     root.querySelector('[data-geneo-sockets]')?.addEventListener('change', event => updateGeneoCanvasSetting('alwaysShowSockets', event.target.checked));
+    root.querySelector('[data-geneo-link-indicators]')?.addEventListener('change', event => updateGeneoCanvasSetting('linkIndicators', event.target.checked));
     root.querySelector('[data-geneo-snap]')?.addEventListener('change', event => updateGeneoCanvasSetting('snapToGrid', event.target.checked));
     root.querySelector('[data-geneo-object-highlight]')?.addEventListener('change', event => {
         geneoCanvasRuntime.objectHighlight = event.target.value;
@@ -1273,6 +1274,7 @@ function bindGeneographCanvasSettings(root)
     bindGeneographPersonMultiAppearance(root);
     bindGeneographGenericBulkControls(root);
     bindGeneographShadowControls(root);
+    bindGeneographLinkIndicatorControls(root);
     if (root === main) bindGeneographSidebarControls();
     bindToasts(root);
 }
@@ -1314,6 +1316,21 @@ function bindGeneographShadowControls(root = main)
             refreshGeneographNodesRetained(nodes);
         });
     });
+}
+
+function bindGeneographLinkIndicatorControls(root = main)
+{
+    root.querySelectorAll('[data-geneo-link-indicator]').forEach(select => select.addEventListener('change', () =>
+    {
+        const value = { show: true, hide: false }[select.value] ?? null;
+        const nodes = select.dataset.geneoLinkIndicator === 'node'
+            ? [selectedGeneographNode()].filter(Boolean) : selectedGeneographNodes();
+        if (!select.value || nodes.every(node => geneoLinkIndicatorOverride(node) === value)) return;
+        geneoPushHistory();
+        nodes.forEach(node => geneoSetLinkIndicatorOverride(node, value));
+        touchGeneographBoard();
+        refreshGeneographNodesRetained(nodes);
+    }));
 }
 
 function ensureGeneographPointerBinding()

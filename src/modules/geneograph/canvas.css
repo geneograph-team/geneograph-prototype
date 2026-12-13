@@ -209,8 +209,8 @@
     container-type: size;
 }
 
-.geneo-node-person[data-geneo-person-link-status]::after,
-.geneo-node-place[data-geneo-place-differs]::after {
+/* One indicator for every linkable object; keep in step with syncLinkIndicator in Pixi. */
+.geneo-node[data-geneo-link-status]::after {
     content: '';
     position: absolute;
     top: 7px;
@@ -223,12 +223,15 @@
     pointer-events: none;
 }
 
-.geneo-node-person[data-geneo-person-link-status="linked"]::after {
+.geneo-node[data-geneo-link-status="linked"]::after {
     background: var(--brand-green-500);
 }
 
-.geneo-node-person[data-geneo-person-link-status="attention"]::after,
-.geneo-node-place[data-geneo-place-differs]::after {
+.geneo-node[data-geneo-link-status="differs"]::after {
+    background: var(--gg-status-warning-accent);
+}
+
+.geneo-node[data-geneo-link-status="attention"]::after {
     background: var(--red);
 }
 
@@ -2462,7 +2465,7 @@
     transform: scale(1);
 }
 
-.geneo-node-person[data-geneo-canvas-overlay]::after {
+.geneo-node[data-geneo-canvas-overlay]::after {
     visibility: hidden;
 }
 

@@ -31,7 +31,7 @@ const files = [
     'shared/file-formats', 'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',
     'modules/geneograph/geneograph-runtime', 'modules/geneograph/geneograph-model',
     ...geneographFiles.files('editor-core'), 'modules/geneograph/geneograph-theme-board', 'modules/geneograph/geneograph-sidebar',
-    'modules/geneograph/geneograph-board-files', ...geneographFiles.files('pickers'), 'modules/geneograph/geneograph-shadow',
+    'modules/geneograph/geneograph-board-files', ...geneographFiles.files('pickers'), 'modules/geneograph/geneograph-shadow', 'modules/geneograph/geneograph-link-indicator',
     'assets/boards/whiskerfield-tree-research', 'seed/seed-boards', 'core/validation',
     ...relationshipFiles.files('relationship-editor'), 'modules/people/controls', 'modules/publish/drafts-model'
 ];

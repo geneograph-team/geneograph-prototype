@@ -34,13 +34,9 @@ const geneoNodeTitle = () => 'Label';
 const geneoNodeDisplayText = node => node.text;
 const geneoText = key => key;
 const geneoDrawingWorldPoints = () => [{x: 0, y: 0}, {x: 20, y: 20}];
-const linkedPerson = { id:'linked', projectId:'current' };
-const getPerson = id => id === 'linked' ? linkedPerson
-    : id === 'deleted' ? { deleted:true, projectId:'current' }
-    : id === 'other' ? { projectId:'other' } : null;
-const currentProjectId = () => 'current';
-let showLinkIndicator = false;
-const geneoPersonCardEffectiveSettings = () => ({style:'details', fields:{photo:true, linkIndicator:showLinkIndicator},
+let linkStatus = null;
+const geneoNodeLinkStatus = () => linkStatus;
+const geneoPersonCardEffectiveSettings = () => ({style:'details', fields:{photo:true},
     photoAlignment:'left', nameAlignment:'left', nameFontSize:16, detailsFontSize:16, nameFormat:'full'});
 const geneoPersonCardPhotoBaseSize = () => 64;
 const geneoPersonAvatarPaint = () => ({fill:'avatar', ink:'avatar-ink'});
@@ -65,12 +61,14 @@ geneoDrawFallbackCard(context, {...shape, type: 'person', width: 240, height: 12
 assert.ok(calls.some(call => call[0] === 'fillText' && call[1] === 'AB'), 'overview keeps the avatar');
 assert.ok(calls.some(call => call[0] === 'fillText' && call[1] === 'Ada Brown'), 'overview keeps the person name');
 const personNode = {...shape, type:'person', width:240, height:120};
-const status = person => geneoCardPaintDescriptor(personNode, person, {}).personLinkStatus;
-assert.equal(status({ treePersonId:'linked' }), null, 'disabled field has no indicator');
-showLinkIndicator = true;
-assert.equal(status({}), 'board');
-assert.equal(status({ treePersonId:'linked' }), 'linked');
-for (const id of ['missing','deleted','other']) assert.equal(status({ treePersonId:id }), 'attention');
+const twice = { nodes: [{ ...personNode, personId: 'p' }, { ...personNode, personId: 'p' }] };
+const described = () => geneoCardPaintDescriptor({ ...personNode, personId: 'p' }, {}, twice);
+const badgeX = described().personInfo.occurrence.x;
+assert.equal(described().linkStatus, null);
+linkStatus = 'differs';
+assert.equal(described().linkStatus, 'differs');
+assert.equal(described().personInfo.occurrence.x, badgeX - 14, 'the duplicate label makes room for the indicator');
+linkStatus = null;
 // A maiden name keeps its gap when the export font is narrower than the canvas font.
 const pair = { size: 16, weight: 650, inlineGap: 6, laneLeft: 0, laneWidth: 200 };
 assert.deepEqual(geneoExportChartRows([

@@ -885,15 +885,6 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     };
 }
 
-// Match the native card's existing link-status semantics.
-function geneoPersonCardLinkStatus(person, enabled)
-{
-    if (!enabled || !person) return null;
-    if (!person.treePersonId) return 'board';
-    const linked = getPerson(person.treePersonId);
-    return linked && !linked.deleted && linked.projectId === currentProjectId() ? 'linked' : 'attention';
-}
-
 // How many cards each board person has, for the duplicate label.
 const geneoPersonOccurrenceCache = new WeakMap();
 function geneoPersonOccurrenceCounts(diagram)
@@ -934,7 +925,7 @@ function geneoPersonOccurrenceBadge(node, paint, diagram, linkIndicator, detail 
     return { ...badge, x: node.x + node.width - inset - (linkIndicator ? 14 : 0) - width, y: node.y + inset };
 }
 
-function geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetrics = null, detail = 'full')
+function geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetrics = null, detail = 'full', linkStatus = null)
 {
     const settings = geneoPersonCardEffectiveSettings(node, diagram, person);
     const { x, y, width, height } = node;
@@ -983,10 +974,8 @@ function geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetric
         : ['chart', 'compact', 'portrait', 'details'].includes(settings.style);
     if (align === 'center') nameX = left + available / 2;
     else if (align === 'right') nameX = left + available;
-    const linkStatus = geneoPersonCardLinkStatus(person, settings.fields.linkIndicator);
     const info = {
         chart: isChartLayout,
-        linkStatus,
         occurrence: geneoPersonOccurrenceBadge(node, paint, diagram, Boolean(linkStatus), detail || 'full',
             chartMetrics || (detail === 'label' ? sceneChartCardMetrics(width, height, detail) : null)),
         showPhoto, avatarX, avatarY, avatarSize, avatarRadius, avatarFill, avatarInk, initials, initialsFont,
@@ -1034,7 +1023,9 @@ function geneoCardPaintDescriptor(node, person, diagram, preview = false, detail
     const paint = geneoResolveVisibleNodeAppearance(node, diagram, person ?? null);
     const { width, height } = node;
     const isDrawing = node.type === 'drawing';
-    const personInfo = node.type === 'person' && person ? geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetrics, detail) : null;
+    const linkStatus = geneoNodeLinkStatus(node, diagram, person);
+    const personInfo = node.type === 'person' && person
+        ? geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetrics, detail, linkStatus) : null;
     if (personInfo && !personInfo.chart && (detail === 'short' || detail === 'full'))
         personInfo.detailLines = geneoPersonDetailLines(node, diagram, person, detail);
     const place = node.type === 'place' ? resolveGeneographPlace(node) : null;
@@ -1067,9 +1058,8 @@ function geneoCardPaintDescriptor(node, person, diagram, preview = false, detail
         imageUnavailableLabel: node.type === 'image'
             ? geneoText('scene.imageUnavailable')
             : '',
-        // Keep the indicator independent of semantic text/portrait content. A place
-        // card shows the same dot while it differs from its linked place.
-        personLinkStatus: personInfo?.linkStatus || (place?.differences.length ? 'attention' : null),
+        // Independent of semantic text and portrait content, so it stays at every zoom level.
+        linkStatus,
         personInfo
     };
 }

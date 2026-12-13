@@ -369,7 +369,7 @@ const detailsSettings = {
     style: 'details', nameFormat: 'full', dateFormat: 'full', photoSize: 100,
     photoAlignment: 'left', nameAlignment: 'left', alignment: 'left',
     nameFontSize: 18, detailsFontSize: 16,
-    fields: { photo: true, dates: true, birthPlace: true, deathPlace: true, maidenName: true, linkIndicator: false }
+    fields: { photo: true, dates: true, birthPlace: true, deathPlace: true, maidenName: true }
 };
 const detailsFullPerson = {
     names: { first: 'Елизавета', middle: 'Ивановна', last: 'Подгорная', maiden: 'Гоголь' },

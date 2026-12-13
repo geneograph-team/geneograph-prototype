@@ -31,7 +31,7 @@ for (const file of [
     'modules/archive/archive-sources', 'shared/filter-fields', 'modules/people/directory', 'core/validation', 'shared/file-formats', 'modules/archive/archive-documents',
     ...require('../projects/gedcom-files.cjs').files, 'seed/family-tree-stress-data', 'seed/family-tree-stress-test',
     'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',
-    'modules/geneograph/geneograph-runtime', 'modules/geneograph/geneograph-shadow',
+    'modules/geneograph/geneograph-runtime', 'modules/geneograph/geneograph-shadow', 'modules/geneograph/geneograph-link-indicator',
     'modules/geneograph/geneograph-model', ...geneographFiles.files('editor-core'),
     'modules/geneograph/geneograph-place-sync', 'modules/geneograph/geneograph-sidebar'
 ])

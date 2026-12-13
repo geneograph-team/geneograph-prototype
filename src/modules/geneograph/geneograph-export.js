@@ -126,10 +126,8 @@ function geneoPngRemoveEditorContent(stage)
 {
     stage.className = 'geneo-canvas-stage';
     stage.style.transform = 'none';
-    stage.querySelectorAll('[data-geneo-person-link-status]')
-        .forEach(person => person.removeAttribute('data-geneo-person-link-status'));
-    stage.querySelectorAll('[data-geneo-place-differs]')
-        .forEach(place => place.removeAttribute('data-geneo-place-differs'));
+    stage.querySelectorAll('[data-geneo-link-status]')
+        .forEach(node => node.removeAttribute('data-geneo-link-status'));
     stage.querySelectorAll(
         '.geneo-panel-draft, .geneo-selection-marquee, '
         + '.geneo-image-crop-preview, .geneo-image-crop-bounds, .geneo-image-crop-toolbar, '

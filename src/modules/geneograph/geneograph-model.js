@@ -412,8 +412,7 @@ function geneoPersonCardDefaultFields(
         dates: true,
         birthPlace: true,
         deathPlace: true,
-        maidenName: true,
-        linkIndicator: false
+        maidenName: true
     };
 }
 
@@ -613,7 +612,6 @@ function normalizeGeneographPersonCardSettings(
                 cardFields[field] = presetFields[field];
         });
         cardFields.photo = photoByStyle[cardStyle];
-        cardFields.linkIndicator = fields.linkIndicator;
         styleSettings[cardStyle] = { fields: cardFields };
         GENEO_PERSON_CARD_FORMAT_KEYS.forEach(key =>
         {
@@ -957,7 +955,8 @@ function geneoPersonHasResettableSettings(node)
     return geneoPersonCardHasOverrides({ personCard: { ...card, style: null } })
         || ['fill', 'stroke', 'text'].some(key => appearance.paintOverrides?.[key] === true)
         || ['strokeWidth', 'strokePattern'].some(key => appearance.styleOverrides?.[key] === true)
-        || appearance.shadowEnabled !== null;
+        || appearance.shadowEnabled !== null
+        || geneoLinkIndicatorOverride(node) !== null;
 }
 
 function geneoResetPersonCardSettings(node, diagram)
@@ -971,6 +970,7 @@ function geneoResetPersonCardSettings(node, diagram)
     node.appearance.strokeWidth = inherited.strokeWidth;
     node.appearance.strokePattern = inherited.strokePattern;
     node.appearance.shadowEnabled = null;
+    geneoSetLinkIndicatorOverride(node, null);
     node.appearance.paintOverrides = { fill: false, stroke: false, text: false };
     node.appearance.styleOverrides = { strokeWidth: false, strokePattern: false };
 }
@@ -1841,6 +1841,7 @@ function createEmptyGeneographDiagram({ colorPersonCardsByGender = true, personC
             snapToGrid: true,
             alwaysShowSockets: false,
             shadowEnabled: true,
+            linkIndicators: false,
             colorPersonCardsByGender
         },
         personCardDefaults:
