@@ -28,4 +28,4 @@
 
 - [x] 5.1 Resolver and action markup check (`tests/shared/test-record-preview.cjs`), catalog check, build and maintained suite
 - [x] 5.2 Agent browser spot checks: Profile inline and viewer for photo, image, DOCX, CSV, PDF, note, source and place; wheel over DOCX and PDF; narrow photo viewer; Notes previews and unlink cancel; person panel, Places, Archive and Albums lists
-- [ ] 5.3 Founder QA in English and Russian, both themes, keyboard, narrow and wide
+- [x] 5.3 Founder QA in English and Russian, both themes, keyboard, narrow and wide (founder QA passed)
