@@ -941,40 +941,29 @@
     display: block;
 }
 
-.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-header {
-    width: 116px;
+/* Wide enough for the longest label in every interface language, so moving
+   between text sizes does not shift the buttons. A longer label widens the
+   control instead of wrapping. */
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-header,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-size {
+    width: auto;
     height: 32px;
 }
 
-.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label {
-    width: 116px;
-
-    padding:
-        0 25px 0 10px;
-
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-
-    font-size: 12px;
-    font-weight: 750;
-}
-
-.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label::before,
-.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-item::before {
-    line-height: 1.2;
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-header {
+    min-width: 108px;
 }
 
 .rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-size {
-    width: 86px;
-    height: 32px;
+    min-width: 124px;
 }
 
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label,
 .rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-size .ql-picker-label {
-    width: 86px;
+    width: 100%;
 
     padding:
-        0 25px 0 10px;
+        0 20px 0 8px;
 
     display: flex;
     align-items: center;
@@ -982,6 +971,13 @@
 
     font-size: 12px;
     font-weight: 750;
+    white-space: nowrap;
+}
+
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label::before,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-item::before,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-size .ql-picker-label::before {
+    line-height: 1.2;
 }
 
 .rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-options,
@@ -2545,12 +2541,6 @@
     .rich-text-toolbar.ql-toolbar.ql-snow .ql-formats+.ql-formats {
         padding-left:
             4px;
-    }
-
-    .rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-header,
-    .rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label {
-        width:
-            108px;
     }
 
     .notes-rich-editor-shell .ql-editor {
