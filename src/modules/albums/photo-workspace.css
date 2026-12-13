@@ -219,10 +219,6 @@
 }
 
 @media (max-width: 600px) {
-    .geneo-board-grid {
-        grid-template-columns: 1fr;
-    }
-
     .albums-main {
         padding: var(--space-4);
     }

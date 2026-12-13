@@ -977,7 +977,9 @@ button {
         var(--space-6);
 }
 
-.project-grid {
+/* Cards of Projects home and the canvas library. */
+.project-grid,
+.geneo-board-grid {
     display: grid;
 
     /* Columns stretch to share the row, so a narrower main column keeps two
@@ -989,6 +991,9 @@ button {
     align-items: stretch;
 
     gap: var(--space-4);
+}
+
+.project-grid {
     margin-bottom: var(--space-6);
 }
 
@@ -1421,7 +1426,8 @@ button {
 }
 
 @media (max-width: 600px) {
-    .project-grid {
+    .project-grid,
+    .geneo-board-grid {
         grid-template-columns: 1fr;
     }
 }
@@ -1429,7 +1435,8 @@ button {
 /* Past 1920 px cards grow with the row: four columns until each is 420px wide,
    then more columns. */
 @media (min-width: 1921px) {
-    .project-grid {
+    .project-grid,
+    .geneo-board-grid {
         grid-template-columns: repeat(auto-fill, minmax(min(420px, calc((100% - 4 * var(--space-4)) / 5 + 1px)), 1fr));
     }
 }
