@@ -205,9 +205,6 @@
         "reason": "These exporter or custom tags are not supported by this importer; surrounding records were still imported."
       },
       "lookupReason": "Affected places remain without coordinates.",
-      "backupRecords": "This project exceeds the 50,000-record limit for project backups.",
-      "backupValues": "This project has more than 1,000,000 values, which exceeds the limit for project backups.",
-      "backupManifest": "This project exceeds the 32 MB metadata limit for project backups.",
       "lines": "Lines {{lines}}",
       "technicalDetails": "Technical details",
       "firstTagTypes": "Showing the first 25 tag types."

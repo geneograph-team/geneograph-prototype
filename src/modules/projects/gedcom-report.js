@@ -20,27 +20,13 @@ function gedcomImportReport(draft)
     if (draft.records.archiveFiles.length) rows.push(['archiveFiles', draft.records.archiveFiles.length]);
     if (draft.records.notes.length) rows.push(['notes', draft.records.notes.length]);
     if (draft.records.sources.length) rows.push(['sources', draft.records.sources.length]);
-    const authored = Object.fromEntries(PROJECT_DRAFT_COLLECTIONS.filter(key => draft.records[key])
-        .map(key => [key, draft.records[key]]));
-    const authoredCount = Object.values(authored).reduce((count, records) => count + records.length, 0);
-    let valueCount = 0;
-    const manifestBytes = new TextEncoder().encode(JSON.stringify({
-        project: draft.project, records: authored
-    }, (key, value) =>
-    {
-        valueCount++;
-        return ['src', 'previewUrl'].includes(key) && typeof value === 'string' && value.startsWith('data:') ? '' : value;
-    })).byteLength;
     return { rows: rows.filter(([, count]) => count > 0), warnings: draft.warnings, attachments: draft.attachmentReport,
         placeMatching: draft.placeMatching || null, matchingDiagnostics: draft.placeMatchingDiagnostics || [],
         attachmentCount: draft.records.media.length + draft.records.archiveFiles.length, distinctFilesFound: draft.distinctFilesFound,
         onlinePhotoCount: draft.onlinePhotoCount, remoteAttachments: draft.remoteAttachments || [],
         onlinePhotoLines: draft.onlinePhotoLines || [], localAttachmentLines: draft.localAttachmentLines || null,
         onlineFailedCount: draft.onlineFailedCount || 0, unsupportedRemoteCount: draft.unsupportedRemoteCount || 0,
-        exporter: draft.exporter || '',
-        overBackupRecordLimit: authoredCount > 50000,
-        overBackupValueLimit: valueCount > 1000000,
-        overBackupManifestLimit: manifestBytes > 32 * 1024 * 1024 };
+        exporter: draft.exporter || '' };
 }
 
 function gedcomImportSummary(report)
@@ -243,7 +229,7 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         });
     }
 
-    // 4. Place lookup interruptions & backup size advisories.
+    // 4. Place lookup interruptions.
     const matching = report.placeMatching;
     for (const [statusKey, count, id] of [
         ['quota', matching?.quota, 'lookup-quota'],
@@ -262,36 +248,6 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         }
     }
 
-    if (report.overBackupRecordLimit)
-    {
-        pushOutcome({
-            id: 'backup-records',
-            severity: 'warning',
-            title: gedcomText('outcomes.backupRecords'),
-            reason: '',
-            tags: []
-        });
-    }
-    if (report.overBackupValueLimit && !report.overBackupManifestLimit)
-    {
-        pushOutcome({
-            id: 'backup-values',
-            severity: 'warning',
-            title: gedcomText('outcomes.backupValues'),
-            reason: '',
-            tags: []
-        });
-    }
-    if (report.overBackupManifestLimit)
-    {
-        pushOutcome({
-            id: 'backup-manifest',
-            severity: 'warning',
-            title: gedcomText('outcomes.backupManifest'),
-            reason: '',
-            tags: []
-        });
-    }
     return outcomes;
 }
 

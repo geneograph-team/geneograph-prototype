@@ -69,7 +69,7 @@ The importer SHALL identify the encoding itself and never ask about it. A file t
 
 Invalid encoding, unsupported versions, invalid graph references, and structural errors SHALL stop the import before commit. File size, line length, the number of lines, records and values, and elapsed time SHALL NOT stop an import; only the device limits them. Nesting deeper than 32 GEDCOM levels SHALL stop it, because it indicates a broken file. Cancel and failed validation SHALL leave the existing project and view unchanged.
 
-Reading, mapping and checking SHALL run in slices that name the current step and let Cancel stop the import. When the browser cannot hold the data, the window SHALL say that the file is too large for this device and create nothing. The import summary SHALL warn when the project is too large for a project backup.
+Reading, mapping and checking SHALL run in slices that name the current step and let Cancel stop the import. When the browser cannot hold the data, the window SHALL say that the file is too large for this device and create nothing.
 
 The project overview dropzone SHALL remain inactive until import into an existing project is supported.
 
