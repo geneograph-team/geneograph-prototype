@@ -37,7 +37,7 @@
       "year": "рік",
       "monthUnknown": "місяць невідомий",
       "yearUnknown": "рік невідомий",
-      "yearSuffix": "р."
+      "yearSuffix": "року|рік|р."
     },
     "compact": {
       "about": "бл. {{year}}",

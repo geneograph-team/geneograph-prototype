@@ -195,9 +195,14 @@ function genealogyMonthLookup()
     return genealogyMonthNameCache.get(cacheKey);
 }
 
+// A full or abbreviated month name; three or more letters that start only one month's
+// names also count ("фев", "Sept").
 function monthByName(value)
 {
-    return genealogyMonthLookup().get(String(value || '').toLowerCase().replace(/\.$/, '')) || '';
+    const text = String(value || '').toLowerCase().replace(/\.$/, ''), lookup = genealogyMonthLookup();
+    if (lookup.has(text) || text.length < 3) return lookup.get(text) || '';
+    const months = new Set([...lookup].filter(([name]) => name.startsWith(text)).map(([, month]) => month));
+    return months.size === 1 ? [...months][0] : '';
 }
 
 const genealogyRegexText = word => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -220,11 +225,12 @@ function genealogyParseWords()
     return (genealogyParseWordCache = words);
 }
 
-// The type a leading qualifier word gives, and the prefix it occupies.
+// The type a leading qualifier word gives, and the prefix it occupies. A word that ends
+// with a dot or a sign needs no space after it ("ок.1915", "~1915").
 function genealogyQualifierPrefix(text)
 {
     const words = genealogyParseWords();
-    const match = new RegExp(`^(?:(${words.about})|(${words.before})|(${words.after}))\\s+`, 'iu').exec(String(text || ''));
+    const match = new RegExp(`^(?:(${words.about})|(${words.before})|(${words.after}))(?:\\s+|(?<=[.~])\\s*)`, 'iu').exec(String(text || ''));
     if (!match) return null;
     return { prefix: match[0], type: match[1] !== undefined ? 'About / Circa' : match[2] !== undefined ? 'Before' : 'After' };
 }
@@ -243,6 +249,12 @@ function genealogyMonthDays(year, month, calendar = 'Gregorian')
         return leap ? 29 : 28;
     }
     return [4, 6, 9, 11].includes(Number(month)) ? 30 : 31;
+}
+
+// "Day 15" or "Year 15" in the interface language, which the parser reads back.
+function genealogyDatePartText(part, number)
+{
+    return `${genealogyDateText(part)} ${number}`;
 }
 
 function genealogyDateParts(year = null, month = null, day = null, calendar = 'Gregorian')
@@ -332,6 +344,7 @@ function parseBaseGenealogyDate(text, options = {})
     }
     let match, parts;
     if ((match = raw.match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/))) parts = genealogyDateParts(match[1], match[2], match[3], options.calendar);
+    else if ((match = raw.match(pattern(`^(\\d{1,4})\\s*(?:${words.yearSuffix})$`)))) parts = genealogyDateParts(match[1]);
     else if ((match = raw.match(/^(\d{1,2})[.,/-](\d{1,2})[.,/-](\d{3,4})$/))) parts = genealogyDateParts(match[3], match[2], match[1], options.calendar);
     else if ((match = raw.match(/^(\d{1,2})[./](\d{3,4})$/))) parts = genealogyDateParts(match[2], match[1], null, options.calendar);
     else if ((match = raw.match(/^(\d{1,2})[./](\d{1,2})$/))) parts = genealogyDateParts(null, match[2], match[1], options.calendar);

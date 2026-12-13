@@ -76,4 +76,22 @@ assert.equal(context.genealogyQualifierPrefix('ca. 1900')?.type, 'About / Circa'
 assert.equal(context.genealogyQualifierPrefix('до 1900')?.type, 'Before');
 state.language = 'en';
 
+// 5. Short spellings people type, including the ones the app itself displays.
+for (const language of ['en', 'ru', 'uk'])
+{
+    state.language = language;
+    for (const [text, label] of [['ок. 1915', 'About 1915'], ['ок 1915', 'About 1915'], ['ок.1915', 'About 1915'], ['~1915', 'About 1915'],
+        ['~ 1915', 'About 1915'], ['1915 г.', '1915'], ['1915г', '1915'], ['15 г.', '0015'], ['фев 1915', 'Feb 1915'],
+        ['14 фев 1915', '14 Feb 1915'], ['14 фев. 1915 года', '14 Feb 1915'], ['сен 1915', 'Sep 1915'], ['1915 р.', '1915']])
+        assert.equal(parse(text).value?.dateLabel, label, `"${text}" in the ${language} interface`);
+    for (const text of ['ок', '~', 'фе 1915', '1915 x']) assert.equal(parse(text).valid, false, `"${text}" is not a date`);
+    // A number that may be a day or a year resolves to text in the interface language.
+    assert.equal(parse('15').ambiguity, 15);
+    assert.equal(parse(context.genealogyDatePartText('day', 15)).value.first.day, 15);
+    assert.equal(parse(context.genealogyDatePartText('year', 15)).value.first.year, 15);
+}
+state.language = 'ru';
+assert.equal(context.genealogyDatePartText('day', 15), 'День 15');
+state.language = 'en';
+
 console.log('Genealogy date canonical labels, localized display, multilingual parsing and calendar conversion passed.');

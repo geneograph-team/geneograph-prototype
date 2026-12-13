@@ -115,6 +115,13 @@ function openGenealogyDateEditor(anchor, fieldId)
         syncCalendarButtons();
         return parsed;
     };
+    const applyDate = () =>
+    {
+        const parsed = show(last === 'smart' ? fromSmart() : fromParts());
+        if (!parsed.valid) return;
+        applyGenealogyDateToField(fieldId, { ...stored, ...parsed.value });
+        closeGenealogyDateEditor();
+    };
     get('smart').addEventListener('input', () => { last = 'smart'; show(fromSmart()); });
     const resolveSmartCalculation = () =>
     {
@@ -132,6 +139,7 @@ function openGenealogyDateEditor(anchor, fieldId)
         if (event.key !== 'Enter') return;
         event.preventDefault();
         resolveSmartCalculation();
+        applyDate();
     });
     // Converting keeps the day and switches the calendar; choosing a calendar in the
     // dropdown only relabels the entered parts.
@@ -191,6 +199,7 @@ function openGenealogyDateEditor(anchor, fieldId)
             if (event.key !== 'Enter') return;
             event.preventDefault();
             resolveYearCalculation();
+            applyDate();
         });
     }
     popover.addEventListener('click', event =>
@@ -219,7 +228,7 @@ function openGenealogyDateEditor(anchor, fieldId)
                 get(resolve.dataset.dateResolve === 'day' ? 'day2' : 'year2').value = resolve.dataset.number;
                 last = 'parts'; show(fromParts());
             }
-            else { get('smart').value = `${resolve.dataset.dateResolve} ${resolve.dataset.number}`; last = 'smart'; show(fromSmart()); }
+            else { get('smart').value = genealogyDatePartText(resolve.dataset.dateResolve, resolve.dataset.number); last = 'smart'; show(fromSmart()); }
             get('smart').focus();
         }
         if (event.target.closest('[data-date-clear]'))
@@ -229,13 +238,7 @@ function openGenealogyDateEditor(anchor, fieldId)
         }
     });
     popover.querySelectorAll('[data-genealogy-date-close]').forEach(button => button.addEventListener('click', closeGenealogyDateEditor));
-    popover.querySelector('[data-genealogy-date-apply]').addEventListener('click', () =>
-    {
-        const parsed = show(last === 'smart' ? fromSmart() : fromParts());
-        if (!parsed.valid) return;
-        applyGenealogyDateToField(fieldId, { ...stored, ...parsed.value });
-        closeGenealogyDateEditor();
-    });
+    popover.querySelector('[data-genealogy-date-apply]').addEventListener('click', applyDate);
     const today = new Date();
     let gridYear = model.first.year || today.getFullYear(), gridMonth = model.first.month || today.getMonth() + 1;
     const focusCalendarDate = endpoint =>

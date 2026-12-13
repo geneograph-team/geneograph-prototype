@@ -372,7 +372,7 @@
       "unknown": "Date unknown"
     },
     "parse": {
-      "about": "about|circa|ca.",
+      "about": "about|circa|ca.|~",
       "before": "before",
       "after": "after",
       "calculated": "calculated",

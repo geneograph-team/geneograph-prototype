@@ -971,7 +971,7 @@ function bindGenealogyDateFields(root = document)
                 if (!resolve) return;
                 const input = field.querySelector(resolve.closest('[data-genealogy-date-validation]')?.dataset.endpoint === '2'
                     ? '[data-genealogy-date-input-to]' : '[data-genealogy-date-input]');
-                input.value = `${resolve.dataset.dateResolve} ${resolve.dataset.number}`;
+                input.value = genealogyDatePartText(resolve.dataset.dateResolve, resolve.dataset.number);
                 input.dataset.sourceValue = input.value;
                 clearError(); input.dispatchEvent(new Event('change', { bubbles: true })); input.focus();
             });
@@ -996,6 +996,10 @@ function bindGenealogyDateFields(root = document)
                 return;
             }
             clearError();
+            // A typed word such as "about" sets the date type, so the two never disagree.
+            if (type && parsed.value.state === 'known' && parsed.value.dateType !== normalizeGenealogyDateType(type.value))
+                applyGenealogyDateToField(field.dataset.genealogyDateField,
+                    { ...readGenealogyDateModel(field), ...parsed.value });
         };
         const bindDateCommit = active =>
         {
