@@ -36,6 +36,7 @@ const sandbox = vm.createContext({
     i18next,
     GENEO_I18N_RESOURCES: loadJsonResources(),
     window: { location: { href: 'https://example.test/?lang=ru' } },
+    navigator: { language: 'en-GB' },
     history: { state: null, replaceState: (_state, _title, href) => { sandbox.window.location.href = href; } },
     localStorage: {
         getItem: key => storage.has(key) ? storage.get(key) : null,
