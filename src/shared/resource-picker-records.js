@@ -136,7 +136,7 @@ function rpOpenNotePicker(options = {})
     const projectId = options.projectId || currentProjectId();
     if (!rpRecordProjectValid(projectId) || typeof options.onSave !== 'function') return null;
     const excluded = new Set(options.excludeNoteIds || []);
-    const connectedIds = new Set(options.existingNoteIds || []);
+    const connectedIds = new Set([...(options.existingNoteIds || []), ...(options.alreadyAddedNoteIds || [])]);
     const records = () => (sampleData.notes || []).filter(note => note.projectId === projectId
         && !note.deleted && !excluded.has(note.id) && (options.includeArchived || !note.archived || connectedIds.has(note.id)));
     const collections = () => (sampleData.noteCollections || []).filter(collection => collection.projectId === projectId && !collection.deleted);
@@ -144,7 +144,7 @@ function rpOpenNotePicker(options = {})
         kind: 'notes', projectId, title: options.title || i18nT('shared:picker.actions.notesAdd'),
         // Subtitle and targetLabel are already display text; never translate a composed sentence.
         subtitle: options.subtitle || options.targetLabel || options.description || '',
-        existingIds: rpRecordIds(options.existingNoteIds), partialIds: options.partialIds || [], mode: 'manage', records,
+        existingIds: rpRecordIds(options.existingNoteIds), addOnly: Boolean(options.alreadyAddedNoteIds), alreadyAddedIds: rpRecordIds(options.alreadyAddedNoteIds), partialIds: options.partialIds || [], mode: 'manage', records,
         name: note => rpRecordPickerLabel('note', note) || i18nT('shared:recordPicker.untitledNote'),
         searchPeople: note => noteEntityRecordsForNote(note, 'person'),
         searchText: note => noteSearchText(note),

@@ -235,7 +235,7 @@ A sticky SHALL be able to link to a project note of the same project. The sticky
 #### Scenario: Add an existing note from the board
 - **WHEN** a user chooses Existing note… in the board toolbar's Notes & text menu and saves the note picker
 - **THEN** each newly checked note is added as a linked sticky in a grid around the viewport centre, in one Undo step, and the new stickies are selected
-- **AND** notes already on the board start checked and are not added again, unchecking one does not remove its sticky, and a board or note that is no longer available changes nothing
+- **AND** notes already on the board are shown as already added, are not part of the selection and cannot be unchecked there, and a board or note that is no longer available changes nothing
 
 #### Scenario: Edit a linked sticky or its note
 - **WHEN** a user edits or renames a linked sticky, or edits its note in Notes

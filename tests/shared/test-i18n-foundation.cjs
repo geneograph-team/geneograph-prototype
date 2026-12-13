@@ -252,6 +252,9 @@ const picker = sandbox.rpOpenNotePicker({ projectId: 'p-user', subtitle: namedSu
 assert.equal(picker.subtitle, namedSubtitle);
 assert.equal(picker.name(userNote), 'Archive');
 assert.equal(sandbox.rpOpenNotePicker({ projectId: 'p-user', targetLabel: 'Archive', onSave() {} }).subtitle, 'Archive');
+const addOnlyPicker = sandbox.rpOpenNotePicker({ projectId: 'p-user', alreadyAddedNoteIds: [userNote.id], onSave() {} });
+assert.equal([...addOnlyPicker.alreadyAddedIds].join(), userNote.id);
+assert.equal([...addOnlyPicker.existingIds].length, 0, 'Notes already on a canvas are not part of the selection');
 sandbox.sourceTargetRecord = () => userNote;
 sandbox.sourceIdsForTarget = () => [];
 assert.equal(sandbox.rpOpenSourcePicker({ projectId: 'p-user', targetType: 'note', targetId: userNote.id }).subtitle, 'Archive');

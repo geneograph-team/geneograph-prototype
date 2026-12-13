@@ -57,9 +57,9 @@ function geneoBoardNoteIds(diagram)
         .map(node => node.noteRef.id))];
 }
 
-// Toolbar "Existing note…" (#757): notes already on the board start checked and
-// only newly checked notes are added, as one undo step, in a grid around the
-// viewport centre. Unchecking a note does not remove its sticky.
+// Toolbar "Existing note…" (#757): notes already on the board are shown as
+// added and cannot be cleared here; the chosen notes are added as one undo step,
+// in a grid around the viewport centre.
 function openGeneographNotePicker()
 {
     const board = selectedGeneographBoard();
@@ -71,7 +71,7 @@ function openGeneographNotePicker()
     return rpOpenNotePicker({
         projectId: board.projectId,
         subtitle: geneoBoardDisplayTitle(board),
-        existingNoteIds: geneoBoardNoteIds(board.diagram),
+        alreadyAddedNoteIds: geneoBoardNoteIds(board.diagram),
         includeArchived: true,
         suppressLinkToast: true,
         validate: () => selectedGeneographBoard() === board,

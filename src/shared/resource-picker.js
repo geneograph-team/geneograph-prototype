@@ -311,6 +311,8 @@ function openResourcePicker(adapter, options = {})
         adapter, options, projectId: adapter.projectId,
         existingIds: new Set(adapter.existingIds || []),
         selectedIds: new Set(adapter.existingIds || []),
+        // Records shown as added that this window cannot remove; they are not part of the selection.
+        alreadyAddedIds: new Set(adapter.alreadyAddedIds || []),
         partialIds: new Set(adapter.partialIds || []), decisions: new Map(), createdIds: new Set(),
         scopeId: 'all', query: '', filters: {}, view: 'results', sort: 'name', browseSort: 'name', limit: adapter.kind === 'photos' ? 36 : 100,
         scrolls: new Map(), busy: false
@@ -322,14 +324,14 @@ function openResourcePicker(adapter, options = {})
         sources: [i18nT('shared:picker.actions.sourcesAdd'), i18nT('shared:picker.actions.sourcesCreate')],
         places: [i18nT('shared:picker.actions.placesAdd'), i18nT('shared:picker.actions.placesCreate')]
     };
-    const title = i18nT(`shared:picker.titles.${adapter.kind}`);
+    const title = adapter.addOnly ? labels[adapter.kind][0] : i18nT(`shared:picker.titles.${adapter.kind}`);
     const button = (action, contents, label, extra = '') => `<button type="button" class="icon-button" data-rp-action="${action}" aria-label="${esc(label)}" title="${esc(label)}" ${extra}>${contents || ''}</button>`;
     (options.modalOpener || openModal)(`<section class="modal resource-picker" role="dialog" aria-modal="true" data-resource-picker="${adapter.kind}" aria-label="${esc(title)}">
         <header class="modal-header"><div><h2 tabindex="-1" data-rp-heading>${esc(title)}</h2>${adapter.subtitle ? `<p data-user-content title="${esc(adapter.subtitle)}">${esc(adapter.subtitle)}</p>` : ''}</div>${button('close', icon.close, i18nT('common:actions.close'))}</header>
         <div class="rp-toolbar">${adapter.kind === 'files' ? '' : `<button type="button" class="button secondary" data-rp-action="browse">${icon.folder || ''}<span>${esc(i18nT('shared:picker.browse'))}</span></button>`}<label class="app-search-field rp-search">${icon.search}<input type="search" data-rp-search aria-label="${esc(i18nT('shared:picker.search'))}" placeholder="${esc(i18nT('shared:picker.search'))}"></label>${button('filters', icon.filter || icon.settings, i18nT('shared:picker.filters'))}<select data-rp-sort aria-label="${esc(i18nT('shared:picker.sort'))}"><option value="name">${esc(i18nT('shared:picker.sortName'))}</option><option value="updated">${esc(i18nT('shared:picker.sortUpdated'))}</option>${adapter.kind === 'photos' ? `<option value="date">${esc(i18nT('shared:picker.sortPhotoDate'))}</option>` : ''}<option value="relevance" hidden>${esc(i18nT('shared:picker.sortRelevance'))}</option></select><button type="button" class="button secondary rp-create" data-rp-action="create">${icon.plus}<span>${esc(labels[adapter.kind][1])}</span></button></div>
         <nav class="rp-path" aria-label="${esc(i18nT('shared:picker.location'))}"></nav><div class="rp-error" role="alert" hidden></div>
         <div class="rp-content" tabindex="-1"></div>
-        <footer class="modal-footer"><div class="rp-selection-summary"><button type="button" class="rp-selected" data-rp-action="selected"></button><span data-rp-changes></span></div><div class="rp-footer-actions"><button type="button" class="button secondary" data-rp-action="close">${esc(i18nT('common:actions.cancel'))}</button><button type="button" class="button primary" data-rp-action="save">${esc(i18nT('shared:picker.saveChanges'))}</button><button type="button" class="button primary" data-rp-action="preview-transfer" hidden></button><button type="button" class="button secondary" data-rp-action="results" hidden>${esc(i18nT('shared:picker.done'))}</button></div><span class="sr-only" data-rp-live aria-live="polite"></span></footer>
+        <footer class="modal-footer"><div class="rp-selection-summary"><button type="button" class="rp-selected" data-rp-action="selected"></button><span data-rp-changes></span></div><div class="rp-footer-actions"><button type="button" class="button secondary" data-rp-action="close">${esc(i18nT('common:actions.cancel'))}</button><button type="button" class="button primary" data-rp-action="save">${esc(adapter.addOnly ? title : i18nT('shared:picker.saveChanges'))}</button><button type="button" class="button primary" data-rp-action="preview-transfer" hidden></button><button type="button" class="button secondary" data-rp-action="results" hidden>${esc(i18nT('shared:picker.done'))}</button></div><span class="sr-only" data-rp-live aria-live="polite"></span></footer>
     </section>`);
     const root = modalBackdrop.querySelector('[data-resource-picker]');
     const sortTrigger = rpEnhanceSortControl(root, '[data-rp-sort]');
@@ -423,9 +425,10 @@ function openResourcePicker(adapter, options = {})
         const id = idOf(record);
         const detail = adapter.describe(record, session);
         const name = detail.title || adapter.name(record);
-        const selected = session.selectedIds.has(id);
+        const alreadyAdded = session.alreadyAddedIds.has(id);
+        const selected = alreadyAdded || session.selectedIds.has(id);
         const uploaded = ['photos', 'files'].includes(adapter.kind) && session.createdIds.has(id);
-        return `<article class="rp-record ${selected ? 'is-selected' : ''}"><label class="rp-record-select">${detail.imageHtml ? `<div class="rp-thumbnail">${detail.imageHtml}</div>` : `<span class="rp-record-icon">${detail.icon || icon[adapter.kind.slice(0, -1)] || icon.file || ''}</span>`}<span class="rp-record-copy"><span class="rp-record-title"><strong data-user-content title="${esc(name)}">${esc(name)}</strong>${uploaded ? `<span class="rp-uploaded-marker">${esc(i18nT('shared:picker.uploaded'))}</span>` : ''}</span>${detail.description ? `<span class="rp-description" data-user-content>${esc(detail.description)}</span>` : ''}${detail.meta ? `<small data-user-content>${esc(detail.meta)}</small>` : ''}</span><input type="checkbox" data-rp-check="${esc(id)}" value="${esc(id)}" aria-label="${esc(name)}" ${selected ? 'checked' : ''}></label>${adapter.preview ? button(`preview:${id}`, icon.eye || icon.search, i18nT('shared:picker.previewNamed', { name })) : ''}</article>`;
+        return `<article class="rp-record ${alreadyAdded ? 'is-already-added' : selected ? 'is-selected' : ''}"><label class="rp-record-select">${detail.imageHtml ? `<div class="rp-thumbnail">${detail.imageHtml}</div>` : `<span class="rp-record-icon">${detail.icon || icon[adapter.kind.slice(0, -1)] || icon.file || ''}</span>`}<span class="rp-record-copy"><span class="rp-record-title"><strong data-user-content title="${esc(name)}">${esc(name)}</strong>${uploaded ? `<span class="rp-uploaded-marker">${esc(i18nT('shared:picker.uploaded'))}</span>` : ''}${alreadyAdded ? `<span class="rp-already-added-marker">${esc(i18nT('shared:linkModals.alreadyAdded'))}</span>` : ''}</span>${detail.description ? `<span class="rp-description" data-user-content>${esc(detail.description)}</span>` : ''}${detail.meta ? `<small data-user-content>${esc(detail.meta)}</small>` : ''}</span><input type="checkbox" data-rp-check="${esc(id)}" value="${esc(id)}" aria-label="${esc(name)}" ${selected ? 'checked' : ''} ${alreadyAdded ? 'disabled' : ''}></label>${adapter.preview ? button(`preview:${id}`, icon.eye || icon.search, i18nT('shared:picker.previewNamed', { name })) : ''}</article>`;
     };
     const emptyHtml = () =>
     {
@@ -620,7 +623,7 @@ function openResourcePicker(adapter, options = {})
         summary.hidden = ['preview', 'browse'].includes(session.view);
         root.querySelector('.rp-selected').innerHTML = `${esc(i18nT('shared:picker.selectedButton', { count: session.selectedIds.size }))} ${icon.chevron}`;
         root.querySelector('.rp-selected').disabled = !session.selectedIds.size && !changes.decisions.length && !session.partialIds.size;
-        root.querySelector('[data-rp-changes]').textContent = changes.decisions.length
+        root.querySelector('[data-rp-changes]').textContent = changes.decisions.length && !adapter.addOnly
             ? i18nT('shared:picker.changesSummary', { added: changes.addedIds.length, removed: changes.removedIds.length }) : '';
         const save = root.querySelector('[data-rp-action="save"]');
         save.disabled = session.busy || !changes.decisions.length;
