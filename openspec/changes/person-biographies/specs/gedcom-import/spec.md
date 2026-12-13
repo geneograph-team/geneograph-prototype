@@ -1,25 +1,27 @@
 ## ADDED Requirements
 
-### Requirement: Import personal notes as biographies
+### Requirement: Keep imported notes as notes
 
-A `NOTE` written directly on an `INDI` record, inline or by reference, SHALL import as that person's biography instead of a Note when no other person, event, place or source uses it. Notes on events, places, families and sources SHALL keep their existing mapping.
+Every GEDCOM `NOTE` that imports as its own record SHALL stay a Note, including one written directly on an `INDI` record and one that holds only a web address. The importer SHALL NOT join Notes, convert them to Sources, or write them to a person's biography.
 
 #### Scenario: A person has several notes
 
-- **WHEN** a person has more than one such note
-- **THEN** they join into one biography in file order, separated by a blank line, with supported formatting kept and web addresses linked
-
-#### Scenario: A note is shared
-
-- **WHEN** a referenced note is also used by another person, event, place or source
-- **THEN** it stays one Note linked to each of them
+- **WHEN** an `INDI` record has more than one `NOTE`
+- **THEN** each becomes a separate Note linked to that person, and the biography stays empty
 
 #### Scenario: A note is only a web address
 
-- **WHEN** a personal note qualifies for the URL-only Source mapping
-- **THEN** it becomes an online Source linked to the person, not a biography
+- **WHEN** the whole text of a `NOTE` on a person, event or place is a web address
+- **THEN** it becomes a Note with that address as its text, linked to the same records, and no Source is created
 
-#### Scenario: Review the import
+#### Scenario: A note is shared
 
-- **WHEN** the import preview or result is shown
-- **THEN** biographies are counted separately from Notes
+- **WHEN** several records refer to one note record
+- **THEN** it stays one Note linked to each of them
+
+## REMOVED Requirements
+
+### Requirement: Normalize URL-only notes as online Sources
+
+**Reason**: The founder asked for one simple rule; notes that turn into Sources are confusing.
+**Migration**: None. Such notes import as Notes; existing projects are unchanged.

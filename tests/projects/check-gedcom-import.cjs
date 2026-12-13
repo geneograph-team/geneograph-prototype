@@ -11,7 +11,6 @@ const context = installI18n(vm.createContext({
     TextDecoder, TextEncoder, Blob, File, URL, Response, AbortController, AbortSignal, performance, structuredClone,
     setTimeout, clearTimeout,
     state: { language: 'en' },
-    window: { location: { href: 'http://localhost/' } },
     document: { documentElement: { lang: 'en' } },
     t: value => value,
     escapeHtml: value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -20,7 +19,7 @@ const context = installI18n(vm.createContext({
 for (const file of [
     'shared/genealogy-dates', 'shared/person-name-helpers', 'modules/places/place-record-helpers',
     'shared/relationships', 'shared/parentage-rules', 'modules/family-tree/relationships', 'shared/tree-seed-model',
-    'shared/rich-text', 'modules/people/person-form-fields', 'modules/people/person-editor', 'modules/people/biography', ...relationshipFiles.files('relationship-editor'),
+    'modules/people/person-form-fields', 'modules/people/person-editor', ...relationshipFiles.files('relationship-editor'),
     'modules/archive/archive-sources', 'core/validation', 'shared/file-formats', 'modules/archive/archive-documents', ...require('./gedcom-files.cjs').files
 ])
 {
@@ -92,8 +91,8 @@ assert.deepEqual(Object.values(families[0].parentChildTypes), ['Biological', 'Bi
 assert.equal(Object.values(families[1].parentChildTypes)[0], 'Foster');
 assert.equal(families[2].relationshipType, 'Unknown relationship');
 assert.ok(events.some(event => event.type === 'marriage'));
-assert.equal(people[0].profile.biography.body, 'Person note');
-assert.equal(mapped.records.notes.length, 0);
+assert.equal(mapped.records.notes[0].body, 'Person note');
+assert.equal(mapped.records.notes[0].linkedPersonIds[0], people[0].id);
 assert.ok(!mapped.warnings.some(warning => warning.tag === 'NOTE'));
 assert.equal(JSON.stringify(map(decoded).records), JSON.stringify(mapped.records));
 const estimated = map(source.replace('ABT 1970', 'EST AUG 1970').replace('1 DEAT N', '1 DEAT Y'));
@@ -199,7 +198,7 @@ const escapedEvidence = map(file([
     '0 @S1@ SOUR', '1 TITL Register', '1 TEXT First&lt;br&gt;Second'
 ]));
 assert.deepEqual(Array.from(escapedEvidence.errors), []);
-assert.equal(escapedEvidence.records.people[0].profile.biography.body, 'Literal &amp;lt;br&amp;gt; example');
+assert.equal(escapedEvidence.records.notes[0].body, 'Literal &amp;lt;br&amp;gt; example');
 const escapedSource = escapedEvidence.records.sources[0];
 assert.equal(escapedSource.notes, 'First\nSecond\n\nExample person\nПол: мужчина\nРождение: 1900\nPage: 139\n<private>\nHousehold\nRecord (https://example.test/record?a=1&b=2)\nA B');
 assert.equal(escapedSource.url, 'https://example.test/record?a=1&b=2');
@@ -272,7 +271,8 @@ assert.deepEqual(Array.from(classifiedFormatting.errors), []);
 assert.equal(classifiedFormatting.warnings.find(w => w.kind === 'text-format').count, 2);
 assert.equal(classifiedFormatting.warnings.find(w => w.kind === 'text-unsafe').count, 1);
 assert.ok(!classifiedFormatting.warnings.some(w => w.tag === 'TEXT' && w.kind.startsWith('text-')));
-assert.equal(classifiedFormatting.records.people[0].profile.biography.body, 'Routine\n\nAddress\n\nMissing destination\n\nSafe text');
+assert.ok(classifiedFormatting.records.notes.some(note => note.body === 'Address'));
+assert.ok(classifiedFormatting.records.notes.some(note => note.body === 'Safe text'));
 assert.equal(classifiedFormatting.records.sources[0].notes, 'Evidence Record (https://example.test/record)');
 const classifiedReport = context.gedcomImportReport(classifiedFormatting);
 const classifiedHtml = context.gedcomImportWarnings(classifiedReport);
@@ -303,18 +303,17 @@ assert.ok(!context.gedcomImportWarnings({...classifiedReport,placeMatching:{assi
 assert.ok(context.gedcomImportWarnings({...classifiedReport,placeMatching:{quota:5,unavailable:2}}).includes('Place coordinate lookup interrupted by provider quota (5)'));
 
 const literalNotes = map(file(['0 @I1@ INDI', '1 NOTE 2 < 3; <placeholder>; A & B &amp; C']));
-assert.equal(literalNotes.records.people[0].profile.biography.body, '2 < 3; <placeholder>; A & B &amp; C');
-assert.equal(JSON.stringify(literalNotes.records.people[0].profile.biography.bodyDelta.ops),
-    JSON.stringify([{ insert: '2 < 3; <placeholder>; A & B &amp; C\n' }]));
+assert.equal(literalNotes.records.notes[0].body, '2 < 3; <placeholder>; A & B &amp; C');
+assert.equal(literalNotes.records.notes[0].bodyDelta, null);
 const unsafeNotes = map(file(['0 @I1@ INDI',
     '1 NOTE <p onclick="bad()">Safe <script>bad()</script><img src="https://example.test/x" onerror="bad()">',
     '2 CONC <a href="jav&#x61;script:bad()">click</a> <b>bold</p>',
     '1 NOTE <style>hidden</style><iframe src="https://example.test/y">hidden</iframe>'
 ]));
 assert.deepEqual(Array.from(unsafeNotes.errors), []);
-assert.equal(unsafeNotes.records.notes.length, 0);
-assert.equal(unsafeNotes.records.people[0].profile.biography.body, 'Safe click bold');
-assert.ok(!unsafeNotes.records.people[0].profile.biography.bodyDelta.ops.some(op => op.attributes?.link));
+assert.equal(unsafeNotes.records.notes.length, 1);
+assert.equal(unsafeNotes.records.notes[0].body, 'Safe click bold');
+assert.ok(!unsafeNotes.records.notes[0].bodyDelta.ops.some(op => op.attributes?.link));
 assert.ok(unsafeNotes.warnings.some(warning => warning.kind === 'text-unsafe'));
 const familyRich = map(file([
     '0 @I1@ INDI', '0 @I2@ INDI', '0 @F1@ FAM', '1 HUSB @I1@', '1 WIFE @I2@',
@@ -358,7 +357,7 @@ assert.throws(() => context.decodeGedcomImport(Buffer.concat([splitConc, Buffer.
 assert.throws(() => context.decodeGedcomImport(Buffer.from(splitConc.toString('latin1').replace('CONC', 'CONT'), 'latin1')), /valid UTF-8/);
 const wrappedNote = map(file(['0 @I1@ INDI', '1 NOTE First line', 'Unprefixed note text', '2 CONC Last part']));
 assert.deepEqual(Array.from(wrappedNote.errors), []);
-assert.equal(wrappedNote.records.people[0].profile.biography.body, 'First line\nUnprefixed note textLast part');
+assert.equal(wrappedNote.records.notes[0].body, 'First line\nUnprefixed note textLast part');
 assert.ok(!wrappedNote.warnings.some(item => ['NOTE', 'CONT', 'CONC'].includes(item.tag)));
 const deathNote = map(file([
     '0 @S@ SUBM', '1 NAME Exporter',
@@ -495,8 +494,7 @@ for (const exporter of ['FAMILIO', 'OTHER'])
     assert.ok(education.fromDate);
     assert.equal(mapped.records.events.find(event => event.type === 'occupation').notes, 'Workshop duties');
     assert.equal(mapped.records.events.find(event => event.title === 'Award').notes, 'Award description');
-    assert.equal(mapped.records.people[0].profile.biography.body, 'Independent note');
-    assert.equal(mapped.records.notes.length, 1);
+    assert.equal(mapped.records.notes.length, 2);
     const shared = mapped.records.notes.find(note => note.body === 'Shared research');
     assert.equal(shared.linkedPersonIds.length, 2);
     assert.ok(shared.linkedEventIds.includes(education.id));
@@ -821,30 +819,6 @@ const mhUnrelated = mhPhotoDraft(parse(file([...mhPhotoRows(mhOriginal, mhCutout
 assert.equal(mhUnrelated.records.media.length, 2);
 
 
-// Notes written directly on one person become that person's biography (#878).
-{
-    const draft = map(file([
-        '0 @I1@ INDI', '1 NOTE <p>First <b>fact</b></p>', '1 NOTE See https://example.test/a.', '2 CONT Second line', '1 NOTE @N1@', '1 NOTE @N2@',
-        '1 NOTE https://example.test/only', '1 BIRT', '2 NOTE Birth note', '2 PLAC Village', '3 NOTE Place note', '1 DSCR Tall',
-        '0 @I2@ INDI', '1 NOTE @N2@', '1 DEAT', '2 NOTE @N3@', '0 @I3@ INDI', '1 NOTE @N3@',
-        '0 @N1@ NOTE Own record', '0 @N2@ NOTE Shared by two', '0 @N3@ NOTE Person and event',
-        '0 @F1@ FAM', '1 HUSB @I1@', '1 NOTE Family note'
-    ]));
-    assert.deepEqual(Array.from(draft.errors), []);
-    const [first, second, third] = draft.records.people;
-    const { body, bodyDelta, updatedAt } = first.profile.biography;
-    assert.equal(body, 'First fact\n\nSee https://example.test/a.\nSecond line\n\nOwn record', 'several notes join in file order');
-    assert.equal(bodyDelta.ops.map(op => op.insert).join(''), body + '\n');
-    assert.ok(bodyDelta.ops.some(op => op.attributes?.bold && op.insert.trim() === 'fact'));
-    assert.ok(bodyDelta.ops.some(op => op.attributes?.link === 'https://example.test/a'), 'addresses become links');
-    assert.equal(updatedAt, draft.project.createdAt);
-    assert.equal(second.profile.biography, undefined);
-    assert.equal(third.profile.biography, undefined, 'a note also used by another record stays a note');
-    assert.deepEqual(Array.from(draft.records.notes, note => note.body).sort(),
-        ['Birth note', 'Family note', 'Person and event', 'Place note', 'Shared by two', 'Tall']);
-    assert.ok(draft.records.sources.some(source => source.url === 'https://example.test/only'));
-}
-
 // Imported collections are ordinary records, built only from the final
 // detached media/note collections, not attachment references or citations.
 function assertImportedCollections(draft, name = 'Imported')
@@ -886,15 +860,13 @@ const collectionMatches = new Map([...collectionRefs].map(([key, ref]) => [key, 
 const collectionDraft = context.mapGedcomImport(collectionInput, project, collectionMatches, collectionRefs);
 assertImportedCollections(collectionDraft);
 assert.equal(collectionDraft.records.media.length, 1);
-assert.equal(collectionDraft.records.notes.length, 1);
-assert.equal(collectionDraft.records.people[0].profile.biography.body, 'First note');
+assert.equal(collectionDraft.records.notes.length, 2);
 assert.equal(collectionDraft.records.notes.find(note => note.body === 'Shared note').linkedPersonIds.length, 2);
 assert.equal(collectionDraft.records.people[0].primaryPhotoId, collectionDraft.records.media[0].id);
 const collectionsReport = context.gedcomImportReport(collectionDraft);
 assert.equal(collectionsReport.attachmentCount, 1);
 assert.equal(collectionsReport.rows.find(row => row[0] === 'photos')[1], 1);
-assert.equal(collectionsReport.rows.find(row => row[0] === 'notes')[1], 1);
-assert.equal(collectionsReport.rows.find(row => row[0] === 'biographies')[1], 1);
+assert.equal(collectionsReport.rows.find(row => row[0] === 'notes')[1], 2);
 assert.ok(!collectionsReport.rows.some(row => ['albums', 'noteCollections'].includes(row[0])));
 const missingCollectionDraft = context.mapGedcomImport(collectionInput, project, new Map(), collectionRefs);
 assertImportedCollections(missingCollectionDraft);
@@ -2137,7 +2109,7 @@ async function verifyImplicitPortrait()
     }
 }
 
-function verifyUrlOnlyNotes()
+function verifyNotesStayNotes()
 {
     for (const exporterLines of [
         ['1 SOUR AgelongTree'],
@@ -2147,49 +2119,35 @@ function verifyUrlOnlyNotes()
         []
     ])
     {
-        const allConverted = map(file([
+        const draft = map(file([
             ...exporterLines,
             '0 @I1@ INDI', '1 NAME Ada /Test/',
             '1 NOTE   https://www.archive.example.org/rec', '2 CONC ?id=42#p2  ',
+            '1 NOTE Lived in Pawford', '1 NOTE <p>Kept <b>bees</b></p>',
             '1 BIRT', '2 DATE 1900', '2 PLAC Pawford, England',
             '3 NOTE https://gazetteer.example.org/pawford',
             '2 NOTE @N1@',
             '0 @I2@ INDI', '1 NAME Bob /Test/',
             '1 NOTE https://www.archive.example.org/rec?id=42#p2',
             '1 DEAT', '2 DATE 1970', '2 PLAC pawford, england',
-            '3 NOTE https://gazetteer.example.org/pawford',
             '1 NOTE @N1@',
             '0 @N1@ NOTE https://shared.example.org/tree/item'
         ]));
-        assert.deepEqual(Array.from(allConverted.errors), []);
-        assert.equal(allConverted.warnings.length, 0);
-        assert.equal(allConverted.records.notes.length, 0);
-        assert.equal(allConverted.records.noteCollections.length, 0);
-        assert.equal(allConverted.records.places.length, 1);
-        assert.equal(allConverted.records.sources.length, 3);
-
-        const archiveSrc = allConverted.records.sources.find(s => s.url === 'https://www.archive.example.org/rec?id=42#p2');
-        const gazetteerSrc = allConverted.records.sources.find(s => s.url === 'https://gazetteer.example.org/pawford');
-        const sharedSrc = allConverted.records.sources.find(s => s.url === 'https://shared.example.org/tree/item');
-        assert.ok(archiveSrc && gazetteerSrc && sharedSrc);
-        assert.equal(archiveSrc.title, 'archive.example.org');
-        assert.equal(archiveSrc.category, 'online');
-        assert.equal(gazetteerSrc.title, 'gazetteer.example.org');
-        assert.equal(sharedSrc.title, 'shared.example.org');
-
-        const linksFor = source => allConverted.records.sourceLinks.filter(link => link.sourceId === source.id);
-        assert.deepEqual(linksFor(archiveSrc).map(l => `${l.targetType}:${l.targetId}`).sort(), [
-            `person:${allConverted.records.people[0].id}`,
-            `person:${allConverted.records.people[1].id}`
-        ].sort());
-        assert.deepEqual(linksFor(gazetteerSrc).map(l => `${l.targetType}:${l.targetId}`), [
-            `place:${allConverted.records.places[0].id}`
-        ]);
-        const sharedTargets = new Set(linksFor(sharedSrc).map(l => l.targetType));
-        assert.ok(sharedTargets.has('person') && sharedTargets.has('event'));
-        const report = context.gedcomImportReport(allConverted);
-        assert.equal(report.rows.find(([label]) => label === 'sources')[1], 3);
-        assert.equal(report.rows.some(([label]) => label === 'notes'), false);
+        assert.deepEqual(Array.from(draft.errors), []);
+        assert.equal(draft.warnings.length, 0);
+        assert.equal(draft.records.sources.length, 0, 'a link in a note never becomes a source');
+        const [ada, bob] = draft.records.people;
+        assert.ok(!ada.profile.biography && !bob.profile.biography, 'notes never fill the biography');
+        const notesFor = person => draft.records.notes.filter(note => note.linkedPersonIds.includes(person.id)).map(note => note.body);
+        const link = 'https://www.archive.example.org/rec?id=42#p2';
+        const shared = 'https://shared.example.org/tree/item';
+        assert.deepEqual(Array.from(notesFor(ada), body => body.trim()).sort(), [link, shared, 'Kept bees', 'Lived in Pawford'].sort());
+        assert.deepEqual(Array.from(notesFor(bob), body => body.trim()).sort(), [link, shared].sort());
+        const sharedNote = draft.records.notes.find(note => note.body === shared);
+        assert.equal(sharedNote.linkedEventIds.length, 1);
+        const placeNote = draft.records.notes.find(note => note.body === 'https://gazetteer.example.org/pawford');
+        assert.deepEqual(Array.from(placeNote.linkedPlaceIds), [draft.records.places[0].id]);
+        assert.equal(draft.records.notes.length, 6);
     }
 
     const mixed = map(file([
@@ -2215,16 +2173,13 @@ function verifyUrlOnlyNotes()
         '0 @N_UNLINKED@ NOTE https://unlinked.example.org/unused'
     ]));
     assert.deepEqual(Array.from(mixed.errors), []);
-    // S1 citation source + converted archive.example.org/doc remain separate (never merged).
     const urlSources = mixed.records.sources.filter(s => s.url === 'https://www.archive.example.org/doc');
-    assert.equal(urlSources.length, 2);
-    assert.ok(urlSources.some(s => s.title === 'Formal Source'));
-    assert.ok(urlSources.some(s => s.title === 'archive.example.org'));
+    assert.deepEqual(Array.from(urlSources, s => s.title), ['Formal Source']);
     assert.ok(!mixed.records.sources.some(s => s.url.includes('familio.org/settlements/')));
     assert.ok(!mixed.records.sources.some(s => s.url.includes('unlinked.example.org')));
     assert.equal(mixed.records.events.find(e => e.type === 'education').notes, 'https://fact.example.org/edu');
 
-    const retainedBodies = [...mixed.records.notes, ...mixed.records.people.map(person => person.profile.biography).filter(Boolean)].map(n => n.body);
+    const retainedBodies = mixed.records.notes.map(n => n.body);
     assert.ok(retainedBodies.some(b => b.includes('javascript:alert(1)')));
     assert.ok(retainedBodies.some(b => b.includes('ftp://files.example.org/pub')));
     assert.ok(retainedBodies.some(b => b.includes('user:pass@example.org')));
@@ -2237,7 +2192,7 @@ function verifyUrlOnlyNotes()
     assert.ok(retainedBodies.some(b => b.includes('pointer-child.example.org')));
     assert.ok(retainedBodies.some(b => b.includes('source-note.example.org')));
     assert.ok(retainedBodies.some(b => b.includes('citation-note.example.org')));
-    assert.ok(!retainedBodies.some(b => b === 'https://www.archive.example.org/doc'));
+    assert.ok(retainedBodies.some(b => b === 'https://www.archive.example.org/doc'));
     assert.equal(mixed.records.noteCollections.length, 1);
     assert.equal(mixed.records.noteCollections[0].name, 'Imported');
 }
@@ -2354,8 +2309,8 @@ function verifyUmbrella575Fixes()
     assert.notEqual(wlnk321.id, sharedCitation.id);
     assert.notEqual(wlnk321.id, wlnkSecond.id);
     assert.equal(wlnkUrlChild.url, 'https://example.test/other');
-    assert.equal(ancestrySources.records.notes.length, 0);
-    assert.equal(ancestrySources.records.people[0].profile.biography.body, '123');
+    assert.equal(ancestrySources.records.notes.length, 1);
+    assert.equal(ancestrySources.records.notes[0].body, '123');
     const personId = ancestrySources.records.people[0].id;
     for (const src of [sharedCitation, secondCitation, urlOnlyCitation, wlnk321, wlnkSecond, wlnkUrlChild, wlnkDirect])
     {
@@ -2613,7 +2568,7 @@ function verifyUmbrella575Fixes()
         note.body === 'Undated burial note' && note.linkedEventIds.includes(`event-${undatedBuri.id}`)));
 }
 
-verifyAttachments().then(verifyOnlinePhotos).then(verifyMyHeritageCutouts).then(verifyImplicitPortrait).then(verifyUrlOnlyNotes)
+verifyAttachments().then(verifyOnlinePhotos).then(verifyMyHeritageCutouts).then(verifyImplicitPortrait).then(verifyNotesStayNotes)
     .then(verifyUmbrella575Fixes).then(verifyCancellableOnlinePhotos).then(verifyImportReportOutcomes).then(verifyAutomaticPlaceMatching)
     .then(verifySessionMatchingJobs).then(() =>
 {

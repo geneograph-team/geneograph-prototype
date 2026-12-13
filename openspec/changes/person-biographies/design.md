@@ -10,7 +10,7 @@ A click outside closes the editor only after its own handler has run, and only t
 
 ## GEDCOM
 
-Seven real exports (MyHeritage, Agelong Tree, Familio) were checked. MyHeritage and Agelong Tree write the person's free text as `INDI.NOTE`, with no title or type; one MyHeritage tree has up to seven per person. Familio has none. Families, events and places use their own `NOTE`, which keep their mapping. No file uses shared note records, so the shared rule follows the GEDCOM structure, not a sample.
+GEDCOM 5.5.1 defines note text as the submitter's comments or opinions, and 7.0 as a catch-all that may include research notes; neither has a biography. In seven real exports (MyHeritage, Agelong Tree, Familio), most `INDI.NOTE` text is transcribed records and links, and only a few percent describe the person's life. Nothing in the file tells the two apart, so every note stays a Note.
 
 ## Read model
 
