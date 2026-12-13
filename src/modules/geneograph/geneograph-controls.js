@@ -774,7 +774,6 @@ function bindGeneographNodeSliders(root, nodeRadiusInput)
             if (fontSize === node.appearance.fontSize) return;
             geneoPushHistory();
             node.appearance.fontSize = fontSize;
-            if (node.type === 'place') node.placeSizeMode = 'manual';
             touchGeneographBoard();
             refreshGeneographNodesRetained([node]);
         };
@@ -786,6 +785,16 @@ function bindGeneographNodeSliders(root, nodeRadiusInput)
             commitNodeFontSize();
         });
     }
+    const placeIconInput = root.querySelector('[data-geneo-place-icon]');
+    placeIconInput?.addEventListener('change', () =>
+    {
+        const node = getGeneographNode(placeIconInput.dataset.geneoPlaceIcon);
+        if (node?.type !== 'place' || node.appearance.showIcon === placeIconInput.checked) return;
+        geneoPushHistory();
+        node.appearance.showIcon = placeIconInput.checked;
+        touchGeneographBoard();
+        refreshGeneographNodesRetained([node]);
+    });
 }
 
 function bindGeneographLayoutActions(root)

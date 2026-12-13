@@ -13,6 +13,12 @@
 - [x] 2.4 English, Russian and Ukrainian strings
 - [x] 2.5 Tests for local edits, both directions, Undo and Redo, links and board files
 
-## 3. Verification
+## 3. Card content (#877)
 
-- [ ] 3.1 Founder QA in English and Russian, both themes, keyboard and mobile width
+- [x] 3.1 One size owner for the icon and name on the canvas, in library previews and in exports
+- [x] 3.2 Show icon setting for one or several cards
+- [x] 3.3 Tests for small and large text, manual sizes, long names and a hidden icon
+
+## 4. Verification
+
+- [ ] 4.1 Founder QA in English and Russian, both themes, keyboard and mobile width

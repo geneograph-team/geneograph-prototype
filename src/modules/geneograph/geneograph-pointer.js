@@ -1706,6 +1706,8 @@ function updateGeneographLiveGeometry(
         element.style.height =
             `${item.height}px`;
 
+        if (item.type === 'place') geneoSizePlaceElement(element, item);
+
         if (item.type === 'image' && item.imageCrop
             && typeof resolveGeneographImageSource === 'function'
             && typeof geneoImageCropStyle === 'function')

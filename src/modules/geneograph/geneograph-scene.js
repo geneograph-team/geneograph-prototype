@@ -1053,6 +1053,7 @@ function geneoCardPaintDescriptor(node, person, diagram, preview = false, detail
         drawingPoints: isDrawing ? geneoDrawingWorldPoints(node) : null,
         textColor: geneoPaintCssColor(paint.text),
         placeName: place?.displayName || null,
+        placeLayout: place ? geneoPlaceCardLayout(node, place.displayName) : null,
         fontSize: node.appearance?.fontSize,
         imageDetail: node.type === 'image' ? detail : null,
         imageOpacity: node.type === 'image' ? geneoNumber(node.appearance?.imageOpacity, 100, 0, 100) / 100 : null,

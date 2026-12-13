@@ -380,6 +380,7 @@ const renderGeneographObject = n => '<article id="' + n.id + '"></article>';
 const renderGeneographResizeHandles = () => '<div></div>';
 const bindGeneographCanvasObjects = () => { toolBound++; };
 const geneoUpdateSceneGeometry = nodes => { sceneGeoNodes.push(...nodes); };
+const geneoFitPlaceCard = () => false;
 const renderGeneographConnectors = () => { connectorCalls++; };
 const refreshGeneographConnectionSelection = () => { selectionCalls++; };
 const rememberGeneographSelection = () => { rememberCalls++; };

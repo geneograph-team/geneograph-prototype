@@ -1187,10 +1187,6 @@ function bindGeneographPersonMultiAppearance(root = main)
 
 function geneoUpdateBulkNodeAppearance(node, property, field, value, diagram)
 {
-    if (property === 'fontSize' && node.type === 'place' && node.appearance.fontSize !== value)
-    {
-        node.placeSizeMode = 'manual';
-    }
     if (property === 'cornerRadius' && node.type === 'person')
     {
         node.personCard = normalizeGeneographPersonCardOverrides(node.personCard);

@@ -1331,6 +1331,7 @@ function renderGeneographMultiConnectionAppearance(connections, mixed = false)
 function geneoBulkNodeSupports(node, property)
 {
     if (property === 'fontSize') return ['text', 'sticky', 'place'].includes(node.type);
+    if (property === 'showIcon') return node.type === 'place';
     if (property === 'fill') return !['image', 'drawing'].includes(node.type);
     if (property === 'text') return !['image', 'shape', 'drawing'].includes(node.type);
     if (property === 'cornerRadius') return node.type !== 'drawing'
@@ -1389,6 +1390,7 @@ function renderGeneographGenericMultiAppearance(nodes)
     const radius = radiusSupported ? shared('cornerRadius') : null;
     const fontSizeSupported = nodes.every(node => geneoBulkNodeSupports(node, 'fontSize'));
     const fontSize = fontSizeSupported ? shared('fontSize') : null;
+    const showIcon = nodes.every(node => geneoBulkNodeSupports(node, 'showIcon')) ? shared('showIcon') : undefined;
     const shapesOnly = nodes.every(node => node.type === 'shape');
     const shapeKind = shapesOnly ? geneoSharedConnectionValue(nodes, node => normalizeGeneographShapeKind(node.shapeKind)) : null;
     return renderGeneographInspectorSection({
@@ -1414,6 +1416,8 @@ function renderGeneographGenericMultiAppearance(nodes)
             <span class="geneo-setting-label">${escapeHtml(geneoText('inspector.fontSize'))}</span><span class="geneo-selection-help">8–72 px</span></label>
             <input class="geneo-input" id="geneoBulkNodeFontSize" type="number" min="8" max="72" step="1" value="${fontSize ?? ''}"
               placeholder="${escapeHtml(geneoText('sidebar.mixed'))}" data-geneo-bulk-appearance="fontSize"></div>` : ''}
+          ${showIcon !== undefined ? `<label class="geneo-check"><input type="checkbox" data-geneo-bulk-appearance="showIcon"
+            ${showIcon ? 'checked' : ''} data-mixed="${showIcon === null}"><span>${escapeHtml(geneoText('inspector.showIcon'))}</span></label>` : ''}
           ${shapesOnly ? `<label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoText('editor.shapeType'))}</span>
             <span class="common-select-shell"><select class="common-select" data-geneo-bulk-shape-kind>
               ${shapeKind === null ? `<option value="" selected>${escapeHtml(geneoText('sidebar.mixed'))}</option>` : ''}
@@ -2138,6 +2142,12 @@ function renderGeneoNodeFontSizeControl(node)
     return `<div class="geneo-person-card-radius-row"><label class="geneo-field" for="${escapeHtml(id)}"><span class="geneo-setting-label">${escapeHtml(geneoText('inspector.fontSize'))}</span><span class="geneo-selection-help">8–72 px</span></label><input class="geneo-input" id="${escapeHtml(id)}" type="number" min="8" max="72" step="1" value="${node.appearance.fontSize}" data-geneo-node-font-size="${escapeHtml(node.id)}"></div>`;
 }
 
+function renderGeneoPlaceIconControl(node)
+{
+    if (node.type !== 'place') return '';
+    return `<label class="geneo-check"><input type="checkbox" data-geneo-place-icon="${escapeHtml(node.id)}" ${node.appearance.showIcon ? 'checked' : ''}><span>${escapeHtml(geneoText('inspector.showIcon'))}</span></label>`;
+}
+
 function renderGeneographNodeInspector(
     node
 )
@@ -2293,6 +2303,7 @@ function renderGeneographNodeInspector(
         ${renderGeneoNodeRadiusControl(node)}
         ${renderGeneoImageOpacityControl(node)}
         ${renderGeneoNodeFontSizeControl(node)}
+        ${renderGeneoPlaceIconControl(node)}
         ${renderGeneoShadowControl('node', geneoEffectiveNodeShadow(node, selectedGeneographDiagram(), appearance.fill))}
 
       `;

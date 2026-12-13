@@ -10,6 +10,7 @@ Issue #876: a place on the canvas could only point to a project place or hold a 
 - Sync with Places (inspector row and context menu) lists only the differing fields with both values. The user picks a direction for each field and applies them together; Cancel changes nothing, and a review that is out of date is refreshed instead of applied. One Undo step restores both records and is skipped, with a message, if the place changed in Places since.
 - Link to a place, Change linked place, Open in Places and Make canvas-only stay. Linking a canvas-only card, or relinking a card that differs, keeps the card's data and shows it as different.
 - Merging places moves the link only; deleting a place leaves canvas-only cards with their own details.
+- The icon, gap and name of a place card scale together with the font size and stay centered (#877). Automatic cards grow with the text, cards of a manual size shrink their content to fit, and exports draw the same size. Show icon hides the icon for one or several selected cards.
 
 ## Decisions
 

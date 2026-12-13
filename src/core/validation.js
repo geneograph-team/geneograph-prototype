@@ -1267,10 +1267,12 @@ function validateProjectBoardCanvas(boardValidation)
             return;
         }
         rejectUnknownFields(path, appearance, ['fill', 'stroke', 'text', 'strokeWidth', 'strokePattern',
-            'paintOverrides', 'styleOverrides', 'shadowEnabled', 'cornerRadius', 'fontSize', 'imageOpacity',
+            'paintOverrides', 'styleOverrides', 'shadowEnabled', 'cornerRadius', 'fontSize', 'imageOpacity', 'showIcon',
             'backgroundColor', 'strokeColor', 'textColor', 'strokeType']);
         if (appearance.shadowEnabled != null && typeof appearance.shadowEnabled !== 'boolean')
             errors.push(path + '.shadowEnabled must be boolean or null.');
+        if (Object.hasOwn(appearance, 'showIcon') && typeof appearance.showIcon !== 'boolean')
+            errors.push(path + '.showIcon must be boolean.');
         if (Object.hasOwn(appearance, 'styleOverrides'))
         {
             const flags = appearance.styleOverrides;

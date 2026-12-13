@@ -218,8 +218,13 @@ function geneoPreviewNode(node, board, lookup)
                 height="${index === 0 ? 8 : 5}" rx="3" fill="${previewInk}" opacity="${index === 0 ? .40 : .25}"/>`).join('');
     }
     else if (node.type === 'place')
-        content = `<circle cx="${x + 24}" cy="${y + height / 2}" r="9" fill="var(--geneo-place-icon)"/>
-            <rect x="${x + 42}" y="${y + height / 2 - 4}" width="${Math.max(10, width - 58)}" height="8" rx="4" fill="${previewInk}" opacity=".40"/>`;
+    {
+        const { fontSize, showIcon, inset } = geneoPlaceCardLayout(node, '');
+        const unit = fontSize / 13, middle = y + height / 2;
+        const lineX = inset + (showIcon ? 28 * unit : 0);
+        content = (showIcon ? `<circle cx="${x + inset + 10 * unit}" cy="${middle}" r="${9 * unit}" fill="var(--geneo-place-icon)"/>` : '')
+            + `<rect x="${x + lineX}" y="${middle - 4 * unit}" width="${Math.max(10, width - lineX - inset)}" height="${8 * unit}" rx="${4 * unit}" fill="${previewInk}" opacity=".40"/>`;
+    }
     return `<g><rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${radius}" ${outline}/>${content}</g>`;
 }
 

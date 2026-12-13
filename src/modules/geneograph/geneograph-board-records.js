@@ -220,6 +220,8 @@ function geneoAppearance(value, defaults = {}, nodeType = '')
     {
         delete result.fontSize;
     }
+    if (nodeType === 'place') result.showIcon = source.showIcon !== false;
+    else delete result.showIcon;
     return result;
 }
 
@@ -1221,7 +1223,8 @@ function geneoNodeDefaults(type)
                 strokePattern: 'solid',
                 text: { color: geneoSemanticColor('--geneo-place-text'), opacity: 100, enabled: true },
                 cornerRadius: 8,
-                fontSize: 13
+                fontSize: 13,
+                showIcon: true
             }
         };
     }

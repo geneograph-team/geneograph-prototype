@@ -31,3 +31,17 @@ A place card SHALL keep its own name, alternative names, point and approximate r
 - **WHEN** a canvas is exported as `.ggboard` and imported
 - **THEN** each place card keeps its details, and its link only where the project place still has the same short name
 - **AND** a file saved without card details takes them from the linked place, or keeps the saved name on a canvas-only card
+
+### Requirement: Place card content scales together
+
+A place card SHALL draw its icon, gap and name at one size that follows the chosen font size, vertically centered, on the canvas and in exports. Its icon SHALL be hideable in the item settings.
+
+#### Scenario: Change the font size
+- **WHEN** a user changes the font size of a place card
+- **THEN** an automatically sized card takes the size of its content, and a card of a manual size keeps its size
+- **AND** content that does not fit a manual size becomes smaller as a whole, without clipping or overlap
+
+#### Scenario: Hide the icon
+- **WHEN** a user turns off Show icon for one or several place cards
+- **THEN** the icon and its space are removed on the canvas, in library previews and in exports, in one Undo step
+- **AND** the setting is kept in the canvas file

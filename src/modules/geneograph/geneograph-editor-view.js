@@ -813,7 +813,7 @@ function refreshGeneographInspectorOnly(editorMain = main.querySelector('.geneo-
     const inspectorScroll = inspector.scrollTop || 0;
     const focusAttr = focused?.closest?.('.geneo-inspector') === inspector
         ? ['data-geneo-layout', 'data-geneo-stroke-pattern', 'data-geneo-stroke-width',
-            'data-geneo-node-corner-radius', 'data-geneo-image-opacity', 'data-geneo-node-font-size',
+            'data-geneo-node-corner-radius', 'data-geneo-image-opacity', 'data-geneo-node-font-size', 'data-geneo-place-icon',
             'data-geneo-bulk-appearance', 'data-geneo-connection-radius', 'data-geneo-connection-routing',
             'data-geneo-shadow', 'data-geneo-sockets', 'data-geneo-snap', 'data-geneo-object-highlight',
             'data-geneo-inspector-shape-kind', 'data-geneo-bulk-shape-kind', 'data-geneo-show-relationship-dates']
@@ -948,6 +948,8 @@ function refreshGeneographNodesRetained(nodes, { action = 'editorEdit', rebuildC
         const scene = typeof geneoSceneCurrent === 'function' ? geneoSceneCurrent() : null;
         const bounds = geneoCanvasRuntime.bounds;
         const nodeList = (Array.isArray(nodes) ? nodes : [nodes]).filter(Boolean);
+        // A new font size, icon or outline can change the size of a place card.
+        if (nodeList.filter(geneoFitPlaceCard).length) rebuildConnectors = true;
         if (!board || !editorMain || !scene || !bounds || nodeList.some(node =>
             node.x < bounds.left || node.y < bounds.top || node.x + node.width > bounds.right || node.y + node.height > bounds.bottom))
         {

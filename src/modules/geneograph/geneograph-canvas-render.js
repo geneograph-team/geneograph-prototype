@@ -841,7 +841,7 @@ function renderGeneographDrawingContent(node)
 function renderGeneographPlaceContent(node)
 {
     const resolved = resolveGeneographPlace(node);
-    return `<div class="geneo-place-node-content" title="${escapeHtml(resolved.displayName)}"><span class="geneo-place-node-icon" aria-hidden="true">${icon.mapPin}</span><span class="geneo-place-node-name">${escapeHtml(resolved.displayName)}</span></div>`;
+    return `<div class="geneo-place-node-content" title="${escapeHtml(resolved.displayName)}">${node.appearance.showIcon === false ? '' : `<span class="geneo-place-node-icon" aria-hidden="true">${icon.mapPin}</span>`}<span class="geneo-place-node-name">${escapeHtml(resolved.displayName)}</span></div>`;
 }
 
 function renderGeneographNodeContent(
@@ -1248,7 +1248,8 @@ function renderGeneographObject(node, { snapshot = false } = {})
             geneoNodeCornerRadius(node)
         }px`,
         ...(['text', 'sticky', 'place'].includes(node.type)
-            ? [`--geneo-node-font-size:${appearance.fontSize}px`]
+            ? [`--geneo-node-font-size:${node.type === 'place'
+                ? geneoPlaceCardLayout(node, resolveGeneographPlace(node).displayName).fontSize : appearance.fontSize}px`]
             : []),
 
         ...(

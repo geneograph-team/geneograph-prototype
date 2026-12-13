@@ -314,6 +314,7 @@
     "solid": "Solid",
     "dashed": "Dashed",
     "fontSize": "Font size",
+    "showIcon": "Show icon",
     "align": "Align",
     "layout": "Layout",
     "positionAndSize": "Position & size",

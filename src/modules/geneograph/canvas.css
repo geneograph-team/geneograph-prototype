@@ -1772,33 +1772,30 @@
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 0 14px;
+    gap: calc(10em / 13);
+    padding: 0 max(14px, .5em);
     color: var(--geneo-node-text);
+    font-size: var(--geneo-node-font-size, 13px);
 }
 
 .geneo-place-node-icon {
-    width: 20px;
-    height: 20px;
-    flex: 0 0 20px;
+    width: calc(20em / 13);
+    height: calc(20em / 13);
+    flex: 0 0 auto;
     display: grid;
     place-items: center;
     color: var(--geneo-place-icon);
 }
 
 .geneo-place-node-icon svg {
-    width: 19px;
-    height: 19px;
+    width: calc(19em / 13);
+    height: calc(19em / 13);
     display: block;
 }
 
 .geneo-place-node-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: var(--geneo-node-font-size, 13px);
-    font-weight: 750;
+    font-weight: 600;
 }
 
 .geneo-stroke-settings {
@@ -2640,7 +2637,7 @@
     color: inherit;
 }
 
-.geneo-export-host :is(.geneo-panel-title, .geneo-place-node-name) {
+.geneo-export-host .geneo-panel-title {
     font-weight: 600;
 }
 

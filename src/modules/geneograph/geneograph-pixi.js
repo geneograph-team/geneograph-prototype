@@ -746,7 +746,7 @@ var GeneoPixiRenderer = (function (global)
         }
         else
         {
-            tail = `${descriptor.textColor || ''}|${descriptor.titleLine || ''}|${descriptor.textContent || ''}|${descriptor.textDetail || ''}|${descriptor.placeName || ''}|${descriptor.fontSize || ''}|${descriptor.imageDetail || ''}|${descriptor.imageOpacity ?? ''}|${descriptor.imageFailed ? 1 : 0}|${descriptor.richText?.texture?.uid ?? ''}|${descriptor.hideContent ? 1 : 0}|${descriptor.occurrence ? descriptor.occurrence.text + ':' + descriptor.occurrence.width : ''}`;
+            tail = `${descriptor.textColor || ''}|${descriptor.titleLine || ''}|${descriptor.textContent || ''}|${descriptor.textDetail || ''}|${descriptor.placeName || ''}|${descriptor.placeLayout ? Object.values(descriptor.placeLayout).join(',') : ''}|${descriptor.fontSize || ''}|${descriptor.imageDetail || ''}|${descriptor.imageOpacity ?? ''}|${descriptor.imageFailed ? 1 : 0}|${descriptor.richText?.texture?.uid ?? ''}|${descriptor.hideContent ? 1 : 0}|${descriptor.occurrence ? descriptor.occurrence.text + ':' + descriptor.occurrence.width : ''}`;
         }
         return [
             node.type || '',
@@ -890,6 +890,17 @@ var GeneoPixiRenderer = (function (global)
     function cardLabelFontFamily(info)
     {
         return boardFontFamily(info.nameText, info.weight || 650, info.chart);
+    }
+
+    // The atlas line box leaves more room above the letters than below them. This is how far,
+    // in font sizes, capital letters sit below its middle.
+    function boardFontCapOffset(family)
+    {
+        const font = family && sharedState?.boardFonts?.get(Number(family.split(' ').at(-1)));
+        const glyph = font?.chars.H;
+        if (!glyph?.texture) return 0;
+        return (font.baseLineOffset + glyph.yOffset + glyph.texture.orig.height / 2
+            - (font.lineHeight + font.baseLineOffset) / 2) / font.baseMeasurementFontSize;
     }
 
     function buildCardName(node, pInfo, textColor)
@@ -1069,16 +1080,27 @@ var GeneoPixiRenderer = (function (global)
         if (node.type === 'place' && descriptor.placeName)
         {
             const color = parseCssColor(descriptor.textColor);
-            const fontSize = descriptor.fontSize || 13;
-            const pin = new PIXI.Graphics()
+            const { fontSize, showIcon, inset } = descriptor.placeLayout;
+            const pin = showIcon && new PIXI.Graphics()
                 .moveTo(0, 9).quadraticCurveTo(-7, 3, -7, -2)
                 .quadraticCurveTo(-7, -9, 0, -9).quadraticCurveTo(7, -9, 7, -2)
                 .quadraticCurveTo(7, 3, 0, 9).closePath()
                 .circle(0, -2, 2.5).stroke({ color: color.color, alpha: color.alpha, width: 1.5 });
-            pin.position.set(24, node.height / 2);
-            container.addChild(pin, buildCardName(node, { nameText: descriptor.placeName, nameFont: fontSize + 'px',
-                nameX: node.x + 44, nameY: node.y + node.height / 2, align: 'left',
-                available: Math.max(1, node.width - 58) }, color));
+            // The pin is drawn for the default 13 px text, in a 20 px box with a 10 px gap.
+            const unit = fontSize / 13;
+            if (pin)
+            {
+                pin.position.set(inset + 10 * unit, node.height / 2);
+                pin.scale.set(unit);
+                container.addChild(pin);
+            }
+            const nameFontSize = Math.max(8, fontSize);
+            const name = buildCardName(node, { nameText: descriptor.placeName, nameFont: nameFontSize + 'px',
+                nameX: node.x + inset + (pin ? 30 * unit : 0), nameY: node.y + node.height / 2, align: 'left',
+                available: Infinity }, color);
+            name.scale.set(fontSize / nameFontSize);
+            name.position.y -= boardFontCapOffset(name.geneoBoardFont) * fontSize;
+            container.addChild(name);
             syncPersonLinkIndicator(shared, view, descriptor);
         }
         else if (descriptor.richText?.texture)

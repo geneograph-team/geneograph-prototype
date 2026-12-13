@@ -325,9 +325,16 @@ function bindGeneographGenericBulkControls(root = main)
         commitAppearance(property, 'enabled', selected().every(node =>
             geneoBulkNodeValue(node, property, 'enabled') === false));
     }));
+    const bulkIcon = root.querySelector('[data-geneo-bulk-appearance="showIcon"]');
+    if (bulkIcon) bulkIcon.indeterminate = bulkIcon.dataset.mixed === 'true';
     root.querySelectorAll('[data-geneo-bulk-appearance]').forEach(input => input.addEventListener('change', () =>
     {
         const property = input.dataset.geneoBulkAppearance;
+        if (property === 'showIcon')
+        {
+            commitAppearance(property, '', input.checked);
+            return;
+        }
         if (property === 'strokePattern')
         {
             if (['solid', 'dashed'].includes(input.value)) commitAppearance(property, '', input.value);

@@ -200,6 +200,10 @@ function validateSampleGeneographBoardNodes(sampleBoard)
             {
                 warn(`${node.type} node ${node.id} has an invalid font size`);
             }
+            if (node.type === 'place' && typeof node.appearance?.showIcon !== 'boolean')
+            {
+                warn(`Place node ${node.id} has an invalid icon setting`);
+            }
             if (
                 node.type === 'drawing'
           && (

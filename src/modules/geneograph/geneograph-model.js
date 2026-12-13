@@ -1629,6 +1629,69 @@ function geneoPlaceUsesAutoSize(node)
     );
 }
 
+// Place card content, matching `.geneo-place-node-*` in canvas.css. Icon and gap are in
+// font sizes: 20 px and 10 px at the default 13 px text.
+const GENEO_PLACE_ICON_SIZE = 20 / 13;
+const GENEO_PLACE_ICON_GAP = 10 / 13;
+
+function geneoPlacePadding(fontSize)
+{
+    return Math.max(14, fontSize / 2);
+}
+
+// Width of the icon and name in font sizes.
+function geneoPlaceContentWidth({ appearance }, name)
+{
+    return (appearance.showIcon === false ? 0 : GENEO_PLACE_ICON_SIZE + GENEO_PLACE_ICON_GAP)
+        + geneoChartMeasureText(name, appearance.fontSize, 600) / appearance.fontSize;
+}
+
+function geneoPlaceOutlineWidth({ appearance })
+{
+    return appearance.stroke?.enabled ? appearance.strokeWidth : 0;
+}
+
+// The canvas, previews and exports draw the icon and name at this one size. Content that
+// does not fit a card of a manual size becomes smaller as a whole instead of being cut.
+function geneoPlaceCardLayout(node, name)
+{
+    const content = geneoPlaceContentWidth(node, name);
+    const outline = geneoPlaceOutlineWidth(node);
+    const width = node.width - outline * 2;
+    const height = node.height - outline * 2 - 8;
+    const fontSize = Math.max(1, Math.min(node.appearance.fontSize,
+        (width - 28) / content, width / (content + 1), height / GENEO_PLACE_ICON_SIZE));
+    return { fontSize, showIcon: node.appearance.showIcon !== false, inset: geneoPlacePadding(fontSize) + outline };
+}
+
+// Gives an automatically sized place card the size of its content.
+function geneoFitPlaceCard(node)
+{
+    if (!geneoPlaceUsesAutoSize(node)) return false;
+    const { fontSize } = node.appearance;
+    const content = geneoPlaceContentWidth(node, resolveGeneographPlace(node).displayName);
+    const defaults = geneoNodeDefaults('place');
+    const outline = geneoPlaceOutlineWidth(node);
+    const minimum = geneoNodeMinimumSize(node);
+    const maximum = geneoNodeMaximumSize(node);
+    const width = geneoNumber(Math.ceil(content * fontSize + (geneoPlacePadding(fontSize) + outline) * 2 + 2),
+        defaults.width, minimum.width, maximum.width);
+    const height = geneoNumber(Math.max(defaults.height, Math.ceil(GENEO_PLACE_ICON_SIZE * fontSize + outline * 2 + 22)),
+        defaults.height, minimum.height, maximum.height);
+    if (width === node.width && height === node.height) return false;
+    Object.assign(node, { width, height });
+    return true;
+}
+
+// A page element of a place card follows the size of its node.
+function geneoSizePlaceElement(element, node)
+{
+    element.style.width = `${node.width}px`;
+    element.style.height = `${node.height}px`;
+    element.style.setProperty('--geneo-node-font-size',
+        `${geneoPlaceCardLayout(node, resolveGeneographPlace(node).displayName).fontSize}px`);
+}
+
 function syncGeneographAutoPlaceSizes(candidates, onGeometryChanged = null)
 {
     const diagram =
@@ -1639,165 +1702,12 @@ function syncGeneographAutoPlaceSizes(candidates, onGeometryChanged = null)
         return false;
     }
 
-    const changed = [];
-    const autoNodes = (candidates || diagram.nodes).filter(geneoPlaceUsesAutoSize);
-    if (!autoNodes.length) return false;
-
-    /*
-       * Text is measured using the Place label's actual
-       * computed font, independently of the current node
-       * width. This lets auto-sized nodes both grow and
-       * shrink correctly.
-       */
-    const measurementCanvas =
-        document.createElement('canvas');
-
-    const measurementContext =
-        measurementCanvas.getContext('2d');
-
-    const cssPixels = value =>
-        Number.parseFloat(value) || 0;
-
-    autoNodes
-        .forEach(node =>
-        {
-            const element =
-                main.querySelector(
-                    `article[data-geneo-node="${
-                        CSS.escape(node.id)
-                    }"]`
-                );
-
-            const content =
-                element?.querySelector(
-                    '.geneo-place-node-content'
-                );
-
-            const iconElement =
-                content?.querySelector(
-                    '.geneo-place-node-icon'
-                );
-
-            const nameElement =
-                content?.querySelector(
-                    '.geneo-place-node-name'
-                );
-
-            if (
-                !element
-            || !content
-            || !iconElement
-            || !nameElement
-            )
-            {
-                return;
-            }
-
-            const contentStyle =
-                getComputedStyle(content);
-
-            const elementStyle =
-                getComputedStyle(element);
-
-            const nameStyle =
-                getComputedStyle(nameElement);
-
-            let nameWidth =
-                nameElement.scrollWidth;
-
-            if (measurementContext)
-            {
-                measurementContext.font = [
-                    nameStyle.fontStyle,
-                    nameStyle.fontWeight,
-                    nameStyle.fontSize,
-                    nameStyle.fontFamily
-                ]
-                    .filter(Boolean)
-                    .join(' ');
-
-                nameWidth =
-                    measurementContext.measureText(
-                        nameElement.textContent || ''
-                    ).width;
-            }
-
-            const naturalWidth =
-                Math.ceil(
-                    cssPixels(
-                        contentStyle.paddingLeft
-                    )
-              + iconElement.offsetWidth
-              + cssPixels(
-                  contentStyle.columnGap
-                || contentStyle.gap
-              )
-              + nameWidth
-              + cssPixels(
-                  contentStyle.paddingRight
-              )
-              + cssPixels(
-                  elementStyle.borderLeftWidth
-              )
-              + cssPixels(
-                  elementStyle.borderRightWidth
-              )
-              + 2
-                );
-
-            const defaults =
-                geneoNodeDefaults('place');
-
-            const minimumSize =
-                geneoNodeMinimumSize(node);
-
-            const maximumSize =
-                geneoNodeMaximumSize(node);
-
-            const nextWidth =
-                Math.round(
-                    geneoNumber(
-                        naturalWidth,
-                        defaults.width,
-                        minimumSize.width,
-                        maximumSize.width
-                    )
-                );
-
-            /*
-           * Place content is deliberately one line.
-           * Automatic sizing therefore restores its
-           * canonical natural height.
-           */
-            const nextHeight =
-                Math.round(
-                    geneoNumber(
-                        defaults.height,
-                        defaults.height,
-                        minimumSize.height,
-                        maximumSize.height
-                    )
-                );
-
-            if (
-                nextWidth === node.width
-            && nextHeight === node.height
-            )
-            {
-                return;
-            }
-
-            node.width = nextWidth;
-            node.height = nextHeight;
-
-            element.style.width =
-                `${nextWidth}px`;
-
-            element.style.height =
-                `${nextHeight}px`;
-
-            changed.push(node);
-        });
+    const changed = (candidates || diagram.nodes).filter(geneoFitPlaceCard);
+    changed.forEach(node =>
+    {
+        const element = main.querySelector(`article[data-geneo-node="${CSS.escape(node.id)}"]`);
+        if (element) geneoSizePlaceElement(element, node);
+    });
 
     if (!changed.length)
     {

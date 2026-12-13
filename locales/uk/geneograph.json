@@ -88,7 +88,8 @@
     "placeActions": "Дії з місцем",
     "imageActions": "Дії із зображенням",
     "changePlace": "Змінити пов’язане місце",
-    "linkPlace": "Пов’язати з місцем"
+    "linkPlace": "Пов’язати з місцем",
+    "showIcon": "Показувати значок"
   },
   "image": {
     "archiveImage": "Зображення з архіву"

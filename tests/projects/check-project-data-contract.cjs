@@ -920,13 +920,14 @@ const badPlaceNode = detailNodes.find(node => node.type === 'place');
 badImage.imageRef.legacyId = badImage.imageRef.id;
 badImage.imageCrop = { zoom: 0, x: 0, y: 0 };
 badPlaceNode.placeSizeMode = false;
+badPlaceNode.appearance.showIcon = 'no';
 badPlaceNode.placeRef.legacyName = 'Old place';
 badPlaceNode.placeRef.alternativeNames = [''];
 badPlaceNode.placeRef.coordinates = { lat: 95, lng: 0 };
 badPlaceNode.placeRef.approximateRadiusMeters = 0;
 const invalidNodeDetails = context.prepareProjectDraft(project, invalidNodeDetailsInput);
 for (const [node, field] of [[badImage, 'imageRef.legacyId'], [badImage, 'imageCrop'],
-    [badPlaceNode, 'placeSizeMode'], [badPlaceNode, 'placeRef.legacyName'], [badPlaceNode, 'placeRef.alternativeNames'],
+    [badPlaceNode, 'placeSizeMode'], [badPlaceNode, 'appearance.showIcon'], [badPlaceNode, 'placeRef.legacyName'], [badPlaceNode, 'placeRef.alternativeNames'],
     [badPlaceNode, 'placeRef.coordinates'], [badPlaceNode, 'placeRef.approximateRadiusMeters']])
     assert.ok(invalidNodeDetails.errors.some(error => error.includes('/' + node.id + '.' + field)));
 const badCardInput = JSON.parse(before);
