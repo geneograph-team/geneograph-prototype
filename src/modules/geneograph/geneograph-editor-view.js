@@ -117,6 +117,7 @@ function toggleGeneographPanels()
         button.title = label;
         button.setAttribute('aria-pressed', String(state.geneoPanelsHidden));
     }
+    placeGeneographToolPanels();
     if (typeof geneoRequestSceneVisibility === 'function') geneoRequestSceneVisibility();
 }
 
@@ -625,6 +626,7 @@ function toggleGeneographInspector()
             bindGeneographEditor(next);
         }
         if (focusToggle) next?.querySelector('[data-geneo-inspector-toggle]')?.focus({ preventScroll: true });
+        placeGeneographToolPanels();
         if (typeof geneoRequestSceneVisibility === 'function') geneoRequestSceneVisibility();
         if (typeof geneoImageCropRuntime !== 'undefined' && geneoImageCropRuntime && typeof geneoPositionImageCropToolbar === 'function')
             requestAnimationFrame(geneoPositionImageCropToolbar);

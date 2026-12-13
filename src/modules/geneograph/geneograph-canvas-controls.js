@@ -416,16 +416,29 @@ function openGeneoCreationPatternMenu(anchor, tool)
     bindMenuLifecycle(anchor, { ignoreScrollWithin: anchor.closest('[data-geneo-creation-panel]') });
 }
 
+// Tool settings open under their toolbar button, inside the visible canvas.
+function placeGeneographToolPanel(panel, anchor)
+{
+    const editor = main.querySelector('.geneo-editor');
+    const canvas = editor?.querySelector('.geneo-canvas-viewport');
+    if (!panel || !anchor || !canvas || window.innerWidth <= BREAKPOINTS.tablet) return;
+    const origin = editor.getBoundingClientRect().left;
+    const inspector = editor.querySelector('.geneo-inspector')?.getBoundingClientRect();
+    const right = Math.min(canvas.getBoundingClientRect().right, inspector?.width ? inspector.left : Infinity) - origin;
+    const left = anchor.getBoundingClientRect().left - origin;
+    panel.style.left = `${Math.max(12, Math.min(left, right - panel.offsetWidth - 12))}px`;
+}
+
+function placeGeneographToolPanels()
+{
+    placeGeneographToolPanel(main.querySelector('[data-geneo-connection-panel]'), main.querySelector('[data-geneo-connection-main]'));
+    main.querySelectorAll('[data-geneo-creation-panel]').forEach(panel => placeGeneographToolPanel(panel, main.querySelector(
+        panel.dataset.geneoCreationPanel === 'drawing' ? '[data-geneo-tool="pencil"]' : '[data-geneo-shape-main]')));
+}
+
 function bindGeneoConnectionControls(root = main)
 {
-    const toolPanel = root.matches?.('[data-geneo-connection-panel]') ? root : root.querySelector('[data-geneo-connection-panel]');
-    const connectButton = main.querySelector('[data-geneo-connection-main]');
-    const editor = main.querySelector('.geneo-editor');
-    if (toolPanel && connectButton && editor && window.innerWidth > BREAKPOINTS.tablet)
-    {
-        const left = connectButton.getBoundingClientRect().left - editor.getBoundingClientRect().left;
-        toolPanel.style.left = `${Math.max(12, Math.min(left, editor.clientWidth - toolPanel.offsetWidth - 12))}px`;
-    }
+    placeGeneographToolPanels();
     root.querySelectorAll('[data-geneo-connection-fields]').forEach(group =>
     {
         const scope = group.dataset.geneoConnectionFields;
@@ -584,16 +597,10 @@ function bindGeneoConnectionControls(root = main)
 
 function bindGeneoCreationToolControls()
 {
-    const editor = main.querySelector('.geneo-editor');
+    placeGeneographToolPanels();
     main.querySelectorAll('[data-geneo-creation-panel]').forEach(panel =>
     {
         const tool = panel.dataset.geneoCreationPanel;
-        const anchor = main.querySelector(tool === 'drawing' ? '[data-geneo-tool="pencil"]' : '[data-geneo-shape-main]');
-        if (editor && anchor && window.innerWidth > BREAKPOINTS.tablet)
-        {
-            const left = anchor.getBoundingClientRect().left - editor.getBoundingClientRect().left;
-            panel.style.left = `${Math.max(12, Math.min(left, editor.clientWidth - panel.offsetWidth - 12))}px`;
-        }
         panel.querySelectorAll('[data-geneo-creation-swatch]').forEach(swatch => swatch.addEventListener('click', () =>
             openGeneoPaintPopover({ scope: 'creation-tool', id: tool, property: swatch.dataset.geneoCreationSwatch }, swatch)));
         panel.querySelector('[data-geneo-creation-width]')?.addEventListener('change', event =>

@@ -77,6 +77,7 @@ const selectedGeneographBoard = () => ({ id: 'b1', diagram: {} });
 const renderGeneographEditorPreserveScroll = () => { fullRenders++; };
 const renderGeneographInspector = () => '<aside class="geneo-inspector collapsed"></aside>';
 const bindGeneographEditor = () => { bound++; };
+const placeGeneographToolPanels = () => {};
 const geneoRequestSceneVisibility = () => { sceneRequests++; };
 const appPerf = { geneoAction: (name, fn) => { assert.equal(name, 'inspectorToggle'); return fn(); } };
 toggleGeneographInspector();
@@ -120,6 +121,7 @@ let geneoPointerState = {
     connections: [{ id: 'c1' }]
 };
 const geneoHistoryRuntime = { undo: [{}], redo: [] };
+const placeGeneographToolPanels = () => {};
 const geneoRequestSceneVisibility = () => {};
 const geneoClearAlignmentGuides = () => {};
 const geneoPushHistorySnapshot = () => { pushes++; };
@@ -372,6 +374,7 @@ const renderGeneographEditorSidebar = () => { sidebarInner = { scrollTop: 0 }; }
 const bindGeneographSidebarControls = () => { sidebarBound++; };
 const renderGeneographInspector = () => '<aside class="geneo-inspector"></aside>';
 const bindGeneographEditor = () => { inspectorBound++; };
+const placeGeneographToolPanels = () => {};
 const geneoRequestSceneVisibility = () => { visibilityRequests++; };
 const geneoSelectedNodeIdSet = () => new Set(['n1']);
 const geneoSelectedConnectionIdSet = () => new Set();

@@ -56,6 +56,30 @@ html.geneo-panels-hidden .geneo-editor-main {
     grid-template-columns: minmax(0, 1fr);
 }
 
+/* Tool hints and messages stay inside the visible canvas, above its zoom
+   controls, so they never cover the settings of the side panel. */
+@media (min-width: 901px) {
+    body:has(.geneo-editor-main) {
+        --geneo-toast-left: var(--sidebar-w);
+        --geneo-toast-right: var(--inspector-width);
+    }
+
+    body:has(.geneo-editor-main.inspector-collapsed) {
+        --geneo-toast-right: var(--inspector-collapsed-width);
+    }
+
+    html.geneo-panels-hidden body:has(.geneo-editor-main) {
+        --geneo-toast-left: 0px;
+        --geneo-toast-right: 0px;
+    }
+
+    body:has(.geneo-editor-main):not(:has(> .modal-backdrop.open)) > .toast {
+        right: calc(var(--geneo-toast-right) + 18px);
+        bottom: 78px;
+        max-width: min(560px, calc(100vw - var(--geneo-toast-left) - var(--geneo-toast-right) - 36px));
+    }
+}
+
 .geneo-inspector-body {
     min-width: 0;
     min-height: 100%;
