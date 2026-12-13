@@ -38,9 +38,9 @@
 
 ## 9. Verification
 
-- [ ] 9.1 Founder browser QA: Archive Add files, Albums and portrait upload, project cover, GEDCOM attachments, Archive badges (EN/RU, both themes)
-- [ ] 9.2 Founder browser QA: file picker preview of PDF (paging, zoom), DOCX, TXT, CSV, an empty file and a file without a viewer; Download
-- [ ] 9.3 Founder browser QA: import and preview a semicolon CSV and a Windows-1251 TXT in Archive and Profile
-- [ ] 9.4 Founder browser QA: add the sample DOCX and an ordinary Word file in Archive and as a GEDCOM attachment; add a renamed ZIP or a password-protected DOCX and see the localized rejection
-- [ ] 9.5 Founder browser QA on the hosted build after the next deployment: boards, maps, PDF and DOCX previews
-- [ ] 9.6 Founder browser QA: add a real multi-sheet XLSX with dates and formulas in Archive and as a GEDCOM attachment, switch sheets, preview it in the file picker; a renamed .xls is rejected
+- [ ] 9.1 Founder browser QA: Archive Add files, Albums and portrait upload, project cover, GEDCOM attachments, Archive badges (EN/RU, both themes) (no result recorded; founder approved archiving on 13 Dec 2026)
+- [ ] 9.2 Founder browser QA: file picker preview of PDF (paging, zoom), DOCX, TXT, CSV, an empty file and a file without a viewer; Download (no result recorded; founder approved archiving on 13 Dec 2026)
+- [ ] 9.3 Founder browser QA: import and preview a semicolon CSV and a Windows-1251 TXT in Archive and Profile (no result recorded; founder approved archiving on 13 Dec 2026)
+- [ ] 9.4 Founder browser QA: add the sample DOCX and an ordinary Word file in Archive and as a GEDCOM attachment; add a renamed ZIP or a password-protected DOCX and see the localized rejection (no result recorded; founder approved archiving on 13 Dec 2026)
+- [ ] 9.5 Founder browser QA on the hosted build after the next deployment: boards, maps, PDF and DOCX previews (no result recorded; founder approved archiving on 13 Dec 2026)
+- [ ] 9.6 Founder browser QA: add a real multi-sheet XLSX with dates and formulas in Archive and as a GEDCOM attachment, switch sheets, preview it in the file picker; a renamed .xls is rejected (no result recorded; founder approved archiving on 13 Dec 2026)
