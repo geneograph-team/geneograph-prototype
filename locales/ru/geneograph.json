@@ -422,6 +422,7 @@
     "content": "Содержимое",
     "cardContent": "Содержимое карточки",
     "panelTitle": "Название панели",
+    "panelTitlePlaceholder": "Добавьте название, которое видно на холсте.",
     "panelDescription": "Описание панели",
     "panelDescriptionPlaceholder": "Опишите назначение или содержимое этой панели.",
     "panelDescriptionHelp": "Отображается только в свойствах панели.",

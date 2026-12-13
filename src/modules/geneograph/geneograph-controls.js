@@ -622,7 +622,7 @@ function bindGeneographNodeFieldsAndStroke(root)
 
                 geneoPushHistory();
 
-                node[field] = nextValue;
+                geneoSetNodeField(node, field, nextValue);
 
                 touchGeneographBoard();
 

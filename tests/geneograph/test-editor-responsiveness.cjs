@@ -583,4 +583,14 @@ assert.equal(node.name, 'Entered');
 assert.match(read('geneograph-controls.js'), /focused\.matches\('\[data-geneo-header-name-input\]'\)/,
     'a canvas press takes focus from the name field');
 
+// A new panel title also names the panel; clearing the title keeps a name the user gave it.
+new Function('assert', section(read('geneograph-model.js'), 'geneoSetNodeField', 'geneoReplaceBoardDiagram') + `
+const panel = { type: 'panel', name: 'Own name', title: 'Old' };
+geneoSetNodeField(panel, 'description', 'Text');
+geneoSetNodeField(panel, 'title', '');
+assert.deepEqual([panel.name, panel.title, panel.description], ['Own name', '', 'Text']);
+geneoSetNodeField(panel, 'title', 'New title');
+assert.deepEqual([panel.name, panel.title], ['', 'New title']);
+`)(assert);
+
 console.log('Geneograph editor responsiveness: inspectorToggle, multi-node fast commit, midpoint alignment, nativeOnly cache, wheel zoom, marquee/selection, #542 retained helpers and layerSearch passed.');

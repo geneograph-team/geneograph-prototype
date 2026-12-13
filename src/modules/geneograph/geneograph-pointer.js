@@ -2173,8 +2173,7 @@ function commitGeneoInlineEditWithDiagnosticsBody(
             {
                 geneoPushHistory();
 
-                node.title =
-                    nextTitle;
+                geneoSetNodeField(node, 'title', nextTitle);
 
                 touchGeneographBoard();
             }

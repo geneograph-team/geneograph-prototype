@@ -94,6 +94,13 @@ function geneoResolveNodeFieldEdit(node, field, rawValue)
     return raw === geneoNodeFieldDisplayValue(node, field) ? String(node?.[field] ?? '') : raw;
 }
 
+// A panel without its own name is listed by its title, so a new title drops the name set before it.
+function geneoSetNodeField(node, field, value)
+{
+    node[field] = value;
+    if (node.type === 'panel' && field === 'title' && value.trim()) node.name = '';
+}
+
 // Every whole-diagram replacement (normalization, undo/redo, cancelled gestures
 // and failed transactions) goes through here so sample provenance follows it.
 function geneoReplaceBoardDiagram(board, diagram)

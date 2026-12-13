@@ -2186,6 +2186,7 @@ function renderGeneographNodeInspector(
                   type="text"
                   maxlength="160"
                   data-geneo-node-field="title"
+                  placeholder="${escapeHtml(geneoText('inspector.panelTitlePlaceholder'))}"
                   value="${escapeHtml(geneoNodeFieldDisplayValue(node, 'title'))}">
               </div>
 

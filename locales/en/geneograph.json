@@ -423,6 +423,7 @@
     "content": "Content",
     "cardContent": "Card content",
     "panelTitle": "Panel title",
+    "panelTitlePlaceholder": "Add a title to show on the canvas.",
     "panelDescription": "Panel description",
     "panelDescriptionPlaceholder": "Describe the purpose or contents of this panel.",
     "panelDescriptionHelp": "Visible in panel properties only.",
