@@ -120,6 +120,8 @@ body.geneo-tour-tree-relationship-actions .tree-inspector
 }
 
 .geneo-tour-language {
+    flex: none;
+    width: 150px;
     margin-inline-start: auto;
 }
 
