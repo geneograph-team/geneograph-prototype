@@ -997,6 +997,11 @@ button {
     margin-bottom: var(--space-6);
 }
 
+/* Canvas cards: at most five columns until each is 320px wide, then more. */
+.geneo-board-grid {
+    grid-template-columns: repeat(auto-fill, minmax(max(240px, min(320px, calc((100% - 5 * var(--space-4)) / 6 + 1px))), 1fr));
+}
+
 .library-create-tile {
     position: relative;
     display: flex;
@@ -1432,11 +1437,10 @@ button {
     }
 }
 
-/* Past 1920 px cards grow with the row: four columns until each is 420px wide,
+/* Past 1920 px project cards grow with the row: four columns until each is 420px wide,
    then more columns. */
 @media (min-width: 1921px) {
-    .project-grid,
-    .geneo-board-grid {
+    .project-grid {
         grid-template-columns: repeat(auto-fill, minmax(min(420px, calc((100% - 4 * var(--space-4)) / 5 + 1px)), 1fr));
     }
 }
