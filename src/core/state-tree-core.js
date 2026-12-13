@@ -16,6 +16,7 @@ const state = {
     treeInspectorCollapsed: false,
     inspectorSections: {
         insights: false,
+        biography: false,
         timeline: false,
         relationships: false,
         photos: false,
@@ -268,6 +269,7 @@ const state = {
     notesBrowserWidth: 550,
 
     notesFilters: {
+        recordType: 'notes',
         personIds: [],
         placeIds: [],
         sourceId: '',

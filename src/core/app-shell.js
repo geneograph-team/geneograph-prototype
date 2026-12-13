@@ -487,7 +487,7 @@ function appNavigationValid(location)
     if (location.boardId && !getGeneographBoard(location.boardId, { projectId })) return false;
     if (location.albumId && !(sampleData.albums || []).some(album => album.id === location.albumId && album.projectId === projectId)) return false;
     if (location.photoId && !getPhoto(location.photoId, { projectId })) return false;
-    if (location.noteId && !getNote(location.noteId, { projectId })) return false;
+    if (location.noteId && !getNote(location.noteId, { projectId }) && !notesBiographyById(location.noteId, projectId)) return false;
     if (location.placeId && !(sampleData.places || []).some(place => place.id === location.placeId && place.projectId === projectId)) return false;
     if (location.archive?.folderId && !archiveFolderById(location.archive.folderId, projectId)) return false;
     if (location.archive?.selectedFileId && !archiveFileById(location.archive.selectedFileId, projectId)) return false;
@@ -510,7 +510,7 @@ function appNavigationLabel(location)
         record(location.boardId, () => getGeneographBoard(location.boardId, { projectId: location.projectId }), geneoBoardDisplayTitle),
         record(location.albumId, () => (sampleData.albums || []).find(album => album.id === location.albumId), album => albumDisplayField(album, 'name')),
         record(location.photoId, () => getPhoto(location.photoId, { projectId: location.projectId }), photoDisplayTitle),
-        record(location.noteId, () => getNote(location.noteId, { projectId: location.projectId }), noteDisplayTitle),
+        record(location.noteId, () => getNote(location.noteId, { projectId: location.projectId }) || notesBiographyById(location.noteId, location.projectId), notesEntryTitle),
         record(location.placeId || location.places?.selectedPlaceId, () => (sampleData.places || [])
             .find(place => place.id === (location.placeId || location.places.selectedPlaceId) && place.projectId === location.projectId), placeLocalizedDisplayText),
         record(location.archive?.selectedFileId, () => archiveFileById(location.archive.selectedFileId, location.projectId), file => archiveFileDisplayField(file, 'name')),
@@ -694,6 +694,7 @@ function renderApplicationShell()
     closeMenu();
     resetWindowScrollOnPageChange();
 
+    closeBiographyEditorOutside(state.activeModule);
     if (state.activeModule !== 'Notes')
     {
         clearNotesBulkSelection();

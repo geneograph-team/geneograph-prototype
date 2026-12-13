@@ -218,6 +218,8 @@ function registerBuiltInSampleFieldOriginals(
         for (const seg of [...SAMPLE_PERSON_NAME_FIELDS, 'display'])
             recordSampleFieldOriginal('person', person.id, `names.${seg}`, person.names?.[seg] ?? '');
         recordSampleFieldOriginal('person', person.id, 'fullName', formatBuiltInSamplePersonFullName(person));
+        if (person.profile?.biography)
+            recordSampleFieldOriginal('person', person.id, 'profile.biography.body', person.profile.biography.body);
         (person.events || []).forEach(ev =>
         {
             if (ev?.id && ev?.placeText)

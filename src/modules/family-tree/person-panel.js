@@ -1004,6 +1004,7 @@ function renderPersonSidebar(
         ${renderFamilyTreePersonHero(person, { photoCount, fileCount: archiveCount, noteCount }, context)}
         <div class="family-person-actions">${actionsContent}</div>
         ${renderPersonInsightsSection(centralPerson || person)}
+        ${renderBiographyPanelSection(centralPerson || person, context)}
         ${renderInspectorSection(
             'timeline',
             peopleText('profile.timeline'),

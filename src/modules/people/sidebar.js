@@ -34,7 +34,7 @@ function showPersonInFamilyTree(personId)
 
 function resetPersonSidebarSections()
 {
-    ['insights', 'timeline', 'relationships', 'photos', 'archive', 'notes', 'record'].forEach(key =>
+    ['insights', 'biography', 'timeline', 'relationships', 'photos', 'archive', 'notes', 'record'].forEach(key =>
     {
         state.inspectorSections[key] = false;
     });
@@ -968,6 +968,11 @@ function bindPersonSidebar(root, context = 'tree')
     bindPersonSidebarResourceAdds(root, context);
     bindPersonSidebarSources(root, context);
     bindPersonSidebarViewControls(root, context);
+    bindPersonBiography(root, personSidebarSelectedId(context), context, focusSelector =>
+    {
+        rerenderPersonSidebarContext(context);
+        if (focusSelector) getPersonSidebarElement(context)?.querySelector(focusSelector)?.focus({ preventScroll: true });
+    });
 }
 
 function openPersonInsightActionsMenu(personId, finding, context, anchor)

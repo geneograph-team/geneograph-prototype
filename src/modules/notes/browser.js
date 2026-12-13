@@ -61,8 +61,10 @@ function renderNotesWithDiagnosticsBody()
     reconcileNotesBulkSelection(list);
     ensureNotesSelection(list);
 
-    const selected =
+    const note =
         selectedNote();
+    const selected =
+        note || selectedNotesBiography();
 
     const editorOpen =
         Boolean(
@@ -70,7 +72,7 @@ function renderNotesWithDiagnosticsBody()
           && !state.notesRightCollapsed
         );
 
-    state.notesSaveStatus = notesSaveStatusFor(editorOpen ? selected : null);
+    state.notesSaveStatus = notesSaveStatusFor(editorOpen ? note : null);
 
     const shellClasses = [
         'notes-shell',
@@ -123,14 +125,14 @@ function renderNotesWithDiagnosticsBody()
         </div>
       `;
 
-    const reused = replaceNotesMarkup(markup, editorOpen ? selected : null);
+    const reused = replaceNotesMarkup(markup, editorOpen ? note : null);
     bindNotesControls();
     observeNotesCollectionRows();
 
-    if (editorOpen && !reused)
+    if (editorOpen && note && !reused)
     {
         initializeNotesRichTextEditor(
-            selected
+            note
         );
     }
 }
@@ -686,6 +688,7 @@ function noteBrowserMetadata(
 }
 
 const defaultNotesFilters = Object.freeze({
+    recordType: 'notes',
     personIds: Object.freeze([]),
     placeIds: Object.freeze([]),
     sourceId: '',
@@ -737,8 +740,11 @@ function notesCollectionFilterOptions()
 
 const notesNoCollectionOption = () => ({ value: 'none', label: notesText('filters.fields.noCollections'), uiText: true });
 
-// Sections: Linked records, then Organisation.
+// Record type, then sections: Linked records and Organisation.
 const notesFilterSchema = Object.freeze([
+    notesFilterField({ key: 'recordType', control: 'select', multiple: false, layout: 'full', defaultValue: 'notes', translateOptions: true,
+        getOptions: () => ['notes', 'biographies', 'all']
+            .map(value => ({ value, label: notesText(`filters.recordTypes.${value}`) })) }),
     notesFilterField({ key: 'personIds', control: 'combobox', multiple: true, personSearch: true,
         searchOnly: true, getOptions: () => notesFilterEntityOptions('person') }, 'searchPeople', 'sectionLinked'),
     notesFilterField({ key: 'placeIds', control: 'combobox', multiple: true,
@@ -763,6 +769,7 @@ const notesAnyOf = (selected, values) => !selected.length || (values || []).some
 // Each field narrows the list; a multiple field matches any of its values.
 function noteMatchesNotesFilters(note, filters, projectId)
 {
+    if (filters.recordType === 'biographies') return false;
     if (!notesAnyOf(filters.personIds, note.linkedPersonIds)) return false;
     if (!notesAnyOf(filters.placeIds, note.linkedPlaceIds)) return false;
     const collectionIds = note.collectionIds || [];
@@ -786,14 +793,12 @@ function notesActiveFilterDescriptors()
         .filter(definition => sharedFilterValueIsActive(definition, filters[definition.key]))
         .flatMap(definition =>
         {
-            if (definition.control !== 'combobox' && definition.control !== 'pills')
-                return [{ key: definition.key, value: '', authored: false, label: definition.label }];
             const values = definition.multiple ? filters[definition.key] : [filters[definition.key]];
             const options = sharedFilterOptions(definition);
             return values.map(value =>
             {
                 const option = options.find(item => item.value === value);
-                return { key: definition.key, value, authored: Boolean(option && !option.uiText),
+                return { key: definition.key, value, authored: Boolean(option && !option.uiText && !definition.translateOptions),
                     label: option ? sharedFilterOptionDisplayLabel(definition, option) : definition.label };
             });
         });
@@ -1354,6 +1359,7 @@ function renderNoteListRow(
     note
 )
 {
+    if (note.person) return renderNotesBiographyRow(note);
     const selected =
         note.id
           === state.selectedNoteId;
@@ -1478,8 +1484,11 @@ function renderNotesBrowserEmpty()
         `;
     }
 
+    const biographiesOnly = notesFiltersWithDefaults().recordType === 'biographies';
     const copy =
-        state.notesView === 'archived'
+        biographiesOnly
+            ? [notesText('empty.noBiographies'), notesText('empty.noBiographiesBody')]
+            : state.notesView === 'archived'
             ? [
                 notesText('empty.noArchived'),
                 notesText('empty.noArchivedBody')
@@ -1495,7 +1504,7 @@ function renderNotesBrowserEmpty()
             ${icon.note}
             <h2>${escapeHtml(copy[0])}</h2>
             <p>${escapeHtml(copy[1])}</p>
-            ${state.notesView === 'archived' ? '' : `<button class="button primary" type="button" id="notesEmptyCreate">${icon.plus} ${escapeHtml(notesText('actions.addNote'))}</button>`}
+            ${biographiesOnly || state.notesView === 'archived' ? '' : `<button class="button primary" type="button" id="notesEmptyCreate">${icon.plus} ${escapeHtml(notesText('actions.addNote'))}</button>`}
           </div>
         </div>
       `;
@@ -1553,7 +1562,7 @@ function renderNotesRightPanel(
           class="notes-right-pane"
           id="notesRightPane"
           aria-label="${escapeHtml(notesText('editor.label'))}">
-          ${renderNoteEditorContent(
+          ${note.person ? renderNotesBiographyPane(note) : renderNoteEditorContent(
                 note
             )}
         </aside>
@@ -1793,6 +1802,31 @@ function formatNoteInfoDate(
         );
 }
 
+function renderNotesPaneNavigation()
+{
+    return `<div class="notes-editor-navigation">
+                <button
+                  class="notes-editor-back"
+                  type="button"
+                  id="notesBackToBrowser"
+                  aria-label="${escapeHtml(notesText('editor.back'))}"
+                  title="${escapeHtml(notesText('editor.back'))}">
+                  ${icon.arrow}
+                </button>
+
+                <button
+                  class="notes-editor-collapse people-collapse-button people-sidebar-toggle-icon"
+                  type="button"
+                  id="notesToggleRight"
+                  aria-expanded="true"
+                  aria-controls="notesRightPane"
+                  aria-label="${escapeHtml(notesText('editor.collapse'))}"
+                  title="${escapeHtml(notesText('editor.collapse'))}">
+                  ${icon.doublechevronSidebar}
+                </button>
+              </div>`;
+}
+
 function renderNoteEditorContent(
     note
 )
@@ -1834,27 +1868,7 @@ function renderNoteEditorContent(
         <article class="notes-editor-card">
           <header class="notes-editor-header">
             <div class="notes-editor-topline">
-              <div class="notes-editor-navigation">
-                <button
-                  class="notes-editor-back"
-                  type="button"
-                  id="notesBackToBrowser"
-                  aria-label="${escapeHtml(notesText('editor.back'))}"
-                  title="${escapeHtml(notesText('editor.back'))}">
-                  ${icon.arrow}
-                </button>
-
-                <button
-                  class="notes-editor-collapse people-collapse-button people-sidebar-toggle-icon"
-                  type="button"
-                  id="notesToggleRight"
-                  aria-expanded="true"
-                  aria-controls="notesRightPane"
-                  aria-label="${escapeHtml(notesText('editor.collapse'))}"
-                  title="${escapeHtml(notesText('editor.collapse'))}">
-                  ${icon.doublechevronSidebar}
-                </button>
-              </div>
+              ${renderNotesPaneNavigation()}
 
               <div class="notes-editor-actions">
                 <span

@@ -1,0 +1,166 @@
+/* Biography (#878): the Profile card, the person panel section and the Notes pane.
+   The editor sits flat on its card: the toolbar and text reuse the card's own surface
+   and padding, so writing reads like the text it replaces rather than a box in a box. */
+
+.person-profile__records {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.person-profile__records > .profile-connected-cube {
+    flex: 1 1 auto;
+}
+
+.biography-card {
+    --biography-inset: var(--space-5);
+}
+
+.biography-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.biography-done.button {
+    min-height: 34px;
+    height: 34px;
+    padding: 0 var(--space-4);
+}
+
+.biography-text,
+.biography-editor.notes-rich-editor-shell .ql-editor {
+    color: var(--text-primary);
+    font-size: 15px;
+    line-height: 1.65;
+}
+
+.biography-text {
+    padding: var(--space-4) var(--biography-inset, 0);
+    overflow-wrap: anywhere;
+}
+
+.biography-empty {
+    margin: 0;
+    padding: var(--space-3) var(--biography-inset, 0);
+    color: var(--text-secondary);
+}
+
+.biography-text :is(p, ul, ol) {
+    margin: 0;
+}
+
+.biography-text :is(ul, ol),
+.biography-editor.notes-rich-editor-shell .ql-editor ol {
+    padding-left: 0;
+}
+
+/* Same list indent as the editor, so the text does not move between reading and writing. */
+.biography-text li {
+    margin-left: 1.5em;
+}
+
+.biography-text :is(h2, h3) {
+    margin: 1em 0 .3em;
+    font-size: 20px;
+    line-height: 1.3;
+}
+
+.biography-text h3 {
+    font-size: 17px;
+}
+
+.biography-text > :first-child {
+    margin-top: 0;
+}
+
+.biography-text blockquote {
+    margin: .8em 0;
+    padding: 2px 12px;
+    border-left: 3px solid color-mix(in srgb, var(--gg-primary) 54%, transparent);
+}
+
+.biography-text a,
+.biography-editor.notes-rich-editor-shell .ql-editor a {
+    color: var(--brand-green-300);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+/* Toolbar menus and the link field may extend past the card. */
+.biography-card.is-editing {
+    overflow: visible;
+}
+
+/* The whole card shows focus while its text is being written. */
+.biography-card.is-editing:has(.ql-editor:focus) {
+    border-color: var(--control-field-focus-color);
+}
+
+.biography-editor.notes-rich-editor-shell,
+.biography-editor.notes-rich-editor-shell:focus-within {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.biography-editor .rich-text-toolbar.ql-toolbar.ql-snow {
+    padding: 6px calc(var(--biography-inset, 7px) - 7px);
+    border-radius: 0;
+    background: transparent;
+}
+
+.biography-editor.notes-rich-editor-shell .ql-editor {
+    min-height: 140px;
+    padding: var(--space-4) var(--biography-inset, 0);
+}
+
+.biography-editor.notes-rich-editor-shell .ql-editor.ql-blank::before {
+    left: var(--biography-inset, 0);
+    right: var(--biography-inset, 0);
+}
+
+.notes-row--biography {
+    grid-template-columns: 24px minmax(0, 1fr);
+}
+
+.notes-row .notes-row-avatar {
+    --person-avatar-width: 24px;
+    --person-avatar-radius: 6px;
+    --person-avatar-font-size: 10px;
+}
+
+.notes-editor-body > .biography-card {
+    margin-top: var(--space-4);
+}
+
+.notes-biography-owner {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.notes-biography-owner h2 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.notes-biography-owner .notes-biography-avatar {
+    --person-avatar-width: 52px;
+}
+
+@media (max-width: 600px) {
+    /* Room for the title, the save status and Done on one line. */
+    .biography-card.is-editing .profile-connected-icon {
+        display: none;
+    }
+
+    .biography-card.is-editing .biography-actions {
+        gap: var(--space-2);
+    }
+}

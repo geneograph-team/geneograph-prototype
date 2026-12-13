@@ -1383,7 +1383,11 @@ function getRelatedNotes(
 function noteExcerptSourceText(note)
 {
     const delta = note?.bodyDelta?.ops ? localizedNoteBodyDelta(note.bodyDelta, note.projectId, note) : null;
-    if (!delta) return String(localizedNoteBodyText(note?.body || '', note?.projectId, note));
+    return delta ? richTextExcerptSource(delta) : String(localizedNoteBodyText(note?.body || '', note?.projectId, note));
+}
+
+function richTextExcerptSource(delta)
+{
     return splitRichTextDeltaLines(delta).map(line =>
     {
         const text = line.runs.map(run => run.text).join('').trim();
@@ -1396,8 +1400,13 @@ function noteExcerpt(
     maxLength = 160
 )
 {
+    return richTextExcerpt(noteExcerptSourceText(note), maxLength);
+}
+
+function richTextExcerpt(source, maxLength)
+{
     const text =
-        noteExcerptSourceText(note)
+        source
             .replace(/\s+/g, ' ')
             .trim();
 
@@ -1627,21 +1636,21 @@ function notesEditorContentMatches(note)
         && content.format === note.bodyFormat && content.language === state.language;
 }
 
-function bindNotesHistoryControls(instance, toolbar)
+function bindNotesHistoryControls(instance, toolbar, isActive = () => notesRichTextRuntime.instance === instance)
 {
     const undo = toolbar.querySelector('[data-notes-history="undo"]');
     const redo = toolbar.querySelector('[data-notes-history="redo"]');
     if (!undo || !redo) return () => {};
     const sync = () =>
     {
-        const active = notesRichTextRuntime.instance === instance;
+        const active = isActive();
         undo.disabled = !active || !instance.history.stack.undo.length;
         redo.disabled = !active || !instance.history.stack.redo.length;
     };
     const preserveSelection = event => event.preventDefault();
     const invoke = kind =>
     {
-        if (notesRichTextRuntime.instance !== instance || !instance.history.stack[kind].length) return;
+        if (!isActive() || !instance.history.stack[kind].length) return;
         instance.history[kind]();
         sync();
     };

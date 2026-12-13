@@ -363,14 +363,7 @@ function renderRichTextInline(
 
     if (href)
     {
-        html = `
-          <a
-            href="${escapeHtml(href)}"
-            target="_blank"
-            rel="noopener noreferrer">
-            ${html}
-          </a>
-        `;
+        html = `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${html}</a>`;
     }
 
     return html;

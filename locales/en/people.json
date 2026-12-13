@@ -1324,5 +1324,13 @@
     "samePersonBody": "Pick two different people to compare.",
     "notRelatedShort": "Not related",
     "notRelated": "{{from}} and {{to}} aren't connected by any family link in this project."
+  },
+  "biography": {
+    "title": "Biography",
+    "write": "Write",
+    "formatting": "Biography formatting",
+    "empty": "Quick facts, links or memories about this person.",
+    "notWritten": "Nothing written yet",
+    "openProfile": "Open profile"
   }
 }

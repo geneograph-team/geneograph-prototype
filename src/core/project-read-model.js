@@ -1,7 +1,7 @@
 // Canonical records are borrowed for reads. Providers retain one compatible value
 // per key and the coordinator retains only the currently opened project.
 const PROJECT_READ_DOMAINS = Object.freeze([
-    'projects', 'people', 'families', 'places', 'media', 'sources', 'notes',
+    'projects', 'people', 'biographies', 'families', 'places', 'media', 'sources', 'notes',
     'boards', 'events', 'archive', 'albums', 'activity', 'reviewDismissals'
 ]);
 let activeProjectReadModel = null;

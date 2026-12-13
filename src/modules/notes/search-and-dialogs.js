@@ -218,7 +218,7 @@ function filteredNotesWithDiagnosticsBody()
             || projection.resources(note, 'person').some(({ person }) => personSearchMatches(tokens, person)));
     }
     list =
-        appSortRecords(list, {
+        appSortRecords([...list, ...filteredNotesBiographies(projectId, filters, context, query)], {
             field:
             state.notesSort,
 
@@ -229,7 +229,7 @@ function filteredNotesWithDiagnosticsBody()
                 name: {
                     type: 'text',
                     get: note =>
-                        noteDisplayTitle(note)
+                        notesEntryTitle(note)
                 },
 
                 updated: {
@@ -250,7 +250,7 @@ function filteredNotesWithDiagnosticsBody()
             },
 
             getFallback:
-            note => noteDisplayTitle(note)
+            note => notesEntryTitle(note)
         });
 
     return list;

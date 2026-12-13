@@ -72,6 +72,11 @@
           "value": "Archive clerk",
           "notes": "Sample occupation fact kept on the centralized person record."
         }
+      },
+      "profile": {
+        "biography": {
+          "body": "Archive clerk at the Pawford records room for 19 years.\nLeft-pawed; signed everything with a small fish next to his name.\nPawford parish index\nHistory of the records room\nSilver remembers that every Sunday he took the long way home past the mill to look at the swans."
+        }
       }
     },
     "daisy": {
@@ -80,7 +85,12 @@
         "last": "Whiskerfield",
         "maiden": "Milkpaw"
       },
-      "fullName": "Daisy Whiskerfield"
+      "fullName": "Daisy Whiskerfield",
+      "profile": {
+        "biography": {
+          "body": "Kept the family photographs and sorted them for Luna in 2006.\nHer fish pie recipe"
+        }
+      }
     },
     "rupert": {
       "names": {

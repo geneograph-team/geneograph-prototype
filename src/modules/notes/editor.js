@@ -1093,7 +1093,7 @@ function reconcileNotesBulkSelection(list)
     const context = notesBulkContext();
     if (notesBulkSelection.context !== context) clearNotesBulkSelection();
     notesBulkSelection.context = context;
-    notesBulkSelection.order = list.map(note => note.id);
+    notesBulkSelection.order = list.filter(note => !note.person).map(note => note.id);
     const visible = new Set(notesBulkSelection.order);
     for (const id of notesBulkSelection.ids)
         if (!visible.has(id)) notesBulkSelection.ids.delete(id);
@@ -2410,6 +2410,7 @@ function bindNotesControls()
     bindNotesBrowserControls();
     bindNotesSplitPaneControls();
     bindNoteEditorControls();
+    bindNotesBiographyPane();
 }
 
 

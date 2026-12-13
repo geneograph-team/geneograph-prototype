@@ -206,7 +206,10 @@ function renderPeopleProfile(person, centralPerson, context)
           </div>
 
           <div class="person-profile__bottom">
-            ${renderProfileConnectedCube(centralPerson, connected)}
+            <div class="person-profile__records">
+              ${renderBiographyCard(centralPerson, 'profile')}
+              ${renderProfileConnectedCube(centralPerson, connected)}
+            </div>
             ${renderProfileCompactTimeline(person, sortTimelineEvents(events))}
           </div>
         </div>
@@ -1400,6 +1403,7 @@ function bindPeopleProfileControls(person)
     bindToasts(main);
 
     bindRelationshipList(main, 'profile');
+    bindBiographyCard(person.id, 'profile');
     bindProfileConnectedExplorer(person);
     bindConnectedNoteLinks(
         main

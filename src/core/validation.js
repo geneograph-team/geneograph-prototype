@@ -668,9 +668,11 @@ function validateProjectDraftPeople(validation)
                     errors.push(owner + '.profile must be a record.');
                 else
                 {
-                    rejectUnknownFields(owner + '.profile', record.profile, ['alternativeNames']);
+                    rejectUnknownFields(owner + '.profile', record.profile, ['alternativeNames', 'biography']);
                     if (record.profile.alternativeNames != null && typeof record.profile.alternativeNames !== 'string')
                         errors.push(owner + '.profile.alternativeNames must be text or null.');
+                    if (record.profile.biography != null)
+                        validateProjectPersonBiography(record.profile.biography, owner + '.profile.biography', validation);
                 }
                 for (const field of ['events', 'attributes', 'notes', 'citations'])
                     if (!Object.hasOwn(record, field) || (['notes', 'citations'].includes(field) && !Array.isArray(record[field])))
@@ -1191,6 +1193,26 @@ function validateProjectRichText(delta, format, path, errors)
             if (!attributeValidators.get(key)?.(value))
                 errors.push(owner + '.attributes.' + key + ' is unsupported or invalid.');
     }
+}
+
+// A biography (#878) is rich text on the person; its plain text must match the formatted text.
+function validateProjectPersonBiography(biography, path, { errors, rejectUnknownFields })
+{
+    if (!isProjectDataRecord(biography))
+    {
+        errors.push(path + ' must be a record or null.');
+        return;
+    }
+    rejectUnknownFields(path, biography, ['body', 'bodyDelta', 'updatedAt']);
+    if (typeof biography.updatedAt !== 'string' || !Number.isFinite(Date.parse(biography.updatedAt)))
+        errors.push(path + '.updatedAt must be a valid timestamp.');
+    const before = errors.length;
+    validateProjectRichText(biography.bodyDelta, 'quill-delta-v1', path + '.bodyDelta', errors);
+    if (typeof biography.body !== 'string' || !biography.body.trim())
+        errors.push(path + '.body must be nonempty text.');
+    else if (errors.length === before
+        && biography.bodyDelta.ops.map(operation => operation.insert).join('').replace(/\n$/, '') !== biography.body)
+        errors.push(path + '.body must match its formatted text.');
 }
 
 function validateProjectPersonIdentity(person, path, errors)
