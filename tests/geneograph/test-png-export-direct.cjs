@@ -193,6 +193,7 @@ async function runTest()
             encodeCalls++;
             return encodeURIComponent(str);
         },
+        Path2D: class { roundRect() {} },
         Blob: class FakeBlob
         {
             constructor(parts, options)
@@ -536,6 +537,16 @@ async function runTest()
     assert.equal(ctx.geneoSvgRasterSource('data:image/png;base64,AAAA'), 'data:image/png;base64,AAAA');
     assert.throws(() => ctx.geneoSvgRasterSource('https://example.test/image.png'));
     assert.throws(() => ctx.geneoSvgRasterSource('data:image/svg+xml;base64,AAAA'));
+
+    // Shadows are the canvas's two layers in the item's own shape (#866).
+    const shaded = { x: 100, y: 50, width: 40, height: 20 };
+    const shadowInfo = { shadowEnabled: true, fillColor: 'rgb(1, 2, 3)', shape: 'rectangle', radius: 8, strokeEnabled: true };
+    assert.deepEqual([...ctx.geneoExportShadow(shaded, shadowInfo)].map(element =>
+        ['x', 'y', 'width', 'height', 'rx', 'fill-opacity', 'stroke'].map(name => element.getAttribute(name)).join(' ')),
+    ['98 52 44 24 9 0.06 none', '99 51 42 22 8.5 0.08 none']);
+    assert.equal(ctx.geneoExportShadow(shaded, { ...shadowInfo, shape: 'hexagon' })[0].tagName, 'polygon');
+    for (const none of [{ shadowEnabled: false }, { fillColor: 'rgba(1, 2, 3, 0)' }])
+        assert.equal(ctx.geneoExportShadow(shaded, { ...shadowInfo, ...none }).length, 0, 'no shadow, or nothing to cast it');
 
     // Collapsed leading whitespace has no width on the canvas and must not push SVG text aside (#866).
     const originalGetComputedStyle = ctx.getComputedStyle;

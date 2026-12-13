@@ -104,6 +104,24 @@ function geneoPngBuildStage(nodes, bounds, { connectors = true } = {})
     return stage;
 }
 
+// Puts each item's shadow before it in the stage, in the item's own place in the stacking order.
+function geneoExportAddShadows(stage, nodes, diagram)
+{
+    const people = new Map((diagram.people || []).map(person => [person.id, person]));
+    const elements = new Map([...stage.children].map(element => [element.dataset.geneoNode, element]));
+    for (const node of nodes)
+    {
+        const shapes = geneoExportShadow({ ...node, x: 0, y: 0 }, geneoCardPaintDescriptor(node, people.get(node.personId), diagram));
+        const element = elements.get(node.id);
+        if (!shapes.length || !element) continue;
+        const shadow = geneoSvgElement('svg', { class: 'geneo-export-shadow' });
+        const { left, top, width, height, zIndex } = element.style;
+        Object.assign(shadow.style, { left, top, width, height, zIndex });
+        shadow.append(...shapes);
+        element.before(shadow);
+    }
+}
+
 function geneoPngRemoveEditorContent(stage)
 {
     stage.className = 'geneo-canvas-stage';
@@ -155,6 +173,8 @@ function geneoPngRemoveEditorContent(stage)
     });
     stage.querySelectorAll('.selected, .is-rich-editing, .active')
         .forEach(element => element.classList.remove('selected', 'is-rich-editing', 'active'));
+    // Exports draw the canvas's own shadow instead of the stylesheet's.
+    stage.querySelectorAll('.geneo-shadow-on').forEach(element => element.classList.replace('geneo-shadow-on', 'geneo-shadow-off'));
     stage.querySelectorAll('[tabindex]').forEach(element => element.removeAttribute('tabindex'));
 
     const identifiers = new Map();
@@ -693,23 +713,7 @@ function geneoPngDrawDirectNode(context, node, board, personById, scale, descrip
     const info = descriptor || (typeof geneoCardPaintDescriptor === 'function'
         ? geneoCardPaintDescriptor(node, person, board.diagram)
         : null);
-    if (info?.shadowEnabled && !/^transparent$|, 0\)$/.test(info.fillColor) && node.type !== 'drawing')
-    {
-        // The shadow stays outside the item, so it does not show through a translucent fill.
-        context.save();
-        context.beginPath();
-        context.rect(node.x - 64, node.y - 64, node.width + 128, node.height + 128);
-        geneoTraceCardShape(context, node, info);
-        context.clip('evenodd');
-        context.shadowColor = 'rgba(0, 0, 0, 0.16)';
-        context.shadowBlur = 12 * scale;
-        context.shadowOffsetY = 4 * scale;
-        context.fillStyle = '#000000';
-        context.beginPath();
-        geneoTraceCardShape(context, node, info);
-        context.fill();
-        context.restore();
-    }
+    for (const shadow of geneoExportShadow(node, info)) geneoPngPaintSvg(context, shadow);
     const textLayer = textLayers.get(node.id);
     if (textLayer)
     {
@@ -1305,6 +1309,20 @@ function geneoSvgShapeElement(node, info)
     });
 }
 
+// The two soft layers that the canvas paints under an item with a shadow.
+function geneoExportShadow(node, info)
+{
+    if (!info?.shadowEnabled || node.type === 'drawing' || /^transparent$|, 0\)$/.test(info.fillColor)) return [];
+    return [[4, 2, 0.06], [2, 1, 0.08]].map(([offset, spread, opacity]) =>
+    {
+        const element = geneoSvgShapeElement(
+            { x: node.x - spread, y: node.y + offset - spread, width: node.width + spread * 2, height: node.height + spread * 2 },
+            { shape: info.shape, radius: info.radius + spread / 2, fillColor: '#000000' });
+        element.setAttribute('fill-opacity', opacity);
+        return element;
+    });
+}
+
 async function geneoSvgRenderDirectBoard({
     svg,
     clips,
@@ -1330,17 +1348,18 @@ async function geneoSvgRenderDirectBoard({
 
     const drawNode = async node =>
     {
-        const element = elements.get(node.id);
-        if (element)
-        {
-            geneoSvgProjectElement(svg, element, origin, clips);
-            return;
-        }
         const person = node.personId ? personById.get(node.personId) : null;
         const info = typeof geneoCardPaintDescriptor === 'function'
             ? geneoCardPaintDescriptor(node, person, board.diagram)
             : null;
         if (!info) return;
+        const element = elements.get(node.id);
+        if (element)
+        {
+            svg.append(...geneoExportShadow(node, info));
+            geneoSvgProjectElement(svg, element, origin, clips);
+            return;
+        }
         if (node.type === 'drawing')
         {
             const d = geneoSvgDrawingPath(info.drawingPoints);
@@ -1356,7 +1375,7 @@ async function geneoSvgRenderDirectBoard({
             }));
             return;
         }
-        svg.append(geneoSvgShapeElement(node, info));
+        svg.append(...geneoExportShadow(node, info), geneoSvgShapeElement(node, info));
         if (node.type === 'shape') return;
 
         if (node.type === 'image')
@@ -1625,6 +1644,7 @@ async function buildGeneographExportSvg({ pdf = false } = {})
         else
         {
             const stage = geneoPngBuildStage(nodes, geneoCanvasRuntime.bounds || geneoDerivedCanvasBounds(board.diagram));
+            geneoExportAddShadows(stage, nodes, board.diagram);
             host = document.createElement('div');
             host.className = 'geneo-export-host';
             host.setAttribute('aria-hidden', 'true');
@@ -1647,7 +1667,8 @@ async function buildGeneographExportSvg({ pdf = false } = {})
             svg.append(clips);
             const ordered = [...stage.children].sort((a, b) =>
             {
-                const rank = element => element.matches('.geneo-node-panel') ? 0 : element.matches('.geneo-connections') ? 1 : 2;
+                const rank = element => element.matches('.geneo-node-panel, .geneo-export-shadow:has(+ .geneo-node-panel)') ? 0
+                    : element.matches('.geneo-connections') ? 1 : 2;
                 return rank(a) - rank(b);
             });
             for (const element of ordered) geneoSvgProjectElement(svg, element, origin, clips);
@@ -1793,6 +1814,7 @@ async function renderGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE)
         {
             const stageBounds = geneoCanvasRuntime.bounds || geneoDerivedCanvasBounds(board.diagram);
             const stage = geneoPngBuildStage(visibleNodes, stageBounds);
+            geneoExportAddShadows(stage, visibleNodes, board.diagram);
             host = document.createElement('div');
             host.className = 'geneo-export-host';
             host.setAttribute('aria-hidden', 'true');

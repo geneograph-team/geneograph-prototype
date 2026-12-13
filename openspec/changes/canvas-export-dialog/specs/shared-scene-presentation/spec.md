@@ -11,6 +11,7 @@ Every canvas export entry point SHALL open one Export canvas dialog that offers 
 - **AND** PNG SHALL choose a safe bounded resolution automatically and recommend SVG when a large canvas requires significant downscaling
 - **AND** SVG SHALL keep standalone vector geometry and text, including formatted notes, with embedded raster photos
 - **AND** PNG, SVG and PDF SHALL draw text in Inter, and SVG SHALL embed the characters it uses
+- **AND** PNG, SVG and PDF SHALL draw item shadows as the canvas does, and empty notes without the editing hint
 
 #### Scenario: Export is cancelled, fails or becomes outdated
 

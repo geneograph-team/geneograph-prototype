@@ -2611,6 +2611,11 @@
     font-variant-ligatures: none;
 }
 
+.geneo-export-shadow {
+    position: absolute;
+    overflow: visible;
+}
+
 /* The canvas centres a border on the item's edge and draws the photo over its inner half. */
 .geneo-export-host .geneo-node-image:not(.stroke-none) {
     outline: calc(var(--geneo-node-stroke-width) / 2) var(--geneo-node-stroke-style) var(--geneo-node-stroke);
