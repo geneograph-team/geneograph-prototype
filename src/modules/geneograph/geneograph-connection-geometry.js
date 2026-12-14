@@ -255,6 +255,27 @@ function geneoAxisSegmentHitsRect(a, b, rect)
         || corners.some((corner, idx) => geneoSegmentsIntersect(a, b, corner, corners[(idx + 1) % 4]));
 }
 
+// Route candidates are tried against every card on each step of a drag, so this stops at the
+// first hit and skips cards outside the route's box.
+function geneoPolylineIsClear(points, obstacles)
+{
+    let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+    for (const { x, y } of points)
+    {
+        left = Math.min(left, x);
+        top = Math.min(top, y);
+        right = Math.max(right, x);
+        bottom = Math.max(bottom, y);
+    }
+    for (const rect of obstacles)
+    {
+        if (right <= rect.left + 1 || left >= rect.right - 1 || bottom <= rect.top + 1 || top >= rect.bottom - 1) continue;
+        for (let i = 0; i < points.length - 1; i++)
+            if (geneoAxisSegmentHitsRect(points[i], points[i + 1], rect)) return false;
+    }
+    return true;
+}
+
 function geneoPolylineHitsObstacles(points, obstacles)
 {
     if (!obstacles?.length || !Array.isArray(points) || points.length < 2) return [];
@@ -310,7 +331,7 @@ function geneoDetourHorizontalPartnerRoute(start, end, sourcePort, targetPort, o
             { x: stubB, y: end.y },
             end
         ];
-        if (!geneoPolylineHitsObstacles(candidate, obstacles).length) return candidate;
+        if (geneoPolylineIsClear(candidate, obstacles)) return candidate;
     }
     return null;
 }
@@ -425,8 +446,8 @@ function geneoFamilyChildBusGroups(diagram = selectedGeneographDiagram())
 // unrelated cards. `ends` maps each connection ID to its child point.
 function geneoFamilyChildRouteClear(obstacles, start, ends, minX, maxX, candY, connections)
 {
-    if (geneoPolylineHitsObstacles([start, { x: start.x, y: candY }], obstacles).length
-        || geneoPolylineHitsObstacles([{ x: minX, y: candY }, { x: maxX, y: candY }], obstacles).length) return false;
+    if (!geneoPolylineIsClear([start, { x: start.x, y: candY }], obstacles)
+        || !geneoPolylineIsClear([{ x: minX, y: candY }, { x: maxX, y: candY }], obstacles)) return false;
     return connections.every(connection =>
     {
         const end = ends.get(connection.id);
@@ -604,7 +625,7 @@ function geneoConnectionPoints(connection, routes = null)
             for (const laneX of lanes)
             {
                 const cand = [start, { x: laneX, y: start.y }, { x: laneX, y: end.y }, end];
-                if (!geneoPolylineHitsObstacles(cand, obstacles).length) return cand;
+                if (geneoPolylineIsClear(cand, obstacles)) return cand;
             }
         }
         return defaultPoints;
@@ -617,7 +638,7 @@ function geneoConnectionPoints(connection, routes = null)
         for (let step = 0; step < 8; step++)
         {
             const cand = [start, { x: start.x, y: candY }, { x: end.x, y: candY }, end];
-            if (!geneoPolylineHitsObstacles(cand, obstacles).length) return cand;
+            if (geneoPolylineIsClear(cand, obstacles)) return cand;
             candY -= 40;
         }
         return defaultPoints;
@@ -634,7 +655,7 @@ function geneoConnectionPoints(connection, routes = null)
             {
                 if (candY < minY || candY > maxY) continue;
                 const cand = [start, { x: start.x, y: candY }, { x: end.x, y: candY }, end];
-                if (!geneoPolylineHitsObstacles(cand, obstacles).length) return cand;
+                if (geneoPolylineIsClear(cand, obstacles)) return cand;
             }
         }
         const topGapY = Math.min(maxY, start.y + GENEO_GRID_SIZE);
@@ -658,7 +679,7 @@ function geneoConnectionPoints(connection, routes = null)
                 { x: end.x, y: botGapY },
                 end
             ];
-            if (!geneoPolylineHitsObstacles(cand, obstacles).length) return cand;
+            if (geneoPolylineIsClear(cand, obstacles)) return cand;
         }
     }
 

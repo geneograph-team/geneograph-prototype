@@ -36,6 +36,46 @@ function geneoConnectionArrowheads(points, arrowStyle)
     return heads.length ? heads : null;
 }
 
+// Most lines are painted on the canvas, so the SVG of a line is built only when it is needed.
+function geneoDeferConnectorMarkup(entry, render, parts)
+{
+    let markup = null;
+    Object.defineProperty(entry, 'markup', { enumerable: true, get: () => markup ??= render(parts) });
+}
+
+function renderGeneographFamilyBusGroup({ bus, selected, trunkPath, railPath, busPath, dash, markerId })
+{
+    const paint = bus.style.line;
+    return `<g class="geneo-connection geneo-family-bus ${selected ? 'selected' : ''} ${paint.enabled ? '' : 'no-stroke'}" data-geneo-family-bus-group="${escapeHtml(bus.connectionIds.join(','))}">${bus.arrowStart ? geneoConnectionArrowMarker(markerId, geneoPaintCssColor(paint)) : ''}
+      <path class="geneo-family-bus-hit" d="${trunkPath}" data-geneo-family-bus="${escapeHtml(bus.connectionIds.join(','))}" role="button" tabindex="0" aria-label="${escapeHtml(geneoText('scene.selectFamilyConnections'))}"></path>
+      <path class="geneo-family-bus-hit geneo-family-bus-rail-hit" d="${railPath}" data-geneo-family-bus="${escapeHtml(bus.connectionIds.join(','))}" data-geneo-family-bus-rail role="button" tabindex="0" aria-label="${escapeHtml(geneoText('scene.moveFamilyRail'))}"></path>
+      <path class="geneo-connection-line" d="${busPath}" stroke="${escapeHtml(geneoPaintCssColor(paint))}" stroke-width="${bus.style.width}" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''} ${bus.arrowStart ? `marker-start="url(#${escapeHtml(markerId)})"` : ''}></path>
+      <path class="geneo-connection-selection-guide" d="${busPath}"></path>
+    </g>`;
+}
+
+function renderGeneographConnectionGroup({ connection, selected, points, style, bus, path, dash, markerId, arrowStyle, dateMarkup })
+{
+    const linePaint = style.line;
+    const marker = arrowStyle !== 'none' ? geneoConnectionArrowMarker(markerId, geneoPaintCssColor(linePaint)) : '';
+    const arrowAttrs = marker ? `${['start', 'both'].includes(arrowStyle) ? `marker-start="url(#${escapeHtml(markerId)})"` : ''} ${['end', 'both'].includes(arrowStyle) ? `marker-end="url(#${escapeHtml(markerId)})"` : ''}` : '';
+    const familyJunction = connection.kind === 'family-partner' && connection.familyId
+        ? geneoFamilyJunction(connection.familyId)
+        : null;
+    const { segments, waypoints } = selected
+        ? renderGeneographConnectionSelectionControls(connection, points, style, bus) : { segments: '', waypoints: '' };
+    return `<g class="geneo-connection ${selected ? 'selected' : ''} ${linePaint.enabled ? '' : 'no-stroke'}" data-geneo-connection-group="${escapeHtml(connection.id)}">${marker}
+    <path class="geneo-connection-hit" d="${path}" data-geneo-connection="${escapeHtml(connection.id)}" role="button" tabindex="0" aria-label="${escapeHtml(geneoConnectionLabel(connection))}"></path>
+    ${segments}
+    <path class="geneo-connection-line" d="${path}" stroke="${escapeHtml(geneoPaintCssColor(linePaint))}" stroke-width="${style.width}" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''} ${arrowAttrs}></path>
+    <path class="geneo-connection-selection-guide" d="${path}"></path>
+    ${dateMarkup}
+    ${waypoints}
+
+    ${familyJunction ? `<circle class="geneo-family-junction" cx="${familyJunction.x}" cy="${familyJunction.y}" r="7" data-geneo-family-junction="${escapeHtml(connection.familyId)}" tabindex="0"><title>${escapeHtml(geneoText('scene.connectChildToFamily'))}</title></circle>` : ''}
+  </g>`;
+}
+
 function renderGeneographConnectors(liveSvg = null, { publish = true, affectedNodeIds = null, collectEntries = null } = {})
 {
     if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure)
@@ -143,12 +183,9 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
             const markerId = `geneo-arrow-${bus.connectionIds[0]}-start`;
             if (paint.enabled) entry.stroke = { path: busPath, color: geneoPaintCssColor(paint), width: bus.style.width, dash, arrowStyle,
                 arrows: geneoConnectionArrowheads([bus.start, { x: bus.start.x, y: bus.railY }], arrowStyle) };
-            return entry.markup = `<g class="geneo-connection geneo-family-bus ${selected ? 'selected' : ''} ${paint.enabled ? '' : 'no-stroke'}" data-geneo-family-bus-group="${escapeHtml(bus.connectionIds.join(','))}">${bus.arrowStart ? geneoConnectionArrowMarker(markerId, geneoPaintCssColor(paint)) : ''}
-              <path class="geneo-family-bus-hit" d="${trunkPath}" data-geneo-family-bus="${escapeHtml(bus.connectionIds.join(','))}" role="button" tabindex="0" aria-label="${escapeHtml(geneoText('scene.selectFamilyConnections'))}"></path>
-              <path class="geneo-family-bus-hit geneo-family-bus-rail-hit" d="${railPath}" data-geneo-family-bus="${escapeHtml(bus.connectionIds.join(','))}" data-geneo-family-bus-rail role="button" tabindex="0" aria-label="${escapeHtml(geneoText('scene.moveFamilyRail'))}"></path>
-              <path class="geneo-connection-line" d="${busPath}" stroke="${escapeHtml(geneoPaintCssColor(paint))}" stroke-width="${bus.style.width}" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''} ${bus.arrowStart ? `marker-start="url(#${escapeHtml(markerId)})"` : ''}></path>
-              <path class="geneo-connection-selection-guide" d="${busPath}"></path>
-            </g>`;
+            geneoDeferConnectorMarkup(entry, renderGeneographFamilyBusGroup,
+                { bus, selected, trunkPath, railPath, busPath, dash, markerId });
+            return publish ? '' : entry.markup;
         }).filter(() => !publish).join('')}
         ${orderedConnections.map(connection =>
         {
@@ -194,8 +231,6 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
             const markerId = `geneo-arrow-${connection.id}`;
             // A branched line points back to its source once, on the shared part.
             const arrowStyle = !bus ? style.arrows : ['end', 'both'].includes(style.arrows) ? 'end' : 'none';
-            const marker = arrowStyle !== 'none' ? geneoConnectionArrowMarker(markerId, geneoPaintCssColor(linePaint)) : '';
-            const arrowAttrs = marker ? `${['start', 'both'].includes(arrowStyle) ? `marker-start="url(#${escapeHtml(markerId)})"` : ''} ${['end', 'both'].includes(arrowStyle) ? `marker-end="url(#${escapeHtml(markerId)})"` : ''}` : '';
             const arrows = geneoConnectionArrowheads(joined?.points || points, arrowStyle);
             if (linePaint.enabled)
                 entry.stroke = { path, color: geneoPaintCssColor(linePaint), width: style.width, dash, arrows, arrowStyle };
@@ -207,21 +242,9 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
                     midpoint: geneoPolylineMidpoint(points)
                 };
             }
-            const familyJunction = connection.kind === 'family-partner' && connection.familyId
-                ? geneoFamilyJunction(connection.familyId)
-                : null;
-            const { segments, waypoints } = selected
-                ? renderGeneographConnectionSelectionControls(connection, points, style, bus) : { segments: '', waypoints: '' };
-            return entry.markup = `<g class="geneo-connection ${selected ? 'selected' : ''} ${linePaint.enabled ? '' : 'no-stroke'}" data-geneo-connection-group="${escapeHtml(connection.id)}">${marker}
-            <path class="geneo-connection-hit" d="${path}" data-geneo-connection="${escapeHtml(connection.id)}" role="button" tabindex="0" aria-label="${escapeHtml(geneoConnectionLabel(connection))}"></path>
-            ${segments}
-            <path class="geneo-connection-line" d="${path}" stroke="${escapeHtml(geneoPaintCssColor(linePaint))}" stroke-width="${style.width}" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''} ${arrowAttrs}></path>
-            <path class="geneo-connection-selection-guide" d="${path}"></path>
-            ${dateMarkup}
-            ${waypoints}
-
-            ${familyJunction ? `<circle class="geneo-family-junction" cx="${familyJunction.x}" cy="${familyJunction.y}" r="7" data-geneo-family-junction="${escapeHtml(connection.familyId)}" tabindex="0"><title>${escapeHtml(geneoText('scene.connectChildToFamily'))}</title></circle>` : ''}
-          </g>`;
+            geneoDeferConnectorMarkup(entry, renderGeneographConnectionGroup,
+                { connection, selected, points, style, bus, path, dash, markerId, arrowStyle, dateMarkup });
+            return publish ? '' : entry.markup;
         }).filter(() => !publish).join('')}
         ${state.geneoConnectionDraft ? (() => { const style = geneoConnectionToolStyle(); const dash = geneoConnectionDashArray(style.pattern, style.width); const color = geneoPaintCssColor(style.line); const marker = `<defs><marker id="geneo-preview-arrow" viewBox="0 0 8 8" markerWidth="5" markerHeight="5" refX="8" refY="4" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="${escapeHtml(color)}"></path></marker></defs>`; return `${marker}<path class="geneo-connection-preview" data-geneo-connection-preview d="${previewPath}" style="stroke:${escapeHtml(color)};stroke-width:${style.width};stroke-dasharray:${dash || 'none'}" ${['start', 'both'].includes(style.arrows) ? 'marker-start="url(#geneo-preview-arrow)"' : ''} ${['end', 'both'].includes(style.arrows) ? 'marker-end="url(#geneo-preview-arrow)"' : ''}></path>`; })() : ''}
         <path class="geneo-pencil-preview" data-geneo-pencil-preview hidden></path>
@@ -456,6 +479,12 @@ function renderGeneographAvatarAction(node, person, location = 'card')
 
 // Native pinned cards and snapshots consume the same measured Chart rows as Pixi.
 // On the canvas Pixi paints the duplicate-card badge, so only snapshots include it.
+// Offsets inside a card, rounded so that moving the card leaves them unchanged.
+function geneoChartCardOffset(value)
+{
+    return Math.round(value * 100) / 100 + 'px';
+}
+
 function geneoChartNativeRows(info, node, snapshot = false)
 {
     const badge = snapshot ? info.occurrence : null;
@@ -470,9 +499,9 @@ function geneoChartNativeRows(info, node, snapshot = false)
         : '';
     const dividerHtml = info.divider
         ? '<span class="geneo-chart-divider" style="' + escapeHtml([
-            'left:calc(' + (info.divider.x1 - node.x) + 'px - var(--geneo-chart-border-offset))',
-            'top:calc(' + (info.divider.y - node.y) + 'px - var(--geneo-chart-border-offset))',
-            'width:' + Math.max(0, info.divider.x2 - info.divider.x1) + 'px',
+            'left:calc(' + geneoChartCardOffset(info.divider.x1 - node.x) + ' - var(--geneo-chart-border-offset))',
+            'top:calc(' + geneoChartCardOffset(info.divider.y - node.y) + ' - var(--geneo-chart-border-offset))',
+            'width:' + geneoChartCardOffset(Math.max(0, info.divider.x2 - info.divider.x1)),
             'background:' + info.divider.color
         ].join(';')) + '"></span>'
         : '';
@@ -480,8 +509,8 @@ function geneoChartNativeRows(info, node, snapshot = false)
     {
         const left = row.x - node.x - (row.align === 'center' ? row.available / 2 : row.align === 'right' ? row.available : 0);
         const style = [
-            'left:calc(' + left + 'px - var(--geneo-chart-border-offset))',
-            'top:calc(' + (row.y - node.y - row.height / 2) + 'px - var(--geneo-chart-border-offset))',
+            'left:calc(' + geneoChartCardOffset(left) + ' - var(--geneo-chart-border-offset))',
+            'top:calc(' + geneoChartCardOffset(row.y - node.y - row.height / 2) + ' - var(--geneo-chart-border-offset))',
             'width:' + row.available + 'px', 'height:' + row.height + 'px',
             'font-size:' + row.size + 'px', 'font-weight:' + row.weight,
             'line-height:' + row.height + 'px', 'text-align:' + row.align, 'color:' + row.color
@@ -496,8 +525,8 @@ function geneoChartNativeAvatarStyle(info, node)
         ? info.avatarCorners.map(r => r + 'px').join(' ')
         : (info.avatarRadius ?? 7) + 'px';
     return {
-        'photo-x': (info.avatarX - node.x) + 'px',
-        'photo-y': (info.avatarY - node.y) + 'px',
+        'photo-x': geneoChartCardOffset(info.avatarX - node.x),
+        'photo-y': geneoChartCardOffset(info.avatarY - node.y),
         'photo-size': info.avatarSize + 'px',
         'photo-height': (info.avatarHeight || info.avatarSize) + 'px',
         'photo-radius': corners,
@@ -517,11 +546,17 @@ function geneoSyncChartNativeCard(card, node, scene, metrics)
     if (!info?.chartRows) return;
     card.geneoChartNativeKey = key;
     card.geneoChartNativeDescriptor = cached;
+    // Writing the same styles again restyles the canvas page, which is slow while dragging (#920).
+    const styles = { action: metrics.actions + 'px', icon: metrics.icon + 'px', ...geneoChartNativeAvatarStyle(info, node) };
+    const rowsMarkup = geneoChartNativeRows(info, node);
+    const applied = JSON.stringify([styles, rowsMarkup, info.showPhoto, info.initials, metrics.hideActions, metrics.actionsVisible]);
+    if (content.geneoChartNativeApplied === applied) return;
+    content.geneoChartNativeApplied = applied;
     if (metrics.hideActions && document.activeElement?.closest?.('.geneo-person-edit-action, .geneo-person-add-relative, .geneo-avatar-action')
         && card.contains(document.activeElement)) card.focus({ preventScroll: true });
     card.toggleAttribute('data-geneo-chart-hide-actions', metrics.hideActions);
     card.toggleAttribute('data-geneo-chart-actions-visible', metrics.actionsVisible);
-    for (const [name, value] of Object.entries({ action: metrics.actions + 'px', icon: metrics.icon + 'px', ...geneoChartNativeAvatarStyle(info, node) }))
+    for (const [name, value] of Object.entries(styles))
         card.style.setProperty('--geneo-chart-' + name + (name === 'action' || name === 'icon' ? '-size' : ''), String(value));
     // Initial markup uses local properties for snapshots; remove them so that
     // the mounted card inherits the updated descriptor.
@@ -535,7 +570,7 @@ function geneoSyncChartNativeCard(card, node, scene, metrics)
         if (initials) initials.textContent = info.initials;
     }
     const rows = content.querySelector('.geneo-chart-rows');
-    if (rows) rows.innerHTML = geneoChartNativeRows(info, node);
+    if (rows) rows.innerHTML = rowsMarkup;
 }
 
 function renderGeneographPersonNode(

@@ -1330,7 +1330,7 @@ function geneoPatchLiveConnectorGroups(svg, entries, previous = [])
 {
     const available = new Map([...svg.querySelectorAll('[data-geneo-connection-group], [data-geneo-family-bus-group]')]
         .map(group => [geneoConnectorGroupKey(group), group]));
-    const oldMarkup = new Map(previous.map(entry => [entry.key, entry.markup]));
+    const previousByKey = new Map(previous.map(entry => [entry.key, entry]));
     let next = [...available.values()].at(-1)?.nextElementSibling
         ?? svg.querySelector('[data-geneo-connection-preview], [data-geneo-pencil-preview]');
     for (let index = entries.length - 1; index >= 0; index--)
@@ -1338,7 +1338,7 @@ function geneoPatchLiveConnectorGroups(svg, entries, previous = [])
         const { key, markup } = entries[index];
         let group = available.get(key);
         available.delete(key);
-        const before = oldMarkup.get(key);
+        const before = previousByKey.get(key)?.markup;
         if (!group || before !== markup)
         {
             const container = document.createElementNS(svg.namespaceURI, 'svg');
@@ -1633,7 +1633,8 @@ function geneoSceneConnectionCandidates(rect)
     return ids;
 }
 
-function geneoUpdateSceneGeometry(nodes = [])
+// `moved` nodes changed only their position: their drawn cards stay and are repositioned (#920).
+function geneoUpdateSceneGeometry(nodes = [], { moved = false } = {})
 {
     const scene = geneoSceneCurrent();
     if (!scene) return;
@@ -1645,10 +1646,12 @@ function geneoUpdateSceneGeometry(nodes = [])
     {
         scene.nodes.set(geneoSceneNodeEntry(node));
         scene.cardPaintCache?.delete(node.id);
+        if (moved) continue;
         scene.detailByNode?.delete(node.id);
         scene.chartCardMetrics?.delete(node.id);
     }
-    if (typeof GeneoPixiRenderer !== 'undefined') GeneoPixiRenderer.markNodesDirty(scene, nodes);
+    if (typeof GeneoPixiRenderer !== 'undefined')
+        GeneoPixiRenderer.markNodesDirty(scene, moved ? nodes.filter(node => node.type === 'panel') : nodes);
     scene.frame.request();
 }
 

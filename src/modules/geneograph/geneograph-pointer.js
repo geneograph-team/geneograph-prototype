@@ -1429,7 +1429,7 @@ function moveGeneographObjectBody(event)
         else geneoClearAlignmentGuides();
         if (geneoPointerState.moved) clearGeneographConnectionClick();
         applyGeneographSelectionTranslation(geneoPointerState, deltaX, deltaY);
-        updateGeneographLiveGeometry(node, geneoPointerState.nodes.map(item => getGeneographNode(item.id)).filter(Boolean));
+        updateGeneographLiveGeometry(node, geneoPointerState.nodes.map(item => getGeneographNode(item.id)).filter(Boolean), { moved: true });
         return;
     }
     else
@@ -1727,10 +1727,11 @@ function moveGeneographObjectBody(event)
 
 function updateGeneographLiveGeometry(
     node,
-    nodes = [node]
+    nodes = [node],
+    options = {}
 )
 {
-    geneoUpdateSceneGeometry(nodes);
+    geneoUpdateSceneGeometry(nodes, options);
     const bounds =
         geneoCanvasRuntime.bounds
         || {

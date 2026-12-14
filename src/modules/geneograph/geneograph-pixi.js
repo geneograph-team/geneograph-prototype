@@ -707,6 +707,9 @@ var GeneoPixiRenderer = (function (global)
         {
             return '';
         }
+        // Offsets inside the card, rounded so that moving it never changes them.
+        const dx = value => Math.round((value - node.x) * 100) / 100;
+        const dy = value => Math.round((value - node.y) * 100) / 100;
         const pInfo = descriptor.personInfo;
         let tail = '';
         if (pInfo)
@@ -715,8 +718,8 @@ var GeneoPixiRenderer = (function (global)
                 pInfo.showPhoto ? 1 : 0,
                 pInfo.avatarFill || '',
                 pInfo.avatarInk || '',
-                pInfo.avatarX - node.x,
-                pInfo.avatarY - node.y,
+                dx(pInfo.avatarX),
+                dy(pInfo.avatarY),
                 pInfo.avatarSize || 0,
                 pInfo.avatarHeight || pInfo.avatarSize || 0,
                 pInfo.avatarRadius || 0,
@@ -726,19 +729,19 @@ var GeneoPixiRenderer = (function (global)
                 pInfo.chart ? 1 : 0,
                 pInfo.chartKey || '',
                 pInfo.initialsFont || '',
-                pInfo.divider ? JSON.stringify([pInfo.divider.x1 - node.x, pInfo.divider.x2 - node.x, pInfo.divider.y - node.y, pInfo.divider.color]) : '',
-                ...(pInfo.chartRows || []).map(row => JSON.stringify([row.text, row.size, row.weight, row.x - node.x, row.y - node.y, row.available, row.color, row.align])),
+                pInfo.divider ? JSON.stringify([dx(pInfo.divider.x1), dx(pInfo.divider.x2), dy(pInfo.divider.y), pInfo.divider.color]) : '',
+                ...(pInfo.chartRows || []).map(row => JSON.stringify([row.text, row.size, row.weight, dx(row.x), dy(row.y), row.available, row.color, row.align])),
                 pInfo.showYears ? pInfo.semanticYears : '',
                 pInfo.detailsFontSize || '',
                 ...(pInfo.detailLines || []),
                 pInfo.nameFont || '',
-                pInfo.nameX - node.x,
-                pInfo.nameY - node.y,
+                dx(pInfo.nameX),
+                dy(pInfo.nameY),
                 pInfo.available || 0,
                 pInfo.align || '',
                 pInfo.textColor || '',
-                pInfo.occurrence ? JSON.stringify([pInfo.occurrence.text, pInfo.occurrence.x - node.x,
-                    pInfo.occurrence.y - node.y, pInfo.occurrence.width, pInfo.occurrence.height,
+                pInfo.occurrence ? JSON.stringify([pInfo.occurrence.text, dx(pInfo.occurrence.x),
+                    dy(pInfo.occurrence.y), pInfo.occurrence.width, pInfo.occurrence.height,
                     pInfo.occurrence.fill, pInfo.occurrence.ink]) : ''
             ].join('|');
         }

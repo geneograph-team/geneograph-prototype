@@ -138,6 +138,12 @@ The retired legacy interactive HTML/SVG viewport renderer and temporary Canvas2D
 - **AND** the backend SHALL support context recovery and request presentation through the live scene owner
 - **AND** the board SHALL preserve pinned active controls, editing actions, project data, and whole-board visual export independently of the accelerated viewport
 
+#### Scenario: Drag many objects at once
+
+- **WHEN** a user drags a selection on a canvas with many cards and lines
+- **THEN** cards whose content and size are unchanged SHALL be repositioned without being redrawn, and their lines SHALL follow in the same step
+- **AND** the canvas after the drag SHALL match a full redraw of the same canvas
+
 ### Requirement: Geneograph semantic zoom follows projected object size
 
 Geneograph SHALL adapt interactive detail to each object's projected dimensions with stable hysteresis, independently of camera gestures and renderer ownership. Semantic zoom SHALL be a persisted per-board appearance preference, enabled by default for existing and new boards. Disabling it SHALL retain full authored detail at every scale. Export and print SHALL always use full authored detail.
