@@ -26,6 +26,24 @@ fields SHALL only corroborate or contradict name-based candidates.
 - **THEN** that person SHALL be found in both the People and Geneograph Add
   person dialogs, as with the saved names, without changing the record
 
+#### Scenario: Compound given name typed in the first-name field
+- **WHEN** a draft's first-name field holds more than one word, complete or
+  still being typed, such as "Oliver Fe" or "Оливер Феликс"
+- **THEN** its first word SHALL be compared with the first word of the
+  recorded first name, and the match SHALL count as exact only when the
+  remaining words begin the recorded middle name or the rest of a recorded
+  compound first name
+- **AND** a remainder that matches neither SHALL keep the first-name match,
+  but not as exact
+- **AND** the remaining words SHALL NOT count as a second matching name
+
+#### Scenario: Compound first name on the record
+- **WHEN** a canonical person has a compound first name, such as
+  "Oliver Felix", and no middle name
+- **THEN** a draft first name matching its first word SHALL count as a
+  first-name match, and a draft middle name matching the rest SHALL count as
+  a middle-name match
+
 #### Scenario: One name with two distinct corroborators
 - **WHEN** one name matches, birth day/month agrees, and birthplace agrees
 - **THEN** that person MAY be shown despite an unknown birth year
