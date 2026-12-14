@@ -673,6 +673,8 @@ function cancelGeneographConnectionDraft()
     if (geneoCanvasRuntime.connectionPreviewFrame) cancelAnimationFrame(geneoCanvasRuntime.connectionPreviewFrame);
     geneoCanvasRuntime.connectionPreviewFrame = null;
     main.querySelector('[data-geneo-connection-tip]')?.remove();
+    // Cancelling does not always redraw the connector layer, so the unfinished line goes here.
+    main.querySelector('[data-geneo-connection-preview]')?.remove();
 }
 
 function exitGeneographConnectionTool()
