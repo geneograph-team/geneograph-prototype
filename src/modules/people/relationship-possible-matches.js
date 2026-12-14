@@ -50,8 +50,7 @@ function collectAddPersonDraftForMatching()
 let addPersonPossibleMatchState = newPersonPossibleMatchState();
 
 // The open window describes its own panel in context: projectId, the person a relative
-// is added to (anchorPersonId, relationshipType), texts, showNameEvidence,
-// onSelect(personId) and onConfirm().
+// is added to (anchorPersonId, relationshipType), texts, onSelect(personId) and onConfirm().
 function newPersonPossibleMatchState(context = null)
 {
     return {
@@ -123,65 +122,119 @@ function findPersonPossibleMatches(draft = collectAddPersonDraftForMatching(), {
     });
 }
 
-function addPersonPossibleMatchPlace(person)
-{
-    return personEventPlaceDisplay(person, 'birth') || personEventPlaceDisplay(person, 'death');
-}
-
-function addPersonPossibleMatchMeta(person)
-{
-    const life =
-        connectPersonLifeLine(
-            person
-        );
-
-    const place =
-        addPersonPossibleMatchPlace(person);
-
-    return [
-        life ? escapeHtml(life) : '',
-        place ? `<span data-user-content>${escapeHtml(place)}</span>` : ''
-    ]
-        .filter(Boolean)
-        .join('<br>');
-}
-
 function renderPersonPossibleMatchRow(item)
 {
     const person = item.person;
-    const { context, selectedPersonId } = addPersonPossibleMatchState;
-    const selected = person.id === selectedPersonId;
+    const selected = person.id === addPersonPossibleMatchState.selectedPersonId;
+    const name = peopleDisplayPersonName(person);
 
-    return `<button
-        class="match-row is-possible-duplicate ${selected ? 'is-selected' : ''}"
-        type="button"
-        data-person-possible-match="${escapeHtml(person.id)}"
-        aria-pressed="${selected ? 'true' : 'false'}">
-        ${renderPersonAvatar(person, 'small-avatar')}
-        <div>
-          <strong data-user-content>${escapeHtml(peopleDisplayPersonName(person))}</strong><br>
-          ${addPersonPossibleMatchMeta(person)}
-          ${renderPersonMatchEvidence(item, context.showNameEvidence)}
-        </div>
-      </button>`;
+    return `<div class="add-person-match ${selected ? 'is-selected' : ''}">
+        <button
+          class="add-person-match-select"
+          type="button"
+          data-person-possible-match="${escapeHtml(person.id)}"
+          aria-pressed="${selected ? 'true' : 'false'}">
+          ${renderPersonAvatar(person, 'small-avatar', { element: 'span' })}
+          <strong title="${escapeHtml(name)}" data-user-content>${escapeHtml(name)}</strong>
+          <span class="add-person-match-dates">${escapeHtml(connectPersonLifeLine(person))}</span>
+        </button>
+        <button
+          class="control-icon-button add-person-match-preview"
+          type="button"
+          data-person-match-preview="${escapeHtml(person.id)}"
+          aria-label="${escapeHtml(peopleText('relationships.matchPreview.show', { name }))}"
+          title="${escapeHtml(peopleText('profile.preview'))}">${icon.eye}</button>
+      </div>`;
 }
 
-// Canvas cards leave out the name label: a match always starts from the name.
-function renderPersonMatchEvidence(item, showNames)
+// Dates agree when no part entered in the form differs from the saved date.
+// Ranges and approximate dates rely on the match engine's comparison.
+function personMatchDatesAgree(entered, saved)
 {
-    const reasons = (item.reasons || []).filter(reason => showNames || reason.kind !== 'name');
-    const evidence = new Set(reasons.map(reason =>
-        reason.kind === 'name'
-            ? peopleText('relationships.namesAgree')
-            : reason.kind === 'date'
-                ? peopleText('relationships.datesCompatible')
-                : reason.kind === 'place'
-                    ? peopleText('relationships.placesAgree')
-                    : peopleText('relationships.familyConnection')));
-    return evidence.size
-        ? '<div class="panel-muted add-person-match-evidence">' + [...evidence]
-            .map(label => escapeHtml(label)).join(' · ') + '</div>'
-        : '';
+    const exact = [entered, saved].every(date => (date.dateType || 'Exact date') === 'Exact date');
+    if (!exact) return true;
+    return (entered.calendar || 'Gregorian') === (saved.calendar || 'Gregorian')
+        && ['year', 'month', 'day'].every(part =>
+            !entered.first?.[part] || !saved.first?.[part] || entered.first[part] === saved.first[part]);
+}
+
+// The saved person beside what the form holds: each row is marked as matching or
+// shows the differing entry. Fields left empty in the form get neither.
+function personMatchPreviewRows({ person, reasons }, draft)
+{
+    const hasReason = (kind, field) => reasons.some(reason =>
+        reason.kind === kind && reason.field === field && reason.exact !== false);
+    const compare = (label, saved, entered, agrees) =>
+    {
+        if (!saved) return [label, ''];
+        const matches = entered && (agrees || entered.toLowerCase() === saved.toLowerCase());
+        return [label, '<span data-user-content>' + escapeHtml(saved) + '</span>' + (!entered ? ''
+            : matches
+                ? '<span class="person-match-agrees">' + icon.check
+                    + escapeHtml(peopleText('relationships.matchPreview.matches')) + '</span>'
+                : '<small class="person-match-entered" data-user-content>'
+                    + escapeHtml(peopleText('relationships.matchPreview.entered', { value: entered })) + '</small>')];
+    };
+    const event = (key, dateLabel, placeLabel) => [
+        compare(dateLabel, formatGenealogyDateLabel(person[key]), formatGenealogyDateLabel(draft[key]),
+            hasReason('date', key) && personMatchDatesAgree(draft[key], person[key])),
+        compare(placeLabel, personEventPlaceDisplay(person, key), (draft[key].placeText || '').trim(), hasReason('place', key))
+    ];
+    const people = (label, relatives) =>
+    {
+        const names = [...new Set(relatives.filter(Boolean))].map(personDisplayName).join(', ');
+        return [label, names && '<span data-user-content>' + escapeHtml(names) + '</span>'];
+    };
+    const enteredNames = ['first', 'middle', 'last'].filter(role => draft.names[role].trim());
+    const partners = getPartnerRelationships(person.id).map(family => getPerson(familyPartnerId(family, person.id)));
+    const children = getChildren(person.id);
+
+    return [
+        compare(peopleText('common.name'), peopleDisplayPersonName(person), composePersonDisplayName(draft.names),
+            enteredNames.every(role => hasReason('name', role))),
+        compare(peopleText('editor.maidenName'), peopleDisplayPersonSegment(person, 'maiden'),
+            draft.names.maiden.trim(), hasReason('name', 'maiden')),
+        ...event('birth', peopleText('profile.birthDate'), peopleText('common.birthPlace')),
+        ...event('death', peopleText('profile.deathDate'), peopleText('common.deathPlace')),
+        people(peopleText('relationships.parents'), getParents(person.id)),
+        people(peopleText(partners.length > 1 ? 'relationships.partners' : 'relationships.partner'), partners),
+        people(peopleText(children.length > 1 ? 'relationships.children' : 'relationships.child'), children)
+    ];
+}
+
+// Opens over the form, which stays untouched underneath, so the form is read first.
+function openPersonPossibleMatchPreview(personId)
+{
+    const { context } = addPersonPossibleMatchState;
+    const draft = collectAddPersonDraftForMatching();
+    const item = findPersonPossibleMatches(draft).find(match => match.personId === personId);
+    if (!item)
+    {
+        refreshPersonPossibleMatches();
+        return;
+    }
+
+    openNestedModal(`<section class="modal person-match-preview" role="dialog" aria-modal="true" aria-labelledby="personMatchPreviewTitle">
+        <header class="modal-header">
+          ${renderPersonAvatar(item.person, 'small-avatar')}
+          <div>
+            <h2 id="personMatchPreviewTitle" data-user-content>${escapeHtml(peopleDisplayPersonName(item.person))}</h2>
+            <p>${escapeHtml(connectPersonLifeLine(item.person))}</p>
+          </div>
+        </header>
+        <div class="modal-body">${renderRecordPreviewDetails(personMatchPreviewRows(item, draft))}</div>
+        <footer class="modal-footer">
+          <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:nav.back'))}</button>
+          <button class="button primary" type="button" data-person-match-preview-confirm>${escapeHtml(context.texts.confirm)}</button>
+        </footer>
+      </section>`);
+    modalBackdrop.querySelector('[data-person-match-preview-confirm]').addEventListener('click', () =>
+    {
+        closeModal();
+        selectPersonPossibleMatch(personId);
+        // After the form takes focus back, so a prompt opened by the action keeps its own.
+        requestAnimationFrame(() => context.onConfirm());
+    });
 }
 
 // The first render comes before the window is in the page, so it has no draft to read.
@@ -399,8 +452,11 @@ function refreshPersonPossibleMatches()
     if (!container) return;
 
     const focused = container.contains(document.activeElement) ? document.activeElement : null;
-    const focusedPersonId = focused?.closest('[data-person-possible-match]')?.dataset.personPossibleMatch || '';
-    const focusedAction = Boolean(focused?.matches('[data-person-match-action]'));
+    const focusSelector = focused?.matches('[data-person-possible-match]')
+        ? '[data-person-possible-match="' + CSS.escape(focused.dataset.personPossibleMatch) + '"]'
+        : focused?.matches('[data-person-match-preview]')
+            ? '[data-person-match-preview="' + CSS.escape(focused.dataset.personMatchPreview) + '"]'
+            : focused?.matches('[data-person-match-action]') ? '[data-person-match-action]' : '';
     const listScroll = container.querySelector('.add-person-match-list')?.scrollTop || 0;
     const next = renderPersonPossibleMatchesCard();
     if (next === addPersonPossibleMatchState.lastHtml) return;
@@ -412,23 +468,26 @@ function refreshPersonPossibleMatches()
 
     const list = refreshed?.querySelector('.add-person-match-list');
     if (list) list.scrollTop = listScroll;
-    const focusTarget = focusedPersonId
-        ? refreshed?.querySelector('[data-person-possible-match="' + CSS.escape(focusedPersonId) + '"]')
-        : focusedAction ? refreshed?.querySelector('[data-person-match-action]') : null;
-    focusTarget?.focus({ preventScroll: true });
+    if (focusSelector) refreshed?.querySelector(focusSelector)?.focus({ preventScroll: true });
+}
+
+function selectPersonPossibleMatch(personId)
+{
+    addPersonPossibleMatchState.selectedPersonId = personId;
+    refreshPersonPossibleMatches();
+    addPersonPossibleMatchState.context.onSelect?.(personId);
 }
 
 function bindPersonPossibleMatchRows()
 {
     modalBackdrop?.querySelectorAll('[data-person-possible-match]').forEach(button =>
     {
-        button.addEventListener('click', () =>
-        {
-            const personId = button.dataset.personPossibleMatch || '';
-            addPersonPossibleMatchState.selectedPersonId = personId;
-            refreshPersonPossibleMatches();
-            addPersonPossibleMatchState.context.onSelect?.(personId);
-        });
+        button.addEventListener('click', () => selectPersonPossibleMatch(button.dataset.personPossibleMatch));
+    });
+
+    modalBackdrop?.querySelectorAll('[data-person-match-preview]').forEach(button =>
+    {
+        button.addEventListener('click', () => openPersonPossibleMatchPreview(button.dataset.personMatchPreview));
     });
 
     modalBackdrop?.querySelector('[data-person-match-action]')

@@ -9,12 +9,12 @@ function geneoPersonPossibleMatchContext(options = {})
         projectId: selectedGeneographBoard()?.projectId || currentProjectId(),
         anchorPersonId: anchorPerson?.treePersonId || '',
         relationshipType: relative ? geneoRelativeCategory(relative.type) : '',
-        showNameEvidence: false,
         texts: {
             subtitle: geneoText('personDialog.similarPeople'),
             enterName: geneoText('personDialog.enterNameToCheck'),
             noMatches: geneoText('personDialog.noMatches'),
-            action: relative ? i18nT('people:relationships.connectSelected') : geneoText('personDialog.addSelected')
+            action: relative ? i18nT('people:relationships.connectSelected') : geneoText('personDialog.addSelected'),
+            confirm: i18nT(relative ? 'shared:picker.connect' : 'people:common.add')
         },
         onConfirm: () => commitGeneographPersonPossibleMatch(options)
     };

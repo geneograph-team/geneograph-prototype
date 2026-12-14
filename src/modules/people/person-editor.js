@@ -265,12 +265,12 @@ function addPersonPossibleMatchContext(options)
         projectId: currentProjectId(),
         anchorPersonId: intent.shouldConnect ? intent.anchorPersonId : '',
         relationshipType: intent.shouldConnect ? intent.relationshipType : '',
-        showNameEvidence: true,
         texts: {
             subtitle: peopleText('relationships.similarPeopleInProject'),
             enterName: peopleText('relationships.enterNameToCheck'),
             noMatches: peopleText('relationships.noConvincingMatches'),
-            action: peopleText(intent.shouldConnect ? 'relationships.connectSelected' : 'relationships.openSelected')
+            action: peopleText(intent.shouldConnect ? 'relationships.connectSelected' : 'relationships.openSelected'),
+            confirm: intent.shouldConnect ? i18nT('shared:picker.connect') : peopleText('relationships.matchPreview.open')
         },
         onSelect: () => refreshSiblingParentChoices(intent),
         onConfirm: () => commitAddPersonPossibleMatchAction(options)

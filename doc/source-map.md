@@ -111,7 +111,7 @@ Notes bulk selection is transient in `modules/notes/editor.js`, reconciled again
   - `relationship-family-choices.js`
   - `relationship-mutations.js`: the planning/application seam and family-write rollback.
   - `relationship-add-person.js`
-  - `relationship-possible-matches.js`: the possible matches panel of the tree and canvas person windows; each window passes its own context.
+  - `relationship-possible-matches.js`: the possible matches panel and match preview of the tree and canvas person windows; each window passes its own context.
   - `relationship-unlink.js`
   - `relationship-dialogs.js`
 

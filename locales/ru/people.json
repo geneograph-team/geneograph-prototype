@@ -559,7 +559,6 @@
     "unknownPerson": "Неизвестный человек",
     "addRelative": "Новый родственник",
     "cannotEditRelationship": "Эту родственную связь нельзя изменить.",
-    "familyConnection": "Семейная связь",
     "addPartnerAsFather": "Добавить нового партнёра как отца детей",
     "addPartnerAsMother": "Добавить нового партнёра как мать детей",
     "addPartnerAsParent": "Добавить нового партнёра как родителя детей",
@@ -629,6 +628,12 @@
     "placesAgree": "Места совпадают",
     "connectSelected": "Добавить родство",
     "openSelected": "Открыть выбранного",
+    "matchPreview": {
+      "show": "Предпросмотр: {{name}}",
+      "matches": "совпадает",
+      "entered": "Вы указали: {{value}}",
+      "open": "Открыть"
+    },
     "partners": "Партнёры",
     "children": "Дети",
     "siblings": "Братья и сёстры",

@@ -527,7 +527,6 @@
     "unknownPerson": "Unknown person",
     "addRelative": "Add relative",
     "cannotEditRelationship": "Relationship cannot be edited.",
-    "familyConnection": "Family connection",
     "addPartnerAsFather": "Add new partner as the children's father",
     "addPartnerAsMother": "Add new partner as the children's mother",
     "addPartnerAsParent": "Add new partner as the children's parent",
@@ -597,6 +596,12 @@
     "placesAgree": "Places agree",
     "connectSelected": "Connect selected",
     "openSelected": "Open selected",
+    "matchPreview": {
+      "show": "Preview {{name}}",
+      "matches": "matches",
+      "entered": "You entered {{value}}",
+      "open": "Open"
+    },
     "partners": "Partners",
     "children": "Children",
     "siblings": "Siblings",

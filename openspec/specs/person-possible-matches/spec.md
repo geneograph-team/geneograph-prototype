@@ -94,20 +94,31 @@ accept a person with no details, shown as Unknown.
 - **THEN** Family Tree and People SHALL open that person, and Geneograph SHALL
   add them to the canvas
 
-### Requirement: Compact Geneograph match cards
-Possible-match cards in the Geneograph Add person dialog SHALL show the
-photo, name, dates and place, and SHALL name only the evidence beyond the
-name: compatible dates, matching places or a family connection. The People
-dialog SHALL continue to list matching names with the other evidence.
+### Requirement: Compact match item with a preview
+In both person dialogs a possible match SHALL show only the photo, the name on
+one line and the recorded dates, with a preview button on the name row. The
+place and the matching evidence SHALL NOT be listed on the item. The preview
+SHALL open over the form and show the person's name, maiden name, birth, death,
+parents, partners and children, leaving out empty rows. Rows compared with the
+form SHALL be marked as matching or SHALL show the differing entry; fields left
+empty in the form SHALL get neither.
 
-#### Scenario: Only the name matches
-- **WHEN** a Geneograph candidate has no evidence beyond its name
-- **THEN** its card SHALL have no evidence line and no empty space for one
+#### Scenario: Compare a differing birth year
+- **WHEN** the form has the birth year 1947 and the previewed person was born
+  on 14 Feb 1946
+- **THEN** the birth date row SHALL show the recorded date and, under it, that
+  1947 was entered, without a match mark
 
-#### Scenario: Name and other evidence match
-- **WHEN** a Geneograph candidate also has a compatible date, matching place
-  or family connection
-- **THEN** its card SHALL list that evidence without the name label
+#### Scenario: Return from the preview
+- **WHEN** the user leaves the preview with Back or Escape
+- **THEN** the form SHALL keep every entry, its scroll position and its
+  selected match, without asking to discard changes
+
+#### Scenario: Use the previewed person
+- **WHEN** the user confirms in the preview
+- **THEN** that match SHALL be selected and the dialog's own action SHALL run
+  with its usual validation: connect as the relative, open the person in Family
+  Tree and People, or add them to the canvas
 
 ### Requirement: Responsive suggestions
 The UI SHALL debounce matching input, preserve form focus and scroll, avoid

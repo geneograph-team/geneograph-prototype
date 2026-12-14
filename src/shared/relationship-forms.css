@@ -1884,46 +1884,138 @@ body.mobile-person-details-open .relative-popover-body {
     place-items: center;
 }
 
-.match-row.is-possible-duplicate {
-    text-align: left;
-}
-
 .add-person-match-list {
     display: grid;
     gap: var(--space-3);
     padding: var(--space-2);
 }
 
-.match-row.is-possible-duplicate {
+/* The photo, name and dates select the person; the preview button sits on the name
+   row as a sibling, so the dates keep the full width below it. */
+.add-person-match {
+    position: relative;
+}
+
+.add-person-match-select {
     width: 100%;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-secondary);
     display: grid;
-    grid-template-columns: 52px minmax(0, 1fr);
-    gap: var(--space-3);
+    grid-template-columns: 44px minmax(0, 1fr);
+    column-gap: var(--space-3);
     align-items: center;
     padding: var(--space-3);
     text-align: left;
     font: inherit;
     cursor: pointer;
+    transition: background var(--ease), color var(--ease);
 }
 
-.match-row.is-possible-duplicate:hover {
+.add-person-match-select .small-avatar {
+    --person-avatar-width: 44px;
+    --person-avatar-radius: 9px;
+    --person-avatar-font-size: 12px;
+
+    grid-row: 1 / span 2;
+}
+
+.add-person-match-select strong {
+    padding-right: 32px;
+    overflow: hidden;
+    color: var(--text-primary);
+    line-height: 28px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.add-person-match-dates {
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.add-person-match-select:hover {
     background: var(--surface-card-hover);
     color: var(--text-primary);
 }
 
-.match-row.is-possible-duplicate.is-selected {
+.add-person-match.is-selected .add-person-match-select {
     border-color: var(--brand-green-500);
     background: color-mix(in srgb, var(--gg-primary) 12%, transparent);
     color: var(--text-primary);
 }
 
-.match-row.is-possible-duplicate:focus-visible {
+.add-person-match-select:focus-visible {
     outline: 2px solid var(--brand-green-400);
     outline-offset: 2px;
+}
+
+.add-person-match-preview {
+    position: absolute;
+    top: calc(var(--space-3) + 1px);
+    right: var(--space-2);
+    width: 28px;
+    height: 28px;
+}
+
+.add-person-match-preview svg {
+    width: 16px;
+    height: 16px;
+}
+
+.person-match-preview {
+    width: min(520px, 100%);
+}
+
+.person-match-preview .modal-header {
+    justify-content: flex-start;
+    align-items: center;
+}
+
+.person-match-preview .modal-header > div:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.person-match-preview .small-avatar {
+    --person-avatar-width: 64px;
+    --person-avatar-radius: 12px;
+    --person-avatar-font-size: 18px;
+}
+
+.person-match-preview .modal-body {
+    padding-block: var(--space-4);
+}
+
+.person-match-preview .record-preview-details,
+.person-match-preview .record-preview-details .record-preview-fields {
+    padding: 0;
+    border: 0;
+}
+
+.person-match-preview .archive-file-read-row {
+    grid-template-columns: 120px minmax(0, 1fr);
+    border-color: var(--border-default);
+}
+
+.person-match-agrees {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--gg-primary);
+    font-size: 12px;
+}
+
+.person-match-agrees svg {
+    width: 14px;
+    height: 14px;
+}
+
+.person-match-entered {
+    flex: 1 0 100%;
+    color: var(--text-tertiary);
+    font-size: 12px;
 }
 
 .add-person-match-action {
@@ -1941,14 +2033,6 @@ body.mobile-person-details-open .relative-popover-body {
 .add-person-match-action:disabled {
     opacity: .48;
     cursor: not-allowed;
-}
-
-.match-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3);
-    color: var(--text-secondary);
 }
 
 .checkbox-row {
@@ -2991,26 +3075,6 @@ body.mobile-person-details-open .relative-popover-body {
 .attach-icon svg {
     width: 18px;
     height: 18px;
-}
-
-.match-row {
-    width: 100%;
-    border: 0;
-    background: transparent;
-    text-align: left;
-    cursor: pointer;
-    border-radius: 0;
-    transition: background var(--ease), color var(--ease);
-}
-
-.match-row:hover,
-.match-row:focus-visible {
-    background: color-mix(in srgb, var(--gg-text) 3.5%, transparent);
-    color: var(--text-primary);
-}
-
-.match-row strong {
-    color: var(--text-primary);
 }
 
 .add-person-mini-backdrop {

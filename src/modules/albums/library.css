@@ -787,8 +787,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     --person-avatar-font-size: 15px;
 }
 
-.connect-person-avatar,
-.match-row.is-possible-duplicate .small-avatar {
+.connect-person-avatar {
     --person-avatar-width: 44px;
     --person-avatar-radius: 9px;
     --person-avatar-font-size: 12px;

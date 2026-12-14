@@ -317,6 +317,10 @@ function openNestedModal(html)
 
     const activeElement = document.activeElement instanceof HTMLElement
         ? document.activeElement : null;
+    // Elements lose their scroll position when they leave the page.
+    const scrolled = [...modalBackdrop.querySelectorAll('.modal, .modal-body')]
+        .filter(element => element.scrollTop)
+        .map(element => [element, element.scrollTop]);
     const content =
         document.createDocumentFragment();
 
@@ -331,7 +335,8 @@ function openNestedModal(html)
         content,
         beforeClose: modalBackdrop.beforeClose,
         afterClose: modalBackdrop.afterClose,
-        activeElement
+        activeElement,
+        scrolled
     });
 
     openModal(html);
@@ -349,6 +354,7 @@ function restoreNestedModalFrame()
 
     modalBackdrop.innerHTML = '';
     modalBackdrop.appendChild(frame.content);
+    frame.scrolled.forEach(([element, top]) => { element.scrollTop = top; });
     modalBackdrop.beforeClose = frame.beforeClose || null;
     modalBackdrop.afterClose = frame.afterClose || null;
 
