@@ -27,3 +27,44 @@ cancelGeneographConnectionDraft();
 assert.deepEqual(canceledFrames, [7], 'cancelling again is harmless');
 `)(assert);
 console.log('Cancelling a Geneograph connection removes its unfinished line.');
+
+new Function('assert', section(pointer, 'cancelGeneographConnectionDraft', 'geneoConnectionCandidateExists')
+    + section(pointer, 'activateGeneographConnectionPointWithDiagnosticsBody', 'updateGeneographConnectionPreview') + `
+const calls = [];
+const take = () => calls.splice(0).join(' ');
+let preview = false, accepted = false;
+const svg = { querySelector: selector => selector.includes('connection-preview') ? preview || null
+    : { insertAdjacentHTML: () => { preview = true; calls.push('preview'); } } };
+const main = { querySelector: selector => selector === '[data-geneo-connection-preview]' && preview
+    ? { remove: () => { preview = false; } } : null };
+const document = { activeElement: null };
+const state = { geneoTool: 'pan', geneoConnectionDraft: null, geneoInlineEditNodeId: null };
+const geneoCanvasRuntime = {}, geneoConnectionToolRuntime = {};
+let geneoImageCropRuntime = null;
+const geneoSceneCurrent = () => ({ svg });
+const clearGeneographConnectionClick = () => {};
+const geneoConnectionPoint = () => ({ x: 0, y: 0 });
+const geneoConnectionReferencesMatch = (a, b) => a.nodeId === b.nodeId;
+const renderGeneographConnectionPreview = () => '';
+const commitGeneographConnection = () => accepted;
+const geneoToast = () => {};
+const selectGeneographCanvas = () => calls.push('select');
+const refreshGeneographSelection = () => calls.push('selection');
+const refreshGeneographToolChrome = () => calls.push('tools');
+const renderGeneographEditorPreserveScroll = () => calls.push('redraw');
+const activate = nodeId => { activateGeneographConnectionPointWithDiagnosticsBody({ nodeId }); return take(); };
+
+assert.equal(activate('a'), 'preview tools', 'starting a line adds only its preview');
+assert.equal(state.geneoTool, 'connect');
+assert.equal(activate('b'), 'tools', 'a refused end keeps the started line and redraws nothing');
+assert.equal(state.geneoConnectionDraft.nodeId, 'a');
+assert.equal(activate('a'), 'select selection tools', 'the starting point again leaves the tool without a redraw');
+assert.equal(state.geneoTool, 'pan');
+assert.equal(preview, false);
+activate('a');
+accepted = true;
+assert.equal(activate('b'), 'redraw', 'a finished line changes the records and redraws the canvas');
+state.geneoInlineEditNodeId = 'a';
+assert.equal(activate('a'), 'redraw', 'text being edited still needs the full redraw');
+`)(assert);
+console.log('Starting, refusing and leaving a Geneograph connection redraw nothing on the canvas.');

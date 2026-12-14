@@ -683,6 +683,7 @@ function cancelGeneographConnectionDraft()
     main.querySelector('[data-geneo-connection-tip]')?.remove();
     // Cancelling does not always redraw the connector layer, so the unfinished line goes here.
     main.querySelector('[data-geneo-connection-preview]')?.remove();
+    main.querySelector('[data-geneo-connection-preview-arrow]')?.remove();
 }
 
 function exitGeneographConnectionTool()
@@ -691,10 +692,25 @@ function exitGeneographConnectionTool()
     selectGeneographCanvas();
     geneoConnectionToolRuntime.panelOpen = false;
     state.geneoTool = 'pan';
-    renderGeneographEditorPreserveScroll({
-        preserveInspectorScroll: true,
-        preserveSidebarScroll: true
-    });
+    // A clicked point keeps focus, which would leave the points of its card visible.
+    const focused = document.activeElement;
+    if (focused?.matches?.('[data-geneo-port-node], [data-geneo-family-junction]') && !focused.matches(':focus-visible')) focused.blur();
+    refreshGeneographSelection('canvasSelection');
+    refreshGeneographToolChrome({ action: null });
+}
+
+// Shows a started or refused line. Nothing on the canvas changed, so nothing on it is redrawn (#930).
+function refreshGeneographConnectionDraft()
+{
+    const svg = geneoSceneCurrent()?.svg;
+    if (!svg || state.geneoInlineEditNodeId || geneoImageCropRuntime)
+    {
+        renderGeneographEditorPreserveScroll();
+        return;
+    }
+    if (!svg.querySelector('[data-geneo-connection-preview]'))
+        svg.querySelector('[data-geneo-pencil-preview]').insertAdjacentHTML('beforebegin', renderGeneographConnectionPreview());
+    refreshGeneographToolChrome({ action: null });
 }
 
 function geneoConnectionCandidateExists(source, target, kind = null)
@@ -885,7 +901,7 @@ function activateGeneographConnectionPointWithDiagnosticsBody(reference)
         state.geneoTool = 'connect';
         state.geneoConnectionDraft = reference;
         geneoCanvasRuntime.connectionPreviewPoint = geneoConnectionPoint(reference);
-        renderGeneographEditorPreserveScroll();
+        refreshGeneographConnectionDraft();
         return;
     }
     if (geneoConnectionReferencesMatch(state.geneoConnectionDraft, reference))
@@ -893,13 +909,14 @@ function activateGeneographConnectionPointWithDiagnosticsBody(reference)
         exitGeneographConnectionTool();
         return;
     }
-    const created = commitGeneographConnection(state.geneoConnectionDraft, reference);
-    if (created)
+    if (!commitGeneographConnection(state.geneoConnectionDraft, reference))
     {
-        cancelGeneographConnectionDraft();
-        state.geneoTool = 'pan';
-        geneoToast('connect.created');
+        refreshGeneographConnectionDraft();
+        return;
     }
+    cancelGeneographConnectionDraft();
+    state.geneoTool = 'pan';
+    geneoToast('connect.created');
     renderGeneographEditorPreserveScroll();
 }
 

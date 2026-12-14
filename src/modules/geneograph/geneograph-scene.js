@@ -2850,7 +2850,11 @@ function geneoSyncConnectionTargets(scene, zoom)
         const ports = card.querySelectorAll('.geneo-port');
         if (!ports.length) continue;
         card.style.setProperty('--geneo-socket-scale', scaleFor(scene.nodeById.get(nodeId)));
-        for (const port of ports) mark(port, { nodeId, port: port.dataset.geneoPort });
+        for (const port of ports)
+        {
+            mark(port, { nodeId, port: port.dataset.geneoPort });
+            port.classList.toggle('active', port.dataset.geneoTarget === 'source');
+        }
     }
     for (const [key, group] of scene.paths)
     {

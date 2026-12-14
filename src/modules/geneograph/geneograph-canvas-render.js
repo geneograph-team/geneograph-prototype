@@ -118,9 +118,6 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
     const routes = geneoFamilyChildBusGroups(diagram);
     const { buses, byConnection, laneByConnection } = routes;
     const bounds = geneoCanvasRuntime.bounds || geneoDerivedCanvasBounds(diagram);
-    const previewPath = state.geneoConnectionDraft
-        ? geneoRoundedPolylinePath(geneoConnectionPreviewPoints(state.geneoConnectionDraft, geneoCanvasRuntime.connectionPreviewPoint), geneoConnectionToolStyle().cornerRadius)
-        : '';
     const selectedConnectionIds = geneoSelectedConnectionIdSet();
     const connectionPaintRank = connection => connection.kind === 'family-partner'
         ? 2
@@ -246,7 +243,7 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
                 { connection, selected, points, style, bus, path, dash, markerId, arrowStyle, dateMarkup });
             return publish ? '' : entry.markup;
         }).filter(() => !publish).join('')}
-        ${state.geneoConnectionDraft ? (() => { const style = geneoConnectionToolStyle(); const dash = geneoConnectionDashArray(style.pattern, style.width); const color = geneoPaintCssColor(style.line); const marker = `<defs><marker id="geneo-preview-arrow" viewBox="0 0 8 8" markerWidth="5" markerHeight="5" refX="8" refY="4" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="${escapeHtml(color)}"></path></marker></defs>`; return `${marker}<path class="geneo-connection-preview" data-geneo-connection-preview d="${previewPath}" style="stroke:${escapeHtml(color)};stroke-width:${style.width};stroke-dasharray:${dash || 'none'}" ${['start', 'both'].includes(style.arrows) ? 'marker-start="url(#geneo-preview-arrow)"' : ''} ${['end', 'both'].includes(style.arrows) ? 'marker-end="url(#geneo-preview-arrow)"' : ''}></path>`; })() : ''}
+        ${state.geneoConnectionDraft ? renderGeneographConnectionPreview() : ''}
         <path class="geneo-pencil-preview" data-geneo-pencil-preview hidden></path>
       </svg>`;
     if (liveSvg)
@@ -260,6 +257,17 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
     if (publish) geneoRecordSceneConnections(entries);
     if (Array.isArray(collectEntries)) collectEntries.push(...entries);
     return markup;
+}
+
+function renderGeneographConnectionPreview()
+{
+    const style = geneoConnectionToolStyle();
+    const path = geneoRoundedPolylinePath(
+        geneoConnectionPreviewPoints(state.geneoConnectionDraft, geneoCanvasRuntime.connectionPreviewPoint), style.cornerRadius);
+    const color = escapeHtml(geneoPaintCssColor(style.line));
+    const arrow = end => [end, 'both'].includes(style.arrows) ? `marker-${end}="url(#geneo-preview-arrow)"` : '';
+    return `<defs data-geneo-connection-preview-arrow><marker id="geneo-preview-arrow" viewBox="0 0 8 8" markerWidth="5" markerHeight="5" refX="8" refY="4" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="${color}"></path></marker></defs>
+        <path class="geneo-connection-preview" data-geneo-connection-preview d="${path}" style="stroke:${color};stroke-width:${style.width};stroke-dasharray:${geneoConnectionDashArray(style.pattern, style.width) || 'none'}" ${arrow('start')} ${arrow('end')}></path>`;
 }
 
 function geneoPersonAvatarModel(person)

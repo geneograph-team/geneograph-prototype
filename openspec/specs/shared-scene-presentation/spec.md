@@ -453,6 +453,10 @@ With the Connect tool, sockets and the points in the middle of partner lines SHA
 - **THEN** points SHALL keep their size on screen until their card is too small for them
 - **AND** finishing or cancelling the line SHALL return to the neutral style or, when the tool closes, clear the points
 
+#### Scenario: Large canvases
+- **WHEN** a line is started, refused, cancelled or left on a canvas with thousands of cards
+- **THEN** only its preview, the available points and the tool controls SHALL change, without redrawing cards, lines or the list of canvas items
+
 ### Requirement: Family lines made visual
 Make visual only SHALL turn the selected family lines into visual lines in one step, without a dialog. The canvas keeps its look, the lines leave Family Tree sync, and Family Tree records and cards do not change. A help icon beside the action SHALL explain this on hover and keyboard focus.
 
