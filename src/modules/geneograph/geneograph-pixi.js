@@ -203,6 +203,25 @@ var GeneoPixiRenderer = (function (global)
         }
     }
 
+    // The smooth line of a drawing as short straight parts, so its dashes follow the same curve.
+    function drawingCurvePoints(first, rest, origin)
+    {
+        const points = [first];
+        for (let i = 0; i < rest.length - 1; i++)
+        {
+            const from = points.at(-1), control = rest[i];
+            const to = { x: (control.x + rest[i + 1].x) / 2, y: (control.y + rest[i + 1].y) / 2 };
+            for (const t of [.25, .5, .75, 1])
+            {
+                const u = 1 - t;
+                points.push({ x: u * u * from.x + 2 * u * t * control.x + t * t * to.x,
+                    y: u * u * from.y + 2 * u * t * control.y + t * t * to.y });
+            }
+        }
+        points.push(rest.at(-1));
+        return points.map(point => ({ x: point.x - origin.x, y: point.y - origin.y }));
+    }
+
     function buildShapeBorderPoints(shape, width, height, radius)
     {
         const w = Math.max(0, width);
@@ -999,8 +1018,7 @@ var GeneoPixiRenderer = (function (global)
                 {
                     if (hasDash && rest.length)
                     {
-                        const pts = [first, ...rest].map(pt => ({ x: pt.x - node.x, y: pt.y - node.y }));
-                        strokeDashedPolyline(graphic, pts, descriptor.dash);
+                        strokeDashedPolyline(graphic, drawingCurvePoints(first, rest, node), descriptor.dash);
                     }
                     else
                     {
@@ -2129,14 +2147,8 @@ var GeneoPixiRenderer = (function (global)
             }
             if (descriptor.strokeEnabled && stroke.alpha > 0)
             {
-                strokeDashedPolyline(container, [
-                    { x: 0, y: 0 },
-                    { x: node.width, y: 0 },
-                    { x: node.width, y: node.height },
-                    { x: 0, y: node.height },
-                    { x: 0, y: 0 }
-                ], descriptor.dash);
-                container.stroke({ color: stroke.color, alpha: stroke.alpha, width: strokeWidth });
+                strokeDashedPolyline(container, buildShapeBorderPoints('rectangle', node.width, node.height, descriptor.radius), descriptor.dash);
+                container.stroke({ color: stroke.color, alpha: stroke.alpha, width: strokeWidth, cap: 'round', join: 'round' });
             }
         }
         container.position.set(node.x, node.y);

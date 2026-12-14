@@ -146,7 +146,6 @@ function isCanonicalGeneoPaint(paint, { mustBeEnabled = false, fixedOpacity = nu
 function geneoAppearance(value, defaults = {}, nodeType = '')
 {
     const source = value && typeof value === 'object' ? value : {};
-    const defaultPattern = defaults.strokePattern === 'dashed' ? 'dashed' : 'solid';
     const result = { ...defaults, ...source };
     result.shadowEnabled = geneoShadowOverride(source.shadowEnabled);
     if (!geneoSupportsLinkIndicator(nodeType) || typeof source.linkIndicator !== 'boolean') delete result.linkIndicator;
@@ -193,7 +192,7 @@ function geneoAppearance(value, defaults = {}, nodeType = '')
             text: source.paintOverrides?.text === true
         };
     }
-    result.strokePattern = ['solid', 'dashed'].includes(source.strokePattern) ? source.strokePattern : defaultPattern;
+    result.strokePattern = GENEO_LINE_PATTERNS.includes(source.strokePattern) ? source.strokePattern : defaults.strokePattern || 'solid';
     result.strokeWidth = Math.round(geneoNumber(
         source.strokeWidth,
         defaults.strokeWidth || GENEO_STROKE_WIDTH_MIN,
@@ -278,7 +277,7 @@ function geneoShapeDisplayLabel(value)
 // Editor control vocabularies: stored values stay English identifiers.
 function geneoPatternLabel(pattern)
 {
-    return geneoText('patterns.' + (GENEO_CONNECTION_PATTERNS.includes(pattern) ? pattern : 'solid'));
+    return geneoText('patterns.' + (GENEO_LINE_PATTERNS.includes(pattern) ? pattern : 'solid'));
 }
 
 function geneoArrowLabel(arrows)

@@ -805,25 +805,11 @@ function renderGeneoPersonAppearanceControls({ scope, id, appearance, radius })
             scope, id, property
         })).join('')}
         ${boardDefault ? '' : renderGeneoContrastWarning(getGeneographNode(id))}
-        <div class="geneo-card-default-dimensions">
-          <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoStrokeFieldLabel('width', ['person']))}</span>
-            <input class="geneo-input" type="number" min="1" max="12" step="1"
-              value="${appearance.strokeWidth}" ${boardDefault
-                ? `data-geneo-card-default-stroke-width="${id}"`
-                : 'data-geneo-stroke-width="node"'}>
-          </label>
-          <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoStrokeFieldLabel('pattern', ['person']))}</span>
-            <span class="common-select-shell">
-              <select class="common-select" ${boardDefault
-                ? `data-geneo-card-default-stroke-pattern="${id}"`
-                : 'data-geneo-stroke-pattern="node"'} ${appearance.stroke.enabled ? '' : 'disabled'}>
-                <option value="solid" ${appearance.strokePattern === 'solid' ? 'selected' : ''}>${escapeHtml(geneoText('patterns.solid'))}</option>
-                <option value="dashed" ${appearance.strokePattern === 'dashed' ? 'selected' : ''}>${escapeHtml(geneoText('patterns.dashed'))}</option>
-              </select>
-              <span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span>
-            </span>
-          </label>
-        </div>
+        ${renderGeneoItemStrokeFields(['person'], {
+            width: appearance.strokeWidth, pattern: appearance.strokePattern, disabled: !appearance.stroke.enabled,
+            widthAttribute: boardDefault ? `data-geneo-card-default-stroke-width="${id}"` : 'data-geneo-stroke-width="node"',
+            patternAttribute: boardDefault ? `data-geneo-card-default-stroke-pattern="${id}"` : 'data-geneo-stroke-pattern="node"'
+        })}
         <div class="geneo-person-card-radius-row">
           <label class="geneo-field" for="geneoPersonCardRadius-${id}"><span class="geneo-setting-label">${escapeHtml(geneoText('editor.cornerRadius'))}</span>
             <span class="geneo-selection-help">0–32 px</span>
@@ -1126,24 +1112,8 @@ function renderGeneographPersonMultiAppearance(nodes)
         context: 'multi', id: 'appearance', title: geneoText('inspector.cardAppearance'),
         content: `<div class="geneo-person-appearance-controls">
           ${['fill', 'stroke', 'text'].map(paintRow).join('')}
-          <div class="geneo-card-default-dimensions">
-            <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoStrokeFieldLabel('width', ['person']))}</span>
-              <input class="geneo-input" type="number" min="1" max="12" step="1"
-                value="${width ?? ''}" placeholder="${escapeHtml(geneoText('sidebar.mixed'))}"
-                data-geneo-person-multi-appearance="strokeWidth">
-            </label>
-            <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoStrokeFieldLabel('pattern', ['person']))}</span>
-              <span class="common-select-shell">
-                <select class="common-select" data-geneo-person-multi-appearance="strokePattern"
-                  ${visible.every(appearance => !appearance.stroke.enabled) ? 'disabled' : ''}>
-                  ${pattern === null ? `<option value="" selected>${escapeHtml(geneoText('sidebar.mixed'))}</option>` : ''}
-                  <option value="solid" ${pattern === 'solid' ? 'selected' : ''}>${escapeHtml(geneoText('patterns.solid'))}</option>
-                  <option value="dashed" ${pattern === 'dashed' ? 'selected' : ''}>${escapeHtml(geneoText('patterns.dashed'))}</option>
-                </select>
-                <span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span>
-              </span>
-            </label>
-          </div>
+          ${renderGeneoItemStrokeFields(['person'], { width, pattern, disabled: visible.every(appearance => !appearance.stroke.enabled),
+        widthAttribute: 'data-geneo-person-multi-appearance="strokeWidth"', patternAttribute: 'data-geneo-person-multi-appearance="strokePattern"' })}
           <div class="geneo-person-card-radius-row">
             <label class="geneo-field" for="geneoPersonMultiRadius"><span class="geneo-setting-label">${escapeHtml(geneoText('editor.cornerRadius'))}</span>
               <span class="geneo-selection-help">0–32 px</span>
@@ -1323,15 +1293,8 @@ function renderGeneographMultiConnectionAppearance(connections, mixed = false)
     return renderGeneographInspectorSection({
         context: 'multi', id: mixed ? 'connectionAppearance' : 'appearance', title: geneoText('inspector.appearance'),
         content: `${renderGeneoConnectionTypeRow(connections)}<div class="geneo-connection-style-fields" data-geneo-connection-fields="multi">
-          <div class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoText('controls.pattern'))}</span>
-            <button type="button" class="geneo-connection-default-pattern" data-geneo-connection-multi-pattern
-              aria-label="${escapeHtml(`${geneoText('controls.pattern')}: ${pattern ? geneoPatternLabel(pattern) : geneoText('sidebar.mixed')}`)}"
-              aria-haspopup="menu" aria-expanded="false">${pattern ? renderGeneoConnectionLineSample(pattern) : escapeHtml(geneoText('sidebar.mixed'))}<span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></button>
-          </div>
-          <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoText('editor.width'))}</span>
-            <span class="geneo-number-unit"><input class="geneo-input" type="number" min="1" max="12" step="1"
-              value="${width ?? ''}" placeholder="${escapeHtml(geneoText('sidebar.mixed'))}" data-geneo-connection-multi-width><span aria-hidden="true">px</span></span>
-          </label>
+          ${renderGeneoConnectionStrokeFields({ width, pattern, disabled: enabled === false,
+        widthAttribute: 'data-geneo-connection-multi-width', patternAttribute: 'data-geneo-connection-multi-pattern' })}
           <div class="geneo-paint-row geneo-person-multi-paint-row ${enabled === false ? 'is-none' : ''}" data-geneo-connection-multi-paint-row data-geneo-paint-scope="connection-multi" data-geneo-paint-property="line">
             <div class="geneo-paint-row-heading"><span class="geneo-paint-heading-copy"><span class="geneo-paint-label">${escapeHtml(geneoText('sidebar.connectionColor'))}</span>
               ${enabled === null ? `<span class="geneo-paint-state">${escapeHtml(geneoText('sidebar.mixed'))}</span>` : ''}
@@ -1430,17 +1393,8 @@ function renderGeneographGenericMultiAppearance(nodes)
         context: 'multi', id: 'appearance', title: geneoText('inspector.appearance'),
         content: `<div class="geneo-person-appearance-controls geneo-bulk-node-appearance">
           ${['fill', 'stroke', 'text'].map(paintRow).join('')}
-          <div class="geneo-card-default-dimensions">
-            <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoStrokeFieldLabel('width', types))}</span>
-              <input class="geneo-input" type="number" min="1" max="12" step="1" value="${width ?? ''}"
-                placeholder="${escapeHtml(geneoText('sidebar.mixed'))}" data-geneo-bulk-appearance="strokeWidth"></label>
-            <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoStrokeFieldLabel('pattern', types))}</span>
-              <span class="common-select-shell"><select class="common-select" data-geneo-bulk-appearance="strokePattern">
-                ${pattern === null ? `<option value="" selected>${escapeHtml(geneoText('sidebar.mixed'))}</option>` : ''}
-                <option value="solid" ${pattern === 'solid' ? 'selected' : ''}>${escapeHtml(geneoText('inspector.solid'))}</option>
-                <option value="dashed" ${pattern === 'dashed' ? 'selected' : ''}>${escapeHtml(geneoText('inspector.dashed'))}</option>
-              </select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></span></label>
-          </div>
+          ${renderGeneoItemStrokeFields(types, { width, pattern, disabled: nodes.every(node => geneoBulkNodeValue(node, 'stroke', 'enabled') === false),
+        widthAttribute: 'data-geneo-bulk-appearance="strokeWidth"', patternAttribute: 'data-geneo-bulk-appearance="strokePattern"' })}
           ${radiusSupported ? `<div class="geneo-person-card-radius-row"><label class="geneo-field" for="geneoBulkNodeRadius">
             <span class="geneo-setting-label">${escapeHtml(geneoText('editor.cornerRadius'))}</span><span class="geneo-selection-help">0–32 px</span></label>
             <input class="geneo-input" id="geneoBulkNodeRadius" type="number" min="0" max="32" step="1" value="${radius ?? ''}"
@@ -2042,17 +1996,6 @@ function renderGeneographNodeLayoutSection(
     });
 }
 
-function renderGeneographStrokeFields({ scope, appearance })
-{
-    const connection = scope === 'connection';
-    const width = connection ? appearance.width : appearance.strokeWidth;
-    const pattern = connection ? appearance.pattern : appearance.strokePattern;
-    const strokeEnabled = connection ? appearance.line?.enabled : appearance.stroke?.enabled;
-    const prefix = connection ? 'Connection' : 'Node';
-    const options = (connection ? GENEO_CONNECTION_PATTERNS : ['solid', 'dashed']).map(value => `<option value="${value}" ${pattern === value ? 'selected' : ''}>${escapeHtml(geneoPatternLabel(value))}</option>`).join('');
-    return `<div class="geneo-stroke-settings"><div class="geneo-field geneo-appearance-subfield"><label for="geneo${prefix}StrokeWidth">${escapeHtml(geneoText('editor.width'))}</label><div class="geneo-number-unit"><input class="geneo-input" id="geneo${prefix}StrokeWidth" type="number" min="${GENEO_STROKE_WIDTH_MIN}" max="${GENEO_STROKE_WIDTH_MAX}" step="1" value="${Math.round(width)}" data-geneo-stroke-width="${scope}"><span aria-hidden="true">px</span></div></div><div class="geneo-field geneo-appearance-subfield"><label for="geneo${prefix}StrokePattern">${escapeHtml(geneoText('controls.pattern'))}</label><div class="common-select-shell geneo-pattern-select-shell"><select class="common-select geneo-pattern-select" id="geneo${prefix}StrokePattern" data-geneo-stroke-pattern="${scope}" ${strokeEnabled ? '' : 'disabled'}>${options}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></div></div></div>`;
-}
-
 // A linked or board-only record in the inspector, styled like the Family Tree
 // link: an icon or thumbnail, the record name and details, and icon actions
 // (images, places and notes).
@@ -2311,9 +2254,9 @@ function renderGeneographNodeInspector(
                 property: 'stroke'
             })}
 
-          ${renderGeneographStrokeFields({
-                scope: 'node',
-                appearance
+          ${renderGeneoItemStrokeFields([node.type], {
+                width: Math.round(appearance.strokeWidth), pattern: appearance.strokePattern, disabled: !appearance.stroke.enabled,
+                widthAttribute: 'data-geneo-stroke-width="node"', patternAttribute: 'data-geneo-stroke-pattern="node"'
             })}
         </div>
 

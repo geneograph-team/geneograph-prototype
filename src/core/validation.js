@@ -1337,8 +1337,8 @@ function validateProjectBoardCanvas(boardValidation)
             if (Object.hasOwn(appearance, field) && (!Number.isInteger(appearance[field])
                 || appearance[field] < minimum || appearance[field] > maximum))
                 errors.push(path + '.' + field + ' is outside its supported range.');
-        if (Object.hasOwn(appearance, 'strokePattern') && !['solid', 'dashed'].includes(appearance.strokePattern))
-            errors.push(path + '.strokePattern must be solid or dashed.');
+        if (Object.hasOwn(appearance, 'strokePattern') && !GENEO_LINE_PATTERNS.includes(appearance.strokePattern))
+            errors.push(path + '.strokePattern must be solid, dashed, dotted or alternating.');
         for (const field of ['fill', 'stroke', 'text'])
             if (appearance && Object.hasOwn(appearance, field))
                 validatePaint(path + '.' + field, appearance[field]);
@@ -1432,7 +1432,7 @@ function validateProjectBoardCardDefaults(boardValidation)
     const connectionDefaults = diagram.connectionDefaults;
     if (!Number.isInteger(connectionDefaults?.width) || connectionDefaults.width < GENEO_STROKE_WIDTH_MIN
         || connectionDefaults.width > GENEO_STROKE_WIDTH_MAX
-        || !GENEO_CONNECTION_PATTERNS.includes(connectionDefaults.pattern)
+        || !GENEO_LINE_PATTERNS.includes(connectionDefaults.pattern)
         || !GENEO_CONNECTION_ARROWS.includes(connectionDefaults.arrows)
         || !Number.isInteger(connectionDefaults.cornerRadius) || connectionDefaults.cornerRadius < 0 || connectionDefaults.cornerRadius > 32
         || typeof connectionDefaults.showRelationshipDates !== 'boolean')
@@ -1870,7 +1870,7 @@ function validateProjectBoardConnections(boardValidation)
             if (Object.hasOwn(style, 'width') && (!Number.isInteger(style.width)
                 || style.width < GENEO_STROKE_WIDTH_MIN || style.width > GENEO_STROKE_WIDTH_MAX))
                 errors.push(path + '.style.width must be a supported stroke width.');
-            if (Object.hasOwn(style, 'pattern') && !GENEO_CONNECTION_PATTERNS.includes(style.pattern))
+            if (Object.hasOwn(style, 'pattern') && !GENEO_LINE_PATTERNS.includes(style.pattern))
                 errors.push(path + '.style.pattern must be a supported connection pattern.');
             if (Object.hasOwn(style, 'arrows') && (connection.kind !== 'visual' || !GENEO_CONNECTION_ARROWS.includes(style.arrows)))
                 errors.push(path + '.style.arrows must be a supported arrow style on a visual connection.');

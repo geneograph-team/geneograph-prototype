@@ -86,10 +86,17 @@ for (const type of ['text', 'sticky'])
 for (const type of ['shape', 'drawing', 'sticky', 'person'])
     for (const strokeWidth of [1, 2, 6, 12])
     {
-        outline = { strokeWidth, strokePattern: 'dashed' };
         const person = type === 'person' ? {} : null;
-        const { dash } = geneoCardPaintDescriptor({...personNode, type, points: [], appearance: {}}, person, {});
+        const dashOf = strokePattern =>
+        {
+            outline = { strokeWidth, strokePattern };
+            return geneoCardPaintDescriptor({...personNode, type, points: [], appearance: {}}, person, {}).dash;
+        };
+        const dash = dashOf('dashed');
         assert.ok(dash[0] >= strokeWidth * 3 && dash[1] - strokeWidth >= strokeWidth * 2, type + ' stays dashed at ' + strokeWidth + ' px');
+        const dotted = dashOf('dotted'), alternating = dashOf('alternating');
+        assert.ok(dotted.length === 2 && dotted[1] - strokeWidth >= dotted[0], type + ' keeps its dots apart at ' + strokeWidth + ' px');
+        assert.ok(alternating.length === 4 && alternating[2] > alternating[0] && alternating[1] - strokeWidth >= strokeWidth, type + ' has short and long dashes at ' + strokeWidth + ' px');
         outline = { strokeWidth, strokePattern: 'solid' };
         assert.deepEqual(geneoCardPaintDescriptor({...personNode, type, points: [], appearance: {}}, person, {}).dash, []);
     }

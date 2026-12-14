@@ -1116,7 +1116,9 @@ function geneoDrawFallbackCard(context, node, zoom, tier, selected, selectionCol
     }
     geneoTraceCardShape(context, node, info);
     context.fill();
+    context.lineCap = info.dash.length ? 'round' : 'butt';
     if (info.strokeEnabled) context.stroke();
+    context.lineCap = 'butt';
     if (selected)
     {
         if (node.type === 'shape')

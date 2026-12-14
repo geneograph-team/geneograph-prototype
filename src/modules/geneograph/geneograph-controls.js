@@ -632,34 +632,24 @@ function bindGeneographNodeFieldsAndStroke(root)
     bindGeneoPaintControls(root);
     bindGeneoConnectionControls(root);
     if (root === main) bindGeneoCreationToolControls();
-    root.querySelectorAll('[data-geneo-stroke-pattern]').forEach(input =>
+    root.querySelectorAll('[data-geneo-line-style]').forEach(button =>
+        button.addEventListener('click', () => openGeneoLineStyleMenu(button)));
+    root.querySelector('[data-geneo-stroke-pattern]')?.addEventListener('change', event =>
     {
-        input.addEventListener('change', event =>
+        const node = selectedGeneographNode();
+        const pattern = event.target.value;
+        if (!node) return;
+        const current = node.type === 'person' ? geneoResolveVisibleNodeAppearance(node).strokePattern : node.appearance.strokePattern;
+        if (current === pattern) return;
+        geneoPushHistory();
+        node.appearance.strokePattern = pattern;
+        if (node.type === 'person')
         {
-            const scope = event.target.dataset.geneoStrokePattern;
-            const entity = scope === 'connection' ? selectedGeneographConnection() : selectedGeneographNode();
-            if (!entity) return;
-            const target = scope === 'connection' ? entity.style : entity.appearance;
-            const nextPattern = scope === 'connection' && GENEO_CONNECTION_PATTERNS.includes(event.target.value) ? event.target.value : event.target.value === 'dashed' ? 'dashed' : 'solid';
-            const currentPattern = scope === 'connection' ? geneoEffectiveConnectionStyle(entity).pattern
-                : entity.type === 'person' ? geneoResolveVisibleNodeAppearance(entity).strokePattern : target.strokePattern;
-            if (currentPattern === nextPattern) return;
-            geneoPushHistory();
-            if (scope === 'connection')
-            {
-                if (nextPattern === selectedGeneographDiagram().connectionDefaults.pattern) delete target.pattern;
-                else target.pattern = nextPattern;
-            }
-            else target.strokePattern = nextPattern;
-            if (scope === 'node' && entity.type === 'person')
-            {
-                entity.appearance.styleOverrides ||= { strokeWidth: false, strokePattern: false };
-                entity.appearance.styleOverrides.strokePattern = true;
-            }
-            touchGeneographBoard();
-            if (scope === 'connection') refreshGeneographConnectionsRetained([entity]);
-            else refreshGeneographNodesRetained([entity]);
-        });
+            node.appearance.styleOverrides ||= { strokeWidth: false, strokePattern: false };
+            node.appearance.styleOverrides.strokePattern = true;
+        }
+        touchGeneographBoard();
+        refreshGeneographNodesRetained([node]);
     });
     root.querySelectorAll('[data-geneo-stroke-width]').forEach(input =>
     {
@@ -1250,7 +1240,7 @@ function bindGeneographCanvasSettings(root)
         }));
     root.querySelectorAll('[data-geneo-card-default-stroke-pattern]').forEach(input =>
         input.addEventListener('change', () =>
-            updateCardDefault(input.dataset.geneoCardDefaultStrokePattern, 'strokePattern', input.value === 'dashed' ? 'dashed' : 'solid')));
+            updateCardDefault(input.dataset.geneoCardDefaultStrokePattern, 'strokePattern', input.value)));
     root.querySelectorAll('[data-geneo-card-default-radius]').forEach(input =>
         input.addEventListener('change', () => {
             const gender = input.dataset.geneoCardDefaultRadius;

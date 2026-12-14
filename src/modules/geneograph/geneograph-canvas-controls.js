@@ -309,21 +309,24 @@ function bindGeneographIntentionalCanvasClick(
     );
 }
 
+function syncGeneoLineStyleButton(button, pattern, label)
+{
+    if (!button) return;
+    button.value = pattern;
+    button.querySelector('.geneo-line-sample')?.replaceWith(...new DOMParser().parseFromString(renderGeneoConnectionLineSample(pattern), 'text/html').body.children);
+    button.title = `${label}: ${geneoPatternLabel(pattern)}`;
+    button.setAttribute('aria-label', button.title);
+}
+
 function refreshGeneoConnectionToolUi(previewPaint = null)
 {
     const currentStyle = geneoConnectionToolStyle();
     const style = previewPaint ? { ...currentStyle, line: previewPaint } : currentStyle;
     const panel = main.querySelector('[data-geneo-connection-panel]');
-    const pattern = panel?.querySelector('[data-geneo-connection-tool-pattern]');
     const arrows = panel?.querySelector('[data-geneo-connection-tool-arrows]');
     const swatch = panel?.querySelector('[data-geneo-connection-tool-swatch]');
     const width = panel?.querySelector('[data-geneo-connection-tool-width]');
-    if (pattern)
-    {
-        pattern.querySelector('.geneo-line-sample')?.replaceWith(...new DOMParser().parseFromString(renderGeneoConnectionLineSample(style.pattern), 'text/html').body.children);
-        pattern.title = geneoPatternLabel(style.pattern);
-        pattern.setAttribute('aria-label', `${geneoText('controls.pattern')}: ${pattern.title}`);
-    }
+    syncGeneoLineStyleButton(panel?.querySelector('[data-geneo-connection-tool-pattern]'), style.pattern, geneoText('controls.pattern'));
     if (arrows)
     {
         arrows.querySelector('.geneo-line-sample')?.replaceWith(...new DOMParser().parseFromString(renderGeneoConnectionArrowSample(style.arrows), 'text/html').body.children);
@@ -374,46 +377,14 @@ function refreshGeneoCreationToolUi(tool, previewPaint = null)
     });
     const width = panel?.querySelector('[data-geneo-creation-width]');
     if (width) width.value = appearance.strokeWidth;
-    const pattern = panel?.querySelector('[data-geneo-creation-pattern]');
-    if (pattern)
-    {
-        pattern.querySelector('.geneo-line-sample')?.replaceWith(...new DOMParser().parseFromString(renderGeneoConnectionLineSample(appearance.strokePattern), 'text/html').body.children);
-        pattern.setAttribute('aria-label', `${geneoText('controls.pattern')}: ${geneoPatternLabel(appearance.strokePattern)}`);
-    }
+    syncGeneoLineStyleButton(panel?.querySelector('[data-geneo-creation-pattern]'), appearance.strokePattern, geneoStrokeFieldLabel('pattern', [tool]));
     const preview = main.querySelector('[data-geneo-pencil-preview]');
     if (tool === 'drawing' && preview)
     {
         preview.style.stroke = geneoPaintCssColor(appearance.stroke);
         preview.style.strokeWidth = String(appearance.strokeWidth);
-        preview.style.strokeDasharray = geneoStrokeDash(appearance.strokePattern, appearance.strokeWidth).join(' ') || 'none';
+        preview.style.strokeDasharray = geneoStrokeDashArray(appearance.strokePattern, appearance.strokeWidth);
     }
-}
-
-function openGeneoCreationPatternMenu(anchor, tool)
-{
-    if (!(anchor instanceof HTMLElement) || closeGeneoOpenMenuOnTrigger(anchor)) return;
-    closeMenu();
-    const pattern = geneoCreationToolSettings(tool).appearance.strokePattern;
-    const menu = document.createElement('div');
-    menu.id = 'projectMenu';
-    menu.className = 'menu-popover tool-options-menu';
-    menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', geneoStrokeFieldLabel('pattern', [tool]));
-    menu.innerHTML = ['solid', 'dashed'].map(value => `<button type="button" role="menuitemradio" aria-label="${escapeHtml(geneoPatternLabel(value))}" aria-checked="${pattern === value}" data-geneo-creation-pattern-option="${value}">${renderGeneoConnectionLineSample(value)}</button>`).join('');
-    document.body.appendChild(menu);
-    const rect = anchor.getBoundingClientRect();
-    menu.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 12))}px`;
-    menu.style.top = `${rect.bottom + menu.offsetHeight + 7 <= window.innerHeight - 12 ? rect.bottom + 7 : Math.max(12, rect.top - menu.offsetHeight - 7)}px`;
-    if (window.innerWidth <= BREAKPOINTS.tablet) mountMobileChoiceSheet(menu, anchor, geneoStrokeFieldLabel('pattern', [tool]));
-    menu.addEventListener('click', event =>
-    {
-        const option = event.target.closest('[data-geneo-creation-pattern-option]');
-        if (!option) return;
-        geneoCreationToolSettings(tool).appearance.strokePattern = option.dataset.geneoCreationPatternOption;
-        closeMenu();
-        refreshGeneoCreationToolUi(tool);
-    });
-    bindMenuLifecycle(anchor, { ignoreScrollWithin: anchor.closest('[data-geneo-creation-panel]') });
 }
 
 // Tool settings open under their toolbar button, inside the visible canvas.
@@ -611,7 +582,11 @@ function bindGeneoCreationToolControls()
             refreshGeneoCreationToolUi(tool);
         });
         panel.querySelector('[data-geneo-creation-pattern]')?.addEventListener('click', event =>
-            openGeneoCreationPatternMenu(event.currentTarget, tool));
+            openGeneoLineStyleMenu(event.currentTarget, value =>
+            {
+                geneoCreationToolSettings(tool).appearance.strokePattern = value;
+                refreshGeneoCreationToolUi(tool);
+            }));
         panel.querySelector('[data-geneo-creation-shape-kind]')?.addEventListener('click', event =>
             openGeneoShapeMenu(event.currentTarget));
         panel.querySelector('[data-geneo-creation-reset]')?.addEventListener('click', () =>

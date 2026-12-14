@@ -28,7 +28,8 @@ const context = vm.createContext({
     normalizeGeneoPaint: value => value,
     geneoNumber: value => value,
     GENEO_STROKE_WIDTH_MIN: 1,
-    GENEO_STROKE_WIDTH_MAX: 12
+    GENEO_STROKE_WIDTH_MAX: 12,
+    GENEO_LINE_PATTERNS: ['solid', 'dashed', 'dotted', 'alternating']
 });
 vm.runInContext(read('modules/geneograph/geneograph-link-indicator.js')
     + review.slice(review.indexOf('const GENEO_REVIEW_FACTS'), review.indexOf('// Review descriptors'))

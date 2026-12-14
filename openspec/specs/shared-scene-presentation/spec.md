@@ -431,6 +431,18 @@ A line on the canvas SHALL be able to start from and end on another line. A line
 - **WHEN** a canvas is reopened, exported or imported
 - **THEN** attached lines SHALL keep their place, and a `.ggboard` file whose line is attached to a missing line or leads back to itself SHALL be rejected
 
+### Requirement: Width and line style of lines and outlines
+Canvas lines, drawings and the outlines of cards, shapes and other items that have one SHALL offer the same four line styles: solid, dashed, dotted and short-long dashes. The creation tools, the inspector of one item or connection, the appearance of several and the canvas defaults SHALL use one control: the width, then the line style, on one row. The line style opens a compact menu of drawn samples without visible names; each sample has a localized name and works with the keyboard.
+
+#### Scenario: Choosing a line style
+- **WHEN** a style is chosen for one item, for several, or for a default
+- **THEN** it SHALL change in one Undo step, keep the focus on the control, and leave the settings of the creation tools as they are
+- **AND** several items with different widths or styles SHALL show Mixed, and the line style SHALL be disabled while the line or outline is removed
+
+#### Scenario: The same style everywhere
+- **WHEN** an item with any of the styles is drawn on the canvas, shown while it is created, saved, reopened or exported to PNG, SVG or PDF
+- **THEN** it SHALL keep its style, with dashes that grow with the width so that gaps never close
+
 ### Requirement: Visual lines between matching sockets
 An automatic visual line between two top sockets or two bottom sockets SHALL leave both cards outward and run past the outer one with room for its width, never along or through the edges of the two cards. The line shown while drawing SHALL be the line that is created. Lines bent by hand, family lines and lines made visual from a shared family line keep their own routes.
 

@@ -839,6 +839,14 @@ function renderGeneographShapeContent(node)
     return `<svg class="geneo-shape-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g vector-effect="non-scaling-stroke">${geometry}</g></svg>`;
 }
 
+// A page border cannot follow every line style, so a dashed outline is drawn over the item's edge.
+function renderGeneoNodeOutline(node)
+{
+    const { width, height } = node;
+    const radius = Math.min(geneoNodeCornerRadius(node), width / 2, height / 2);
+    return `<svg class="geneo-node-outline" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect x="0" y="0" width="${width}" height="${height}" rx="${radius}" ry="${radius}"></rect></svg>`;
+}
+
 function geneoDrawingPath(points, width = 1, height = 1)
 {
     const resolved = normalizeGeneographDrawingPoints(points).map(point => ({
@@ -1230,10 +1238,9 @@ function renderGeneographObject(node, { snapshot = false } = {})
     const actionInks = avatarPaint ? geneoPersonActionInks(visibleAppearance, diagram) : null;
 
     const strokePattern =
-        (visibleAppearance.strokePattern || appearance.strokePattern)
-          === 'dashed'
-            ? 'dashed'
-            : 'solid';
+        visibleAppearance.strokePattern || appearance.strokePattern || 'solid';
+    const strokeWidth =
+        visibleAppearance.strokeWidth ?? appearance.strokeWidth ?? GENEO_STROKE_WIDTH_MIN;
 
     const bounds =
         geneoCanvasRuntime.bounds
@@ -1254,14 +1261,13 @@ function renderGeneographObject(node, { snapshot = false } = {})
         `--geneo-node-stroke:${geneoPaintCssColor(
             visibleStroke
         )}`,
-        `--geneo-node-stroke-width:${
-            visibleAppearance.strokeWidth ?? appearance.strokeWidth ?? GENEO_STROKE_WIDTH_MIN
-        }px`,
+        `--geneo-node-stroke-width:${strokeWidth}px`,
         `--geneo-node-stroke-style:${
             visibleStroke?.enabled
-                ? strokePattern
+                ? 'solid'
                 : 'none'
         }`,
+        `--geneo-node-dash:${geneoStrokeDashArray(strokePattern, strokeWidth)}`,
         `--geneo-node-text:${geneoPaintCssColor(
             visibleText
         )}`,
@@ -1370,6 +1376,7 @@ function renderGeneographObject(node, { snapshot = false } = {})
           aria-label="${escapeHtml(
                 geneoNodeTitle(node)
             )}${linkStatus ? `, ${escapeHtml(geneoLinkStatusLabel(node, linkStatus))}` : ''}${boardPerson && personCardCount > 1 ? `, ${geneoText('card.occurrences', { count: personCardCount })}` : ''}">
+          ${strokePattern === 'solid' || ['shape', 'drawing'].includes(node.type) ? '' : renderGeneoNodeOutline(node)}
           <div
             class="geneo-node-content">
             ${renderGeneographNodeContent(

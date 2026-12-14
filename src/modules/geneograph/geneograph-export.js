@@ -144,35 +144,15 @@ function geneoPngRemoveEditorContent(stage)
     stage.querySelectorAll('.geneo-connection.no-stroke').forEach(element => element.remove());
     stage.querySelectorAll('.geneo-connection-line, .geneo-drawing-line')
         .forEach(element => element.setAttribute('fill', 'none'));
-    stage.querySelectorAll('.geneo-node-shape').forEach(node =>
+    stage.querySelectorAll('.geneo-node').forEach(node =>
     {
-        const fill = node.style.getPropertyValue('--geneo-node-bg');
-        const stroke = node.classList.contains('stroke-none')
-            ? 'none'
-            : node.style.getPropertyValue('--geneo-node-stroke');
-        const width = node.style.getPropertyValue('--geneo-node-stroke-width');
-        const dash = geneoStrokeDash(node.classList.contains('stroke-dashed') ? 'dashed' : 'solid', parseFloat(width));
-        node.querySelectorAll('.geneo-shape-svg rect, .geneo-shape-svg ellipse, .geneo-shape-svg path')
-            .forEach(geometry =>
-            {
-                geometry.style.fill = fill;
-                geometry.style.stroke = stroke;
-                geometry.style.strokeWidth = width;
-                geometry.style.strokeDasharray = dash.join(' ') || 'none';
-            });
-    });
-    stage.querySelectorAll('.geneo-node-drawing').forEach(node =>
-    {
-        const line = node.querySelector('.geneo-drawing-line');
-        if (!line) return;
-        line.style.fill = 'none';
-        line.style.stroke = node.classList.contains('stroke-none')
-            ? 'none'
-            : node.style.getPropertyValue('--geneo-node-stroke');
-        const width = node.style.getPropertyValue('--geneo-node-stroke-width');
-        line.style.strokeWidth = width;
-        line.style.strokeDasharray = geneoStrokeDash(
-            node.classList.contains('stroke-dashed') ? 'dashed' : 'solid', parseFloat(width)).join(' ') || 'none';
+        const geometries = node.querySelectorAll(':scope > .geneo-node-outline rect, .geneo-shape-svg :is(rect, ellipse, path), .geneo-drawing-line');
+        if (!geometries.length) return;
+        const value = name => node.style.getPropertyValue(name);
+        const fill = node.classList.contains('geneo-node-shape') ? value('--geneo-node-bg') : 'none';
+        const stroke = node.classList.contains('stroke-none') ? 'none' : value('--geneo-node-stroke');
+        for (const { style } of geometries)
+            Object.assign(style, { fill, stroke, strokeWidth: value('--geneo-node-stroke-width'), strokeDasharray: value('--geneo-node-dash') });
     });
     stage.querySelectorAll('.selected, .is-rich-editing, .active')
         .forEach(element => element.classList.remove('selected', 'is-rich-editing', 'active'));
@@ -1292,7 +1272,7 @@ function geneoSvgShapeElement(node, info)
         fill: info.fillColor,
         stroke,
         'stroke-width': info.strokeEnabled ? info.strokeWidth : '',
-        'stroke-dasharray': info.strokeEnabled && info.dash?.length ? info.dash.join(' ') : ''
+        ...(info.strokeEnabled && info.dash?.length ? { 'stroke-dasharray': info.dash.join(' '), 'stroke-linecap': 'round' } : {})
     };
     const shape = info.shape;
     if (shape === 'ellipse')

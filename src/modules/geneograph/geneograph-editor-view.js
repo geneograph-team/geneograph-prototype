@@ -2348,7 +2348,7 @@ function updateGeneographPanelDraftDom(start, current)
         draft.style.setProperty('--geneo-node-bg', geneoPaintCssColor(settings.appearance.fill));
         draft.style.setProperty('--geneo-node-stroke', geneoPaintCssColor(settings.appearance.stroke));
         draft.style.setProperty('--geneo-node-stroke-width', `${settings.appearance.strokeWidth}px`);
-        draft.classList.toggle('stroke-dashed', settings.appearance.strokePattern === 'dashed');
+        draft.style.setProperty('--geneo-node-dash', geneoStrokeDashArray(settings.appearance.strokePattern, settings.appearance.strokeWidth));
         draft.querySelector('.geneo-shape-svg')?.remove();
         draft.insertAdjacentHTML('afterbegin', renderGeneographShapeContent({
             shapeKind: settings.shapeKind, width: Math.max(1, rect.width), height: Math.max(1, rect.height),

@@ -204,12 +204,40 @@ function renderGeneoConnectionLineSample(pattern, color = 'currentColor')
     return `<svg class="geneo-line-sample" viewBox="0 0 88 16" aria-hidden="true"><line x1="3" y1="8" x2="85" y2="8" stroke="${escapeHtml(color)}" stroke-width="2" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''}></line></svg>`;
 }
 
+// A button that shows the chosen line style and opens the visual choices. `attribute` says what it edits.
+function renderGeneoLineStyleButton(pattern, attribute, label, { disabled = false, compact = false } = {})
+{
+    const name = pattern ? geneoPatternLabel(pattern) : geneoText('sidebar.mixed');
+    return `<button type="button" class="${compact ? 'geneo-connection-choice' : 'geneo-line-style-button'}" value="${pattern || ''}" ${attribute} aria-label="${escapeHtml(`${label}: ${name}`)}" title="${escapeHtml(`${label}: ${name}`)}" aria-haspopup="menu" aria-expanded="false" ${disabled ? 'disabled' : ''}>${pattern ? renderGeneoConnectionLineSample(pattern) : `<span>${escapeHtml(name)}</span>`}${compact ? icon.chevron : `<span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span>`}</button>`;
+}
+
+// Width, then line style, on one row: the same for outlines, drawings and connections. An unknown value reads Mixed.
+function renderGeneoStrokeFields({ width, widthLabel, widthAttribute, pattern, patternLabel, patternAttribute, disabled = false })
+{
+    return `<div class="geneo-stroke-fields">
+      <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(widthLabel)}</span><span class="geneo-number-unit"><input class="geneo-input" type="number" min="${GENEO_STROKE_WIDTH_MIN}" max="${GENEO_STROKE_WIDTH_MAX}" step="1" value="${width ?? ''}" ${width === null ? `placeholder="${escapeHtml(geneoText('sidebar.mixed'))}"` : ''} ${widthAttribute}><span aria-hidden="true">px</span></span></label>
+      <div class="geneo-field"><span class="geneo-setting-label">${escapeHtml(patternLabel)}</span>${renderGeneoLineStyleButton(pattern, patternAttribute, patternLabel, { disabled })}</div>
+    </div>`;
+}
+
+function renderGeneoConnectionStrokeFields({ width, pattern, widthAttribute, patternAttribute, disabled })
+{
+    return renderGeneoStrokeFields({ width, pattern, widthAttribute, patternAttribute, disabled,
+        widthLabel: geneoText('editor.width'), patternLabel: geneoText('controls.pattern') });
+}
+
+// The outline of cards, shapes and other items, or a drawn line.
+function renderGeneoItemStrokeFields(types, { width, pattern, widthAttribute, patternAttribute, disabled })
+{
+    return renderGeneoStrokeFields({ width, pattern, widthAttribute, patternAttribute: `data-geneo-line-style ${patternAttribute}`, disabled,
+        widthLabel: geneoStrokeFieldLabel('width', types), patternLabel: geneoStrokeFieldLabel('pattern', types) });
+}
+
 function renderGeneoConnectionStyleFields(style, scope)
 {
     const prefix = scope === 'default' ? 'geneo-connection-default' : 'geneo-connection-tool';
     return `<div class="geneo-connection-style-fields" data-geneo-connection-fields="${scope}">
-      <div class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoText('controls.pattern'))}</span><button type="button" class="geneo-connection-default-pattern" data-${prefix}-pattern aria-label="${escapeHtml(`${geneoText('controls.pattern')}: ${geneoPatternLabel(style.pattern)}`)}" title="${escapeHtml(geneoPatternLabel(style.pattern))}" aria-haspopup="menu" aria-expanded="false">${renderGeneoConnectionLineSample(style.pattern)}<span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></button></div>
-      <label class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoText('editor.width'))}</span><span class="geneo-number-unit"><input class="geneo-input" type="number" min="1" max="12" step="1" value="${style.width}" data-${prefix}-width><span aria-hidden="true">px</span></span></label>
+      ${renderGeneoConnectionStrokeFields({ width: style.width, pattern: style.pattern, widthAttribute: `data-${prefix}-width`, patternAttribute: `data-${prefix}-pattern` })}
       ${renderGeneoPaintControl({ scope: 'connection-default', property: 'line' })}
       <fieldset class="geneo-connection-arrows"><legend class="geneo-setting-label">${escapeHtml(geneoText('controls.arrowheads'))}</legend><div class="geneo-connection-arrow-options">${GENEO_CONNECTION_ARROWS.map(value => `<label><input type="radio" name="${prefix}-arrows" value="${value}" data-${prefix}-arrows ${style.arrows === value ? 'checked' : ''}><span>${escapeHtml(geneoArrowLabel(value))}</span></label>`).join('')}</div></fieldset>
       <div class="geneo-person-card-radius-row geneo-connection-radius-row"><label class="geneo-field" for="geneoConnectionDefaultRadius"><span class="geneo-setting-label">${escapeHtml(geneoText('editor.cornerRadius'))}</span><span class="geneo-selection-help">0–32 px</span></label><input class="geneo-input" id="geneoConnectionDefaultRadius" type="number" min="0" max="32" step="1" value="${style.cornerRadius}" data-geneo-connection-default-radius></div>
@@ -221,8 +249,7 @@ function renderGeneoConnectionInspectorStyleFields(connection)
 {
     const style = geneoEffectiveConnectionStyle(connection);
     return `<div class="geneo-connection-style-fields" data-geneo-connection-fields="inspector">
-      <div class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoText('controls.pattern'))}</span><button type="button" class="geneo-connection-default-pattern" data-geneo-connection-inspector-pattern aria-label="${escapeHtml(`${geneoText('controls.pattern')}: ${geneoPatternLabel(style.pattern)}`)}" title="${escapeHtml(geneoPatternLabel(style.pattern))}" aria-haspopup="menu" aria-expanded="false" ${style.line.enabled ? '' : 'disabled'}>${renderGeneoConnectionLineSample(style.pattern)}<span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></button></div>
-      <div class="geneo-field"><label class="geneo-setting-label" for="geneoConnectionStrokeWidth">${escapeHtml(geneoText('editor.width'))}</label><span class="geneo-number-unit"><input class="geneo-input" id="geneoConnectionStrokeWidth" type="number" min="1" max="12" step="1" value="${style.width}" data-geneo-stroke-width="connection"><span aria-hidden="true">px</span></span></div>
+      ${renderGeneoConnectionStrokeFields({ width: style.width, pattern: style.pattern, widthAttribute: 'data-geneo-stroke-width="connection"', patternAttribute: 'data-geneo-connection-inspector-pattern', disabled: !style.line.enabled })}
       ${renderGeneoPaintControl({ scope: 'connection', id: connection.id, property: 'line' })}
       ${connection.kind === 'visual' ? `<fieldset class="geneo-connection-arrows"><legend class="geneo-setting-label">${escapeHtml(geneoText('controls.arrowheads'))}</legend><div class="geneo-connection-arrow-options">${GENEO_CONNECTION_ARROWS.map(value => `<label><input type="radio" name="geneo-inspector-arrows" value="${value}" data-geneo-connection-arrows ${style.arrows === value ? 'checked' : ''}><span>${escapeHtml(geneoArrowLabel(value))}</span></label>`).join('')}</div></fieldset>` : ''}
       <div class="geneo-person-card-radius-row geneo-connection-radius-row"><label class="geneo-field" for="geneoConnectionRadius"><span class="geneo-setting-label">${escapeHtml(geneoText('editor.cornerRadius'))}</span><span class="geneo-selection-help">0–32 px</span></label><input class="geneo-input" id="geneoConnectionRadius" type="number" min="0" max="32" step="1" value="${style.cornerRadius}" data-geneo-connection-radius></div>
@@ -327,7 +354,7 @@ function renderGeneoConnectionToolPanel()
 {
     if (state.geneoTool !== 'connect' || !geneoConnectionToolRuntime.panelOpen) return '';
     const style = geneoConnectionToolStyle();
-    return `<section class="geneo-tool-settings geneo-connection-tool-panel" data-geneo-connection-panel role="toolbar" aria-label="${escapeHtml(geneoText('editor.connectionSettings'))}"><div class="geneo-connection-tool-row">${renderGeneoConnectionPurposeButton()}<button type="button" class="geneo-connection-choice" data-geneo-connection-tool-pattern aria-label="${escapeHtml(`${geneoText('controls.pattern')}: ${geneoPatternLabel(style.pattern)}`)}" title="${escapeHtml(geneoPatternLabel(style.pattern))}" aria-haspopup="menu" aria-expanded="false">${renderGeneoConnectionLineSample(style.pattern)}${icon.chevron}</button><button type="button" class="geneo-connection-tool-swatch geneo-paint-swatch" data-geneo-connection-tool-swatch data-geneo-paint-scope="connection-tool" data-geneo-paint-id="" data-geneo-paint-property="line" data-geneo-paint-open style="${geneoPaintSwatchStyle(style.line)}" aria-label="${escapeHtml(`${geneoText('sidebar.connectionColor')}: ${style.line.color}`)}" title="${escapeHtml(geneoText('sidebar.connectionColor'))}" aria-haspopup="dialog" aria-expanded="false"><span></span></button><label class="geneo-connection-tool-width"><input type="number" min="1" max="12" step="1" value="${style.width}" data-geneo-connection-tool-width aria-label="${escapeHtml(`${geneoText('editor.width')} (px)`)}" title="${escapeHtml(`${geneoText('editor.width')} (px)`)}"><span aria-hidden="true">px</span></label><button type="button" class="geneo-connection-choice" data-geneo-connection-tool-arrows aria-label="${escapeHtml(`${geneoText('controls.arrowheads')}: ${geneoArrowLabel(style.arrows)}`)}" title="${escapeHtml(`${geneoText('controls.arrowheads')}: ${geneoArrowLabel(style.arrows)}`)}" aria-haspopup="menu" aria-expanded="false">${renderGeneoConnectionArrowSample(style.arrows)}${icon.chevron}</button><span class="geneo-connection-tool-divider" aria-hidden="true"></span><button type="button" class="geneo-connection-tool-icon" data-geneo-connection-tool-reset aria-label="${escapeHtml(geneoText('editor.resetToBoardDefaults'))}" title="${escapeHtml(geneoText('editor.resetToBoardDefaults'))}">${icon.undo}</button><button type="button" class="geneo-connection-tool-icon" data-geneo-connection-panel-close aria-label="${escapeHtml(geneoText('editor.closeConnectionSettings'))}" title="${escapeHtml(geneoText('editor.closeConnectionSettings'))}">${icon.close}</button></div></section>`;
+    return `<section class="geneo-tool-settings geneo-connection-tool-panel" data-geneo-connection-panel role="toolbar" aria-label="${escapeHtml(geneoText('editor.connectionSettings'))}"><div class="geneo-connection-tool-row">${renderGeneoConnectionPurposeButton()}<button type="button" class="geneo-connection-tool-swatch geneo-paint-swatch" data-geneo-connection-tool-swatch data-geneo-paint-scope="connection-tool" data-geneo-paint-id="" data-geneo-paint-property="line" data-geneo-paint-open style="${geneoPaintSwatchStyle(style.line)}" aria-label="${escapeHtml(`${geneoText('sidebar.connectionColor')}: ${style.line.color}`)}" title="${escapeHtml(geneoText('sidebar.connectionColor'))}" aria-haspopup="dialog" aria-expanded="false"><span></span></button><label class="geneo-connection-tool-width"><input type="number" min="1" max="12" step="1" value="${style.width}" data-geneo-connection-tool-width aria-label="${escapeHtml(`${geneoText('editor.width')} (px)`)}" title="${escapeHtml(`${geneoText('editor.width')} (px)`)}"><span aria-hidden="true">px</span></label>${renderGeneoLineStyleButton(style.pattern, 'data-geneo-connection-tool-pattern', geneoText('controls.pattern'), { compact: true })}<button type="button" class="geneo-connection-choice" data-geneo-connection-tool-arrows aria-label="${escapeHtml(`${geneoText('controls.arrowheads')}: ${geneoArrowLabel(style.arrows)}`)}" title="${escapeHtml(`${geneoText('controls.arrowheads')}: ${geneoArrowLabel(style.arrows)}`)}" aria-haspopup="menu" aria-expanded="false">${renderGeneoConnectionArrowSample(style.arrows)}${icon.chevron}</button><span class="geneo-connection-tool-divider" aria-hidden="true"></span><button type="button" class="geneo-connection-tool-icon" data-geneo-connection-tool-reset aria-label="${escapeHtml(geneoText('editor.resetToBoardDefaults'))}" title="${escapeHtml(geneoText('editor.resetToBoardDefaults'))}">${icon.undo}</button><button type="button" class="geneo-connection-tool-icon" data-geneo-connection-panel-close aria-label="${escapeHtml(geneoText('editor.closeConnectionSettings'))}" title="${escapeHtml(geneoText('editor.closeConnectionSettings'))}">${icon.close}</button></div></section>`;
 }
 
 function renderGeneoCreationToolPanel(tool)
@@ -337,7 +364,7 @@ function renderGeneoCreationToolPanel(tool)
     if (state.geneoTool !== active || !settings.panelOpen) return '';
     const appearance = settings.appearance;
     const swatch = property => `<button type="button" class="geneo-connection-tool-swatch geneo-paint-swatch ${appearance[property].enabled ? '' : 'is-none'}" data-geneo-creation-swatch="${property}" data-geneo-paint-scope="creation-tool" data-geneo-paint-id="${tool}" data-geneo-paint-property="${property}" data-geneo-paint-open style="${geneoPaintSwatchStyle(appearance[property])}" aria-label="${escapeHtml(`${geneoPaintSubjectLabel(geneoPaintSubject(property, [tool]))}: ${appearance[property].enabled ? appearance[property].color : geneoText('sidebar.none')}`)}" title="${escapeHtml(geneoPaintSubjectLabel(geneoPaintSubject(property, [tool])))}" aria-haspopup="dialog" aria-expanded="false"><span></span></button>`;
-    const pattern = `<button type="button" class="geneo-connection-choice" data-geneo-creation-pattern="${tool}" aria-label="${escapeHtml(`${geneoText('controls.pattern')}: ${geneoPatternLabel(appearance.strokePattern)}`)}" title="${escapeHtml(geneoStrokeFieldLabel('pattern', [tool]))}" aria-haspopup="menu" aria-expanded="false">${renderGeneoConnectionLineSample(appearance.strokePattern)}${icon.chevron}</button>`;
+    const pattern = renderGeneoLineStyleButton(appearance.strokePattern, `data-geneo-creation-pattern="${tool}"`, geneoStrokeFieldLabel('pattern', [tool]), { compact: true });
     const width = `<label class="geneo-connection-tool-width"><input type="number" min="1" max="12" step="1" value="${appearance.strokeWidth}" data-geneo-creation-width="${tool}" aria-label="${escapeHtml(`${geneoStrokeFieldLabel('width', [tool])} (px)`)}" title="${escapeHtml(`${geneoStrokeFieldLabel('width', [tool])} (px)`)}"><span aria-hidden="true">px</span></label>`;
     const shape = tool === 'shape';
     const shapeChoice = shape ? `<button type="button" class="geneo-connection-choice geneo-creation-shape-choice" data-geneo-creation-shape-kind aria-label="${escapeHtml(`${geneoText('editor.shapeType')}: ${geneoShapeDisplayLabel(settings.shapeKind)}`)}" title="${escapeHtml(geneoText('editor.shapeType'))}" aria-haspopup="menu" aria-expanded="false"><span class="geneo-shape-option-preview shape-${escapeHtml(settings.shapeKind)}" aria-hidden="true"></span>${icon.chevron}</button>` : '';
@@ -402,36 +429,53 @@ function renderGeneoConnectionSplitTool()
       `;
 }
 
+// Line styles or arrowheads as drawn samples; their names are for assistive technology and tooltips.
+function openGeneoLineSampleMenu(anchor, { values, current, label, nameOf, sampleOf, choose })
+{
+    if (!(anchor instanceof HTMLElement) || closeGeneoOpenMenuOnTrigger(anchor)) return;
+    closeMenu();
+    const menu = document.createElement('div');
+    menu.className = 'menu-popover tool-options-menu geneo-line-sample-menu';
+    menu.id = 'projectMenu';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', label);
+    menu.innerHTML = values.map(value => `<button type="button" role="menuitemradio" aria-label="${escapeHtml(nameOf(value))}" title="${escapeHtml(nameOf(value))}" aria-checked="${current === value}" data-geneo-line-sample="${value}">${sampleOf(value)}</button>`).join('');
+    document.body.appendChild(menu);
+    positionAnchoredActionMenu(menu, anchor, { align: 'left' });
+    if (window.innerWidth <= BREAKPOINTS.tablet) mountMobileChoiceSheet(menu, anchor, label);
+    const target = [...anchor.attributes].find(({ name }) => /^data-geneo-(?!line-style$)/.test(name));
+    menu.addEventListener('click', event =>
+    {
+        const value = event.target.closest('[data-geneo-line-sample]')?.dataset.geneoLineSample;
+        if (!value) return;
+        closeMenu();
+        choose(value);
+        // The choice can draw the controls again; the same control keeps the focus.
+        if (!anchor.isConnected && target) main.querySelector(`[${target.name}="${CSS.escape(target.value)}"]`)?.focus({ preventScroll: true });
+    });
+    bindMenuLifecycle(anchor, { ignoreScrollWithin: anchor.closest('[data-geneo-connection-panel], [data-geneo-creation-panel], .geneo-inspector') });
+}
+
+// `commit` gets the new style; without it the button takes the value and reports a change, like a select.
+function openGeneoLineStyleMenu(anchor, commit = null, current = anchor.value)
+{
+    const choose = commit || (value =>
+    {
+        anchor.value = value;
+        anchor.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    openGeneoLineSampleMenu(anchor, { values: GENEO_LINE_PATTERNS, current, label: geneoText('controls.pattern'),
+        nameOf: geneoPatternLabel, sampleOf: value => renderGeneoConnectionLineSample(value), choose });
+}
+
 function openGeneoConnectionStyleMenu(anchor, choice = 'pattern', scope = 'tool')
 {
-    if (!(anchor instanceof HTMLElement)) return;
-    if (closeGeneoOpenMenuOnTrigger(anchor)) return;
-    closeMenu();
     const style = scope === 'default' ? selectedGeneographDiagram().connectionDefaults
         : scope === 'connection' ? geneoEffectiveConnectionStyle(selectedGeneographConnection())
             : scope === 'multi' ? { [choice]: geneoSharedConnectionValue(selectedGeneographConnections(), connection => geneoEffectiveConnectionStyle(connection)[choice]) }
                 : geneoConnectionToolStyle();
-    const arrows = choice === 'arrows';
-    const values = arrows ? GENEO_CONNECTION_ARROWS : GENEO_CONNECTION_PATTERNS;
-    const label = arrows ? geneoText('controls.arrowheads') : geneoText('editor.connectionPattern');
-    const rect = anchor.getBoundingClientRect();
-    const menu = document.createElement('div');
-    menu.className = 'menu-popover tool-options-menu';
-    menu.id = 'projectMenu';
-    menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', label);
-    menu.innerHTML = values.map(value => `<button type="button" role="menuitemradio" aria-label="${escapeHtml(arrows ? geneoArrowLabel(value) : geneoPatternLabel(value))}" title="${escapeHtml(arrows ? geneoArrowLabel(value) : geneoPatternLabel(value))}" aria-checked="${style[choice] === value}" data-geneo-connector="${value}">${arrows ? renderGeneoConnectionArrowSample(value) : renderGeneoConnectionLineSample(value)}</button>`).join('');
-    document.body.appendChild(menu);
-    menu.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 12))}px`;
-    menu.style.top = `${rect.bottom + menu.offsetHeight + 7 <= window.innerHeight - 12
-        ? rect.bottom + 7 : Math.max(12, rect.top - menu.offsetHeight - 7)}px`;
-    if (window.innerWidth <= BREAKPOINTS.tablet) mountMobileChoiceSheet(menu, anchor, label);
-    anchor.setAttribute('aria-expanded', 'true');
-    menu.addEventListener('click', event =>
+    const commit = value =>
     {
-        const button = event.target.closest('[data-geneo-connector]');
-        if (!button) return;
-        const value = button.dataset.geneoConnector;
         if (scope === 'default')
         {
             if (style[choice] !== value)
@@ -440,7 +484,6 @@ function openGeneoConnectionStyleMenu(anchor, choice = 'pattern', scope = 'tool'
                 selectedGeneographDiagram().connectionDefaults[choice] = value;
                 touchGeneographBoard();
             }
-            closeMenu();
             refreshGeneographConnectionsRetained();
             return;
         }
@@ -454,14 +497,12 @@ function openGeneoConnectionStyleMenu(anchor, choice = 'pattern', scope = 'tool'
                 else connection.style[choice] = value;
                 touchGeneographBoard();
             }
-            closeMenu();
             refreshGeneographConnectionsRetained(connection ? [connection] : []);
             return;
         }
         if (scope === 'multi')
         {
             geneoCommitMultiConnectionAppearance(choice, value);
-            closeMenu();
             return;
         }
         geneoConnectionToolStyle();
@@ -474,11 +515,12 @@ function openGeneoConnectionStyleMenu(anchor, choice = 'pattern', scope = 'tool'
         if (value === selectedGeneographDiagram().connectionDefaults[choice]) delete geneoConnectionToolRuntime.overrides[choice];
         else geneoConnectionToolRuntime.overrides[choice] = value;
         geneoConnectionToolRuntime.panelOpen = true;
-        closeMenu();
         if (anchor.closest('[data-geneo-connection-panel]')) refreshGeneoConnectionToolUi();
         else refreshGeneographToolChrome();
-    });
-    bindMenuLifecycle(anchor, { ignoreScrollWithin: anchor.closest('[data-geneo-connection-panel], .geneo-inspector') });
+    };
+    if (choice === 'pattern') openGeneoLineStyleMenu(anchor, commit, style.pattern);
+    else openGeneoLineSampleMenu(anchor, { values: GENEO_CONNECTION_ARROWS, current: style.arrows, label: geneoText('controls.arrowheads'),
+        nameOf: geneoArrowLabel, sampleOf: renderGeneoConnectionArrowSample, choose: commit });
 }
 
 function normalizeGeneographContentKind(

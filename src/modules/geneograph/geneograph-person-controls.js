@@ -1202,7 +1202,7 @@ function bindGeneographPersonMultiAppearance(root = main)
             let value = input.value;
             if (key === 'strokePattern')
             {
-                if (!['solid', 'dashed'].includes(value)) return;
+                if (!GENEO_LINE_PATTERNS.includes(value)) return;
             }
             else
             {

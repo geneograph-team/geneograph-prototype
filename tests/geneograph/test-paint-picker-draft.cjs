@@ -118,7 +118,7 @@ assert.deepEqual(applied[1], ['background', false, 'user']);
 console.log('Rich-text adapter preserves palette, selected range, one format operation and stale-content protection.');
 
 
-const previewSource = source
+const previewSource = 'const GENEO_LINE_PATTERNS = ["solid", "dashed", "dotted", "alternating"];\n' + source
     + slice(read('geneograph-editor-core.js'), 'geneoStrokeDash(', 'geneoConnectionDashArray(')
     + slice(sidebar, 'geneoResolveVisibleNodeAppearance(', 'geneoTextContrastRatio(')
     + slice(sidebar, 'geneoApplyLiveNodePaint(', 'applyGeneoPaintTargetToDom(')

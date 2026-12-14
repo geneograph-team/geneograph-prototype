@@ -117,6 +117,13 @@ const canvasAppearance = context.geneoAppearance({ stroke: paint },
 assert.equal(canvasAppearance.stroke.color, paint.color);
 assert.equal(canvasAppearance.stroke.enabled, false);
 assert.equal(canvasAppearance.strokePattern, 'solid');
+for (const strokePattern of ['dashed', 'dotted', 'alternating'])
+{
+    assert.equal(context.geneoAppearance({ strokePattern }, { strokePattern: 'solid' }, 'shape').strokePattern, strokePattern);
+    assert.equal(context.geneoAppearance({}, { strokePattern }, 'panel').strokePattern, strokePattern, 'a default line style is inherited');
+    assert.equal(context.normalizeGeneoCardAppearances({ neutral: { strokePattern } }).neutral.strokePattern, strokePattern);
+}
+assert.equal(context.geneoAppearance({ strokePattern: 'wavy' }, { strokePattern: 'dashed' }, 'shape').strokePattern, 'dashed');
 const inheritedStroke = context.geneoAppearance({ strokeWidth: 4, strokePattern: 'dashed' }, {}, 'person');
 assert.equal(inheritedStroke.styleOverrides.strokeWidth, false);
 assert.equal(inheritedStroke.styleOverrides.strokePattern, false);
@@ -881,7 +888,7 @@ malformedBoard.boards[0].thumb = false;
 malformedBoard.boards[0].extraBoardField = true;
 malformedBoard.boards[0].diagram.extraDiagramField = true;
 const boardMetadataErrors = context.prepareProjectDraft(project, malformedBoard).errors;
-for (const diagnostic of ['.thumb must be text', '.extraBoardField is unexpected', '.diagram.extraDiagramField is unexpected', '.title must be nonempty text', '.description must be text', '.favorite must be boolean', '.archived must be boolean', '.collectionIds must be an array', '.modifiedAt must be a valid timestamp', 'retired display date modified', 'canvas contains retired field gridVisible', '.canvas.snapToGrid must be boolean', '.canvas.extraCanvasField is unexpected', 'retired paint field strokeColor', '.appearance.strokePattern must be solid or dashed', '.appearance.shadowEnabled must be boolean or null', '.appearance.extraAppearanceField is unexpected', '.backgroundPaint.legacyOpacity is unexpected', 'retired paint field color', 'unsupported type or invalid geometry', '.locked must be boolean', '.name must be text of at most 80', '.order must be numeric', '.extraNodeField is unexpected', 'invalid connection route', 'invalid drawing points'])
+for (const diagnostic of ['.thumb must be text', '.extraBoardField is unexpected', '.diagram.extraDiagramField is unexpected', '.title must be nonempty text', '.description must be text', '.favorite must be boolean', '.archived must be boolean', '.collectionIds must be an array', '.modifiedAt must be a valid timestamp', 'retired display date modified', 'canvas contains retired field gridVisible', '.canvas.snapToGrid must be boolean', '.canvas.extraCanvasField is unexpected', 'retired paint field strokeColor', '.appearance.strokePattern must be solid, dashed, dotted or alternating', '.appearance.shadowEnabled must be boolean or null', '.appearance.extraAppearanceField is unexpected', '.backgroundPaint.legacyOpacity is unexpected', 'retired paint field color', 'unsupported type or invalid geometry', '.locked must be boolean', '.name must be text of at most 80', '.order must be numeric', '.extraNodeField is unexpected', 'invalid connection route', 'invalid drawing points'])
     assert.ok(boardMetadataErrors.some(error => error.includes(diagnostic)), diagnostic);
 const malformedCollectionRows = JSON.parse(before);
 malformedCollectionRows.places[0] = null;

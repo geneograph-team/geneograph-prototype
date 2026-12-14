@@ -4,7 +4,7 @@ const GENEO_NODE_TYPES = new Set(['person', 'image', 'sticky', 'text', 'panel', 
 const GENEO_SHAPE_KINDS = Object.freeze(['rectangle', 'ellipse', 'diamond', 'triangle', 'hexagon'].map(id => ({ id })));
 const GENEO_STROKE_WIDTH_MIN = 1;
 const GENEO_STROKE_WIDTH_MAX = 12;
-const GENEO_CONNECTION_PATTERNS = ['solid', 'dashed', 'dotted', 'alternating'];
+const GENEO_LINE_PATTERNS = ['solid', 'dashed', 'dotted', 'alternating'];
 const GENEO_CONNECTION_ARROWS = ['none', 'start', 'end', 'both'];
 const GENEO_NODE_TYPE_LABEL_KEYS = ['person', 'image', 'place', 'sticky', 'text', 'shape', 'drawing', 'panel'];
 let geneoConnectionToolRuntime = { boardId: '', overrides: {}, panelOpen: false };
@@ -36,7 +36,7 @@ function geneoNormalizeConnectionDefaults(value)
         line: normalizeGeneoPaint(value?.line, fallback.line),
         lineOverride: value?.lineOverride === true,
         width: Math.round(geneoNumber(value?.width, fallback.width, GENEO_STROKE_WIDTH_MIN, GENEO_STROKE_WIDTH_MAX)),
-        pattern: GENEO_CONNECTION_PATTERNS.includes(value?.pattern) ? value.pattern : fallback.pattern,
+        pattern: GENEO_LINE_PATTERNS.includes(value?.pattern) ? value.pattern : fallback.pattern,
         arrows: GENEO_CONNECTION_ARROWS.includes(value?.arrows) ? value.arrows : fallback.arrows,
         cornerRadius: Math.round(geneoNumber(value?.cornerRadius, fallback.cornerRadius, 0, 32)),
         showRelationshipDates: typeof value?.showRelationshipDates === 'boolean'
@@ -49,7 +49,7 @@ function geneoNormalizeConnectionOverrides(value, kind = 'visual')
     const result = {};
     if (value?.line) result.line = normalizeGeneoPaint(value.line, geneoDefaultConnectionStyle().line);
     if (Number.isInteger(value?.width) && value.width >= GENEO_STROKE_WIDTH_MIN && value.width <= GENEO_STROKE_WIDTH_MAX) result.width = value.width;
-    if (GENEO_CONNECTION_PATTERNS.includes(value?.pattern)) result.pattern = value.pattern;
+    if (GENEO_LINE_PATTERNS.includes(value?.pattern)) result.pattern = value.pattern;
     if (kind === 'visual' && GENEO_CONNECTION_ARROWS.includes(value?.arrows)) result.arrows = value.arrows;
     if (Number.isInteger(value?.cornerRadius) && value.cornerRadius >= 0 && value.cornerRadius <= 32)
         result.cornerRadius = value.cornerRadius;
@@ -70,11 +70,18 @@ function geneoConnectionToolStyle()
     return { ...(selectedGeneographDiagram()?.connectionDefaults || geneoDefaultConnectionStyle()), ...geneoConnectionToolRuntime.overrides };
 }
 
-// Dashes of an item's outline or drawn line: 8/7 up to 2 px, then longer with the width, so round
-// line ends never close the gaps. canvas.css repeats this rule for the items drawn by the browser.
+// Dashes of an item's outline or drawn line. Thin ones are longer than on canvas lines, so round
+// line ends never close the gaps.
 function geneoStrokeDash(pattern, width)
 {
-    return pattern === 'dashed' ? [Math.max(8, width * 4), Math.max(7, width * 3)] : [];
+    if (pattern === 'dashed') return [Math.max(8, width * 4), Math.max(7, width * 3)];
+    const unit = Math.max(2, width);
+    return { dotted: [unit, unit * 3], alternating: [unit * 2, unit * 2, unit * 6, unit * 2] }[pattern] || [];
+}
+
+function geneoStrokeDashArray(pattern, width)
+{
+    return geneoStrokeDash(pattern, width).join(' ') || 'none';
 }
 
 function geneoConnectionDashArray(pattern, width)

@@ -138,7 +138,7 @@ function validateSampleGeneographBoardNodes(sampleBoard)
                     warn(`Node ${node.id} has an invalid ${property} paint`);
                 }
             });
-            if (!['solid', 'dashed'].includes(node.appearance?.strokePattern))
+            if (!GENEO_LINE_PATTERNS.includes(node.appearance?.strokePattern))
             {
                 warn(`Node ${node.id} has an invalid stroke pattern`);
             }
@@ -299,7 +299,7 @@ function validateSampleGeneographBoardConnections(sampleBoard)
         || !Number.isInteger(diagram.connectionDefaults?.width)
         || diagram.connectionDefaults.width < GENEO_STROKE_WIDTH_MIN
         || diagram.connectionDefaults.width > GENEO_STROKE_WIDTH_MAX
-        || !GENEO_CONNECTION_PATTERNS.includes(diagram.connectionDefaults?.pattern)
+        || !GENEO_LINE_PATTERNS.includes(diagram.connectionDefaults?.pattern)
         || !GENEO_CONNECTION_ARROWS.includes(diagram.connectionDefaults?.arrows)
         || !Number.isInteger(diagram.connectionDefaults?.cornerRadius)
         || diagram.connectionDefaults.cornerRadius < 0
@@ -342,7 +342,7 @@ function validateSampleGeneographBoardConnections(sampleBoard)
             {
                 warn(`Connection ${connection.id} has an invalid stroke width`);
             }
-            if (connection.style?.pattern !== undefined && !GENEO_CONNECTION_PATTERNS.includes(connection.style.pattern))
+            if (connection.style?.pattern !== undefined && !GENEO_LINE_PATTERNS.includes(connection.style.pattern))
             {
                 warn(`Connection ${connection.id} has an invalid line pattern`);
             }

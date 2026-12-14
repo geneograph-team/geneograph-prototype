@@ -509,7 +509,7 @@ function normalizeGeneoCardAppearances(value, radius = 8)
             stroke: normalizeGeneoPaint(entry.stroke, fallback.stroke),
             text: normalizeGeneoPaint(entry.text, fallback.text, { forceEnabled: true }),
             strokeWidth: Math.round(geneoNumber(entry.strokeWidth, fallback.strokeWidth, 1, 12)),
-            strokePattern: entry.strokePattern === 'dashed' ? 'dashed' : 'solid',
+            strokePattern: GENEO_LINE_PATTERNS.includes(entry.strokePattern) ? entry.strokePattern : 'solid',
             cornerRadius: Math.round(geneoNumber(entry.cornerRadius, radius, 0, 32)),
             paintOverrides: {
                 fill: entry.paintOverrides?.fill === true,

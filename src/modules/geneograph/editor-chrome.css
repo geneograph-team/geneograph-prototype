@@ -893,10 +893,12 @@
     min-width: 216px;
 }
 
-.tool-options-menu [data-geneo-connector] {
+.geneo-line-sample-menu { min-width: 0; }
+
+.geneo-line-sample-menu [data-geneo-line-sample] {
     justify-content: center;
-    min-width: 150px;
-    min-height: 42px;
+    min-height: 34px;
+    padding: 6px 12px;
 }
 
 .tool-options-menu .geneo-line-sample {
@@ -975,22 +977,20 @@
 .geneo-creation-tool-panel .geneo-connection-choice .geneo-shape-option-preview { margin-right: auto; }
 .geneo-panel-draft.shape-preview { border: 0; background: transparent; }
 .geneo-panel-draft.shape-preview .geneo-shape-svg { width: 100%; height: 100%; }
-.geneo-panel-draft.shape-preview .geneo-shape-svg :is(rect, ellipse, path) { fill: var(--geneo-node-bg); stroke: var(--geneo-node-stroke); stroke-width: var(--geneo-node-stroke-width); }
-.geneo-panel-draft.shape-preview.stroke-dashed .geneo-shape-svg :is(rect, ellipse, path) { stroke-dasharray: max(8px, 4 * var(--geneo-node-stroke-width)) max(7px, 3 * var(--geneo-node-stroke-width)); }
 .geneo-connection-style-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .geneo-connection-style-fields > .geneo-field { min-width: 0; }
 .geneo-connection-arrows { grid-column: 1 / -1; }
 .geneo-connection-style-fields > .geneo-paint-row { grid-column: 1 / -1; }
 .geneo-connection-date-default { grid-column: 1 / -1; }
 .geneo-connection-radius-row { grid-column: 1 / -1; }
-.geneo-connection-default-pattern { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-width: 0; height: var(--control-height); padding: 0 42px 0 var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--surface-input); color: var(--text-primary); cursor: pointer; }
-.geneo-connection-default-pattern .geneo-line-sample { width: 120px; max-width: calc(100% - 22px); height: 16px; }
-.geneo-connection-default-pattern .common-select-chevron { right: 14px; }
-.geneo-connection-default-pattern:hover { background: var(--surface-card-hover); border-color: var(--border-strong); }
-.geneo-connection-default-pattern:is(:hover, [aria-expanded="true"]) .common-select-chevron { color: var(--text-primary); }
-.geneo-connection-default-pattern[aria-expanded="true"] .common-select-chevron svg { transform: rotate(-90deg); }
-.geneo-connection-default-pattern:focus-visible { outline: 2px solid var(--brand-green-300); outline-offset: 2px; }
-.geneo-connection-default-pattern:disabled { opacity: .55; cursor: not-allowed; }
+.geneo-line-style-button { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-width: 0; height: var(--control-height); padding: 0 42px 0 var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--surface-input); color: var(--text-primary); cursor: pointer; }
+.geneo-line-style-button .geneo-line-sample { width: 120px; max-width: calc(100% - 22px); height: 16px; }
+.geneo-line-style-button .common-select-chevron { right: 14px; }
+.geneo-line-style-button:hover { background: var(--surface-card-hover); border-color: var(--border-strong); }
+.geneo-line-style-button:is(:hover, [aria-expanded="true"]) .common-select-chevron { color: var(--text-primary); }
+.geneo-line-style-button[aria-expanded="true"] .common-select-chevron svg { transform: rotate(-90deg); }
+.geneo-line-style-button:focus-visible { outline: 2px solid var(--brand-green-300); outline-offset: 2px; }
+.geneo-line-style-button:disabled { opacity: .55; cursor: not-allowed; }
 .geneo-connection-arrows { min-width: 0; margin: 0; padding: 0; border: 0; }
 .geneo-connection-arrows legend { margin-bottom: 8px; }
 .geneo-connection-arrow-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }

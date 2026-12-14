@@ -56,8 +56,6 @@
 }
 .geneo-card-default-group { display: grid; gap: 12px; padding-block: 12px; border-top: 1px solid var(--border-default); }
 .geneo-card-default-group h3 { margin: 0; font-size: 14px; }
-.geneo-card-default-dimensions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.geneo-card-default-dimensions .geneo-field { min-width: 0; }
 .geneo-canvas-reset { padding: 16px; border-top: 1px solid var(--border-default); }
 .geneo-canvas-reset .button { width: 100%; }
 .geneo-node.geneo-object-dimmed { opacity: .38; }
@@ -161,6 +159,37 @@
     overflow: visible;
     cursor: move;
     outline: 0;
+}
+
+/* A dashed, dotted or short-long outline, centred on the item's edge and under its content. */
+.geneo-node:is(.stroke-dashed, .stroke-dotted, .stroke-alternating) {
+    border-color: transparent;
+}
+
+.geneo-node-outline {
+    position: absolute;
+    z-index: -1;
+    inset: calc(-1 * var(--geneo-node-stroke-width));
+    width: calc(100% + 2 * var(--geneo-node-stroke-width));
+    height: calc(100% + 2 * var(--geneo-node-stroke-width));
+    overflow: visible;
+    pointer-events: none;
+}
+
+.geneo-node-outline rect {
+    fill: none;
+    stroke: var(--geneo-node-stroke);
+    stroke-width: var(--geneo-node-stroke-width);
+    stroke-dasharray: var(--geneo-node-dash, none);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.geneo-node.stroke-none > .geneo-node-outline,
+.geneo-node[data-geneo-canvas-overlay] > .geneo-node-outline,
+.geneo-node-panel[data-geneo-panel-underlay] > .geneo-node-outline {
+    display: none;
 }
 
 .geneo-canvas-stage.connection-tool,
@@ -1665,12 +1694,10 @@
     fill: var(--geneo-node-bg);
     stroke: var(--geneo-node-stroke);
     stroke-width: var(--geneo-node-stroke-width);
+    stroke-dasharray: var(--geneo-node-dash, none);
+    stroke-linecap: round;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
-}
-
-.geneo-node-shape.stroke-dashed .geneo-shape-svg :is(rect, ellipse, polygon, path) {
-    stroke-dasharray: max(8px, 4 * var(--geneo-node-stroke-width)) max(7px, 3 * var(--geneo-node-stroke-width));
 }
 
 .geneo-node-shape.stroke-none .geneo-shape-svg :is(rect, ellipse, polygon, path) {
@@ -1705,6 +1732,7 @@
     fill: none;
     stroke: var(--geneo-node-stroke);
     stroke-width: var(--geneo-node-stroke-width);
+    stroke-dasharray: var(--geneo-node-dash, none);
     stroke-linecap: round;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
@@ -1719,10 +1747,6 @@
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
     pointer-events: stroke;
-}
-
-.geneo-node-drawing.stroke-dashed .geneo-drawing-line {
-    stroke-dasharray: max(8px, 4 * var(--geneo-node-stroke-width)) max(7px, 3 * var(--geneo-node-stroke-width));
 }
 
 .geneo-node-drawing.stroke-none .geneo-drawing-line {
@@ -1783,14 +1807,15 @@
     font-weight: 600;
 }
 
-.geneo-stroke-settings {
+.geneo-stroke-fields {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-    gap: var(--space-3);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-column: 1 / -1;
+    gap: 12px;
 }
 
-.geneo-stroke-settings .geneo-field {
+.geneo-stroke-fields > .geneo-field {
+    min-width: 0;
     align-content: start;
 }
 
@@ -2594,8 +2619,8 @@
 }
 
 /* The canvas centres a border on the item's edge and draws the photo over its inner half. */
-.geneo-export-host .geneo-node-image:not(.stroke-none) {
-    outline: calc(var(--geneo-node-stroke-width) / 2) var(--geneo-node-stroke-style) var(--geneo-node-stroke);
+.geneo-export-host .geneo-node-image.stroke-solid {
+    outline: calc(var(--geneo-node-stroke-width) / 2) solid var(--geneo-node-stroke);
 }
 
 .geneo-export-host .geneo-node-image:not(.stroke-none) .geneo-node-content {
@@ -2605,8 +2630,8 @@
     height: auto;
 }
 
-/* PNG draws both parts; only the outer one may show, or their dashes would not line up. */
-.geneo-export-snapshot .geneo-node-image:not(.stroke-none) {
+/* PNG draws both parts; only the outer one may show. */
+.geneo-export-snapshot .geneo-node-image.stroke-solid {
     border-color: transparent;
 }
 

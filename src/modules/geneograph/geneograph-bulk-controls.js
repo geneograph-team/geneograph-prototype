@@ -337,7 +337,7 @@ function bindGeneographGenericBulkControls(root = main)
         }
         if (property === 'strokePattern')
         {
-            if (['solid', 'dashed'].includes(input.value)) commitAppearance(property, '', input.value);
+            if (GENEO_LINE_PATTERNS.includes(input.value)) commitAppearance(property, '', input.value);
             return;
         }
         if (input.value.trim() === '' || !input.checkValidity()) { input.reportValidity(); return; }

@@ -1091,15 +1091,16 @@ function geneoApplyLiveNodePaint(node, element, diagram = selectedGeneographDiag
     const visible = geneoResolveVisibleNodeAppearance(node, diagram);
     const { fill, stroke, text } = visible;
     const style = element.style;
-    const pattern = (visible.strokePattern || node.appearance.strokePattern) === 'dashed' ? 'dashed' : 'solid';
+    const pattern = visible.strokePattern || node.appearance.strokePattern;
+    const strokeWidth = visible.strokeWidth ?? node.appearance.strokeWidth;
     style.setProperty('--geneo-node-bg', geneoPaintCssColor(fill));
     style.setProperty('--geneo-node-gap-bg', geneoPersonActionGapColor(fill));
     style.setProperty('--geneo-node-stroke', geneoPaintCssColor(stroke));
-    style.setProperty('--geneo-node-stroke-style', stroke?.enabled ? pattern : 'none');
-    style.setProperty('--geneo-node-stroke-width', `${visible.strokeWidth ?? node.appearance.strokeWidth}px`);
+    style.setProperty('--geneo-node-stroke-style', stroke?.enabled ? 'solid' : 'none');
+    style.setProperty('--geneo-node-stroke-width', `${strokeWidth}px`);
+    style.setProperty('--geneo-node-dash', geneoStrokeDashArray(pattern, strokeWidth));
     style.setProperty('--geneo-node-text', geneoPaintCssColor(text));
-    element.classList.toggle('stroke-solid', Boolean(stroke?.enabled) && pattern === 'solid');
-    element.classList.toggle('stroke-dashed', Boolean(stroke?.enabled) && pattern === 'dashed');
+    for (const value of GENEO_LINE_PATTERNS) element.classList.toggle(`stroke-${value}`, Boolean(stroke?.enabled) && pattern === value);
     element.classList.toggle('stroke-none', !stroke?.enabled);
     const shadow = geneoEffectiveNodeShadow(node, diagram, fill);
     element.classList.toggle('geneo-shadow-on', Boolean(shadow));
@@ -1137,16 +1138,7 @@ function applyGeneoPaintTargetToDom(reference, { invalidateScene = true } = {})
         const personNodes = selectedGeneographDiagram()?.nodes.filter(node => node.type === 'person') || [];
         personNodes.forEach(node =>
         {
-            const element = main.querySelector(`[data-geneo-node="${CSS.escape(node.id)}"]`);
-            if (!element) return;
-            const visible = geneoResolveVisibleNodeAppearance(node);
-            element.style.setProperty('--geneo-node-bg', geneoPaintCssColor(visible.fill));
-            element.style.setProperty('--geneo-node-gap-bg', geneoPersonActionGapColor(visible.fill));
-            element.style.setProperty('--geneo-node-stroke', geneoPaintCssColor(visible.stroke));
-            element.style.setProperty('--geneo-node-text', geneoPaintCssColor(visible.text));
-            geneoUpdatePersonPaintVariables(element, visible, selectedGeneographDiagram());
-            element.style.setProperty('--geneo-node-stroke-style', visible.stroke?.enabled ? visible.strokePattern : 'none');
-            element.style.setProperty('--geneo-node-stroke-width', `${visible.strokeWidth}px`);
+            geneoApplyLiveNodePaint(node, main.querySelector(`[data-geneo-node="${CSS.escape(node.id)}"]`));
         });
         if (invalidateScene) geneoInvalidateSceneNodePaint(personNodes.map(node => node.id));
     }
@@ -1369,6 +1361,11 @@ function syncGeneoPaintUi(reference, sourceInput = null, applyToDom = true)
     if (target.scope === 'node' && target.property === 'stroke')
     {
         const pattern = main.querySelector('[data-geneo-stroke-pattern="node"]');
+        if (pattern) pattern.disabled = !target.paint.enabled;
+    }
+    if (target.scope === 'card-default' && target.property === 'stroke')
+    {
+        const pattern = main.querySelector(`[data-geneo-card-default-stroke-pattern="${CSS.escape(target.id)}"]`);
         if (pattern) pattern.disabled = !target.paint.enabled;
     }
     if (target.scope === 'connection')
