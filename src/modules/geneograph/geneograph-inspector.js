@@ -2382,6 +2382,30 @@ function renderGeneographNodeInspector(
       `;
 }
 
+// Parent-child lines: the recorded type for each parent of the line's child.
+function renderGeneographParentageSection(connection)
+{
+    const family = connection.kind === 'family-child' ? getGeneographFamily(connection.familyId) : null;
+    const childId = geneoPersonIdForNode(connection.target.nodeId);
+    const child = family?.children.find(item => item.personId === childId);
+    if (!child || !family.partnerIds.length) return '';
+    return renderGeneographInspectorSection({
+        context: 'connection',
+        id: 'relationship',
+        title: geneoText('pickers.relationshipDetails'),
+        content: `<div class="geneo-relationship-editor" role="group" aria-label="${escapeHtml(parentChildRelationshipTypeFieldLabel())}">
+          ${family.partnerIds.map((parentId, index) =>
+          {
+              const type = PARENT_CHILD_RELATIONSHIP_TYPES.find(value => geneoBoardParentageValue(value) === geneoChildParentageType(child, parentId));
+              return `<div class="geneo-field">
+                <label for="geneoParentageType${index}" data-user-content>${escapeHtml(geneoPersonDisplayName(getGeneographPerson(parentId)))}</label>
+                <span class="common-select-shell"><select class="common-select" id="geneoParentageType${index}" data-geneo-parentage-type="${escapeHtml(parentId)}">${parentChildRelationshipTypeOptions(type)}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></span>
+              </div>`;
+          }).join('')}
+        </div>`
+    });
+}
+
 function renderGeneographConnectionInspector(
     connection
 )
@@ -2483,7 +2507,7 @@ function renderGeneographConnectionInspector(
                 </div>
               `
             })
-            : '';
+            : renderGeneographParentageSection(connection);
 
     const appearanceContent = `
         <div class="geneo-connection-type-row"><span class="geneo-connection-type-label">${connection.kind === 'visual' ? icon.link : icon.tree}<span>${escapeHtml(connection.kind === 'visual' ? geneoText('connect.purpose.visual') : geneoText('inspector.familyRelationship'))}</span></span>${connection.kind !== 'visual' ? `<button class="geneo-type-convert" type="button" data-geneo-make-visual>${escapeHtml(geneoText('makeVisual.confirm'))}</button>` : ''}</div>

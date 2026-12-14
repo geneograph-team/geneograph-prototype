@@ -1134,6 +1134,8 @@ function bindGeneographInspectorActions(root)
         });
         relationshipEditor.addEventListener('genealogy-date-committed', commit);
     }
+    root.querySelectorAll('[data-geneo-parentage-type]').forEach(select =>
+        select.addEventListener('change', () => saveGeneographParentageType(select)));
     root.querySelector('[data-geneo-show-relationship-dates]')?.addEventListener('change', event =>
     {
         const connection = selectedGeneographConnection(); if (!connection) return;

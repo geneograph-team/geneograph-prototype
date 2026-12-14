@@ -249,6 +249,36 @@ assert.equal(geneoPersonDisplayName({ ...rupertCopy, treePersonId: '' }, linkedB
 state.language = 'en';
 assert.equal(geneoPersonDisplayName(rupertCopy, linkedBoard), 'Rupert Purrington');
 
+// A parent-child line records a type for each parent. The biological check reads the same
+// per-parent types, and Sync reviews the change without touching Family Tree.
+const couple = fixture(false, 'parentage');
+state.selectedGeneoBoardId = couple.board.id;
+const secondParent = { ...structuredClone(couple.parent), id: 'parentage-second', treePersonId: null, gender: 'female' };
+couple.parent.gender = 'male';
+couple.board.diagram.people.push(secondParent);
+const coupleFamily = couple.board.diagram.families[0];
+const coupleChild = coupleFamily.children[0];
+delete coupleChild.parentChildTypes;
+coupleChild.parentageType = 'biological';
+assert.equal(setGeneographParentageType(coupleFamily, couple.child.id, couple.parent.id, 'Adoptive'), true);
+assert.equal(serialize(coupleChild), serialize({ personId: couple.child.id, parentageType: 'adoptive' }));
+assert.equal(setGeneographParentageType(coupleFamily, couple.child.id, couple.parent.id, 'Biological'), true);
+coupleFamily.partnerIds.push(secondParent.id);
+coupleFamily.children.push({ personId: 'parentage-sibling', parentageType: 'biological' });
+const familiesBefore = serialize(sampleData.families);
+assert.ok(geneoBiologicalParentText(couple.child.id, 'female'));
+assert.equal(setGeneographParentageType(coupleFamily, couple.child.id, secondParent.id, 'Unknown parentage'), true);
+assert.equal(setGeneographParentageType(coupleFamily, couple.child.id, secondParent.id, 'Unknown parentage'), false);
+assert.equal(serialize(coupleChild.parentChildTypes), serialize({ [couple.parent.id]: 'biological', [secondParent.id]: 'unknown' }));
+assert.equal(serialize(coupleFamily.children[1]), serialize({ personId: 'parentage-sibling', parentageType: 'biological' }));
+assert.equal(serialize(geneoBiologicalParentIds(couple.child.id)), serialize([couple.parent.id]));
+assert.equal(geneoBiologicalParentText(couple.child.id, 'female'), '');
+assert.ok(geneoBiologicalParentText(couple.child.id, 'male'));
+assert.equal(geneoBiologicalParentText(couple.child.id, 'male', couple.parent.id), '');
+assert.equal(geneoReviewParentType(coupleFamily, coupleChild, secondParent.id), 'Unknown parentage');
+assert.equal(geneoReviewParentType(coupleFamily, coupleChild, couple.parent.id), 'Biological');
+assert.equal(serialize(sampleData.families), familiesBefore);
+
 // The person dialog writes nothing on an unchanged save, even when the date
 // field round-trips its text in another language, and keeps unedited vital fields.
 const formPerson = structuredClone(linkedBoard.diagram.people.find(person => person.birth?.state === 'known'));

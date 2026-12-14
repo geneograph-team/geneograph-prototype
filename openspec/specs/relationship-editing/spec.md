@@ -117,6 +117,25 @@ SHALL preserve their existing status semantics.
 - **WHEN** the user chooses Living before saving
 - **THEN** the new relative is saved as Living
 
+### Requirement: Edit parentage on a canvas parent-child line
+
+The inspector of a single selected Geneograph parent-child line SHALL show Relationship details above Appearance, with one relationship type control for each parent in the line's canvas family. A change SHALL apply only to that child and parent, as one undo step on the canvas, and SHALL NOT change Family Tree until the researcher applies it in Sync.
+
+#### Scenario: Change one parent of a couple
+
+- **WHEN** a researcher changes the type for one of two parents, including to Unknown parentage
+- **THEN** the other parent's type and the child's siblings stay unchanged, Undo restores the previous type, and Sync lists a parentage difference only for the changed parent when the people are linked
+
+#### Scenario: Reject a second biological father or mother
+
+- **WHEN** Biological is chosen for a parent whose sex already has a biological parent recorded for the child on the canvas, or when two biological parents are already recorded
+- **THEN** the type stays as it was and a message names the recorded parent or parents. Add parent on the canvas reads the same type for each parent
+
+#### Scenario: Several lines selected
+
+- **WHEN** more than one connection is selected
+- **THEN** no parentage control is shown
+
 ### Requirement: One parentage rule set for editing and validation
 
 Relationship editing and detached project and board validation SHALL apply the same parentage rules. A person SHALL NOT be their own parent, and parent links SHALL NOT form a cycle. The editor SHALL check a proposed parent link in a fixed order: both people given, both available in the active project, not self-parentage, not already linked (for new links), then no descendant or ancestor loop.

@@ -330,12 +330,12 @@ function geneoRelativeFamilyDefault(relative)
         : choices.length === 1 ? choices[0].value : '';
 }
 
-// Why a new parent of this sex cannot be biological on this canvas; empty when one can be added.
-function geneoBiologicalParentText(childId, gender)
+// Why a parent of this sex cannot be biological on this canvas; empty when one can be.
+// exceptParentId leaves out the parent whose own type is being changed.
+function geneoBiologicalParentText(childId, gender, exceptParentId = '')
 {
-    const parentIds = new Set(selectedGeneographDiagram().families.flatMap(family =>
-        family.children.some(child => child.personId === childId && child.parentageType === 'biological') ? family.partnerIds : []));
-    const parents = [...parentIds].map(id => getGeneographPerson(id)).filter(Boolean);
+    const parents = geneoBiologicalParentIds(childId).filter(id => id !== exceptParentId)
+        .map(id => getGeneographPerson(id)).filter(Boolean);
     return biologicalParentRecordedText(parents.map(parent => ({ name: geneoPersonDisplayName(parent), gender: parent.gender })), gender);
 }
 
@@ -434,8 +434,7 @@ function geneoValidateRelativeConfiguration(relative, config, person = null)
     }
     if (config.detailType === 'Biological' && childId)
     {
-        const existingParents = [...new Set(diagram.families.flatMap(family => family.children.some(child => child.personId === childId && child.parentageType === 'biological') ? family.partnerIds : []))];
-        const combined = [...new Set([...existingParents, ...parents])];
+        const combined = [...new Set([...geneoBiologicalParentIds(childId), ...parents])];
         if (combined.length > 2 || ['male', 'female'].some(gender => combined.filter(id => (id === person?.id ? person : getGeneographPerson(id))?.gender === gender).length > 1))
             message = geneoText('relatives.nonBiologicalType');
     }
@@ -445,7 +444,7 @@ function geneoValidateRelativeConfiguration(relative, config, person = null)
     {
         const children = diagram.families.filter(family => family.partnerIds.length === 1 && family.partnerIds[0] === anchor.personId).flatMap(family => family.children);
         if (children.some(child => reaches(child.personId, person.id))) message = geneoText('connect.reasons.ancestryCycle');
-        if (children.some(child => child.parentageType === 'biological') && person.gender !== 'unknown'
+        if (children.some(child => geneoChildParentageType(child, anchor.personId) === 'biological') && person.gender !== 'unknown'
             && getGeneographPerson(anchor.personId)?.gender === person.gender)
             message = geneoText('relatives.keepParentLinks');
     }

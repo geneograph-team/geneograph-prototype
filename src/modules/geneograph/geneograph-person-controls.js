@@ -49,6 +49,32 @@ function saveGeneographPartnerRelationship(editor)
     return true;
 }
 
+function saveGeneographParentageType(select)
+{
+    const connection = selectedGeneographConnection();
+    const family = connection?.kind === 'family-child' ? getGeneographFamily(connection.familyId) : null;
+    const childId = geneoPersonIdForNode(connection?.target.nodeId);
+    const child = family?.children.find(item => item.personId === childId);
+    if (!child) return false;
+    const parentId = select.dataset.geneoParentageType;
+    const current = geneoChildParentageType(child, parentId);
+    const conflict = select.value === 'Biological' && current !== 'biological'
+        ? geneoBiologicalParentText(childId, getGeneographPerson(parentId)?.gender, parentId) : '';
+    if (conflict)
+    {
+        select.value = PARENT_CHILD_RELATIONSHIP_TYPES.find(value => geneoBoardParentageValue(value) === current);
+        showToast(conflict);
+        return false;
+    }
+    const beforeSnapshot = geneoSnapshot();
+    if (!setGeneographParentageType(family, childId, parentId, select.value)) return false;
+    geneoPushHistorySnapshot(beforeSnapshot);
+    touchGeneographBoard();
+    renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
+    requestAnimationFrame(() => main.querySelector(`#${CSS.escape(select.id)}`)?.focus({ preventScroll: true }));
+    return true;
+}
+
 function bindGeneographInspectorNameField(root = main)
 {
     const input =

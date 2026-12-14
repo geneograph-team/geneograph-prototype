@@ -173,6 +173,39 @@ function geneoBoardParentageValue(type)
     return !type || type === 'Unknown parentage' ? 'unknown' : type.toLowerCase();
 }
 
+function geneoChildParentageType(child, parentId)
+{
+    return child?.parentChildTypes?.[parentId] || child?.parentageType || 'unknown';
+}
+
+// Parents recorded as biological for this child in any family on the canvas.
+function geneoBiologicalParentIds(childId)
+{
+    return [...new Set(selectedGeneographDiagram().families.flatMap(family =>
+    {
+        const child = family.children.find(item => item.personId === childId);
+        return child ? family.partnerIds.filter(id => geneoChildParentageType(child, id) === 'biological') : [];
+    }))];
+}
+
+// A couple records a type for each parent; parentageType then repeats the first parent's type.
+function setGeneographParentageType(family, childId, parentId, type)
+{
+    const child = family.children.find(item => item.personId === childId);
+    const value = geneoBoardParentageValue(type);
+    if (!child || !family.partnerIds.includes(parentId) || geneoChildParentageType(child, parentId) === value) return false;
+    if (family.partnerIds.length === 1)
+    {
+        child.parentageType = value;
+        delete child.parentChildTypes;
+        return true;
+    }
+    child.parentChildTypes = Object.fromEntries(family.partnerIds.map(id =>
+        [id, id === parentId ? value : geneoChildParentageType(child, id)]));
+    child.parentageType = child.parentChildTypes[family.partnerIds[0]];
+    return true;
+}
+
 function addGeneographChildToFamily(familyId, childPersonId, target)
 {
     const diagram = selectedGeneographDiagram(); const family = getGeneographFamily(familyId); if (!family) return null;
