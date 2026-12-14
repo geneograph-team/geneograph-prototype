@@ -166,6 +166,7 @@
   },
   "makeFamily": {
     "action": "Make family line",
+    "heading": "Choose the relationship",
     "help": "Choose what the line means. Partners start as married and children as biological, and you can change that here afterwards. The line then takes part in Family Tree sync. Family Tree records do not change until you apply a sync.",
     "partners": "{{names}} are partners",
     "siblings": "{{names}} are siblings",

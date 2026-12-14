@@ -510,6 +510,7 @@ Make family line SHALL turn selected visual lines between people into family lin
 - **WHEN** the menu opens for one visual line between two people
 - **THEN** it SHALL offer partners, either person as the other's parent, and siblings
 - **AND** when lines to children are attached to it, it SHALL also offer partners together with those children
+- **AND** a single meaning SHALL still be shown as a choice, long names SHALL wrap inside their row, and a meaning that is not possible SHALL stay in the list with its reason
 
 #### Scenario: Converting lines to children
 - **WHEN** selected visual lines start from one line between two people, or from one person's card, and end on other people

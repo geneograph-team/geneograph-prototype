@@ -301,13 +301,13 @@ function openGeneoFamilyLineMenu(anchor)
     if (!choices.length) return;
     const menu = document.createElement('div');
     menu.id = 'projectMenu';
-    menu.className = 'menu-popover tool-options-menu geneo-purpose-menu geneo-family-line-menu';
+    menu.className = 'menu-popover app-action-menu geneo-family-line-menu';
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', geneoText('makeFamily.action'));
-    menu.innerHTML = choices.map((choice, index) =>
+    menu.innerHTML = `<div class="app-action-menu-heading" aria-hidden="true">${escapeHtml(geneoText('makeFamily.heading'))}</div>` + choices.map((choice, index) =>
     {
         const note = choice.reason || choice.note;
-        return `<button type="button" role="menuitem" data-family-line-choice="${index}" ${choice.reason ? 'aria-disabled="true"' : ''}><span><strong>${escapeHtml(choice.label)}</strong>${note ? `<small>${escapeHtml(note)}</small>` : ''}</span></button>`;
+        return `<button type="button" role="menuitem" data-family-line-choice="${index}" ${choice.reason ? 'aria-disabled="true"' : ''}><span><span class="geneo-family-line-label">${escapeHtml(choice.label)}</span>${note ? `<small>${escapeHtml(note)}</small>` : ''}</span></button>`;
     }).join('');
     document.body.appendChild(menu);
     positionAnchoredActionMenu(menu, anchor);
