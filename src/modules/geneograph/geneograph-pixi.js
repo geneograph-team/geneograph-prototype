@@ -2282,7 +2282,7 @@ var GeneoPixiRenderer = (function (global)
                 h1 = hashStr(h1, '|');
                 h1 = hashStr(h1, String(st.path || ''));
                 h2 = hashStr(h2, String(st.color || ''));
-                h2 = hashStr(h2, `:${st.width || 0}:${st.dash || ''}:${st.arrows?.length || 0}`);
+                h2 = hashStr(h2, `:${st.width || 0}:${st.dash || ''}:${st.arrowStyle || 'none'}`);
             }
         }
         return `${entries.length}:${h1}:${h2}`;

@@ -615,6 +615,23 @@ setImmediate(async () =>
     assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 0.2 }, [{ entries: scene2.connectionEntries }]), true);
     assert.notEqual(scene2._pixi.edgeChunks.get(0).graphics, firstChunkGraphics);
 
+    // Every arrowhead change repaints, including Start to End, which keeps one arrow.
+    const arrowEnds = { none: null, start: [{ x: 0, y: 0, ux: -1, uy: 0 }], end: [{ x: 80, y: 0, ux: 1, uy: 0 }] };
+    arrowEnds.both = [...arrowEnds.start, ...arrowEnds.end];
+    const paintArrows = arrowStyle =>
+    {
+        scene2.connectionEntries = [{ key: 'e1', stroke: { path: 'M 0 0 L 80 0', color: '#8899aa', width: 2,
+            arrows: arrowEnds[arrowStyle], arrowStyle } }];
+        assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 0.2 }, [{ entries: scene2.connectionEntries }]), true);
+        return scene2._pixi.edgeChunks.get(0).graphics;
+    };
+    for (const from of Object.keys(arrowEnds))
+        for (const to of Object.keys(arrowEnds))
+        {
+            const before = paintArrows(from);
+            assert.equal(paintArrows(to) === before, from === to, `arrowheads ${from} to ${to}`);
+        }
+
     const routes = Array.from({ length: 129 }, (_, index) => ({
         key: 'route-' + index, stroke: { path: 'M 0 0 L 10 10', color: '#666666', width: 2 }
     }));
