@@ -940,9 +940,10 @@
 .geneo-purpose-menu small { margin-top: 4px; color: var(--text-secondary); font-size: 12px; line-height: 1.4; white-space: normal; }
 .geneo-purpose-check { margin-left: auto; flex: 0 0 16px; }
 .geneo-purpose-check svg { width: 16px; height: 16px; }
-.geneo-connection-type-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 16px; }
+.geneo-connection-type-row { position: relative; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 16px; }
 .geneo-connection-type-label { display: inline-flex; align-items: center; gap: 8px; color: var(--text-primary); font-size: 13px; font-weight: 600; }
 .geneo-connection-type-label svg { width: 18px; height: 18px; color: var(--text-secondary); flex: 0 0 18px; }
+.geneo-connection-convert { display: inline-flex; align-items: center; gap: 4px; }
 .geneo-type-convert { width: auto; padding: 6px 8px; border: 1px solid var(--border-default); border-radius: 5px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
 .geneo-type-convert:hover { background: var(--surface-card-hover); color: var(--text-primary); }
 .geneo-type-convert:focus-visible { outline: 2px solid var(--brand-green-300); outline-offset: 2px; }

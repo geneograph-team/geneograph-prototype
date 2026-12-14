@@ -166,12 +166,10 @@
   },
   "makeVisual": {
     "needsParent": "Add a parent card before converting this connection.",
-    "title": "Make visual only?",
-    "body": "This removes the canvas relationship, not the people. The line will no longer be included in Family Tree sync. Family Tree records will not change.",
-    "sharedChildren": "Shared children will keep separate links to each parent.",
-    "connectFrom": "Connect visually from",
     "confirm": "Make visual only",
-    "boardChanged": "The canvas changed. Close this dialog and try again."
+    "help": "The line keeps its look but is no longer a family relationship on this canvas, so Family Tree sync leaves it out. Family Tree records do not change.",
+    "attachedToo_one": "{{count}} attached line also became visual.",
+    "attachedToo_other": "{{count}} attached lines also became visual."
   },
   "clipboard": {
     "cutAlreadyOnBoard": "Cut objects are already on this canvas.",

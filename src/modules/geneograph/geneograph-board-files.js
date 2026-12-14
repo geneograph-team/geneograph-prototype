@@ -327,6 +327,7 @@ function validateGeneographBoardFile(payload)
     for (const connection of diagram.connections)
     {
         if (!resolvable.has(connection.id) || !validShare(connection.source) || !validShare(connection.target)
+            || (connection.branchId !== undefined && typeof connection.branchId !== 'string')
             || (connection.visible !== undefined && typeof connection.visible !== 'boolean')
             || (connection.showRelationshipDates !== undefined
                 && typeof connection.showRelationshipDates !== 'boolean')

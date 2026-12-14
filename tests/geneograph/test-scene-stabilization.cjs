@@ -266,7 +266,8 @@ assert.equal(classSet.has('has-crop'), true);
 
 // Affected-node connector routing uses canonical source/target and family references.
 const canvasRender = read('geneograph-canvas-render.js');
-new Function('assert', section(canvasRender, 'renderGeneographConnectorsWithDiagnosticsBody', 'geneoPersonAvatarModel')
+new Function('assert', section(canvasRender, 'geneoConnectionArrowMarker', 'renderGeneographConnectors')
+    + section(canvasRender, 'renderGeneographConnectorsWithDiagnosticsBody', 'geneoPersonAvatarModel')
     + section(read('geneograph-connection-geometry.js'), 'geneoAttachedConnectionIds', 'geneoResolvableConnectionIds') + `
 const routed = [];
 const recorded = [];
@@ -316,7 +317,8 @@ assert.deepEqual(routed, ['fc', 'note', 'further', 'fp'], 'lines attached to a m
 `)(assert);
 
 // Sibling family buses reuse cached bus + children when unaffected, and match full recomputation when affected.
-new Function('assert', section(canvasRender, 'renderGeneographConnectorsWithDiagnosticsBody', 'geneoPersonAvatarModel')
+new Function('assert', section(canvasRender, 'geneoConnectionArrowMarker', 'renderGeneographConnectors')
+    + section(canvasRender, 'renderGeneographConnectorsWithDiagnosticsBody', 'geneoPersonAvatarModel')
     + section(read('geneograph-connection-geometry.js'), 'geneoAttachedConnectionIds', 'geneoResolvableConnectionIds') + `
 const routed = [];
 let recordedEntries = [];

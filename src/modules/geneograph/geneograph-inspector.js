@@ -1289,6 +1289,18 @@ function geneoCommitMultiConnectionPaint(field, value)
     renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
 }
 
+function renderGeneoConnectionTypeRow(connections)
+{
+    const visual = connections.every(connection => connection.kind === 'visual');
+    const mixed = !visual && connections.some(connection => connection.kind === 'visual');
+    const label = mixed ? 'sidebar.mixed' : visual ? 'connect.purpose.visual' : 'inspector.familyRelationship';
+    return `<div class="geneo-connection-type-row"><span class="geneo-connection-type-label">${visual ? icon.link : icon.tree}<span>${escapeHtml(geneoText(label))}</span></span>
+      ${visual ? '' : `<span class="geneo-connection-convert"><button class="geneo-type-convert" type="button" data-geneo-make-visual>${escapeHtml(geneoText('makeVisual.confirm'))}</button>
+        <button class="geneo-setting-info" type="button" aria-label="${escapeHtml(geneoText('inspector.moreAbout', { setting: geneoText('makeVisual.confirm') }))}"
+          aria-describedby="geneoMakeVisualHelp">${icon.help}</button>
+        <span class="geneo-setting-tooltip" id="geneoMakeVisualHelp" role="tooltip">${escapeHtml(geneoText('makeVisual.help'))}</span></span>`}</div>`;
+}
+
 function renderGeneographMultiConnectionAppearance(connections, mixed = false)
 {
     const shared = getter => geneoSharedConnectionValue(connections, getter);
@@ -1305,7 +1317,7 @@ function renderGeneographMultiConnectionAppearance(connections, mixed = false)
     const dates = partnerOnly ? shared(connection => geneoEffectiveShowRelationshipDates(connection)) : null;
     return renderGeneographInspectorSection({
         context: 'multi', id: mixed ? 'connectionAppearance' : 'appearance', title: geneoText('inspector.appearance'),
-        content: `<div class="geneo-connection-style-fields" data-geneo-connection-fields="multi">
+        content: `${renderGeneoConnectionTypeRow(connections)}<div class="geneo-connection-style-fields" data-geneo-connection-fields="multi">
           <div class="geneo-field"><span class="geneo-setting-label">${escapeHtml(geneoText('controls.pattern'))}</span>
             <button type="button" class="geneo-connection-default-pattern" data-geneo-connection-multi-pattern
               aria-label="${escapeHtml(`${geneoText('controls.pattern')}: ${pattern ? geneoPatternLabel(pattern) : geneoText('sidebar.mixed')}`)}"
@@ -2510,7 +2522,7 @@ function renderGeneographConnectionInspector(
             : renderGeneographParentageSection(connection);
 
     const appearanceContent = `
-        <div class="geneo-connection-type-row"><span class="geneo-connection-type-label">${connection.kind === 'visual' ? icon.link : icon.tree}<span>${escapeHtml(connection.kind === 'visual' ? geneoText('connect.purpose.visual') : geneoText('inspector.familyRelationship'))}</span></span>${connection.kind !== 'visual' ? `<button class="geneo-type-convert" type="button" data-geneo-make-visual>${escapeHtml(geneoText('makeVisual.confirm'))}</button>` : ''}</div>
+        ${renderGeneoConnectionTypeRow([connection])}
         ${renderGeneoConnectionInspectorStyleFields(connection)}
         ${family ? `<label class="geneo-check geneo-connection-date-default"><input type="checkbox" data-geneo-show-relationship-dates ${geneoEffectiveShowRelationshipDates(connection) ? 'checked' : ''}><span>${escapeHtml(geneoText('editor.showRelationshipDateOnBoard'))}</span></label>` : ''}
 

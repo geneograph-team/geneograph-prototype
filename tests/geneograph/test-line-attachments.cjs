@@ -1,7 +1,7 @@
 'use strict';
 
 // Visual lines that start from or end on other lines: where they meet, what
-// may connect, and which saved lines are valid.
+// may connect, which saved lines are valid, and how family lines become visual.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -28,7 +28,7 @@ const diagram = {
     ]
 };
 const context = vm.createContext({
-    GENEO_GRID_SIZE: 20, geneoNumber: (value, fallback) => Number.isFinite(value) ? value : fallback,
+    GENEO_GRID_SIZE: 20, GENEO_TOP_ROUTE_CLEARANCE: 28, snapGeneographCoordinate: value => Math.round(value / 20) * 20, geneoNumber: (value, fallback) => Number.isFinite(value) ? value : fallback,
     selectedGeneographDiagram: () => diagram,
     getGeneographNode: id => diagram.nodes.find(node => node.id === id) || null,
     getGeneographConnection: id => diagram.connections.find(item => item.id === id) || null,
@@ -92,4 +92,64 @@ assert.deepEqual(resolvable([line('two', 'visual', { connectionId: 'one' }, a), 
 assert.deepEqual(resolvable([line('one', 'visual', a, { connectionId: 'two' }), line('two', 'visual', { connectionId: 'one' }, b)]), [], 'a circle is invalid');
 assert.deepEqual(resolvable([line('self', 'visual', a, { connectionId: 'self' }), line('lost', 'visual', a, { connectionId: 'gone' })]), []);
 assert.deepEqual(resolvable([line('one', 'visual', a, b), line('kin', 'family-child', { connectionId: 'one' }, b)]), ['one'], 'only visual lines attach to lines');
+// Making family lines visual keeps the couple, every child and the drawing.
+const family = () => ({
+    canvas: { snapToGrid: true }, connectionDefaults: { arrows: 'end' },
+    nodes: [card('mother', 0, 0), card('father', 400, 0), card('one', 0, 400), card('two', 300, 400), card('three', 600, 400),
+        card('single', 1200, 0), card('kid', 1200, 400), card('sis', 1600, 400)],
+    families: [{ id: 'f', partnerIds: ['p-mother', 'p-father'], children: ['one', 'two', 'three'].map(id => ({ personId: 'p-' + id })) },
+        { id: 'g', partnerIds: ['p-single'], children: [{ personId: 'p-kid' }] },
+        { id: 's', partnerIds: [], children: [{ personId: 'p-kid' }, { personId: 'p-sis' }] }],
+    connections: [
+        line('couple', 'family-partner', { nodeId: 'mother', port: 'right' }, { nodeId: 'father', port: 'left' }, { familyId: 'f' }),
+        ...['one', 'two', 'three'].map(id => line(id + 'Line', 'family-child', { familyId: 'f', port: 'bottom' }, { nodeId: id, port: 'top' },
+            { familyId: 'f', route: { mode: 'auto', waypoints: [], railY: 260 } })),
+        line('kidLine', 'family-child', { nodeId: 'single', port: 'bottom' }, { nodeId: 'kid', port: 'top' }, { familyId: 'g' }),
+        line('sisters', 'family-sibling', { nodeId: 'kid', port: 'top' }, { nodeId: 'sis', port: 'top' }, { familyId: 's' }),
+        line('memo', 'visual', { nodeId: 'sis', port: 'bottom' }, { connectionId: 'couple' })
+    ]
+});
+Object.assign(context, { toasts: [], undo: 0, geneoToast: (key, options) => context.toasts.push([key, options?.count]),
+    geneoPushHistory: () => { context.undo++; }, touchGeneographBoard() {}, renderGeneographEditorPreserveScroll() {} });
+vm.runInContext(section(relationships, 'rebuildGeneographSiblingFamily', 'geneoVisualConnectionResult')
+    + section(relationships, 'makeGeneographConnectionsVisual', 'geneoRemoveUnattachedLines')
+    + section(read('geneograph-layout.js'), 'geneoFamilyPartnerNodes', 'geneoBoardContentBounds'), context);
+const convert = ids =>
+{
+    Object.assign(diagram, family());
+    context.toasts = []; context.undo = 0;
+    const before = diagram.connections.map(item => points(item.id));
+    run(`makeGeneographConnectionsVisual(${JSON.stringify(ids)}.map(getGeneographConnection))`);
+    assert.deepEqual(diagram.connections.map(item => points(item.id)), before, `converting ${ids} keeps the drawing`);
+    return Object.fromEntries(diagram.connections.map(item => [item.id, item]));
+};
+const kinds = lines => Object.values(lines).filter(item => item.kind !== 'visual').map(item => item.id);
+
+let lines = convert(['oneLine', 'twoLine', 'threeLine']);
+assert.deepEqual(kinds(lines), ['couple', 'kidLine', 'sisters'], 'the shared line converts with every child, and nothing else');
+assert.deepEqual(JSON.parse(JSON.stringify(lines.twoLine.source)), { connectionId: 'couple' }, 'children start between both parents');
+assert.deepEqual(diagram.families[0].children, []);
+assert.equal(lines.oneLine.style.arrows, 'none', 'a family line had no arrows');
+assert.deepEqual([context.undo, context.toasts], [1, []]);
+assert.equal(run('geneoFamilyChildBusGroups().buses.length'), 1, 'the children still share one line');
+assert.equal(run('geneoFamilyChildBusGroups().buses[0].arrowStart'), false);
+lines.threeLine.style.arrows = 'both';
+diagram.connections.forEach(item => { item.style.arrows ??= 'none'; });
+context.geneoEffectiveConnectionStyle = item => ({ width: 2, cornerRadius: 8, line: { enabled: true }, arrows: 'none', ...item.style });
+assert.equal(run('geneoFamilyChildBusGroups().buses[0].arrowStart'), true, 'one start arrow sits on the shared part');
+
+lines = convert(['twoLine']);
+assert.deepEqual(kinds(lines), ['couple', 'oneLine', 'threeLine', 'kidLine', 'sisters'], 'one child leaves the rest of the family as it is');
+assert.deepEqual(diagram.families[0].children.map(child => child.personId), ['p-one', 'p-three']);
+
+lines = convert(['couple']);
+assert.deepEqual(kinds(lines), ['kidLine', 'sisters'], 'a partner line takes its children with it');
+assert.deepEqual(diagram.families.map(item => item.id), ['g', 's']);
+assert.deepEqual(context.toasts, [['makeVisual.attachedToo', 3]]);
+assert.equal(context.undo, 1);
+assert.deepEqual(JSON.parse(JSON.stringify(lines.memo.target)), { connectionId: 'couple' }, 'lines attached before stay attached');
+
+lines = convert(['kidLine', 'sisters']);
+assert.deepEqual(JSON.parse(JSON.stringify(lines.kidLine.source)), { nodeId: 'single', port: 'bottom' });
+assert.deepEqual(diagram.families.map(item => item.id), ['f', 'g']);
 console.log('Geneograph lines attach to other lines.');

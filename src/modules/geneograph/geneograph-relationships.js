@@ -268,70 +268,64 @@ function commitGeneographConnection(source, target)
     touchGeneographBoard(); return true;
 }
 
-function openGeneoMakeVisualConfirmation(connection)
+// Turns family lines into visual ones that look the same. A partner line takes
+// the rest of its family with it: a line attached to a visual line is visual.
+// Lines of a couple then start from the middle of the line between the parents.
+function makeGeneographConnectionsVisual(connections)
 {
-    if (!connection || connection.kind === 'visual') return;
-    const boardId = selectedGeneographBoard()?.id;
-    const snapshot = geneoSnapshot();
-    const family = getGeneographFamily(connection.familyId);
-    const parents = geneoFamilyPartnerNodes(family, selectedGeneographDiagram());
-    const needsParent = Boolean(connection.source.familyId || connection.target.familyId);
-    if (needsParent && !parents.length) { geneoToast('makeVisual.needsParent'); return; }
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="geneoVisualTitle"><div class="modal-header"><h2 id="geneoVisualTitle">${escapeHtml(geneoText('makeVisual.title'))}</h2><button type="button" class="close-button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><p>${escapeHtml(geneoText('makeVisual.body'))}</p>${connection.kind === 'family-partner' && family?.children.length ? `<p>${escapeHtml(geneoText('makeVisual.sharedChildren'))}</p>` : ''}${needsParent ? `<div class="field"><label for="geneoVisualParent">${escapeHtml(geneoText('makeVisual.connectFrom'))}</label><select id="geneoVisualParent">${parents.map(node => `<option value="${escapeHtml(node.id)}" data-user-content>${escapeHtml(geneoNodeTitle(node))}</option>`).join('')}</select></div>` : ''}</div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button primary" type="button" data-geneo-confirm-visual>${escapeHtml(geneoText('makeVisual.confirm'))}</button></div></div>`);
-    modalBackdrop.querySelector('[data-geneo-confirm-visual]')?.addEventListener('click', () =>
+    const diagram = selectedGeneographDiagram();
+    const selectedIds = new Set(connections.filter(connection => connection.kind !== 'visual').map(connection => connection.id));
+    if (!diagram || !selectedIds.size) return;
+    const coupleIds = new Set(connections.filter(connection => connection.kind === 'family-partner' && connection.familyId)
+        .map(connection => connection.familyId));
+    const converted = diagram.connections.filter(connection => selectedIds.has(connection.id)
+        || connection.kind !== 'visual' && coupleIds.has(connection.familyId));
+    const routes = geneoFamilyChildBusGroups();
+    const visualEnd = reference =>
     {
-        if (selectedGeneographBoard()?.id !== boardId || geneoSnapshot() !== snapshot)
-        { geneoToast('makeVisual.boardChanged'); return; }
-        const current = getGeneographConnection(connection.id);
-        if (!current) return;
-        const diagram = selectedGeneographDiagram();
-        const visual = structuredClone(current);
-        if (needsParent)
-        {
-            const reference = { nodeId: modalBackdrop.querySelector('#geneoVisualParent').value, port: 'bottom' };
-            if (visual.source.familyId) visual.source = reference;
-            if (visual.target.familyId) visual.target = reference;
-        }
-        if (geneoConnectionCandidateExists(visual.source, visual.target, 'visual'))
-        { geneoToast('connect.exists'); return; }
-        geneoPushHistory();
-        if (current.kind === 'family-partner' && family)
-        {
-            family.partnerIds.filter(() => family.children.length).forEach(parentId =>
-            {
-                const parentNode = diagram.nodes.find(node => node.type === 'person' && node.personId === parentId);
-                const single = { id: createRuntimeId('geneo-family'), partnerIds: [parentId], children: [],
-                    relationshipType: 'Unknown relationship', relationshipStatus: 'active', events: [] };
-                diagram.families.push(single);
-                family.children.forEach(child =>
-                {
-                    const childNode = diagram.nodes.find(node => node.type === 'person' && node.personId === child.personId);
-                    single.children.push({
-                        personId: child.personId,
-                        parentageType: child.parentChildTypes?.[parentId] || child.parentageType
-                    });
-                    if (!childNode || !parentNode) return;
-                    const original = diagram.connections.find(item => item.kind === 'family-child' && item.familyId === family.id && item.target.nodeId === childNode.id);
-                    if (!diagram.connections.some(item => item.kind === 'family-child' && item.familyId === single.id && item.target.nodeId === childNode.id))
-                        diagram.connections.push({ ...(original ? structuredClone(original) : geneoCreateConnection('family-child', {}, {}, single.id)),
-                            id: createRuntimeId('geneo-connection'), familyId: single.id,
-                            source: { nodeId: parentNode.id, port: 'bottom' }, target: { nodeId: childNode.id, port: 'top' }, route: { mode: 'auto', waypoints: [] } });
-                });
-            });
-            diagram.connections = diagram.connections.filter(item => item.familyId !== family.id);
-            diagram.families = diagram.families.filter(item => item.id !== family.id);
-        }
-        else removeGeneographRelationship(current.id);
-        visual.kind = 'visual';
-        visual.familyId = null;
-        if (diagram.connectionDefaults.arrows !== 'none') visual.style.arrows = 'none';
-        delete visual.showRelationshipDates;
-        diagram.connections.push(visual);
-        selectGeneographConnection(visual.id);
-        touchGeneographBoard();
-        closeModal();
-        renderGeneographEditorPreserveScroll();
-    });
+        if (!reference.familyId) return { ...reference };
+        const couple = geneoPartnerConnectionForFamily(reference.familyId);
+        if (couple) return { connectionId: couple.id };
+        const parents = geneoFamilyPartnerNodes(getGeneographFamily(reference.familyId), diagram);
+        return parents.length === 1 ? { nodeId: parents[0].id, port: 'bottom' } : null;
+    };
+    const plans = converted.map(connection => ({ connection, familyId: connection.familyId, kind: connection.kind,
+        points: geneoConnectionPoints(connection, routes),
+        source: visualEnd(connection.source), target: visualEnd(connection.target) }));
+    if (plans.some(plan => !plan.source || !plan.target)) { geneoToast('makeVisual.needsParent'); return; }
+    if (plans.some(plan => geneoConnectionCandidateExists(plan.source, plan.target, 'visual'))) { geneoToast('connect.exists'); return; }
+    geneoPushHistory();
+    for (const { connection, kind, familyId, source, target } of plans)
+    {
+        Object.assign(connection, { kind: 'visual', familyId: null, source, target });
+        if (kind === 'family-child' && familyId) connection.branchId = familyId;
+        if (diagram.connectionDefaults.arrows !== 'none') connection.style.arrows = 'none';
+        delete connection.showRelationshipDates;
+    }
+    diagram.families = diagram.families.filter(family => !coupleIds.has(family.id));
+    for (const family of diagram.families)
+    {
+        const childIds = new Set(plans.filter(plan => plan.kind === 'family-child' && plan.familyId === family.id)
+            .map(plan => geneoPersonIdForNode(plan.target.nodeId)));
+        if (!childIds.size) continue;
+        diagram.connections.filter(connection => connection.kind === 'family-child' && connection.familyId === family.id)
+            .forEach(connection => childIds.delete(geneoPersonIdForNode(connection.target.nodeId)));
+        family.children = family.children.filter(child => !childIds.has(child.personId));
+    }
+    new Set(plans.filter(plan => plan.kind === 'family-sibling').map(plan => plan.familyId)).forEach(rebuildGeneographSiblingFamily);
+    // A family line may go around cards where a visual one would not: keep its drawn route.
+    const visualRoutes = geneoFamilyChildBusGroups();
+    for (const { connection, points } of plans)
+    {
+        const drawn = geneoConnectionPoints(connection, visualRoutes);
+        if (drawn.length === points.length && drawn.every((point, index) =>
+            Math.hypot(point.x - points[index].x, point.y - points[index].y) < 1)) continue;
+        connection.route = { mode: 'manual', waypoints: points.slice(1, -1).map(point => ({ ...point })) };
+    }
+    const alsoConverted = plans.length - selectedIds.size;
+    if (alsoConverted) geneoToast('makeVisual.attachedToo', { count: alsoConverted });
+    touchGeneographBoard();
+    renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
 }
 
 // Lines cannot stay attached to a line that is gone. Returns how many were removed.

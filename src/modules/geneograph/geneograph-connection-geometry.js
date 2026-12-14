@@ -397,6 +397,7 @@ function geneoFamilyChildBusGroups(diagram = selectedGeneographDiagram())
             start, ends, railY, lowerBound, upperBound,
             minX,
             maxX,
+            arrowStart: group.some(connection => ['start', 'both'].includes(geneoEffectiveConnectionStyle(connection, diagram).arrows)),
             style: geneoEffectiveConnectionStyle(group[0], diagram)
         };
         buses.push(bus);

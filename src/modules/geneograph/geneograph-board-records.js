@@ -989,6 +989,15 @@ function normalizeGeneographBoardRecord(board)
             });
         });
         const connectionIds = new Set();
+        const rawConnections = new Map((Array.isArray(source.connections) ? source.connections : []).filter(Boolean)
+            .map(connection => [connection.id, connection]));
+        // Branches share a trunk from a card, or from a plain line between two cards.
+        const keepsBranch = connection =>
+        {
+            const host = rawConnections.get(connection.source?.connectionId);
+            return connection.kind === 'visual' && typeof connection.branchId === 'string' && Boolean(connection.source?.nodeId
+                || host && host.kind !== 'family-child' && !host.branchId && host.source?.nodeId && host.target?.nodeId);
+        };
         const resolvable = geneoResolvableConnectionIds((Array.isArray(source.connections) ? source.connections : []).filter(Boolean), nodeIds, familyIds);
         (Array.isArray(source.connections) ? source.connections : []).forEach(connection =>
         {
@@ -1002,6 +1011,7 @@ function normalizeGeneographBoardRecord(board)
                     connection.name
                 ),
                 familyId: familyIds.has(connection.familyId) ? connection.familyId : null,
+                ...(keepsBranch(connection) ? { branchId: connection.branchId } : {}),
                 source: { ...connection.source }, target: { ...connection.target },
                 style: geneoNormalizeConnectionOverrides(connection.style, connection.kind),
                 ...(typeof connection.showRelationshipDates === 'boolean'
@@ -1012,7 +1022,7 @@ function normalizeGeneographBoardRecord(board)
                         x: geneoNumber(point?.x, 0, -GENEO_WORLD_LIMIT, GENEO_WORLD_LIMIT),
                         y: geneoNumber(point?.y, 0, -GENEO_WORLD_LIMIT, GENEO_WORLD_LIMIT)
                     })),
-                    ...(connection.kind === 'family-child' && connection.route?.mode !== 'manual'
+                    ...((connection.kind === 'family-child' || keepsBranch(connection)) && connection.route?.mode !== 'manual'
                         && Number.isFinite(connection.route?.railY)
                         ? { railY: geneoNumber(connection.route.railY, 0, -GENEO_WORLD_LIMIT, GENEO_WORLD_LIMIT) }
                         : {})

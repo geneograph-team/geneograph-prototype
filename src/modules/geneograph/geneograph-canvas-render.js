@@ -16,6 +16,26 @@ function renderGeneographConnectionSelectionControls(connection, points, style, 
     return { segments, waypoints };
 }
 
+function geneoConnectionArrowMarker(id, color)
+{
+    return `<defs><marker id="${escapeHtml(id)}" viewBox="0 0 8 8" markerWidth="5" markerHeight="5" refX="8" refY="4" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="${escapeHtml(color)}"></path></marker></defs>`;
+}
+
+// Tips and directions of the arrowheads a route is drawn with.
+function geneoConnectionArrowheads(points, arrowStyle)
+{
+    const heads = [];
+    for (const [style, route] of [['start', points], ['end', [...points].reverse()]])
+    {
+        if (![style, 'both'].includes(arrowStyle)) continue;
+        const [tip] = route;
+        const from = route.find(point => point.x !== tip.x || point.y !== tip.y);
+        const length = from ? Math.hypot(tip.x - from.x, tip.y - from.y) : 0;
+        if (length > .001) heads.push({ x: tip.x, y: tip.y, ux: (tip.x - from.x) / length, uy: (tip.y - from.y) / length });
+    }
+    return heads.length ? heads : null;
+}
+
 function renderGeneographConnectors(liveSvg = null, { publish = true, affectedNodeIds = null, collectEntries = null } = {})
 {
     if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure)
@@ -119,11 +139,14 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
             entries.push(entry);
             if (affectedKeys) affectedKeys.add(entry.key);
             const dash = geneoConnectionDashArray(bus.style.pattern, bus.style.width);
-            if (paint.enabled) entry.stroke = { path: busPath, color: geneoPaintCssColor(paint), width: bus.style.width, dash };
-            return entry.markup = `<g class="geneo-connection geneo-family-bus ${selected ? 'selected' : ''} ${paint.enabled ? '' : 'no-stroke'}" data-geneo-family-bus-group="${escapeHtml(bus.connectionIds.join(','))}">
+            const arrowStyle = bus.arrowStart ? 'start' : 'none';
+            const markerId = `geneo-arrow-${bus.connectionIds[0]}-start`;
+            if (paint.enabled) entry.stroke = { path: busPath, color: geneoPaintCssColor(paint), width: bus.style.width, dash, arrowStyle,
+                arrows: geneoConnectionArrowheads([bus.start, { x: bus.start.x, y: bus.railY }], arrowStyle) };
+            return entry.markup = `<g class="geneo-connection geneo-family-bus ${selected ? 'selected' : ''} ${paint.enabled ? '' : 'no-stroke'}" data-geneo-family-bus-group="${escapeHtml(bus.connectionIds.join(','))}">${bus.arrowStart ? geneoConnectionArrowMarker(markerId, geneoPaintCssColor(paint)) : ''}
               <path class="geneo-family-bus-hit" d="${trunkPath}" data-geneo-family-bus="${escapeHtml(bus.connectionIds.join(','))}" role="button" tabindex="0" aria-label="${escapeHtml(geneoText('scene.selectFamilyConnections'))}"></path>
               <path class="geneo-family-bus-hit geneo-family-bus-rail-hit" d="${railPath}" data-geneo-family-bus="${escapeHtml(bus.connectionIds.join(','))}" data-geneo-family-bus-rail role="button" tabindex="0" aria-label="${escapeHtml(geneoText('scene.moveFamilyRail'))}"></path>
-              <path class="geneo-connection-line" d="${busPath}" stroke="${escapeHtml(geneoPaintCssColor(paint))}" stroke-width="${bus.style.width}" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''}></path>
+              <path class="geneo-connection-line" d="${busPath}" stroke="${escapeHtml(geneoPaintCssColor(paint))}" stroke-width="${bus.style.width}" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''} ${bus.arrowStart ? `marker-start="url(#${escapeHtml(markerId)})"` : ''}></path>
               <path class="geneo-connection-selection-guide" d="${busPath}"></path>
             </g>`;
         }).filter(() => !publish).join('')}
@@ -169,58 +192,14 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
             const linePaint = style.line;
             const dash = geneoConnectionDashArray(style.pattern, style.width);
             const markerId = `geneo-arrow-${connection.id}`;
-            const marker = connection.kind === 'visual' && style.arrows !== 'none'
-                ? `<defs><marker id="${escapeHtml(markerId)}" viewBox="0 0 8 8" markerWidth="5" markerHeight="5" refX="8" refY="4" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="${escapeHtml(geneoPaintCssColor(linePaint))}"></path></marker></defs>` : '';
-            const arrowAttrs = marker ? `${['start', 'both'].includes(style.arrows) ? `marker-start="url(#${escapeHtml(markerId)})"` : ''} ${['end', 'both'].includes(style.arrows) ? `marker-end="url(#${escapeHtml(markerId)})"` : ''}` : '';
-            const arrows = [];
-            const arrowPoints = joined?.points || points;
-            if (marker && arrowPoints.length >= 2)
-            {
-                const pushArrow = (tip, from) =>
-                {
-                    const dx = tip.x - from.x;
-                    const dy = tip.y - from.y;
-                    const length = Math.hypot(dx, dy);
-                    if (length > 0.001) arrows.push({ x: tip.x, y: tip.y, ux: dx / length, uy: dy / length });
-                };
-                if (['start', 'both'].includes(style.arrows))
-                {
-                    const next = arrowPoints.find((point, index) => index > 0
-                        && (point.x !== arrowPoints[0].x || point.y !== arrowPoints[0].y));
-                    if (next) pushArrow(arrowPoints[0], next);
-                }
-                if (['end', 'both'].includes(style.arrows))
-                {
-                    const last = arrowPoints.at(-1);
-                    let previous = null;
-                    for (let index = arrowPoints.length - 2; index >= 0; index--)
-                    {
-                        if (arrowPoints[index].x !== last.x || arrowPoints[index].y !== last.y)
-                        {
-                            previous = arrowPoints[index];
-                            break;
-                        }
-                    }
-                    if (previous) pushArrow(last, previous);
-                }
-            }
+            // A branched line points back to its source once, on the shared part.
+            const arrowStyle = !bus ? style.arrows : ['end', 'both'].includes(style.arrows) ? 'end' : 'none';
+            const marker = arrowStyle !== 'none' ? geneoConnectionArrowMarker(markerId, geneoPaintCssColor(linePaint)) : '';
+            const arrowAttrs = marker ? `${['start', 'both'].includes(arrowStyle) ? `marker-start="url(#${escapeHtml(markerId)})"` : ''} ${['end', 'both'].includes(arrowStyle) ? `marker-end="url(#${escapeHtml(markerId)})"` : ''}` : '';
+            const arrows = geneoConnectionArrowheads(joined?.points || points, arrowStyle);
             if (linePaint.enabled)
-                entry.stroke = { path, color: geneoPaintCssColor(linePaint), width: style.width, dash,
-                    arrows: arrows.length ? arrows : null, arrowStyle: marker ? style.arrows : 'none' };
-            if (Array.isArray(collectEntries))
-            {
-                if (linePaint.enabled)
-                {
-                    entry.exportStroke = entry.stroke || {
-                        path,
-                        color: geneoPaintCssColor(linePaint),
-                        width: style.width,
-                        dash,
-                        arrows: arrows.length ? arrows : null,
-                        arrowStyle: marker ? style.arrows : 'none'
-                    };
-                }
-            }
+                entry.stroke = { path, color: geneoPaintCssColor(linePaint), width: style.width, dash, arrows, arrowStyle };
+            if (Array.isArray(collectEntries)) entry.exportStroke = entry.stroke;
             if (dateMarkup)
             {
                 entry.dateLabel = {
