@@ -119,6 +119,17 @@ assert.deepEqual(given({ first: 'Mary', middle: 'Ann', last: 'Moss' }), ['mary-a
 assert.equal(givenReason({ first: 'Mary An', last: 'Moss' })?.exact, true);
 assert.equal(givenReason({ first: 'Mary', last: 'Moss' })?.exact, false);
 assert.deepEqual(given({ first: 'Otto Fe', last: 'Whiskerfield' }), ['otto']);
+// A typed middle name matches the rest of a stored compound first name.
+const compound = person('compound', { first: 'Oliver Felix', middle: '', last: 'Whiskerfield', maiden: '' }, date(2024, 5, 18));
+const compoundIndex = Engine.createIndex([compound], [], [], 'p1',
+    { shownNames: () => ({ first: 'Оливер Феликс', last: 'Вискерфильд' }) });
+const compoundSearch = names => Engine.search(compoundIndex, query(names))[0];
+assert.equal(compoundSearch({ first: 'Oliver', middle: 'Felix' })?.personId, 'compound');
+assert.equal(compoundSearch({ first: 'Оливер', middle: 'Феликс' })?.personId, 'compound');
+assert.equal(compoundSearch({ middle: 'Felix', last: 'Whiskerfield' })?.personId, 'compound');
+assert.deepEqual(Array.from(compoundSearch({ first: 'Oliver', middle: 'Felix', last: 'Whiskerfield' })?.reasons
+    .filter(reason => reason.kind === 'name'), reason => reason.field), ['first', 'middle', 'last']);
+assert.equal(compoundSearch({ first: 'Oliver', middle: 'Xavier' }), undefined);
 
 const many = Array.from({ length: 10000 }, (_, i) => person('p-' + i, { first: 'Person' + i, middle: '', last: 'Surname' + (i % 200), maiden: '' }, date(1900 + i % 100, null, null)));
 const start = performance.now();

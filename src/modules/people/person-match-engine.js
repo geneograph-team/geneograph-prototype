@@ -125,9 +125,13 @@ const PersonMatchEngine = (() =>
         const givenAliases = aliases.map(parts => parts[0]);
         const middleAliases = aliases.filter(parts => parts.length > 2).flatMap(parts => parts.slice(1, -1));
         const surnameAliases = aliases.filter(parts => parts.length >= 2).map(parts => parts.at(-1));
+        // The rest of a compound first name, such as Felix in a stored first
+        // name "Oliver Felix", also matches a typed middle name.
+        const firstRemainders = [names.first, shown.first]
+            .map(value => splitWords(value).slice(1).join(' '));
         return {
             first: [names.first, shown.first, ...givenAliases].filter(meaningful),
-            middle: [names.middle, shown.middle, ...middleAliases].filter(meaningful),
+            middle: [names.middle, shown.middle, ...firstRemainders, ...middleAliases].filter(meaningful),
             last: [names.last, names.maiden, shown.last, shown.maiden, ...surnameAliases].filter(meaningful),
             maiden: [names.maiden, names.last, shown.maiden, shown.last, ...surnameAliases].filter(meaningful)
         };
