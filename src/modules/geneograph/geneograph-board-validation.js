@@ -311,6 +311,7 @@ function validateSampleGeneographBoardConnections(sampleBoard)
 
     const connectionIds =
         new Set();
+    const resolvable = geneoResolvableConnectionIds(diagram.connections, nodeIds, familyIds);
 
     diagram.connections
         .forEach(connection =>
@@ -355,6 +356,8 @@ function validateSampleGeneographBoardConnections(sampleBoard)
                 && typeof connection.showRelationshipDates !== 'boolean')
                 warn(`Connection ${connection.id} has an invalid relationship-date setting`);
 
+            if ((connection.source?.connectionId || connection.target?.connectionId) && !resolvable.has(connection.id))
+                warn(`Connection ${connection.id} is attached to a missing line or back to itself`);
             [
                 connection.source,
                 connection.target

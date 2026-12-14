@@ -322,10 +322,11 @@ function validateGeneographBoardFile(payload)
             || node.points.some(point => !Number.isFinite(point?.x) || !Number.isFinite(point?.y))))
             throw geneoBoardFileError('objectInvalid');
     }
+    const resolvable = geneoResolvableConnectionIds(diagram.connections, nodes, families);
+    const validShare = end => end.at === undefined || Number.isFinite(end.at) && end.at >= 0 && end.at <= 1;
     for (const connection of diagram.connections)
     {
-        const validEnd = end => end && (end.nodeId ? nodes.has(end.nodeId) : families.has(end.familyId));
-        if (!validEnd(connection.source) || !validEnd(connection.target)
+        if (!resolvable.has(connection.id) || !validShare(connection.source) || !validShare(connection.target)
             || (connection.visible !== undefined && typeof connection.visible !== 'boolean')
             || (connection.showRelationshipDates !== undefined
                 && typeof connection.showRelationshipDates !== 'boolean')

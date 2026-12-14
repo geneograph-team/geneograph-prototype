@@ -476,6 +476,8 @@ function deleteGeneographSelectionWithDiagnosticsBody({ detachFamilies = false }
     diagram.nodes = diagram.nodes.filter(item => !deletedIds.has(item.id));
     pruneGeneographBoardAssets(diagram);
     siblingFamilyIds.forEach(rebuildGeneographSiblingFamily);
+    const attachedCount = geneoRemoveUnattachedLines(diagram);
+    if (attachedCount) geneoToast('connect.attachedDeleted', { count: attachedCount });
     selectGeneographCanvas(); touchGeneographBoard(); renderGeneographEditorPreserveScroll();
 }
 
@@ -508,6 +510,11 @@ function geneoGroupMoveSnapshot(nodes)
 function geneoReferenceMovesWithNodes(reference, movingNodeIds)
 {
     if (reference?.nodeId) return movingNodeIds.has(reference.nodeId);
+    if (reference?.connectionId)
+    {
+        const host = getGeneographConnection(reference.connectionId);
+        return geneoReferenceMovesWithNodes(host?.source, movingNodeIds) && geneoReferenceMovesWithNodes(host?.target, movingNodeIds);
+    }
     if (!reference?.familyId) return false;
     const family = getGeneographFamily(reference.familyId);
     const partnerNodeIds = geneoFamilyPartnerNodes(family, selectedGeneographDiagram()).map(node => node.id);
@@ -527,7 +534,7 @@ function geneoConnectionMoveSnapshot(nodes, connections = selectedGeneographConn
           && geneoReferenceMovesWithNodes(connection.target, movingNodeIds);
         if (!selected && !followsNodes) return [];
         const manual = connection.route?.mode === 'manual';
-        if (!manual && connection.kind === 'family-child')
+        if (!manual && (geneoUsesFamilyRoute(connection) || connection.source.connectionId || connection.target.connectionId))
             routes ??= geneoFamilyChildBusGroups();
         const waypoints = manual
             ? (connection.route.waypoints || []).map(point => ({ ...point }))
@@ -701,6 +708,8 @@ function geneoConnectionReferencesMatch(source, target)
 {
     return source?.nodeId === target?.nodeId
         && source?.familyId === target?.familyId
+        && source?.connectionId === target?.connectionId
+        && source?.at === target?.at
         && source?.port === target?.port;
 }
 
@@ -710,7 +719,7 @@ function geneoConnectionTipText(source, target)
     if (!source.familyId && !target.familyId && !geneoPersonIdForNode(source.nodeId) && !geneoPersonIdForNode(target.nodeId))
         return null;
     const result = canCreateGeneographConnection(source, target, geneoConnectionToolRuntime.purpose);
-    if (result.valid && geneoConnectionCandidateExists(source, target, result.kind)) return { text: geneoText('connect.exists'), invalid: true };
+    if (result.valid && geneoConnectionCandidateExists(result.source || source, result.target || target, result.kind)) return { text: geneoText('connect.exists'), invalid: true };
     if (result.valid && result.kind === 'visual') return geneoConnectionToolRuntime.purpose === 'visual'
         ? { text: geneoText('itemFilter.types.visual'), invalid: false } : null;
     if (!result.valid) return { text: result.reason, invalid: true };
@@ -782,7 +791,33 @@ function updateGeneographConnectionTip()
     tip.style.top = `${top}px`;
 }
 
-function setGeneographConnectionHoverTarget(element)
+// Shows where a line drawn now would attach to the line under the pointer.
+function geneoShowLineAttachPoint(scene, reference)
+{
+    let point = scene.svg?.querySelector('[data-geneo-line-attach]');
+    if (!reference)
+    {
+        if (!point) return;
+        if (geneoCanvasRuntime.connectionHoverTarget?.element === point) setGeneographConnectionHoverTarget(null);
+        point.remove();
+        return;
+    }
+    if (!point)
+    {
+        point = document.createElementNS(scene.svg.namespaceURI, 'circle');
+        point.setAttribute('class', 'geneo-line-attach');
+        point.dataset.geneoLineAttach = '';
+        scene.svg.append(point);
+    }
+    const { x, y } = geneoConnectionPoint(reference);
+    // Far enough out, the point keeps its size on screen.
+    const radius = Math.max(7, 600 / state.geneoZoom);
+    for (const [name, value] of Object.entries({ cx: x, cy: y, r: radius, 'stroke-width': radius * .4 }))
+        point.setAttribute(name, value);
+    if (state.geneoConnectionDraft) setGeneographConnectionHoverTarget(point, reference);
+}
+
+function setGeneographConnectionHoverTarget(element, reference = null)
 {
     if (geneoEffectiveCanvasTool() !== 'connect' || !state.geneoConnectionDraft || !element)
     {
@@ -790,7 +825,7 @@ function setGeneographConnectionHoverTarget(element)
         updateGeneographConnectionTip();
         return;
     }
-    const reference = element.hasAttribute('data-geneo-family-junction')
+    reference ||= element.hasAttribute('data-geneo-family-junction')
         ? { familyId: element.dataset.geneoFamilyJunction, port: 'bottom' }
         : { nodeId: element.dataset.geneoPortNode, port: element.dataset.geneoPort };
     geneoCanvasRuntime.connectionHoverTarget = { element, reference };
@@ -957,7 +992,7 @@ function geneoNodeInsidePanel(node, panelId)
 function startGeneographSelectedConnectionDrag(event, connection)
 {
     if (!connection || geneoPointerState || event.isPrimary === false) return false;
-    if (event.button !== 0 || !['select', 'pan', 'connect'].includes(geneoEffectiveCanvasTool()) || event.shiftKey || event.ctrlKey || event.metaKey) return false;
+    if (event.button !== 0 || !['select', 'pan'].includes(geneoEffectiveCanvasTool()) || event.shiftKey || event.ctrlKey || event.metaKey) return false;
     if (geneoEffectiveCanvasTool() === 'pan' && !geneoSelectedConnectionIdSet().has(connection.id))
         return startGeneographPanGesture(event);
     if (!geneoSelectedConnectionIdSet().has(connection.id)) selectGeneographConnection(connection.id);

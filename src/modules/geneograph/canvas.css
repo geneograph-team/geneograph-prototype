@@ -2732,6 +2732,12 @@
     filter: drop-shadow(0 0 4px var(--gg-primary));
 }
 
+.geneo-line-attach {
+    fill: var(--gg-primary);
+    stroke: var(--gg-on-primary);
+    pointer-events: none;
+}
+
 .geneo-relationship-date {
     pointer-events: none;
 }

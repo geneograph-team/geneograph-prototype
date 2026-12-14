@@ -34,6 +34,7 @@ const connectionEnd = source.indexOf('function geneoDrawingWorldPoints(', connec
 assert.ok(connectionStart >= 0 && connectionEnd > connectionStart);
 new Function('assert', source.slice(connectionStart, connectionEnd) + `
 const diagram = {connections:[{id:'a'}, {id:'b'}, {id:'c'}]};
+const geneoUsesFamilyRoute = () => false;
 const tested = [];
 const geneoConnectionIntersectsRect = connection => { tested.push(connection.id); return connection.id !== 'b'; };
 const geneoFamilyChildBusGroups = () => { throw new Error('not needed'); };
@@ -78,6 +79,7 @@ new Function('assert', [
     sourceSection(pointer, 'geneoGroupSelectionIds', 'moveGeneographObject'),
     sourceSection(pointer, 'deleteGeneographSelectionWithDiagnosticsBody', 'geneoNodeHasSelectedAncestor'),
     sourceSection(history, 'geneoNodeEffectiveLocked', 'geneoNodeFullyInsidePanel'),
+    sourceSection(relationships, 'geneoRemoveUnattachedLines', 'removeGeneographRelationship'),
     sourceSection(relationships, 'geneoObjectGroupNodes', 'geneoObjectSnapshot'),
     sourceSection(relationships, 'cutGeneographSelection', 'pasteGeneographObjects')
 ].join('\n') + `
@@ -127,6 +129,18 @@ assert.deepEqual(left(), ['locked', 'hidden', 'outside', 'safe', 'safeCard']);
 assert.ok(['locked', 'hidden'].every(id => getGeneographNode(id).parentPanelId === null), 'remaining contents move to the canvas');
 assert.deepEqual(diagram.connections.map(line => line.id), ['safeLine']);
 assert.equal(undo, 1, 'the group is one Undo step');
+
+for (const select of [() => { lines = ['line']; }, () => { selected = ['card']; }])
+{
+    reset();
+    diagram.connections.push({ id: 'attached', source: { nodeId: 'deep' }, target: { connectionId: 'line' } },
+        { id: 'further', source: { connectionId: 'attached', at: .25 }, target: { nodeId: 'outside' } });
+    select();
+    deleteGeneographSelectionWithDiagnosticsBody();
+    assert.deepEqual(diagram.connections.map(line => line.id), ['safeLine'], 'lines attached to a deleted line go with it');
+    assert.equal(undo, 1);
+    assert.deepEqual(toasts, ['connect.attachedDeleted']);
+}
 
 reset(); selected = ['panel'];
 deleteGeneographSelectionWithDiagnosticsBody();

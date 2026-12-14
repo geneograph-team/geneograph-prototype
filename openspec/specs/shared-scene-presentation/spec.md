@@ -402,3 +402,25 @@ One canvas setting, off by default, SHALL show or hide a link indicator on every
 - **WHEN** a canvas is saved, reopened or exported
 - **THEN** the setting and the overrides are kept in the canvas and its `.ggboard` file, and PNG, PDF and SVG exports leave the indicators out
 - **AND** a file saved without the setting opens with the indicators off
+
+### Requirement: Canvas lines attach to other lines
+A line on the canvas SHALL be able to start from and end on another line. A line attached to a line is always visual and never part of Family Tree sync. The point in the middle of a partner line still adds a family child when the other end is a person's top socket.
+
+#### Scenario: Drawing a line to or from a line
+- **WHEN** the Connect tool points at a line, or Enter is pressed on a focused line with that tool
+- **THEN** a dot SHALL show where the new line attaches, snapping to the middle of the line, and a click SHALL start or finish the new line there without selecting or moving the line underneath
+- **AND** a line SHALL NOT attach to itself or repeat an existing attachment
+
+#### Scenario: Following the line underneath
+- **WHEN** a card, route point or shared family line moves
+- **THEN** every line attached to an affected line, directly or further along, SHALL follow during the move and after it
+- **AND** hiding only the line underneath SHALL keep attached lines visible, while hiding its cards hides them
+
+#### Scenario: Removing the line underneath
+- **WHEN** a line or a card is deleted
+- **THEN** lines attached to a removed line SHALL be removed with it, a message SHALL say how many, and one Undo SHALL restore everything
+- **AND** when Sync merges family lines, attached lines SHALL move to the line that stays
+
+#### Scenario: Saving attached lines
+- **WHEN** a canvas is reopened, exported or imported
+- **THEN** attached lines SHALL keep their place, and a `.ggboard` file whose line is attached to a missing line or leads back to itself SHALL be rejected

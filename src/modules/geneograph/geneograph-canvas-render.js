@@ -51,7 +51,9 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
             || (connection.familyId && affectedFamilyIds.has(connection.familyId))
             || (connection.source?.familyId && affectedFamilyIds.has(connection.source.familyId))
             || (connection.target?.familyId && affectedFamilyIds.has(connection.target.familyId));
-        if (!diagram.connections.some(connectionAffected)) return '';
+        const affectedIds = geneoAttachedConnectionIds(diagram, diagram.connections.filter(connectionAffected).map(connection => connection.id));
+        if (!affectedIds.size) return '';
+        connectionAffected = connection => affectedIds.has(connection.id);
     }
     const routes = geneoFamilyChildBusGroups(diagram);
     const { buses, byConnection, laneByConnection } = routes;
@@ -74,8 +76,11 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
         ? new Map(geneoCanvasRuntime.sceneConnectionEntries.map(entry => [entry.key, entry])) : null;
     const connectionById = previousByKey ? new Map(diagram.connections.map(connection => [connection.id, connection])) : null;
     const affectedKeys = previousByKey ? new Set() : null;
-    // A reused route is stale once its rail lane or the line it joins moved.
+    // A reused route is stale once its rail lane, the line it joins or the line it is attached to moved.
     const reusableConnection = (reused, connection) => reused
+        && [connection.source, connection.target].every(({ connectionId } = {}) => !connectionId
+            || !connectionAffected(connectionById.get(connectionId))
+                && reusableConnection(previousByKey.get(connectionId), connectionById.get(connectionId)))
         && (reused.laneY ?? null) === (laneByConnection.get(connection.id) ?? null)
         && (reused.bus?.railY ?? null) === (byConnection.get(connection.id)?.railY ?? null)
         && ![...(reused.joins || []), ...(merged.get(connection.id)?.joins || [])]
@@ -1428,7 +1433,13 @@ const geneoConnectionDisclosureSelection = new Map();
 
 function geneoSidebarConnectionOwner(connection, diagram, indexes = null)
 {
-    const reference = connection.kind === 'family-child' ? connection.target : connection.source;
+    const reference = connection.kind === 'family-child' || connection.source?.connectionId && !connection.target?.connectionId
+        ? connection.target : connection.source;
+    if (reference?.connectionId)
+    {
+        const host = diagram.connections.find(item => item.id === reference.connectionId);
+        return host ? geneoSidebarConnectionOwner(host, diagram, indexes) : '';
+    }
     if (reference?.nodeId && (indexes ? indexes.nodes.has(reference.nodeId) : diagram.nodes.some(node => node.id === reference.nodeId))) return reference.nodeId;
     const familyId = reference?.familyId || connection.familyId;
     const family = indexes ? indexes.families.get(familyId) : diagram.families.find(item => item.id === familyId);

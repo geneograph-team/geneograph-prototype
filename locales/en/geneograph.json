@@ -136,7 +136,6 @@
     "reasons": {
       "chooseTwoPoints": "Choose two connection points.",
       "selfConnection": "An item cannot connect to itself.",
-      "visualNeedsSockets": "Visual connections use object sockets, not family junctions.",
       "familyUnavailable": "That family is no longer available.",
       "childInFamily": "That child already belongs to this family.",
       "ancestryCycle": "This relationship would create an ancestry cycle.",
@@ -151,6 +150,8 @@
     },
     "exists": "That connection already exists.",
     "created": "Connection created.",
+    "attachedDeleted_one": "{{count}} attached line was also deleted.",
+    "attachedDeleted_other": "{{count}} attached lines were also deleted.",
     "tips": {
       "partners": "Connect as partners",
       "siblings": "Connect as siblings",

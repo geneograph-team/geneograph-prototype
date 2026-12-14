@@ -704,6 +704,11 @@ function bindGeneographConnectorGroups(root)
         event.preventDefault();
         event.stopPropagation();
         const id = path.dataset.geneoConnection;
+        if (geneoEffectiveCanvasTool() === 'connect')
+        {
+            activateGeneographConnectionPoint(geneoLineMiddleReference(getGeneographConnection(id)));
+            return;
+        }
         selectGeneographConnection(id);
         refreshGeneographSelection('connectionSelection');
         root.querySelector(`[data-geneo-connection="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });

@@ -266,7 +266,8 @@ assert.equal(classSet.has('has-crop'), true);
 
 // Affected-node connector routing uses canonical source/target and family references.
 const canvasRender = read('geneograph-canvas-render.js');
-new Function('assert', section(canvasRender, 'renderGeneographConnectorsWithDiagnosticsBody', 'geneoPersonAvatarModel') + `
+new Function('assert', section(canvasRender, 'renderGeneographConnectorsWithDiagnosticsBody', 'geneoPersonAvatarModel')
+    + section(read('geneograph-connection-geometry.js'), 'geneoAttachedConnectionIds', 'geneoResolvableConnectionIds') + `
 const routed = [];
 const recorded = [];
 const diagram = {
@@ -307,10 +308,16 @@ assert.equal(recorded.length, 1);
 routed.length = 0;
 renderGeneographConnectorsWithDiagnosticsBody(null, true, new Set(['p1']));
 assert.deepEqual(routed, ['fc', 'fp'], 'moving a parent recomputes both family-child and family-partner edges');
+routed.length = 0;
+diagram.connections.push({ id: 'note', kind: 'visual', source: { nodeId: 'n9' }, target: { connectionId: 'fp' } },
+    { id: 'further', kind: 'visual', source: { connectionId: 'note' }, target: { nodeId: 'n8' } });
+renderGeneographConnectorsWithDiagnosticsBody(null, true, new Set(['p1']));
+assert.deepEqual(routed, ['fc', 'note', 'further', 'fp'], 'lines attached to a moving line are recomputed with it');
 `)(assert);
 
 // Sibling family buses reuse cached bus + children when unaffected, and match full recomputation when affected.
-new Function('assert', section(canvasRender, 'renderGeneographConnectorsWithDiagnosticsBody', 'geneoPersonAvatarModel') + `
+new Function('assert', section(canvasRender, 'renderGeneographConnectorsWithDiagnosticsBody', 'geneoPersonAvatarModel')
+    + section(read('geneograph-connection-geometry.js'), 'geneoAttachedConnectionIds', 'geneoResolvableConnectionIds') + `
 const routed = [];
 let recordedEntries = [];
 let polyCalls = 0;

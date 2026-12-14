@@ -989,12 +989,10 @@ function normalizeGeneographBoardRecord(board)
             });
         });
         const connectionIds = new Set();
+        const resolvable = geneoResolvableConnectionIds((Array.isArray(source.connections) ? source.connections : []).filter(Boolean), nodeIds, familyIds);
         (Array.isArray(source.connections) ? source.connections : []).forEach(connection =>
         {
-            if (!connection || !connection.id || connectionIds.has(connection.id)) return;
-            const sourceValid = connection.source?.nodeId ? nodeIds.has(connection.source.nodeId) : familyIds.has(connection.source?.familyId);
-            const targetValid = connection.target?.nodeId ? nodeIds.has(connection.target.nodeId) : familyIds.has(connection.target?.familyId);
-            if (!sourceValid || !targetValid) return;
+            if (!connection || !connection.id || connectionIds.has(connection.id) || !resolvable.has(connection.id)) return;
             connectionIds.add(connection.id);
             diagram.connections.push({
                 id: String(connection.id),

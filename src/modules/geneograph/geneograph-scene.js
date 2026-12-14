@@ -1743,11 +1743,25 @@ function geneoCanvasEdgeAt(scene, event)
         && geneoPickCanvasEdge(scene, point, state.geneoZoom / 100, above) || null;
 }
 
+// Where the Connect tool attaches to the line under the pointer, native or painted.
+function geneoConnectLineAt(scene, event)
+{
+    if (geneoSceneCurrent() !== scene || geneoEffectiveCanvasTool() !== 'connect' || !scene.stage.contains(event.target)
+        || event.target.closest('[data-geneo-waypoint], [data-geneo-family-junction], [data-geneo-port-node]')) return null;
+    const native = event.target.closest('.geneo-connection-hit, .geneo-family-bus-hit, .geneo-segment-hit')
+        ?.closest('[data-geneo-connection-group], [data-geneo-family-bus-group]');
+    const entry = geneoCanvasEdgeAt(scene, event)?.entry || native && scene.edgeEntries.get(geneoConnectorGroupKey(native));
+    if (!entry) return null;
+    const lines = (entry.busIds || [entry.key]).map(id => scene.edgeEntries.get(id)).filter(item => item?.points);
+    return geneoLineReferenceAt(lines, geneoPointerToCanvas(event), 12 / Math.max(.03, state.geneoZoom / 100));
+}
+
 // Marks the line that a click would select: one branch, or a shared family line with its branches.
 function geneoHoverCanvasEdge(scene, event = null)
 {
-    const idle = event && event.pointerType !== 'touch' && !event.buttons && !geneoPointerState
-        && !state.geneoConnectionDraft && geneoCanvasEdgeInputActive(scene, event);
+    const hovering = event && event.pointerType !== 'touch' && !event.buttons && !geneoPointerState;
+    geneoShowLineAttachPoint(scene, hovering ? geneoConnectLineAt(scene, event) : null);
+    const idle = hovering && geneoEffectiveCanvasTool() !== 'connect' && geneoCanvasEdgeInputActive(scene, event);
     const hit = idle ? geneoCanvasEdgeAt(scene, event) : null;
     const nativeGroup = idle && !hit
         && event.target.closest('.geneo-connection-hit, .geneo-family-bus-hit, .geneo-segment-hit')
@@ -1762,6 +1776,19 @@ function geneoHoverCanvasEdge(scene, event = null)
 
 function geneoHandleCanvasEdgeInput(scene, event)
 {
+    const attach = event.type === 'click' && !geneoCanvasRuntime.suppressNodeClick && geneoConnectLineAt(scene, event);
+    if (attach)
+    {
+        event.stopImmediatePropagation();
+        activateGeneographConnectionPoint(attach);
+        return true;
+    }
+    // With the Connect tool a press on a line never drags that line.
+    if (event.type === 'pointerdown' && geneoEffectiveCanvasTool() === 'connect' && event.target.closest('.geneo-segment-hit'))
+    {
+        event.stopImmediatePropagation();
+        return true;
+    }
     if (!geneoCanvasEdgeInputActive(scene, event)) return false;
     const hit = geneoCanvasEdgeAt(scene, event);
     if (!hit)

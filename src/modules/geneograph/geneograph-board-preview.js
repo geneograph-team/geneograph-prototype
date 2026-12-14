@@ -166,6 +166,14 @@ function geneoPreviewPort(reference, byId, diagram)
             y: centers.reduce((sum, point) => sum + point.y, 0) / centers.length
         };
     }
+    if (!node && reference?.connectionId)
+    {
+        const host = diagram.connections.find(item => item.id === reference.connectionId);
+        const start = geneoPreviewPort(host?.source, byId, diagram);
+        const end = geneoPreviewPort(host?.target, byId, diagram);
+        const share = reference.at ?? .5;
+        return start && end && { x: start.x + (end.x - start.x) * share, y: start.y + (end.y - start.y) * share };
+    }
     if (!node) return null;
     const center = geneoPreviewCenter(node);
     return reference.port === 'top' ? { x: center.x, y: node.y }

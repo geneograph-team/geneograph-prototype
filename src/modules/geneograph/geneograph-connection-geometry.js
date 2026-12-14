@@ -44,6 +44,158 @@ function geneoPolylineMidpoint(points)
     return { ...segments.at(-1).end };
 }
 
+// The straight parts of a route between its rounded corners, with where each
+// raw segment starts along the whole route.
+function geneoRouteStraightSegments(points, radius)
+{
+    let offset = 0;
+    return points.slice(0, -1).map((rawStart, index) =>
+    {
+        const rawEnd = points[index + 1];
+        const length = Math.hypot(rawEnd.x - rawStart.x, rawEnd.y - rawStart.y);
+        const from = offset;
+        offset += length;
+        if (length < 1) return null;
+        const startCut = geneoConnectionCornerCut(points, index, radius) / length;
+        const endCut = geneoConnectionCornerCut(points, index + 1, radius) / length;
+        const coordinate = value => radius ? Number(value.toFixed(2)) : Math.round(value);
+        const start = { x: coordinate(rawStart.x + (rawEnd.x - rawStart.x) * startCut),
+            y: coordinate(rawStart.y + (rawEnd.y - rawStart.y) * startCut) };
+        const end = { x: coordinate(rawEnd.x - (rawEnd.x - rawStart.x) * endCut),
+            y: coordinate(rawEnd.y - (rawEnd.y - rawStart.y) * endCut) };
+        return { start, end, length: Math.hypot(end.x - start.x, end.y - start.y),
+            from: from + length * startCut, to: from + length * (1 - endCut),
+            horizontal: Math.abs(start.y - end.y) < .001 };
+    }).filter(segment => segment?.length > 1);
+}
+
+// The middle of a line: the center of its longest horizontal part, else of its longest part.
+function geneoRouteMiddle(points, radius)
+{
+    const segment = geneoRouteStraightSegments(points, radius)
+        .sort((a, b) => Number(b.horizontal) - Number(a.horizontal) || b.length - a.length)[0];
+    if (!segment) return null;
+    const midpoint = { x: (segment.start.x + segment.end.x) / 2,
+        y: (segment.start.y + segment.end.y) / 2 };
+    if (!selectedGeneographDiagram()?.canvas.snapToGrid) return { point: midpoint, segment };
+    const clamp = (value, a, b) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), value));
+    if (segment.horizontal)
+        return { point: { x: clamp(snapGeneographCoordinate(midpoint.x), segment.start.x, segment.end.x), y: segment.start.y }, segment };
+    if (Math.abs(segment.start.x - segment.end.x) < .001)
+        return { point: { x: segment.start.x, y: clamp(snapGeneographCoordinate(midpoint.y), segment.start.y, segment.end.y) }, segment };
+    return { point: midpoint, segment };
+}
+
+// Where a line attached to another line meets it: `at` is the share of the
+// route, and without it the line attaches to the middle.
+function geneoLineAnchor(reference, routes = null)
+{
+    const connection = getGeneographConnection(reference?.connectionId);
+    if (!connection) return null;
+    const points = geneoConnectionPoints(connection, routes);
+    const radius = geneoEffectiveConnectionStyle(connection).cornerRadius;
+    const middle = Number.isFinite(reference.at) ? null : geneoRouteMiddle(points, radius);
+    if (middle) return middle;
+    const segments = geneoRouteStraightSegments(points, radius);
+    if (!segments.length) return { point: { ...points[0] }, segment: null };
+    const length = points.slice(1).reduce((sum, point, index) =>
+        sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
+    const distance = length * (reference.at ?? .5);
+    const gap = segment => Math.max(segment.from - distance, distance - segment.to, 0);
+    const segment = segments.reduce((best, item) => gap(item) < gap(best) ? item : best);
+    const share = Math.max(0, Math.min(1, (distance - segment.from) / (segment.to - segment.from)));
+    return { segment, point: { x: segment.start.x + (segment.end.x - segment.start.x) * share,
+        y: segment.start.y + (segment.end.y - segment.start.y) * share } };
+}
+
+function geneoLineMiddleReference(connection)
+{
+    return connection.kind === 'family-partner' && connection.familyId
+        ? { familyId: connection.familyId, port: 'bottom' } : { connectionId: connection.id };
+}
+
+// The place on the given lines closest to a canvas point, as a line end. It
+// snaps to the middle, which on a partner line is the family's own point.
+function geneoLineReferenceAt(lines, point, snapDistance = 0)
+{
+    let best = null;
+    for (const { connection, points } of lines)
+    {
+        let offset = 0;
+        points.slice(1).forEach((end, index) =>
+        {
+            const start = points[index];
+            const length = Math.hypot(end.x - start.x, end.y - start.y);
+            const share = length ? Math.max(0, Math.min(1, ((point.x - start.x) * (end.x - start.x)
+                + (point.y - start.y) * (end.y - start.y)) / (length * length))) : 0;
+            const distance = Math.hypot(start.x + (end.x - start.x) * share - point.x,
+                start.y + (end.y - start.y) * share - point.y);
+            if (!best || distance < best.distance - .001) best = { connection, distance, along: offset + length * share, points };
+            offset += length;
+        });
+    }
+    if (!best) return null;
+    const { connection, points, along } = best;
+    const middle = geneoRouteMiddle(points, geneoEffectiveConnectionStyle(connection).cornerRadius)?.point;
+    if (middle && Math.hypot(middle.x - point.x, middle.y - point.y) <= snapDistance)
+        return geneoLineMiddleReference(connection);
+    const total = points.slice(1).reduce((sum, end, index) =>
+        sum + Math.hypot(end.x - points[index].x, end.y - points[index].y), 0);
+    return { connectionId: connection.id, at: total ? Number((along / total).toFixed(4)) : .5 };
+}
+
+// Lines of one family are routed together and share a rail. Visual lines made
+// from them keep that route through `branchId`.
+function geneoFamilyRouteId(connection)
+{
+    if (connection?.kind === 'family-child') return connection.familyId || null;
+    return connection?.kind === 'visual' && connection.branchId || null;
+}
+
+function geneoUsesFamilyRoute(connection)
+{
+    return connection?.kind === 'family-child' || Boolean(geneoFamilyRouteId(connection));
+}
+
+// Connection IDs with every line attached to them, directly or further along.
+function geneoAttachedConnectionIds(diagram, connectionIds)
+{
+    const ids = new Set(connectionIds);
+    const attached = diagram.connections.filter(connection => connection.source?.connectionId || connection.target?.connectionId);
+    for (let changed = true; changed;)
+    {
+        changed = false;
+        for (const connection of attached)
+        {
+            if (ids.has(connection.id) || !ids.has(connection.source.connectionId) && !ids.has(connection.target.connectionId)) continue;
+            ids.add(connection.id);
+            changed = true;
+        }
+    }
+    return ids;
+}
+
+// Lines whose ends exist and do not lead back to themselves through other lines.
+function geneoResolvableConnectionIds(connections, nodeIds, familyIds)
+{
+    const resolved = new Set();
+    const ready = reference => reference?.nodeId ? nodeIds.has(reference.nodeId)
+        : reference?.familyId ? familyIds.has(reference.familyId) : resolved.has(reference?.connectionId);
+    let pending = connections;
+    for (let size = -1; size !== resolved.size;)
+    {
+        size = resolved.size;
+        pending = pending.filter(connection =>
+        {
+            const lineEnd = connection.source?.connectionId || connection.target?.connectionId;
+            if (lineEnd && connection.kind !== 'visual' || !ready(connection.source) || !ready(connection.target)) return true;
+            resolved.add(connection.id);
+            return false;
+        });
+    }
+    return resolved;
+}
+
 function geneoFamilyJunction(familyId)
 {
     const family = getGeneographFamily(familyId);
@@ -51,47 +203,17 @@ function geneoFamilyJunction(familyId)
     if (!nodes.length) return { x: 0, y: 0 };
     if (nodes.length === 1) return geneoCanvasPointForNode(nodes[0], 'bottom');
     const partnerConnection = geneoPartnerConnectionForFamily(familyId);
-    const partnerPoints = partnerConnection ? geneoConnectionPoints(partnerConnection) : null;
-    if (partnerPoints?.length > 1)
-    {
-        const radius = geneoEffectiveConnectionStyle(partnerConnection).cornerRadius;
-        const segments = partnerPoints.slice(0, -1).map((rawStart, index) =>
-        {
-            const rawEnd = partnerPoints[index + 1];
-            const length = Math.hypot(rawEnd.x - rawStart.x, rawEnd.y - rawStart.y);
-            if (length < 1) return null;
-            const startCut = geneoConnectionCornerCut(partnerPoints, index, radius) / length;
-            const endCut = geneoConnectionCornerCut(partnerPoints, index + 1, radius) / length;
-            const coordinate = value => radius ? Number(value.toFixed(2)) : Math.round(value);
-            const start = { x: coordinate(rawStart.x + (rawEnd.x - rawStart.x) * startCut),
-                y: coordinate(rawStart.y + (rawEnd.y - rawStart.y) * startCut) };
-            const end = { x: coordinate(rawEnd.x - (rawEnd.x - rawStart.x) * endCut),
-                y: coordinate(rawEnd.y - (rawEnd.y - rawStart.y) * endCut) };
-            return { start, end, length: Math.hypot(end.x - start.x, end.y - start.y),
-                horizontal: Math.abs(start.y - end.y) < .001 };
-        }).filter(segment => segment?.length > 1);
-        segments.sort((a, b) => Number(b.horizontal) - Number(a.horizontal) || b.length - a.length);
-        const segment = segments[0];
-        if (segment)
-        {
-            const midpoint = { x: (segment.start.x + segment.end.x) / 2,
-                y: (segment.start.y + segment.end.y) / 2 };
-            if (!selectedGeneographDiagram()?.canvas.snapToGrid) return midpoint;
-            const clamp = (value, a, b) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), value));
-            if (segment.horizontal)
-                return { x: clamp(snapGeneographCoordinate(midpoint.x), segment.start.x, segment.end.x), y: segment.start.y };
-            if (Math.abs(segment.start.x - segment.end.x) < .001)
-                return { x: segment.start.x, y: clamp(snapGeneographCoordinate(midpoint.y), segment.start.y, segment.end.y) };
-            return midpoint;
-        }
-    }
+    const middle = partnerConnection && geneoRouteMiddle(geneoConnectionPoints(partnerConnection),
+        geneoEffectiveConnectionStyle(partnerConnection).cornerRadius);
+    if (middle) return middle.point;
     const first = geneoCanvasPointForNode(nodes[0], nodes[0].x < nodes[1].x ? 'right' : 'left');
     const second = geneoCanvasPointForNode(nodes[1], nodes[0].x < nodes[1].x ? 'left' : 'right');
     return { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
 }
 
-function geneoConnectionPoint(reference)
+function geneoConnectionPoint(reference, routes = null)
 {
+    if (reference?.connectionId) return geneoLineAnchor(reference, routes)?.point || { x: 0, y: 0 };
     if (reference?.familyId) return geneoFamilyJunction(reference.familyId);
     return geneoCanvasPointForNode(getGeneographNode(reference?.nodeId), reference?.port);
 }
@@ -198,15 +320,15 @@ function geneoFamilyChildBusGroups(diagram = selectedGeneographDiagram())
     const candidates = new Map();
     for (const connection of diagram?.connections || [])
     {
-        if (connection.kind !== 'family-child' || !connection.familyId
-            || connection.route?.mode === 'manual' || connection.target?.port !== 'top'
+        const routeId = geneoFamilyRouteId(connection);
+        if (!routeId || connection.route?.mode === 'manual' || connection.target?.port !== 'top'
             || !geneoConnectionEffectiveVisible(connection)) continue;
         const source = connection.source || {};
-        const sourceKey = source.familyId ? `family:${source.familyId}` : `node:${source.nodeId}`;
+        const sourceKey = geneoRailSourceKey(source);
         const style = geneoEffectiveConnectionStyle(connection, diagram);
         const styleKey = JSON.stringify([style.line?.color, style.line?.opacity,
             style.line?.enabled, style.width, style.pattern, style.cornerRadius]);
-        const key = JSON.stringify([connection.familyId, sourceKey, source.port, styleKey]);
+        const key = JSON.stringify([connection.kind, routeId, sourceKey, source.port, styleKey]);
         if (!candidates.has(key)) candidates.set(key, []);
         candidates.get(key).push(connection);
     }
@@ -279,7 +401,7 @@ function geneoFamilyChildBusGroups(diagram = selectedGeneographDiagram())
         };
         buses.push(bus);
         bus.connectionIds.forEach(id => byConnection.set(id, bus));
-        claims.push({ owner: bus, key: bus.connectionIds[0], familyId: group[0].familyId, sourceKey: geneoRailSourceKey(group[0].source), y: railY,
+        claims.push({ owner: bus, key: bus.connectionIds[0], familyId: geneoFamilyRouteId(group[0]), sourceKey: geneoRailSourceKey(group[0].source), y: railY,
             lower: lowerBound, upper: upperBound, minX, maxX, fixed: Number.isFinite(savedRailY),
             clear: busClear });
     }
@@ -319,7 +441,8 @@ function geneoSingleChildRailClaim(connection, diagram)
 {
     const start = geneoConnectionPoint(connection.source);
     const end = geneoConnectionPoint(connection.target);
-    if (!['top', 'bottom'].includes(connection.source?.port) && !connection.source?.familyId) return null;
+    if (!['top', 'bottom'].includes(connection.source?.port) && !connection.source?.familyId
+        && !connection.source?.connectionId) return null;
     if (Math.abs(start.x - end.x) < 4 || end.y - start.y < 4) return null;
     const sourceNodes = typeof geneoConnectionReferenceNodes === 'function'
         ? geneoConnectionReferenceNodes(connection.source) : [];
@@ -338,7 +461,7 @@ function geneoSingleChildRailClaim(connection, diagram)
     return {
         owner: connection,
         key: connection.id,
-        familyId: connection.familyId,
+        familyId: geneoFamilyRouteId(connection),
         sourceKey: geneoRailSourceKey(connection.source),
         y,
         lower,
@@ -359,7 +482,8 @@ function geneoSingleChildRailClaim(connection, diagram)
 function geneoRailSourceKey(source)
 {
     return source?.nodeId ? 'node|' + source.nodeId + '|' + (source.port || '')
-        : source?.familyId ? 'family|' + source.familyId : '';
+        : source?.familyId ? 'family|' + source.familyId
+            : source?.connectionId ? 'line|' + source.connectionId + '|' + (source.at ?? '') : '';
 }
 
 // Rails of different families never share a height where they overlap
@@ -400,12 +524,13 @@ function geneoAssignFamilyRailLanes(claims, snap)
 // that route many connections at once.
 function geneoConnectionPoints(connection, routes = null)
 {
-    const start = geneoConnectionPoint(connection.source);
-    const end = geneoConnectionPoint(connection.target);
+    const start = geneoConnectionPoint(connection.source, routes);
+    const end = geneoConnectionPoint(connection.target, routes);
     if (connection.route?.mode === 'manual' && connection.route.waypoints?.length) return [start, ...connection.route.waypoints, end];
     let defaultPoints;
     let laneY = null;
-    if (connection.kind === 'family-child')
+    const familyRoute = geneoUsesFamilyRoute(connection);
+    if (familyRoute)
     {
         routes ??= geneoFamilyChildBusGroups();
         const bus = routes.byConnection.get(connection.id);
@@ -419,12 +544,18 @@ function geneoConnectionPoints(connection, routes = null)
         const routeY = snapGeneographCoordinate(Math.min(start.y, end.y) - GENEO_TOP_ROUTE_CLEARANCE);
         defaultPoints = [start, { x: start.x, y: routeY }, { x: end.x, y: routeY }, end];
     }
-    const vertical = ['top', 'bottom'].includes(connection.source?.port) || Boolean(connection.source?.familyId);
+    const vertical = familyRoute && Boolean(connection.source?.connectionId) || geneoReferenceLeavesVertically(connection.source, routes);
+    const endVertical = connection.target?.connectionId || connection.source?.connectionId && !familyRoute
+        ? geneoReferenceLeavesVertically(connection.target, routes) : vertical;
     if (!defaultPoints)
     {
         if (Math.abs(start.x - end.x) < 4 || Math.abs(start.y - end.y) < 4)
         {
             defaultPoints = [start, end];
+        }
+        else if (vertical !== endVertical)
+        {
+            defaultPoints = [start, vertical ? { x: start.x, y: end.y } : { x: end.x, y: start.y }, end];
         }
         else if (vertical)
         {
@@ -438,7 +569,7 @@ function geneoConnectionPoints(connection, routes = null)
         }
     }
 
-    if (!['family-partner', 'family-child', 'family-sibling'].includes(connection.kind)) return defaultPoints;
+    if (connection.kind === 'visual' && !familyRoute) return defaultPoints;
     const diagram = typeof selectedGeneographDiagram === 'function' ? selectedGeneographDiagram() : null;
     if (!diagram?.nodes?.length) return defaultPoints;
     const excluded = new Set();
@@ -491,7 +622,7 @@ function geneoConnectionPoints(connection, routes = null)
         return defaultPoints;
     }
 
-    if (connection.kind === 'family-child' && end.y > start.y + 40)
+    if (familyRoute && end.y > start.y + 40)
     {
         const minY = start.y + GENEO_GRID_SIZE;
         const maxY = end.y - GENEO_GRID_SIZE;
@@ -531,6 +662,13 @@ function geneoConnectionPoints(connection, routes = null)
     }
 
     return defaultPoints;
+}
+
+// Card sockets and couples set a line's direction; on another line it leaves at a right angle.
+function geneoReferenceLeavesVertically(reference, routes = null)
+{
+    if (reference?.connectionId) return geneoLineAnchor(reference, routes)?.segment?.horizontal !== false;
+    return ['top', 'bottom'].includes(reference?.port) || Boolean(reference?.familyId);
 }
 
 // People connectors outrank the rest; equal ranks keep board order.
@@ -778,7 +916,8 @@ function geneoConnectionsIntersectingRect(diagram, rect, candidates = null)
     return diagram.connections.filter(connection =>
     {
         if (candidates && !candidates.has(connection.id)) return false;
-        if (connection.kind === 'family-child' && !(connection.route?.mode === 'manual' && connection.route.waypoints?.length))
+        if ((geneoUsesFamilyRoute(connection) || connection.source?.connectionId || connection.target?.connectionId)
+            && !(connection.route?.mode === 'manual' && connection.route.waypoints?.length))
             routes ??= geneoFamilyChildBusGroups(diagram);
         return geneoConnectionIntersectsRect(connection, rect, routes);
     }).map(connection => connection.id);
@@ -855,7 +994,7 @@ function geneoConnectionPreviewPoints(reference, end)
     const start = geneoConnectionPoint(reference);
     if (!end) return [start, start];
     if (Math.abs(start.x - end.x) < 4 || Math.abs(start.y - end.y) < 4) return [start, end];
-    const vertical = ['top', 'bottom'].includes(reference?.port) || reference?.familyId;
+    const vertical = geneoReferenceLeavesVertically(reference);
     if (vertical) return [start, { x: start.x, y: end.y }, end];
     return [start, { x: end.x, y: start.y }, end];
 }

@@ -432,6 +432,7 @@ assert.equal(run("geneoHandleCanvasEdgeInput(paintScene, {type:'click', target:e
 assert.deepEqual(edgeClicks, [busPath], 'a Canvas route invokes the native path action after pinning');
 assert.equal(run('paintScene.pointerEdge'), 'bus:distant,other');
 ctx.lineHover = [];
+ctx.geneoShowLineAttachPoint = () => {};
 run(`
     let hoverFrames = 0;
     paintScene.frame.request = () => { hoverFrames++; };

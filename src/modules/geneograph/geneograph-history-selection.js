@@ -286,6 +286,12 @@ function geneoConnectionReferenceNodes(reference)
     const diagram = selectedGeneographDiagram();
     if (!diagram || !reference) return [];
 
+    if (reference.connectionId)
+    {
+        const connection = getGeneographConnection(reference.connectionId);
+        return connection ? [...new Set([connection.source, connection.target].flatMap(geneoConnectionReferenceNodes))] : [];
+    }
+
     if (reference.nodeId)
     {
         const node = getGeneographNode(reference.nodeId);

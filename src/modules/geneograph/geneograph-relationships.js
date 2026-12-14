@@ -90,14 +90,23 @@ function rebuildGeneographSiblingFamily(familyId)
     family.children = [...personIds].map(personId => ({ personId, parentageType: 'unknown' }));
 }
 
+// A visual line ends on a card or on another line. A couple's point stands for their partner line.
+function geneoVisualConnectionResult(source, target)
+{
+    const [from, to] = [source, target].map(reference => reference.familyId
+        ? { connectionId: geneoPartnerConnectionForFamily(reference.familyId)?.id } : reference);
+    if ([from, to].some(reference => !getGeneographNode(reference.nodeId) && !getGeneographConnection(reference.connectionId)))
+        return { valid: false, reason: geneoText('connect.reasons.cannotConnect') };
+    if (from.connectionId && from.connectionId === to.connectionId)
+        return { valid: false, reason: geneoText('connect.reasons.selfConnection') };
+    return { valid: true, kind: 'visual', source: from, target: to };
+}
+
 function canCreateGeneographConnection(source, target, purpose = 'automatic')
 {
     if (!source || !target) return { valid: false, reason: geneoText('connect.reasons.chooseTwoPoints') };
     if (source.nodeId && source.nodeId === target.nodeId) return { valid: false, reason: geneoText('connect.reasons.selfConnection') };
-    const sourceNode = getGeneographNode(source.nodeId); const targetNode = getGeneographNode(target.nodeId);
-    if (purpose === 'visual') return sourceNode && targetNode
-        ? { valid: true, kind: 'visual' }
-        : { valid: false, reason: geneoText('connect.reasons.visualNeedsSockets') };
+    if (purpose === 'visual' || source.connectionId || target.connectionId) return geneoVisualConnectionResult(source, target);
     const sourcePersonId = geneoPersonIdForNode(source.nodeId); const targetPersonId = geneoPersonIdForNode(target.nodeId);
     if (source.familyId && targetPersonId && target.port === 'top')
     {
@@ -150,8 +159,7 @@ function canCreateGeneographConnection(source, target, purpose = 'automatic')
         }
         return { valid: false, reason: geneoText('connect.reasons.usePorts') };
     }
-    if (sourceNode && targetNode) return { valid: true, kind: 'visual' };
-    return { valid: false, reason: geneoText('connect.reasons.cannotConnect') };
+    return geneoVisualConnectionResult(source, target);
 }
 
 function createGeneographPartnerRelationship(firstPersonId, secondPersonId, source, target)
@@ -242,11 +250,11 @@ function commitGeneographConnection(source, target)
     const result = canCreateGeneographConnection(source, target, geneoConnectionToolRuntime.purpose); if (!result.valid)
     {
         geneoConnectionToolRuntime.offerVisual = geneoConnectionToolRuntime.purpose !== 'visual'
-            && Boolean(source.nodeId && target.nodeId && source.nodeId !== target.nodeId);
+            && canCreateGeneographConnection(source, target, 'visual').valid;
         showToast(result.reason); return false;
     }
     const diagram = selectedGeneographDiagram();
-    const duplicate = geneoConnectionCandidateExists(source, target, result.kind);
+    const duplicate = geneoConnectionCandidateExists(result.source || source, result.target || target, result.kind);
     if (duplicate)
     {
         geneoToast('connect.exists'); return false;
@@ -256,7 +264,7 @@ function commitGeneographConnection(source, target)
     else if (result.kind === 'family-sibling') createGeneographSiblingRelationship(result.sourcePersonId, result.targetPersonId, source, target);
     else if (result.kind === 'family-child' && result.familyId) addGeneographChildToFamily(result.familyId, result.childPersonId, result.childReference);
     else if (result.kind === 'family-child') createGeneographParentChildRelationship(result.parentPersonId, result.childPersonId, result.parentReference, result.childReference);
-    else diagram.connections.push(geneoCreateConnection('visual', source, target));
+    else diagram.connections.push(geneoCreateConnection('visual', result.source, result.target));
     touchGeneographBoard(); return true;
 }
 
@@ -324,6 +332,20 @@ function openGeneoMakeVisualConfirmation(connection)
         closeModal();
         renderGeneographEditorPreserveScroll();
     });
+}
+
+// Lines cannot stay attached to a line that is gone. Returns how many were removed.
+function geneoRemoveUnattachedLines(diagram)
+{
+    const total = diagram.connections.length;
+    for (let size = -1; size !== diagram.connections.length;)
+    {
+        size = diagram.connections.length;
+        const ids = new Set(diagram.connections.map(connection => connection.id));
+        diagram.connections = diagram.connections.filter(connection => [connection.source, connection.target]
+            .every(reference => !reference?.connectionId || ids.has(reference.connectionId)));
+    }
+    return total - diagram.connections.length;
 }
 
 function removeGeneographRelationship(connectionId)

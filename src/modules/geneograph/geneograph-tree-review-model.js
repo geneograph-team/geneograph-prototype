@@ -589,7 +589,8 @@ function geneoReviewCoalesceBoardParents(draft, projected, mapping, treeFamily, 
         for (const parent of parents)
             if (!child.parentChildTypes?.[parent]) child.parentChildTypes = { ...child.parentChildTypes, [parent]: recordedType(child, parent) };
     const joined = new Set([couple.id, ...merged.map(family => family.id)]);
-    const childNodes = new Set();
+    const childNodes = new Map();
+    const replacedBy = new Map();
     projected['board.connections'] = projected['board.connections'].filter(connection =>
     {
         if (!joined.has(connection.familyId)) return true;
@@ -598,10 +599,22 @@ function geneoReviewCoalesceBoardParents(draft, projected, mapping, treeFamily, 
         read('board.connections', connection.id);
         connection.familyId = couple.id;
         connection.source = { familyId: couple.id, port: 'bottom' };
-        if (childNodes.has(connection.target.nodeId)) return false;
-        childNodes.add(connection.target.nodeId);
+        if (childNodes.has(connection.target.nodeId))
+        {
+            replacedBy.set(connection.id, childNodes.get(connection.target.nodeId));
+            return false;
+        }
+        childNodes.set(connection.target.nodeId, connection.id);
         return true;
     });
+    // Lines attached to a merged child line move to the line that stays.
+    for (const connection of projected['board.connections'])
+        for (const reference of [connection.source, connection.target])
+        {
+            if (!replacedBy.has(reference?.connectionId)) continue;
+            read('board.connections', connection.id);
+            reference.connectionId = replacedBy.get(reference.connectionId);
+        }
 }
 
 function geneoReviewAllRelations(draft)
