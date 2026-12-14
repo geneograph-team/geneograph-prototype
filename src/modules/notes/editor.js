@@ -395,11 +395,7 @@ function captureNotesInteractionState()
         );
 
     const browser =
-        main.querySelector(
-            window.matchMedia(`(max-width: ${BREAKPOINTS.tablet}px)`).matches
-                ? '.notes-browser-pane'
-                : '.notes-browser-scroll'
-        );
+        notesBrowserScroller();
 
     const richTextInstance =
         notesRichTextRuntime
@@ -500,11 +496,7 @@ function restoreNotesInteractionState(
         );
 
     const browser =
-        main.querySelector(
-            window.matchMedia(`(max-width: ${BREAKPOINTS.tablet}px)`).matches
-                ? '.notes-browser-pane'
-                : '.notes-browser-scroll'
-        );
+        notesBrowserScroller();
 
     const editorScrollTop =
         snapshot?.editorScrollTop
@@ -521,6 +513,7 @@ function restoreNotesInteractionState(
         browser.scrollTop =
             snapshot?.browserScrollTop
           || 0;
+        syncNotesListWindow();
     }
 
     const explicitTarget =
@@ -738,7 +731,9 @@ function renderNotesPreservingInteraction(
             notesBrowserScrollMemory.top;
     }
 
-    renderNotes();
+    notesListWindow.keepStart = true;
+    try { renderNotes(); }
+    finally { notesListWindow.keepStart = false; }
 
     const renderedResults = main.querySelector('.notes-browser-scroll');
     requestAnimationFrame(() =>
@@ -1219,21 +1214,18 @@ function syncNotesBulkControls(root = main)
     });
 }
 
+// The selected notes of a long list may be scrolled out of the page.
+function firstNotesBulkCheckbox(pane)
+{
+    return pane.querySelector('[data-note-bulk]:checked') || pane.querySelector('[data-note-bulk]');
+}
+
 function bindNotesBulkControls(root = main)
 {
     const pane = root.querySelector('.notes-browser-pane');
     if (!pane) return;
     const bar = pane.querySelector('[data-notes-bulk-bar]');
     if (!bar) return;
-    pane.querySelectorAll('[data-note-bulk]').forEach(input =>
-    {
-        input.addEventListener('click', event =>
-        {
-            event.stopPropagation();
-            toggleNotesBulkSelection(input.dataset.noteBulk, input.checked, event.shiftKey);
-            syncNotesBulkControls(root);
-        });
-    });
     bar.querySelector('[data-notes-bulk-all]').addEventListener('change', event =>
     {
         const previous = pane.querySelector('[data-note-bulk]');
@@ -1247,7 +1239,7 @@ function bindNotesBulkControls(root = main)
         if (!button) return;
         if (button.dataset.notesBulkAction === 'clear')
         {
-            const previous = pane.querySelector('[data-note-bulk]:checked');
+            const previous = firstNotesBulkCheckbox(pane);
             selectAllNotesBulk(false);
             syncNotesBulkControls(root);
             previous?.focus({ preventScroll: true });
@@ -1259,7 +1251,7 @@ function bindNotesBulkControls(root = main)
         if (event.key !== 'Escape' || !notesBulkSelection.ids.size || event.defaultPrevented ||
             modalBackdrop.classList.contains('open') || document.getElementById('projectMenu') ||
             event.target.matches('input:not([type=checkbox]), textarea, select, [contenteditable]')) return;
-        const previous = pane.querySelector('[data-note-bulk]:checked');
+        const previous = firstNotesBulkCheckbox(pane);
         const focusWasInBar = bar.contains(document.activeElement);
         selectAllNotesBulk(false);
         syncNotesBulkControls(root);
@@ -1463,91 +1455,44 @@ function bindNotesBrowserControls()
 
     main.querySelector('#notesEmptyCreate')?.addEventListener('click', () => createCentralNote({ discardIfUntouched: true }));
 
-    main
-        .querySelectorAll(
-            '[data-note-row]'
-        )
-        .forEach(button =>
-        {
-            button.addEventListener(
-                'click',
-                () =>
-                {
-                    appNavigationMarkIntent();
-                    state.selectedNoteId =
-                        button.dataset.noteRow;
+    main.querySelector('.notes-list')?.addEventListener('click', handleNotesListClick);
+    // Scroll events do not bubble, and the pane or the list inside it scrolls by width.
+    main.querySelector('.notes-browser-pane')?.addEventListener('scroll', syncNotesListWindow, { capture: true, passive: true });
+}
 
-                    state.notesRightCollapsed =
-                        false;
+// One listener serves every row, because a long list adds and removes rows while it scrolls.
+function handleNotesListClick(event)
+{
+    const control = event.target.closest('[data-note-bulk], [data-note-row], [data-note-favorite], [data-note-menu]');
+    if (!control) return;
+    const { noteBulk, noteRow, noteFavorite, noteMenu } = control.dataset;
+    if (noteRow)
+    {
+        appNavigationMarkIntent();
+        state.selectedNoteId = noteRow;
+        state.notesRightCollapsed = false;
+        state.notesMobilePane = 'editor';
+        state.notesSaveStatus = 'Saved';
+        renderNotesPreservingInteraction();
+        return;
+    }
 
-                    state.notesMobilePane =
-                        'editor';
-
-                    state.notesSaveStatus =
-                        'Saved';
-
-                    renderNotesPreservingInteraction();
-                }
-            );
-        });
-
-    main
-        .querySelectorAll(
-            '[data-note-favorite]'
-        )
-        .forEach(button =>
-        {
-            button.addEventListener(
-                'click',
-                event =>
-                {
-                    event.stopPropagation();
-
-                    const note =
-                        getNote(
-                            button.dataset
-                                .noteFavorite,
-                            {
-                                includeArchived:
-                      true
-                            }
-                        );
-
-                    if (!note)
-                    {
-                        return;
-                    }
-
-                    note.favorite =
-                        !note.favorite;
-                    touchNote(note);
-                    renderNotesPreservingInteraction();
-
-                    showToast(
-                        notesText(note.favorite ? 'toasts.favoriteAdded' : 'toasts.favoriteRemoved')
-                    );
-                }
-            );
-        });
-
-    main
-        .querySelectorAll(
-            '[data-note-menu]'
-        )
-        .forEach(button =>
-        {
-            button.addEventListener(
-                'click',
-                event =>
-                {
-                    event.stopPropagation();
-                    openNotesMenu(
-                        button.dataset.noteMenu,
-                        button
-                    );
-                }
-            );
-        });
+    event.stopPropagation();
+    if (noteBulk)
+    {
+        toggleNotesBulkSelection(noteBulk, control.checked, event.shiftKey);
+        syncNotesBulkControls();
+    }
+    else if (noteMenu) openNotesMenu(noteMenu, control);
+    else
+    {
+        const note = getNote(noteFavorite, { includeArchived: true });
+        if (!note) return;
+        note.favorite = !note.favorite;
+        touchNote(note);
+        renderNotesPreservingInteraction();
+        showToast(notesText(note.favorite ? 'toasts.favoriteAdded' : 'toasts.favoriteRemoved'));
+    }
 }
 
 function bindNotesSplitPaneControls()

@@ -115,6 +115,25 @@ Notes search SHALL preserve full-result matching across current note text, linke
 - **WHEN** a linked person or resource label changes in the active Notes project
 - **THEN** the next compatible query uses fresh labels within the active project and language
 
+### Requirement: Long note lists
+
+The Notes browser SHALL present every matching note in one continuous list, without numbered pages, and SHALL keep only a bounded run of rows around the visible part in the page. Counts, search, sorting and bulk selection SHALL apply to the complete list.
+
+#### Scenario: Scroll a long list
+
+- **WHEN** a user scrolls a list of more than 100 notes
+- **THEN** the following rows appear as they come into view, the scrollbar reflects the whole list, and visible rows do not jump
+
+#### Scenario: Return to a place in a long list
+
+- **WHEN** a user opens a note, changes it, or goes back to Notes after scrolling far down
+- **THEN** the list stays at the same scroll position with its rows shown
+
+#### Scenario: Select across rows that are not shown
+
+- **WHEN** a user selects all notes, or a range whose start has scrolled out of view
+- **THEN** every note in the current order is included, and its checkbox is checked when its row appears
+
 ### Requirement: Compatible Notes editor continuity
 
 Compatible refreshes SHALL retain the connected Notes editor and its editing state.

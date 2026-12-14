@@ -370,12 +370,12 @@ function renderNotesBiographyExcerpt(person)
         richTextExcerpt(richTextExcerptSource(personBiographyDisplayDelta(person)), NOTES_ROW_EXCERPT_LENGTH))}</span>`;
 }
 
-function renderNotesBiographyRow(entry)
+function renderNotesBiographyRow(entry, position = '')
 {
     const selected = entry.id === state.selectedNoteId;
     const name = notesEntryTitle(entry);
     const metadata = noteBrowserMetadata(entry);
-    return `<article class="notes-row notes-row--biography${selected ? ' active' : ''}" role="listitem" data-note-id="${escapeHtml(entry.id)}">
+    return `<article class="notes-row notes-row--biography${selected ? ' active' : ''}" role="listitem" ${position} data-note-id="${escapeHtml(entry.id)}">
         ${renderPersonAvatar(entry.person, 'notes-row-avatar', { attrs: 'aria-hidden="true"' })}
         <button class="notes-row-open" type="button" data-note-row="${escapeHtml(entry.id)}"${selected ? ' aria-current="true"' : ''}>
             <span class="notes-row-title" data-user-content title="${escapeHtml(name)}">${escapeHtml(name)}</span>

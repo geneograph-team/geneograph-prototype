@@ -2,6 +2,14 @@ let notesEditorScrollMemory = null;
 let notesBrowserScrollMemory = null;
 let notesCollectionRowsObserver = null;
 
+// Only a run of rows around the visible part of a long list is in the page (#919).
+// `pitch` is the estimated height of one row with its gap, measured once per list width so that
+// a saved scroll position leads back to the same notes. `keepStart` is set while a render is about
+// to get its scroll position back.
+const NOTES_LIST_WINDOW = 100;
+const NOTES_LIST_MARGIN = 20;
+const notesListWindow = { notes: [], start: 0, end: 0, pitch: 165, width: 0, keepStart: false };
+
 function renderNotes(...args)
 {
     if (typeof appPerf === 'undefined' || !appPerf.enabled('Notes')) return renderNotesWithDiagnosticsBody(...args);
@@ -12,7 +20,7 @@ function renderNotesWithDiagnosticsBody()
 {
     discardUntouchedNewNote();
     appNavigationObserve();
-    disconnectNotesCollectionRowsObserver();
+    releaseNotesList();
 
     const validNotesViews =
         new Set([
@@ -128,6 +136,7 @@ function renderNotesWithDiagnosticsBody()
     const reused = replaceNotesMarkup(markup, editorOpen ? note : null);
     bindNotesControls();
     observeNotesCollectionRows();
+    if (!notesListWindow.keepStart) syncNotesListWindow();
 
     if (editorOpen && note && !reused)
     {
@@ -626,27 +635,43 @@ function renderNoteBrowserCollectionChips(
         `).join('') + '<span class="notes-row-collection-chip" data-notes-collection-overflow hidden></span>';
 }
 
-function disconnectNotesCollectionRowsObserver()
+function releaseNotesList()
 {
     notesCollectionRowsObserver?.disconnect();
     notesCollectionRowsObserver = null;
+    notesListWindow.notes = [];
 }
 
 function observeNotesCollectionRows()
 {
-    const rows = main.querySelectorAll('.notes-row-collections:has([data-notes-collection-overflow])');
-    if (!rows.length) return;
+    const list = main.querySelector('.notes-list');
+    if (!list) return;
 
     const observer = new ResizeObserver(entries =>
     {
-        entries.forEach(({ target }) => fitNotesCollectionRow(target));
+        entries.forEach(({ target }) =>
+        {
+            if (target !== list) fitNotesCollectionRow(target);
+        });
+        // A new width can change row heights or which pane scrolls.
+        syncNotesListWindow();
     });
     notesCollectionRowsObserver = observer;
-    rows.forEach(row => observer.observe(row));
+    observer.observe(list);
+    [...list.children].forEach(observeNotesCollectionRow);
     document.fonts.ready.then(() =>
     {
-        if (notesCollectionRowsObserver === observer) rows.forEach(fitNotesCollectionRow);
+        if (notesCollectionRowsObserver === observer)
+            list.querySelectorAll(NOTES_FITTED_COLLECTIONS).forEach(fitNotesCollectionRow);
     });
+}
+
+const NOTES_FITTED_COLLECTIONS = '.notes-row-collections:has([data-notes-collection-overflow])';
+
+function observeNotesCollectionRow(row)
+{
+    const collections = row.querySelector(NOTES_FITTED_COLLECTIONS);
+    if (collections) notesCollectionRowsObserver?.observe(collections);
 }
 
 function fitNotesCollectionRow(row)
@@ -1341,25 +1366,125 @@ function renderNotesListView(
     list
 )
 {
+    const view = notesListWindow;
+    view.notes = list;
+    view.start = view.keepStart
+        ? Math.max(0, Math.min(view.start, list.length - NOTES_LIST_WINDOW))
+        : 0;
+    view.end = Math.min(list.length, view.start + NOTES_LIST_WINDOW);
+
     return `
         <div
           class="notes-list"
-          role="list">
-
-          ${list
-                .map(
-                    renderNoteListRow
-                )
-                .join('')}
+          role="list"
+          style="padding-block: ${view.start * view.pitch}px ${(list.length - view.end) * view.pitch}px">
+          ${renderNotesListRows(view.start, view.end)}
         </div>
       `;
 }
 
+function renderNotesListRows(start, end)
+{
+    const { notes } = notesListWindow;
+    return notes.slice(start, end).map((note, index) => renderNoteListRow(
+        note,
+        `aria-posinset="${start + index + 1}" aria-setsize="${notes.length}"`
+    )).join('');
+}
+
+// The rows to keep for the visible range [first, last): unchanged while enough rows remain on
+// both sides, otherwise centred on it.
+function notesListWindowStart({ start, end, total, first, last })
+{
+    const covered = (!start || first - NOTES_LIST_MARGIN >= start)
+        && (end === total || last + NOTES_LIST_MARGIN <= end);
+    if (covered) return start;
+    return Math.max(0, Math.min(Math.round((first + last - NOTES_LIST_WINDOW) / 2), total - NOTES_LIST_WINDOW));
+}
+
+function notesBrowserScroller()
+{
+    return main.querySelector(
+        window.matchMedia(`(max-width: ${BREAKPOINTS.tablet}px)`).matches
+            ? '.notes-browser-pane'
+            : '.notes-browser-scroll'
+    );
+}
+
+function syncNotesListWindow()
+{
+    const view = notesListWindow;
+    const total = view.notes.length;
+    const list = main.querySelector('.notes-list');
+    if (!list || total <= NOTES_LIST_WINDOW) return;
+
+    const scroller = notesBrowserScroller();
+    const viewport = scroller.getBoundingClientRect();
+    const rowsTop = list.firstElementChild.getBoundingClientRect().top;
+    const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+    const height = list.lastElementChild.getBoundingClientRect().bottom - rowsTop + gap;
+    // Nothing to measure while another mobile pane is shown.
+    if (!viewport.height || height <= gap) return;
+
+    const rowPitch = height / (view.end - view.start);
+    const pitch = view.width === list.clientWidth ? view.pitch : rowPitch;
+    const position = y =>
+    {
+        const offset = y - rowsTop;
+        if (offset < 0) return view.start + offset / view.pitch;
+        return offset > height ? view.end + (offset - height) / view.pitch : view.start + offset / rowPitch;
+    };
+    const first = Math.max(0, Math.min(total - 1, Math.floor(position(viewport.top))));
+    const last = Math.max(1, Math.min(total, Math.ceil(position(viewport.bottom))));
+    const start = notesListWindowStart({ ...view, total, first, last });
+    view.width = list.clientWidth;
+    if (start === view.start && pitch === view.pitch) return;
+
+    const end = start + NOTES_LIST_WINDOW;
+    const previous = { start: view.start, end: view.end };
+    Object.assign(view, { start, end, pitch });
+
+    const overlaps = start < previous.end && end > previous.start;
+    const rows = [...list.children];
+    const kept = overlaps
+        ? rows.slice(Math.max(0, start - previous.start), rows.length - Math.max(0, previous.end - end))
+        : [];
+    // Rows that stay keep their place on screen even when the others had a different height.
+    const anchor = kept[Math.max(0, Math.min(first - Math.max(start, previous.start), kept.length - 1))];
+    const anchorTop = anchor?.getBoundingClientRect().top;
+
+    const staying = new Set(kept);
+    rows.forEach(row =>
+    {
+        if (staying.has(row)) return;
+        const collections = row.querySelector('.notes-row-collections');
+        if (collections) notesCollectionRowsObserver?.unobserve(collections);
+        row.remove();
+    });
+    if (overlaps)
+    {
+        if (start < previous.start)
+            list.insertAdjacentHTML('afterbegin', renderNotesListRows(start, previous.start));
+        if (end > previous.end)
+            list.insertAdjacentHTML('beforeend', renderNotesListRows(previous.end, end));
+    }
+    else list.innerHTML = renderNotesListRows(start, end);
+    list.style.paddingBlock = `${start * pitch}px ${(total - end) * pitch}px`;
+    [...list.children].forEach(row =>
+    {
+        if (!staying.has(row)) observeNotesCollectionRow(row);
+    });
+
+    const shift = anchor ? anchor.getBoundingClientRect().top - anchorTop : 0;
+    if (Math.abs(shift) >= 1) scroller.scrollTop += shift;
+}
+
 function renderNoteListRow(
-    note
+    note,
+    position = ''
 )
 {
-    if (note.person) return renderNotesBiographyRow(note);
+    if (note.person) return renderNotesBiographyRow(note, position);
     const selected =
         note.id
           === state.selectedNoteId;
@@ -1375,6 +1500,7 @@ function renderNoteListRow(
                 selected ? 'active' : ''
             } ${notesBulkSelection.ids.has(note.id) ? 'bulk-selected' : ''}"
           role="listitem"
+          ${position}
           data-note-id="${escapeHtml(
                 note.id
             )}">

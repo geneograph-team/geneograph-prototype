@@ -699,7 +699,7 @@ function renderApplicationShell()
     {
         clearNotesBulkSelection();
         destroyNotesRichTextEditor();
-        disconnectNotesCollectionRowsObserver();
+        releaseNotesList();
         discardUntouchedNewNote();
     }
 
