@@ -78,6 +78,48 @@ const yearOnly = query({ first: 'Oliver' }, date(1965, null, null));
 assert.deepEqual(Array.from(Engine.search(familyIndex, yearOnly, { anchorPersonId: 'child', relationshipType: 'parent' }), x => x.personId), []);
 const familyDraft = query({ first: 'Oliver' }, date(1965, 1, 1));
 assert.equal(Engine.search(familyIndex, familyDraft, { anchorPersonId: 'child', relationshipType: 'parent' })[0]?.personId, 'parent');
+
+// A compound given name typed into the first-name field keeps its match
+// while it is typed, in either language (#914).
+const oliver = person('oliver', { first: 'Oliver', middle: 'Felix', last: 'Whiskerfield', maiden: '' }, date(2024, 5, 18));
+const otto = person('otto', { first: 'Otto', middle: 'Felix', last: 'Whiskerfield', maiden: '' }, date(2020, 1, 1));
+const maryAnn = person('mary-ann', { first: 'Mary Ann', middle: '', last: 'Moss', maiden: '' }, date(1900, null, null));
+const foreignOliver = { ...person('foreign-oliver', { first: 'Oliver', middle: 'Felix', last: 'Whiskerfield' }, date(2024, 5, 18)), projectId: 'p2' };
+const russianShown = { oliver: { first: 'Оливер', middle: 'Феликс', last: 'Вискерфильд' },
+    otto: { first: 'Отто', middle: 'Феликс', last: 'Вискерфильд' } };
+const givenIndex = Engine.createIndex([oliver, otto, maryAnn, foreignOliver], [], [], 'p1',
+    { shownNames: row => russianShown[row.id] || {} });
+const given = (names, birth) => Array.from(Engine.search(givenIndex, query(names, birth)), row => row.personId);
+const givenReason = names => Engine.search(givenIndex, query(names))[0]?.reasons.find(reason => reason.field === 'first');
+for (const typed of ['Оливер', 'Оливер Ф', 'Оливер Фе', 'Оливер Фел', 'Оливер Фели', 'Оливер Felix', 'Оливер Феликс'])
+    assert.deepEqual(given({ first: typed, last: 'Вискерфильд' }), ['oliver'], typed);
+for (const typed of ['Oliver', 'Oliver F', 'Oliver Fe', 'Oliver Fel', 'Oliver Felix', 'Oliver Фе'])
+    assert.deepEqual(given({ first: typed, last: 'Whiskerfield' }), ['oliver'], typed);
+// Separate fields already worked. A full middle name also brings up Otto,
+// who shares the middle name and surname, but Oliver stays first.
+for (const typed of ['Ф', 'Фе'])
+    assert.deepEqual(given({ first: 'Оливер', middle: typed, last: 'Вискерфильд' }), ['oliver'], typed);
+assert.deepEqual(given({ first: 'Оливер', middle: 'Феликс', last: 'Вискерфильд' }), ['oliver', 'otto']);
+assert.equal(givenReason({ first: 'Оливер Фе', last: 'Вискерфильд' })?.exact, true);
+assert.equal(givenReason({ first: 'Oliver Felix', last: 'Whiskerfield' })?.exact, true);
+// A wrong extra word keeps the match on the first word, but not as exact.
+assert.deepEqual(given({ first: 'Oliver X', last: 'Whiskerfield' }), ['oliver']);
+assert.deepEqual(given({ first: 'Оливер Фх', last: 'Вискерфильд' }), ['oliver']);
+assert.equal(givenReason({ first: 'Oliver Xavier', last: 'Whiskerfield' })?.exact, false);
+// The extra words never count as a second name, and a wrong first word or a
+// conflicting date still rules the candidate out.
+assert.deepEqual(given({ first: 'Oliver Felix' }), []);
+assert.deepEqual(given({ first: 'Оливер Феликс' }), []);
+assert.deepEqual(given({ first: 'Olga Felix', last: 'Whiskerfield' }), []);
+assert.deepEqual(given({ first: 'Felix Oliver', last: 'Whiskerfield' }), []);
+assert.deepEqual(given({ first: 'Oliver Fe', last: 'Whiskerfield' }, date(1900, null, null)), []);
+// A stored compound first name matches its first word and its prefixes.
+assert.deepEqual(given({ first: 'Mary', last: 'Moss' }), ['mary-ann']);
+assert.deepEqual(given({ first: 'Mary', middle: 'Ann', last: 'Moss' }), ['mary-ann']);
+assert.equal(givenReason({ first: 'Mary An', last: 'Moss' })?.exact, true);
+assert.equal(givenReason({ first: 'Mary', last: 'Moss' })?.exact, false);
+assert.deepEqual(given({ first: 'Otto Fe', last: 'Whiskerfield' }), ['otto']);
+
 const many = Array.from({ length: 10000 }, (_, i) => person('p-' + i, { first: 'Person' + i, middle: '', last: 'Surname' + (i % 200), maiden: '' }, date(1900 + i % 100, null, null)));
 const start = performance.now();
 const bigIndex = Engine.createIndex(many, [], [], 'p1');

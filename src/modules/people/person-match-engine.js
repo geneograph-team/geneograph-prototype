@@ -77,6 +77,39 @@ const PersonMatchEngine = (() =>
         return quality;
     }
 
+    function splitWords(value)
+    {
+        return normalized(value).split(' ').filter(Boolean);
+    }
+
+    // A first name can be compound, either as typed or as stored. The typed
+    // field can hold a whole given name, such as "Oliver Felix", or one still
+    // being typed, such as "Oliver Fe". Its first word is compared with the
+    // first word of each stored first name. The match is exact when that
+    // word matches exactly and the remaining words begin the stored middle
+    // name, or the rest of a stored compound first name. Any other remainder
+    // keeps the match, but not as exact.
+    function givenNameQuality(query, entry)
+    {
+        const whole = Math.max(0, ...entry.names.first.map(value => nameQuality(query, value)));
+        const words = splitWords(query);
+        if (whole === 3) return whole;
+        const rest = words.length > 1 ? keys(words.slice(1).join(' ')) : [];
+        const begins = value => keys(value).some(key => rest.some(part => key.startsWith(part)));
+        let quality = whole;
+        for (const value of entry.names.first)
+        {
+            const stored = splitWords(value);
+            if (words.length < 2 && stored.length < 2) continue;
+            const first = nameQuality(words[0], stored[0]);
+            if (!first) continue;
+            const continues = rest.length > 0 && (stored.length > 1
+                ? begins(stored.slice(1).join(' ')) : entry.names.middle.some(begins));
+            quality = Math.max(quality, first === 3 && continues ? 3 : 2);
+        }
+        return quality;
+    }
+
     function alternativeNames(value)
     {
         return String(value || '').split(/[;|\n]+/).map(part =>
@@ -254,7 +287,10 @@ const PersonMatchEngine = (() =>
             const value = draft.names?.[role];
             if (!meaningful(value)) continue;
             const hits = new Map();
-            for (const key of keys(value))
+            const words = role === 'first' ? splitWords(value) : [];
+            const lookups = words.length > 1 && meaningful(words[0])
+                ? [...keys(value), ...keys(words[0])] : keys(value);
+            for (const key of lookups)
             {
                 const exact = index.byName.get(key);
                 for (const id of exact || []) hits.set(id, 10);
@@ -292,7 +328,8 @@ const PersonMatchEngine = (() =>
         {
             const query = draft.names?.[role];
             if (!meaningful(query)) continue;
-            const quality = Math.max(0, ...entry.names[role].map(value => nameQuality(query, value)));
+            const quality = role === 'first' ? givenNameQuality(query, entry)
+                : Math.max(0, ...entry.names[role].map(value => nameQuality(query, value)));
             if (quality && !matchedNameValues.has(normalized(query)))
             {
                 matchedNameValues.add(normalized(query));
