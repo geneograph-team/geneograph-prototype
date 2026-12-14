@@ -275,3 +275,19 @@ disposeProjectReadModel();
 assert.equal(acquireProjectReadModel('b').generation, null);
 console.log('Read-model lazy builds, scoped memberships, typed edits, fallback and disposal passed.');
 
+
+// getPerson remembers positions but always returns the current record.
+{
+    const source = fs.readFileSync(path.join(__dirname, '../../src/seed/sample-data.js'), 'utf8').replace(/\r\n/g, '\n');
+    const start = source.indexOf('const personPositions');
+    new Function('assert', `const sampleData = { people: ['a', 'b', 'c'].map(id => ({ id })) };\n`
+        + source.slice(start, source.indexOf('\n}\n', start) + 3) + `
+    const current = id => sampleData.people.find(person => person.id === id) || null;
+    const check = () => ['a', 'b', 'c', 'd', undefined].forEach(id => assert.equal(getPerson(id), current(id)));
+    check();
+    sampleData.people.splice(0, 1); check();
+    sampleData.people.unshift({ id: 'd' }); check();
+    sampleData.people[1] = { id: 'b', edited: true }; check();
+    sampleData.people = [{ id: 'c' }, { id: 'a' }]; check();
+    sampleData.people = []; check();`)(assert);
+}

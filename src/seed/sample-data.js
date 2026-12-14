@@ -788,9 +788,19 @@ function formatProjectPeopleCount(projectId)
     return i18nT('projects:overview.counts.people', { count: getProjectPeopleCount(projectId) });
 }
 
+// Where each person was last found. The position is checked on every read, so adding,
+// removing or replacing records needs no reset; a list of thousands is searched once per person.
+const personPositions = new Map();
+
 function getPerson(personId)
 {
-    return sampleData.people.find(person => person.id === personId) || null;
+    const people = sampleData.people;
+    const known = people[personPositions.get(personId)];
+    if (known && known.id === personId) return known;
+    const position = people.findIndex(person => person.id === personId);
+    if (position < 0) return null;
+    personPositions.set(personId, position);
+    return people[position];
 }
 
 if (typeof registerBuiltInSampleFieldOriginals === 'function')
