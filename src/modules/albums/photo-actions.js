@@ -11,19 +11,6 @@ function openPhotoPeopleModal(photoId, options = {})
     openUnifiedImagePeopleModal(photoId, options);
 }
 
-function albumTagPeopleSearch(projectId)
-{
-    const context = acquireProjectReadModel(projectId);
-    return context.read('people:album-tag-search', ['people', 'places'], () =>
-        projectPeopleIndex(context).eligible.map(person =>
-        {
-            const name = connectPersonName(person);
-            return { person, name, display: peopleDisplayPersonName(person), normalized: normalizePersonSearch(name),
-                parts: [person.names?.first, person.names?.middle, person.names?.last, person.names?.maiden].filter(Boolean).map(normalizePersonSearch),
-                birth: getPlaceEventDisplay(person.birth), death: getPlaceEventDisplay(person.death) };
-        }), [state.language]);
-}
-
 function albumTagPhotoScores(photo, selectedIds, archiveMode)
 {
     const context = acquireProjectReadModel(photo.projectId);
@@ -48,8 +35,7 @@ function albumTagPhotoScores(photo, selectedIds, archiveMode)
 function rankAlbumTagCandidates(photo, selectedIds, archiveMode, query)
 {
     const tokens = personSearchTokens(query);
-    const text = tokens.join(' ');
-    const entries = albumTagPeopleSearch(photo.projectId);
+    const entries = projectPersonSearch(acquireProjectReadModel(photo.projectId));
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Albums');
     if (trace) appPerf.count(trace, 'recordsScanned', entries.length);
     const { counts, suggestions } = albumTagPhotoScores(photo, selectedIds, archiveMode);
@@ -57,21 +43,20 @@ function rankAlbumTagCandidates(photo, selectedIds, archiveMode, query)
     const place = String(photoDisplayPlace(photo) || '').toLowerCase();
     for (const entry of entries)
     {
-        const { person, name, normalized, parts, birth, death } = entry;
+        const { person, name } = entry;
         if (selectedIds.has(person.id)) continue;
         let score;
         if (tokens.length)
         {
-            entry.haystack ??= personSearchHaystack(person, [name, entry.display, albumPhotoPersonDates(person), birth, death]);
-            if (!personSearchMatches(tokens, entry.haystack)) continue;
-            const match = normalized === text ? 500 : normalized.startsWith(text) ? 400
-                : parts.some(part => part.startsWith(text)) ? 300 : normalized.includes(text) ? 200 : 100;
-            score = match + Math.min(counts.get(person.id) || 0, 50);
+            score = personSearchScore(entry, tokens);
+            if (!score) continue;
+            score += Math.min(counts.get(person.id) || 0, 50);
         }
         else
         {
             score = (suggestions.get(person.id) || 0)
-                + (place && [birth, death].some(value => String(value).toLowerCase() === place) ? 50 : 0);
+                + (place && [person.birth, person.death].some(event =>
+                    String(getPlaceEventDisplay(event)).toLowerCase() === place) ? 50 : 0);
         }
         ranked.push({ person, name, score });
     }
@@ -81,6 +66,7 @@ function rankAlbumTagCandidates(photo, selectedIds, archiveMode, query)
 function albumTagCandidateResults(photo, selectedIds, archiveMode, query)
 {
     const ranked = rankAlbumTagCandidates(photo, selectedIds, archiveMode, query);
+    prepareProjectPersonSearch(photo.projectId);
     return { shown: ranked.slice(0, query.trim() ? 50 : 20), total: ranked.length };
 }
 

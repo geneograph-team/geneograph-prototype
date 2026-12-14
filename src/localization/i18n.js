@@ -30,6 +30,9 @@ function i18nNormalizeLanguage(value)
 // see the English text, or the key itself when English is missing too.
 const geneoI18nMissing = new Map();
 const geneoI18nCheckedKeys = new Set();
+// Finished texts of keys without values, by language. Lists translate the same few
+// status words for every person.
+const geneoI18nPlainTexts = new Map();
 
 function i18nReportMissing(language, key, kind)
 {
@@ -127,6 +130,7 @@ function i18nT(key, options = undefined)
     }
     const language = options?.lng || geneoI18nInstance.language;
     const checkId = language + '|' + key;
+    if (!options && geneoI18nPlainTexts.has(checkId)) return geneoI18nPlainTexts.get(checkId);
     if (language !== GENEO_I18N_FALLBACK && !geneoI18nCheckedKeys.has(checkId))
     {
         // Checked once per key and language: a key English has but this language lacks.
@@ -135,7 +139,9 @@ function i18nT(key, options = undefined)
         if (!geneoI18nInstance.exists(key, own) && geneoI18nInstance.exists(key, { ...options, lng: GENEO_I18N_FALLBACK }))
             i18nReportMissing(language, key, 'fallback');
     }
-    return geneoI18nInstance.t(key, options);
+    const text = geneoI18nInstance.t(key, options);
+    if (!options) geneoI18nPlainTexts.set(checkId, text);
+    return text;
 }
 
 // Whether any language, English included, has the key. Optional lookups use this
@@ -153,6 +159,7 @@ function i18nRegisterResources(lang, ns, bundle)
     if (Array.isArray(supported) && !supported.includes(lang))
         supported.push(lang);
     geneoI18nInstance.addResourceBundle(lang, ns, bundle, true, true);
+    geneoI18nPlainTexts.clear();
     return true;
 }
 

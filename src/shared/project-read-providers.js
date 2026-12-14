@@ -24,6 +24,61 @@ function projectPeopleIndex(context)
     });
 }
 
+// One record per person for the people pickers. Building the search text of every person is
+// slow in a large project (#923), so it is filled on first use, and prepareProjectPersonSearch
+// fills the rest in short steps while a picker is open.
+function projectPersonSearch(context)
+{
+    return context.read('people:link-search', ['people', 'places'], () =>
+        Object.freeze(projectPeopleIndex(context).eligible.map(person =>
+            ({ person, name: peopleDisplayPersonName(person), text: null, normalizedName: '', nameParts: null }))),
+    [state.language]);
+}
+
+function fillPersonSearchEntry(entry)
+{
+    if (entry.text !== null) return;
+    const { person, name } = entry;
+    entry.text = personSearchHaystack(person, [name, albumPhotoPersonDates(person),
+        getPlaceEventDisplay(person.birth), getPlaceEventDisplay(person.death)]);
+    entry.normalizedName = normalizePersonSearch(name);
+    entry.nameParts = [person.names?.first, person.names?.middle, person.names?.last, person.names?.maiden]
+        .filter(Boolean).map(normalizePersonSearch);
+}
+
+// How well a person matches the typed words; 0 means no match.
+function personSearchScore(entry, tokens)
+{
+    fillPersonSearchEntry(entry);
+    if (!personSearchMatches(tokens, entry.text)) return 0;
+    const query = tokens.join(' ');
+    if (entry.normalizedName === query) return 500;
+    if (entry.normalizedName.startsWith(query)) return 400;
+    if (entry.nameParts.some(part => part.startsWith(query))) return 300;
+    return entry.normalizedName.includes(query) ? 200 : 100;
+}
+
+let personSearchBeingPrepared = null;
+
+// Pickers call this after each result list; a list that is ready or already in work costs nothing.
+function prepareProjectPersonSearch(projectId)
+{
+    const entries = projectPersonSearch(acquireProjectReadModel(projectId));
+    if (personSearchBeingPrepared === entries) return;
+    personSearchBeingPrepared = entries;
+    let next = 0;
+    const step = () =>
+    {
+        // An edit or another project replaced the list.
+        if (personSearchBeingPrepared !== entries
+            || projectPersonSearch(acquireProjectReadModel(projectId)) !== entries) return;
+        const end = performance.now() + 24;
+        while (next < entries.length && performance.now() < end) fillPersonSearchEntry(entries[next++]);
+        if (next < entries.length) setTimeout(step);
+    };
+    setTimeout(step);
+}
+
 function projectFamilyIndex(context)
 {
     return context.read('families:index', PROJECT_RELATIONSHIP_DOMAINS, projectId =>

@@ -21,6 +21,11 @@ Interactive person search SHALL use consistent token and name matching while pre
 - **WHEN** a user searches for `Lu Ma Pu` or `Pu Lu Ma`
 - **THEN** Luna Mabel Purrington matches, but a different person's partial matches cannot supply a missing token.
 
+#### Scenario: Search in a large project
+- **WHEN** a people linker or the photo tagging window is open in a project with thousands of people
+- **THEN** the search text is prepared in short steps that keep the window responsive, so a first letter typed after the window has settled does not wait for every person
+- **AND** both windows share that text until people, places or the language change
+
 ### Requirement: Localized search preparation
 
 Localized search fields SHALL retain the raw and existing translated variants, including catalog names, places, relationship and living status labels, and count-derived phrases. Embedded translation uses a bounded index of the existing catalog to find possible matches before applying the original ordered, boundary-aware rules. It retains no new per-person index. Sample aliases SHALL be added per name part only for unchanged built-in sample fields.

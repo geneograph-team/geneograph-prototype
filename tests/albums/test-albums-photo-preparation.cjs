@@ -55,10 +55,11 @@ assert.deepEqual(ranks('', true), ['a', 'b', 'z']);
 assert.deepEqual(ranks('last zed'), ['z']);
 assert.deepEqual(ranks('deleted'), []);
 assert.deepEqual(ranks('foreign'), []);
-const initial = context.albumTagPeopleSearch('p1');
+const search = id => context.projectPersonSearch(context.acquireProjectReadModel(id));
+const initial = search('p1');
 people[3].name = 'Edited person';
 context.invalidateProjectReadModel('p1', ['people']);
-assert.notEqual(context.albumTagPeopleSearch('p1'), initial);
+assert.notEqual(search('p1'), initial);
 assert.deepEqual(ranks('last zed'), []);
 assert.deepEqual(ranks('edited'), ['z']);
 context.setPhotoPersonIds(selected.id, ['tagged', 'a', 'a', 'foreign', 'missing'], { rerender: false });
@@ -89,6 +90,30 @@ for (let i = 0; i < 52; i++)
     people.push({ ...people[3], id, name: 'Bulk ' + (i < 50 ? 'Exact ' : 'Overflow ') + id });
 }
 context.invalidateProjectReadModel('p1', ['people']);
+// An open window prepares the search text in short steps, so the first letter does not wait for it.
+{
+    const steps = [];
+    context.setTimeout = step => steps.push(step);
+    let clock = 0;
+    context.performance = { now: () => clock += 9 };
+    const entries = search('p1');
+    const ready = () => entries.filter(entry => entry.text !== null).length;
+    context.albumTagCandidateResults(selected, new Set(), false, '');
+    context.albumTagCandidateResults(selected, new Set(), false, '');
+    assert.equal(steps.length, 1);
+    assert.equal(ready(), 0);
+    steps.shift()();
+    assert.ok(ready() > 0 && ready() < entries.length);
+    while (steps.length) steps.shift()();
+    assert.equal(ready(), entries.length);
+    context.invalidateProjectReadModel('p1', ['people']);
+    context.albumTagCandidateResults(selected, new Set(), false, '');
+    const replaced = search('p1');
+    context.invalidateProjectReadModel('p1', ['people']);
+    steps.shift()();
+    assert.equal(steps.length, 0);
+    assert.ok(replaced.every(entry => entry.text === null), 'a replaced list is no longer prepared');
+}
 for (const archive of [false, true])
 {
     for (const [query, cap, expectedTotal] of [
@@ -111,7 +136,7 @@ media[1].albumIds = [];
 context.invalidateProjectReadModel('p1', ['media']);
 assert.equal(context.photoMatchesSearch(media[1], 'album', ['album'], context.albumPhotoSearchIndex('p1')), false);
 context.setProjectReadModelActive('p2');
-assert.deepEqual(Array.from(context.albumTagPeopleSearch('p2'), item => item.person.id), ['foreign']);
+assert.deepEqual(Array.from(search('p2'), item => item.person.id), ['foreign']);
 const rows = context.buildJustifiedPhotoRows(media, 920);
 assert.deepEqual(Array.from(rows.flatMap(row => row.items), item => item.photo.id), media.map(photo => photo.id));
 console.log('Albums ranking, eligibility, photo search freshness, tag and region integrity, and resize order passed.');

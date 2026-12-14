@@ -147,9 +147,9 @@ The classic-script order is coordinator, relationship rules, then providers. The
 | `people:directory` | `peopleDirectoryContext(projectId)` reads people, families, places, sources, archive and events | Language, reference person ID and source-link collection replacement |
 | `people:geneo-match-names` | Geneograph Sync automatic matching reads eligible people, records eligible order, groups by name and prepares birth dates on demand | Language |
 | `notes:search-resources` | Notes search indexes eligible linked records and formats labels and person search fields by people, families, places, events, media, archive and sources revisions | Language |
-| `people:link-search` | Shared People linker reads people, places and media to prepare searchable fields and photo counts | Language |
+| `people:link-search` | `projectPersonSearch(context)` holds one search record per person from people and places, shared by the people linker and the Albums and Archive tagging window; `prepareProjectPersonSearch(projectId)` fills the search text in short steps while a window is open | Language |
 | `albums:photo-search` | Albums search prepares photo text from media, albums, people and places | Language |
-| `people:album-tag-search` | Albums and Archive tagging prepare names and search fields from people and places | Language |
+| `people:photo-counts` | People linker counts each person's photos from people and media | None |
 | `albums:tag-memberships` | Shared tagging reads media and album memberships for contextual rankings | None |
 | `people:photo-filter-search` | Shared resource picker reads people for photo filter ordering and search | Language |
 | `places:associations` | Place directory, inspector and selector read places, people and events to index ordered associations and distinct people counts | None |

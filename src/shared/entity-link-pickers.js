@@ -269,9 +269,6 @@ function openPeopleLinkModalWithDiagnosticsBody({
         person =>
             peopleDisplayPersonName(person);
 
-    const personSearchText = person => personSearchHaystack(person, [personName(person),
-        albumPhotoPersonDates(person), getPlaceEventDisplay(person?.birth), getPlaceEventDisplay(person?.death)]);
-
     const selectionChanged =
         () =>
             initialSelectedIds.size
@@ -297,126 +294,29 @@ function openPeopleLinkModalWithDiagnosticsBody({
     const getCandidates = () =>
     {
         const context = acquireProjectReadModel(projectId);
-        const prepared = context.read('people:link-search', ['people', 'places', 'media'], id =>
+        const photos = context.read('people:photo-counts', ['people', 'media'], id =>
         {
-            const photos = new Map();
+            const counts = new Map();
             for (const photo of getProjectPhotos(id))
             {
                 for (const personId of new Set(photo.personIds || []))
-                    photos.set(personId, (photos.get(personId) || 0) + 1);
+                    counts.set(personId, (counts.get(personId) || 0) + 1);
             }
-            return { photos, names: new Map(), search: new Map() };
-        }, [state.language]);
-        const people = projectPeopleIndex(context).eligible;
-        const nameFor = person =>
-        {
-            if (!prepared.names.has(person.id)) prepared.names.set(person.id, personName(person));
-            return prepared.names.get(person.id);
-        };
+            return counts;
+        });
         const tokens = personSearchTokens(query);
-        const normalizedQuery = tokens.join(' ');
-
-        const ranked =
-            people
-                .filter(person =>
-                    !selectedIds.has(
-                        person.id
-                    )
-                )
-            /*
-              Existing links stay out of the default
-              suggestions, but remain discoverable through
-              an explicit search.
-            */
-                .filter(person =>
-                    !existingPersonIdSet.has(
-                        person.id
-                    )
-              || Boolean(
-                  normalizedQuery
-              )
-                )
-
-                .filter(person =>
-                {
-                    if (!tokens.length) return true;
-                    if (!prepared.search.has(person.id)) prepared.search.set(person.id, personSearchText(person));
-                    return personSearchMatches(tokens, prepared.search.get(person.id));
-                })
-                .map(person =>
-                {
-                    let score = 0;
-                    if (normalizedQuery)
-                    {
-                        const displayName = normalizePersonSearch(nameFor(person));
-                        const nameParts = [person.names?.first, person.names?.middle, person.names?.last, person.names?.maiden]
-                            .filter(Boolean).map(normalizePersonSearch);
-                        if (
-                            displayName
-                    === normalizedQuery
-                        )
-                        {
-                            score = 500;
-                        }
-                        else if (
-                            displayName.startsWith(
-                                normalizedQuery
-                            )
-                        )
-                        {
-                            score = 400;
-                        }
-                        else if (
-                            nameParts.some(value =>
-                                value.startsWith(
-                                    normalizedQuery
-                                )
-                            )
-                        )
-                        {
-                            score = 300;
-                        }
-                        else if (
-                            displayName.includes(
-                                normalizedQuery
-                            )
-                        )
-                        {
-                            score = 200;
-                        }
-                        else
-                        {
-                            score = 100;
-                        }
-                    }
-                    else if (
-                        suggestedPersonIdSet.has(
-                            person.id
-                        )
-                    )
-                    {
-                        score += 1000;
-                    }
-
-                    score += Math.min(
-                        prepared.photos.get(person.id) || 0,
-                        50
-                    );
-
-                    return {
-                        person,
-                        score
-                    };
-                })
-                .sort(
-                    (
-                        first,
-                        second
-                    ) =>
-                        second.score
-                  - first.score
-                || nameFor(first.person).localeCompare(nameFor(second.person))
-                );
+        const ranked = [];
+        for (const entry of projectPersonSearch(context))
+        {
+            const { id } = entry.person;
+            // Existing links stay out of the default suggestions, but an explicit search finds them.
+            if (selectedIds.has(id) || (!tokens.length && existingPersonIdSet.has(id))) continue;
+            const score = tokens.length ? personSearchScore(entry, tokens) : suggestedPersonIdSet.has(id) ? 1000 : 0;
+            if (tokens.length && !score) continue;
+            ranked.push({ person: entry.person, name: entry.name, score: score + Math.min(photos.get(id) || 0, 50) });
+        }
+        ranked.sort((first, second) => second.score - first.score || first.name.localeCompare(second.name));
+        prepareProjectPersonSearch(projectId);
 
         return {
             total:
