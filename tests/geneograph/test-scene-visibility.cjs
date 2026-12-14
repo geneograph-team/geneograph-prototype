@@ -431,6 +431,25 @@ run(`
 assert.equal(run("geneoHandleCanvasEdgeInput(paintScene, {type:'click', target:edgeClickTarget, stopImmediatePropagation() {}})"), true);
 assert.deepEqual(edgeClicks, [busPath], 'a Canvas route invokes the native path action after pinning');
 assert.equal(run('paintScene.pointerEdge'), 'bus:distant,other');
+ctx.lineHover = [];
+run(`
+    let hoverFrames = 0;
+    paintScene.frame.request = () => { hoverFrames++; };
+    paintScene.stage.toggleAttribute = (_name, value) => lineHover.push(value);
+    const hover = extra => geneoHoverCanvasEdge(paintScene, {type: 'pointermove', pointerType: 'mouse', buttons: 0, target: edgeClickTarget, ...extra});
+    hover({});
+    hover({});
+`);
+assert.equal(run('paintScene.hoverEdge'), run('geneoPickCanvasEdge(paintScene, {x:10,y:0}, .5).entry.key'),
+    'hover previews the line that a click selects');
+assert.equal(run('hoverFrames'), 1, 'moving along the same line does not repaint');
+run('hover({buttons: 1})');
+assert.equal(run('paintScene.hoverEdge'), null, 'dragging shows no preview');
+run("hover({pointerType: 'touch'})");
+assert.equal(run('paintScene.hoverEdge'), null, 'touch shows no preview');
+run('hover({}); geneoHoverCanvasEdge(paintScene)');
+assert.equal(run('paintScene.hoverEdge'), null, 'leaving the canvas clears the preview');
+assert.equal(ctx.lineHover.at(-1), false);
 run('runtime.sceneVisibility = null');
 pixiUnavailable = true;
 svgGroups = [];

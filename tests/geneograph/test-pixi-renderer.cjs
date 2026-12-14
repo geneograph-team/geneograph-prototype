@@ -652,6 +652,15 @@ setImmediate(async () =>
     assert.deepEqual(paintFamily([family[0], line('bus-a', 15), family[2]]), [30, 15, 20], 'the outline follows a moved line');
     selectedLines.delete('bus-b');
     assert.deepEqual(paintFamily(family), [10], 'one selected branch is outlined without the shared line or its siblings');
+    const outlineAlphas = () => outline.ops.slice(outline.ops.findLastIndex(op => op[0] === 'clear'))
+        .filter(op => op[0] === 'stroke').map(op => op[1].alpha);
+    scene2.hoverEdge = 'bus-b';
+    assert.deepEqual(paintFamily(family), [10, 20], 'hovering a branch previews only that branch');
+    assert.deepEqual(outlineAlphas(), [1, .5], 'a preview is lighter than the selection');
+    scene2.hoverEdge = 'bus:bus-a,bus-b';
+    assert.deepEqual(paintFamily(family), [30, 10, 20], 'hovering the shared line previews all of its branches');
+    scene2.hoverEdge = null;
+    assert.deepEqual(paintFamily(family), [10], 'leaving the line clears the preview');
     assert.ok(scene2._pixi.shared.world.children.indexOf(outline)
         < scene2._pixi.shared.world.children.indexOf(scene2._pixi.shared.edgesLayer), 'outlines sit under the lines');
     ctx.geneoSelectedConnectionIdSet = previousSelectedLines;

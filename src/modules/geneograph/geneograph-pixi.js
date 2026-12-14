@@ -2422,22 +2422,27 @@ var GeneoPixiRenderer = (function (global)
     // every line rather than the visible runs, which leave out the line being worked on.
     function syncEdgeOutlineLayer(st, scene, camera, selectedEdges, selectionColor)
     {
-        const key = [selectionColor, [...selectedEdges].join(','), Math.round(camera.k * 100)].join('|');
+        const hovered = scene.hoverEdge || '';
+        const key = [selectionColor, [...selectedEdges].join(','), hovered, Math.round(camera.k * 100)].join('|');
         if (st.edgeOutlineKey === key && st.edgeOutlineRef === scene.connectionEntries) return;
         st.edgeOutlineKey = key;
         st.edgeOutlineRef = scene.connectionEntries;
         const g = st.shared.edgeOutlineLayer;
         g.clear();
         const { color, alpha } = parseCssColor(selectionColor);
-        if (!alpha || !selectedEdges.size) return;
+        if (!alpha || (!selectedEdges.size && !hovered)) return;
+        const hoveredIds = new Set(hovered ? [hovered] : []);
+        for (const entry of hovered && scene.connectionEntries || [])
+            if (entry.key === hovered) entry.busIds?.forEach(id => hoveredIds.add(id));
         const margin = 6 / Math.max(0.03, camera.k);
         for (const entry of scene.connectionEntries || [])
         {
             const active = entry.busIds
                 ? entry.busIds.every(id => selectedEdges.has(id))
                 : selectedEdges.has(entry.key);
-            if (!active || !entry.stroke) continue;
-            drawStrokeOnGraphics(g, { path: entry.stroke.path, width: entry.stroke.width + margin }, { color, alpha: 1 });
+            if (!entry.stroke || !active && !hoveredIds.has(entry.key)) continue;
+            drawStrokeOnGraphics(g, { path: entry.stroke.path, width: entry.stroke.width + margin },
+                { color, alpha: active ? 1 : .5 });
         }
     }
 

@@ -77,6 +77,7 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 - **WHEN** one or more connection lines are selected, including a line whose native controls are mounted
 - **THEN** every selected line SHALL show a green outline under the line while the line keeps its own color
 - **AND** selecting one child's branch SHALL outline only that branch, while selecting the shared family line SHALL outline it together with all of its branches
+- **AND** pointing at a line with a mouse or pen SHALL show a pointer cursor and a lighter outline of exactly the lines a click would select, without mounting native controls; dragging and touch SHALL show no such preview
 
 #### Scenario: A user opens the context menu on a selected item
 

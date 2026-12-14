@@ -1524,6 +1524,8 @@ function geneoMountSceneVisibility(stage, diagram)
     };
     for (const type of ['pointerdown', 'click', 'dblclick', 'contextmenu'])
         wrap.addEventListener(type, scene.canvasInput, true);
+    scene.edgeHover = event => geneoHoverCanvasEdge(scene, event.type === 'pointermove' ? event : null);
+    for (const type of ['pointermove', 'pointerleave']) wrap.addEventListener(type, scene.edgeHover, { passive: true });
     // Only already-mounted selected cards need hover-driven text reflow.
     // Passive Pixi cards never acquire an overlay just for pointer hover.
     scene.cardActionPointer = event =>
@@ -1580,6 +1582,7 @@ function geneoDisposeSceneVisibility(options = null)
     scene.wrap.removeEventListener('scroll', scene.request);
     for (const type of ['pointerdown', 'click', 'dblclick', 'contextmenu'])
         scene.wrap.removeEventListener(type, scene.canvasInput, true);
+    for (const type of ['pointermove', 'pointerleave']) scene.wrap.removeEventListener(type, scene.edgeHover);
     scene.stage.removeEventListener('pointerover', scene.cardActionPointer);
     scene.stage.removeEventListener('pointerout', scene.cardActionPointer);
     scene.stage.removeEventListener('focusin', scene.request);
@@ -1720,20 +1723,47 @@ function geneoPlacementTarget(event)
     return { node: target, edge: Boolean(edge) };
 }
 
-function geneoHandleCanvasEdgeInput(scene, event)
+function geneoCanvasEdgeInputActive(scene, event)
 {
-    if (geneoSceneCurrent() !== scene || (!scene.canvasEdges?.size && !scene.pointerEdge)
-        || !scene.stage.contains(event.target) || !['select', 'pan', 'connect'].includes(geneoEffectiveCanvasTool()))
-        return false;
+    return geneoSceneCurrent() === scene && Boolean(scene.canvasEdges?.size || scene.pointerEdge)
+        && scene.stage.contains(event.target) && ['select', 'pan', 'connect'].includes(geneoEffectiveCanvasTool());
+}
+
+// The painted line that a press at this point reaches, when no native line or card is above it.
+function geneoCanvasEdgeAt(scene, event)
+{
     const native = event.target.closest('article[data-geneo-node], .geneo-connections');
     const node = scene.nodeById.get(native?.dataset.geneoNode);
     const nativeGroup = event.target.closest('[data-geneo-connection-group], [data-geneo-family-bus-group]');
     const above = nativeGroup && scene.edgeEntries.get(geneoConnectorGroupKey(nativeGroup));
     const point = geneoPointerToCanvas(event);
-    const hit = (!native || above || node && geneoObjectPaintOrder(node) < 15)
+    return (!native || above || node && geneoObjectPaintOrder(node) < 15)
         && !event.target.closest('[data-geneo-waypoint], [data-geneo-segment], [data-geneo-family-junction]')
         && !geneoPickCanvasCard(scene, point, 15)
-        && geneoPickCanvasEdge(scene, point, state.geneoZoom / 100, above);
+        && geneoPickCanvasEdge(scene, point, state.geneoZoom / 100, above) || null;
+}
+
+// Marks the line that a click would select: one branch, or a shared family line with its branches.
+function geneoHoverCanvasEdge(scene, event = null)
+{
+    const idle = event && event.pointerType !== 'touch' && !event.buttons && !geneoPointerState
+        && !state.geneoConnectionDraft && geneoCanvasEdgeInputActive(scene, event);
+    const hit = idle ? geneoCanvasEdgeAt(scene, event) : null;
+    const nativeGroup = idle && !hit
+        && event.target.closest('.geneo-connection-hit, .geneo-family-bus-hit, .geneo-segment-hit')
+            ?.closest('[data-geneo-connection-group], [data-geneo-family-bus-group]');
+    const key = hit?.entry.key || (nativeGroup ? geneoConnectorGroupKey(nativeGroup) : null);
+    scene.stage.toggleAttribute('data-geneo-line-hover', Boolean(hit));
+    if ((scene.hoverEdge || null) === key) return;
+    scene.hoverEdge = key;
+    scene.selectionOnly = true;
+    scene.frame.request();
+}
+
+function geneoHandleCanvasEdgeInput(scene, event)
+{
+    if (!geneoCanvasEdgeInputActive(scene, event)) return false;
+    const hit = geneoCanvasEdgeAt(scene, event);
     if (!hit)
     {
         if (event.type === 'pointerdown' && scene.pointerEdge)

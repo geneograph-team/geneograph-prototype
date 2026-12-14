@@ -2636,8 +2636,14 @@
     outline: none;
 }
 
-.geneo-family-bus-rail-hit {
+.geneo-family-bus.selected .geneo-family-bus-rail-hit {
     cursor: ns-resize;
+}
+
+/* Lines are painted on the Pixi canvas, so the stage shows the pointer for them. */
+.geneo-canvas-stage[data-geneo-line-hover],
+.geneo-canvas-stage[data-geneo-line-hover] .geneo-node {
+    cursor: pointer;
 }
 
 .geneo-connection-hit:focus-visible,
