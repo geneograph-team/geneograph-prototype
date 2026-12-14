@@ -629,6 +629,33 @@ setImmediate(async () =>
     assert.notEqual(scene2._pixi.edgeChunks.get(0).graphics, firstBatch);
     assert.equal(scene2._pixi.edgeChunks.get(128).graphics, secondBatch, 'a local move retains the unrelated connector batch');
 
+    // Selected lines are outlined under the line, including lines the runs leave out
+    // because they are being worked on, and follow a changed route.
+    const outline = scene2._pixi.shared.edgeOutlineLayer;
+    const outlined = () =>
+    {
+        const ops = outline.ops.slice(outline.ops.findLastIndex(op => op[0] === 'clear'));
+        return ops.filter(op => op[0] === 'lineTo').map(op => op[1]);
+    };
+    const selectedLines = new Set(['bus-a', 'bus-b']);
+    const previousSelectedLines = ctx.geneoSelectedConnectionIdSet;
+    ctx.geneoSelectedConnectionIdSet = () => selectedLines;
+    const line = (key, x, extra = {}) => ({ key, stroke: { path: `M 0 0 L ${x} 0`, color: '#d9e5e1', width: 4 }, ...extra });
+    const family = [line('bus:bus-a,bus-b', 30, { busIds: ['bus-a', 'bus-b'] }), line('bus-a', 10), line('bus-b', 20)];
+    const paintFamily = entries =>
+    {
+        scene2.connectionEntries = entries;
+        assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 1 }, [{ entries: [entries[1]] }]), true);
+        return outlined();
+    };
+    assert.deepEqual(paintFamily(family), [30, 10, 20], 'the shared line and every selected branch are outlined');
+    assert.deepEqual(paintFamily([family[0], line('bus-a', 15), family[2]]), [30, 15, 20], 'the outline follows a moved line');
+    selectedLines.delete('bus-b');
+    assert.deepEqual(paintFamily(family), [10], 'one selected branch is outlined without the shared line or its siblings');
+    assert.ok(scene2._pixi.shared.world.children.indexOf(outline)
+        < scene2._pixi.shared.world.children.indexOf(scene2._pixi.shared.edgesLayer), 'outlines sit under the lines');
+    ctx.geneoSelectedConnectionIdSet = previousSelectedLines;
+
     // Person nameFont ('650 15px system-ui') parses the px size (15), never the weight (650).
     const pNode = { id: 'p-node', type: 'person', x: 0, y: 0, width: 220, height: 90 };
     scene2.cardOrder.set('p-node', 99);

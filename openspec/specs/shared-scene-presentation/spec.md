@@ -72,6 +72,12 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 - **AND** a modified empty-canvas click SHALL preserve selection, and cancelling a marquee SHALL restore its initial selection
 - **AND** the temporary tool SHALL be resolved before native or accelerated hit dispatch, return to Pan when released, and modified selection SHALL NOT begin object, crop or connector-route editing
 
+#### Scenario: A user selects connection lines
+
+- **WHEN** one or more connection lines are selected, including a line whose native controls are mounted
+- **THEN** every selected line SHALL show a green outline under the line while the line keeps its own color
+- **AND** selecting one child's branch SHALL outline only that branch, while selecting the shared family line SHALL outline it together with all of its branches
+
 #### Scenario: A user opens the context menu on a selected item
 
 - **WHEN** a user opens the context menu on a board object, connector or family bus that is already fully part of the selection

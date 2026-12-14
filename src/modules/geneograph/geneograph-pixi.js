@@ -463,6 +463,7 @@ var GeneoPixiRenderer = (function (global)
             panelsLayer: null,
             edgesLayer: null,
             cardsLayer: null,
+            edgeOutlineLayer: null,
             selectionLayer: null,
             fontKey: null,
             fontChars: new Set(),
@@ -513,6 +514,8 @@ var GeneoPixiRenderer = (function (global)
             panelEntriesRef: null,
             panelHighlight: null,
             edgeConnectionRef: null,
+            edgeOutlineKey: null,
+            edgeOutlineRef: null,
             selectionKey: null,
             pendingCardRuns: null,
             pendingEdgeRuns: null,
@@ -2415,7 +2418,30 @@ var GeneoPixiRenderer = (function (global)
         }
     }
 
-    function syncSelectionLayer(st, scene, camera, cardRuns, edgeRuns, selectedNodes, selectedEdges, selectionColor)
+    // Outlines sit under the lines, so a selected line keeps its own colour. They read
+    // every line rather than the visible runs, which leave out the line being worked on.
+    function syncEdgeOutlineLayer(st, scene, camera, selectedEdges, selectionColor)
+    {
+        const key = [selectionColor, [...selectedEdges].join(','), Math.round(camera.k * 100)].join('|');
+        if (st.edgeOutlineKey === key && st.edgeOutlineRef === scene.connectionEntries) return;
+        st.edgeOutlineKey = key;
+        st.edgeOutlineRef = scene.connectionEntries;
+        const g = st.shared.edgeOutlineLayer;
+        g.clear();
+        const { color, alpha } = parseCssColor(selectionColor);
+        if (!alpha || !selectedEdges.size) return;
+        const margin = 6 / Math.max(0.03, camera.k);
+        for (const entry of scene.connectionEntries || [])
+        {
+            const active = entry.busIds
+                ? entry.busIds.every(id => selectedEdges.has(id))
+                : selectedEdges.has(entry.key);
+            if (!active || !entry.stroke) continue;
+            drawStrokeOnGraphics(g, { path: entry.stroke.path, width: entry.stroke.width + margin }, { color, alpha: 1 });
+        }
+    }
+
+    function syncSelectionLayer(st, scene, camera, cardRuns, selectedNodes, selectionColor)
     {
         const { shared } = st;
         const drawingFn = getDrawingWorldPointsFn();
@@ -2430,9 +2456,7 @@ var GeneoPixiRenderer = (function (global)
         const selKey = [
             selectionColor,
             [...selectedNodes].join(','),
-            [...selectedEdges].join(','),
             scene.objectGeometryRevision || 0,
-            scene.connectionEntries === st.edgeConnectionRef ? 1 : 0,
             Math.round(camera.k * 100),
             sockets ? st.socketRunsRevision : ''
         ].join('|');
@@ -2450,23 +2474,6 @@ var GeneoPixiRenderer = (function (global)
         }
         const invScale = 1 / Math.max(0.03, camera.k);
 
-        if (selectedEdges.size && edgeRuns.length)
-        {
-            for (const run of edgeRuns)
-            {
-                for (const entry of run.entries)
-                {
-                    const active = entry.busIds
-                        ? entry.busIds.every(id => selectedEdges.has(id))
-                        : selectedEdges.has(entry.key);
-                    if (!active || !entry.stroke)
-                    {
-                        continue;
-                    }
-                    drawStrokeOnGraphics(g, entry.stroke, { color: sel.color, alpha: 1 });
-                }
-            }
-        }
         if (selectedNodes.size && cardRuns.length)
         {
             for (const run of cardRuns)
@@ -2689,7 +2696,10 @@ var GeneoPixiRenderer = (function (global)
         st.panelHighlight = null;
         st.pendingPanelEntries = null;
         st.edgeConnectionRef = null;
+        st.edgeOutlineKey = null;
+        st.edgeOutlineRef = null;
         st.selectionKey = null;
+        shared.edgeOutlineLayer?.clear();
         shared.selectionLayer?.clear();
     }
 
@@ -2829,11 +2839,13 @@ var GeneoPixiRenderer = (function (global)
             owner.world = new owner.PIXI.Container({ isRenderGroup: false });
             owner.worldRenderGroup = false;
             owner.panelsLayer = new owner.PIXI.Container({ sortableChildren: true });
+            owner.edgeOutlineLayer = new owner.PIXI.Graphics();
             owner.edgesLayer = new owner.PIXI.Container({ sortableChildren: true });
             owner.cardsLayer = new owner.PIXI.Container({ sortableChildren: true });
             owner.selectionLayer = new owner.PIXI.Graphics();
             owner.world.addChild(
                 owner.panelsLayer,
+                owner.edgeOutlineLayer,
                 owner.edgesLayer,
                 owner.cardsLayer,
                 owner.selectionLayer
@@ -2877,6 +2889,7 @@ var GeneoPixiRenderer = (function (global)
                 const activeSt = owner.activeScene?._pixi;
                 if (activeSt)
                 {
+                    activeSt.edgeOutlineKey = null;
                     activeSt.selectionKey = null;
                     activeSt.edgeConnectionRef = null;
                     activeSt.cardRunsRef = null;
@@ -3029,6 +3042,8 @@ var GeneoPixiRenderer = (function (global)
             shared.cardsLayer.visible = false;
             shared.edgesLayer.visible = false;
             st.activePanelKeys.clear();
+            shared.edgeOutlineLayer.clear();
+            st.edgeOutlineKey = null;
             shared.selectionLayer.clear();
             st.selectionKey = null;
             st.cardRunsRef = null;
@@ -3098,7 +3113,8 @@ var GeneoPixiRenderer = (function (global)
         {
             measureStage('pixiEdges', () => syncEdgesLayer(st, scene, edgeRuns, selectedEdges, selectionColor));
         }
-        measureStage('pixiSelection', () => syncSelectionLayer(st, scene, camera, cardRuns, edgeRuns, selectedNodes, selectedEdges, selectionColor));
+        measureStage('pixiSelection', () => syncSelectionLayer(st, scene, camera, cardRuns, selectedNodes, selectionColor));
+        measureStage('pixiSelection', () => syncEdgeOutlineLayer(st, scene, camera, selectedEdges, selectionColor));
 
         shared.world.position.set(camera.x, camera.y);
         shared.world.scale.set(camera.k);
