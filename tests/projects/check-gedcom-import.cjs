@@ -2629,9 +2629,57 @@ function verifyUmbrella575Fixes()
         note.body === 'Undated burial note' && note.linkedEventIds.includes(`event-${undatedBuri.id}`)));
 }
 
+// Import uses the draft of the preview; a changed input or a failed save prepares a new one.
+async function verifyPreparedDraftReuse()
+{
+    const parsed = parse(source);
+    const committed = [];
+    let prepared = 0, fail = false;
+    const mapSteps = context.mapGedcomImportSteps;
+    Object.assign(context, {
+        mapGedcomImportSteps: (...args) => { prepared++; return mapSteps(...args); },
+        commitGedcomImport: draft => { if (fail) throw Error('Simulated failed save'); committed.push(draft); },
+        abortGedcomPhotoDownload() {}, syncGedcomDownloadButton() {}, showGedcomImportPhase() {}, showGedcomImportError() {},
+        closeModal() {}, trackUsageEvent() {}, startGedcomPlaceMatchingJob() {}, showGedcomImportResult() {}
+    });
+    const open = () =>
+    {
+        const dialog = { parsed, draft: null, project: { ...project }, revision: 1, error: {}, name: { value: 'First name' },
+            references: new Map(), onlineReferences: new Map(), matches: new Map(), onlineMatches: new Map() };
+        for (const key of ['submit', 'choose', 'folderChoose', 'folderRemove', 'download', 'input', 'folderInput']) dialog[key] = {};
+        dialog.isCurrent = request => request === dialog.revision;
+        return dialog;
+    };
+    const submit = dialog => context.submitGedcomImport(dialog, { preventDefault() {} });
+    const dialog = open();
+    const preview = await context.buildGedcomImportDraft(dialog, 1);
+    dialog.name.value = ' Renamed ';
+    await submit(dialog);
+    assert.equal(prepared, 1);
+    assert.equal(committed[0], preview);
+    assert.equal(committed[0].project.name, 'Renamed');
+    const fresh = await context.buildGedcomImportDraft(open(), 1);
+    assert.equal(JSON.stringify(committed[0].records), JSON.stringify(fresh.records));
+    assert.equal(JSON.stringify({ ...committed[0].project, name: 'First name' }), JSON.stringify(fresh.project));
+    await submit(dialog);
+    assert.notEqual(committed[1], preview, 'a second import shares no records with the first');
+
+    const changed = open();
+    const old = await context.buildGedcomImportDraft(changed, 1);
+    changed.matches = new Map();
+    const latest = await context.buildGedcomImportDraft(changed, 1);
+    fail = true;
+    await submit(changed);
+    fail = false;
+    const before = prepared;
+    await submit(changed);
+    assert.equal(prepared, before + 1);
+    assert.ok(![old, latest].includes(committed[2]));
+}
+
 verifyAttachments().then(verifyOnlinePhotos).then(verifyMyHeritageCutouts).then(verifyImplicitPortrait).then(verifyNotesStayNotes)
     .then(verifyUmbrella575Fixes).then(verifyCancellableOnlinePhotos).then(verifyImportReportOutcomes).then(verifyAutomaticPlaceMatching)
-    .then(verifySessionMatchingJobs).then(() =>
+    .then(verifySessionMatchingJobs).then(verifyPreparedDraftReuse).then(() =>
 {
     console.log('GEDCOM decoding, canonical mapping, warnings, attachment matching, and invalid inputs passed.');
 }).catch(error =>

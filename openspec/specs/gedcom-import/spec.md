@@ -15,6 +15,7 @@ The prototype SHALL read GEDCOM 5.5 and 5.5.1 files in UTF-8 or Windows-1251 loc
 - **WHEN** a user selects a valid file and confirms the preview
 - **THEN** the importer resolves project-local people and family references
 - **AND** the detached draft validates and regenerates timeline events before commit
+- **AND** Import saves the draft that the preview shows, and prepares a new one only after the file, the folder or the downloaded photos change or a save fails
 - **AND** Family Tree opens for the new project and the overview offers the import report
 
 ### Requirement: Preserve distinct GEDCOM families

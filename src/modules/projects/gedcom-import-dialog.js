@@ -76,7 +76,7 @@ function gedcomImportDialogState(form, modal)
         downloadProgress: createUploadProgress(modal, null, null, {
             container: onlineRow, lockModal: false, ariaLabel: gedcomText('download.progressLabel')
         }),
-        parsed: undefined, project: undefined, references: undefined, onlineReferences: undefined,
+        parsed: undefined, draft: null, project: undefined, references: undefined, onlineReferences: undefined,
         matches: new Map(), onlineMatches: new Map(),
         downloadController: null, downloading: false, stopping: false,
         progressFrame: null, pendingSummary: null, revision: 0
@@ -193,9 +193,12 @@ function runGedcomDialogSteps(dialog, request, kind, steps)
         onPhase: step => showGedcomImportPhase(dialog, step) });
 }
 
-// Returns null when a newer step or a closed window replaced this request.
+// Returns null when a newer step or a closed window replaced this request. The finished draft
+// is kept for Import: every change of file, folder or downloaded photos builds a new one, and
+// preparing a large file twice is slow (#922).
 async function buildGedcomImportDraft(dialog, request, candidate = dialog.parsed)
 {
+    dialog.draft = null;
     const title = dialog.name.value.trim() || dialog.project.name;
     const { references, onlineReferences, matches, onlineMatches } = dialog;
     const stagedReferences = new Map([...references, ...[...onlineReferences].filter(([key]) => onlineMatches.has(key))]);
@@ -207,6 +210,7 @@ async function buildGedcomImportDraft(dialog, request, candidate = dialog.parsed
         failure.diagnostic = draft.errors[0];
         throw failure;
     }
+    dialog.draft = draft;
     return draft;
 }
 
@@ -266,7 +270,7 @@ async function readGedcomImportFile(dialog, file)
     if (!file) return;
     const { choose, fileName, version, name, preview, warnings, error, submit, attachments, onlineRow, download } = dialog;
     const request = ++dialog.revision;
-    dialog.parsed = null;
+    dialog.parsed = dialog.draft = null;
     abortGedcomPhotoDownload(dialog);
     dialog.onlineMatches = new Map();
     delete onlineRow.dataset.hasProgress;
@@ -506,8 +510,11 @@ async function submitGedcomImport(dialog, event)
     let draft, report;
     try
     {
-        draft = await buildGedcomImportDraft(dialog, request);
+        draft = dialog.draft || await buildGedcomImportDraft(dialog, request);
         if (!draft) return;
+        // The project takes over these records, so a retry after a failed save prepares new ones.
+        dialog.draft = null;
+        draft.project.name = name.value.trim();
         report = gedcomImportReport(draft);
         commitGedcomImport(draft, report);
     }
