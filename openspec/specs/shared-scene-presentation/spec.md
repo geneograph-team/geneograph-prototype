@@ -457,6 +457,18 @@ With the Connect tool, sockets and the points in the middle of partner lines SHA
 - **WHEN** a line is started, refused, cancelled or left on a canvas with thousands of cards
 - **THEN** only its preview, the available points and the tool controls SHALL change, without redrawing cards, lines or the list of canvas items
 
+### Requirement: List of canvas items
+The list SHALL present every item that matches the search and filters in canvas order, and SHALL keep only a bounded run of rows around its visible part in the page. All actions SHALL work with the whole list.
+
+#### Scenario: Scrolling a long list
+- **WHEN** a canvas has thousands of items and the list is scrolled
+- **THEN** the visible part SHALL be filled with rows and the list SHALL keep its full height
+
+#### Scenario: Working across rows that are not shown
+- **WHEN** a range is selected with Shift, an object is dragged past the edge of the list, or a row is renamed, folded or reached with Tab after scrolling away
+- **THEN** the result SHALL be the same as if all rows were in the page
+- **AND** the focused, renamed or dragged row SHALL keep its state while it is out of view
+
 ### Requirement: Family lines made visual
 Make visual only SHALL turn the selected family lines into visual lines in one step, without a dialog. The canvas keeps its look, the lines leave Family Tree sync, and Family Tree records and cards do not change. A help icon beside the action SHALL explain this on hover and keyboard focus.
 

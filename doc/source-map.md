@@ -91,7 +91,8 @@ Notes bulk selection is transient in `modules/notes/editor.js`, reconciled again
     - `geneograph-bulk-controls.js`
     - `geneograph-canvas-controls.js`
     - `geneograph-controls.js` (`bindGeneographEditor`)
-    - `geneograph-sidebar-controls.js`
+    - `geneograph-layer-list.js` (after `geneograph-sidebar.js`): the rows of the canvas items list. `renderGeneographEditorSidebar` builds the whole ordered list; this file keeps only rows near the visible part in the page, so code that needs any other row asks for it with `geneoLayerRow`.
+    - `geneograph-sidebar-controls.js`: `bindGeneographLayerRows` binds each group of list rows as it enters the page.
     - `geneograph-keyboard.js`
 
   Top-level statements in these files only initialize literals or call earlier runtime factories, so the load order carries no hidden dependencies. Tests read the former `editor-core`, `pickers` and `controls` groups through `tests/geneograph/geneograph-files.cjs`.

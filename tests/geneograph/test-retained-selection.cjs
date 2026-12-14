@@ -40,8 +40,8 @@ for (const item of [first, second])
         markup, remove() { item.controls.splice(item.controls.indexOf(this), 1); }
     });
 }
-const layer = element({ geneoLayer: 'first' });
-const sidebar = { querySelectorAll: selector => selector === '[data-geneo-layer]' ? [layer] : [] };
+let layerSelection;
+const sidebar = {};
 const hit = element({ geneoConnection: 'link' });
 const group = element({ geneoConnectionGroup: 'link' });
 group.nextElementSibling = null;
@@ -109,7 +109,8 @@ const context = vm.createContext({
     geneoLayerDrag: null, openGeneographObjectContextMenu(...args) { menus.push(args); },
     renderGeneographEditorPreserveScroll() { fullRenders++; },
     renderGeneographEditorSidebar() {}, bindGeneographSidebarControls() {},
-    geneoConnectionDisclosureSelection: new Map(),
+    geneoConnectionDisclosureSelection: new Map(), geneoLayerListHas: () => true,
+    syncGeneographLayerListSelection() { layerSelection = [...nodes]; },
     geneoFamilyChildBusGroups: () => ({ byConnection: new Map() }),
     geneoConnectionPoints() {}, geneoEffectiveConnectionStyle() {},
     renderGeneographConnectionSelectionControls: () => ({ segments: 'segment', waypoints: '' }),
@@ -124,7 +125,7 @@ nodes = new Set(['first']);
 state.selectedGeneoNodeId = 'first';
 context.refreshGeneographSelection('canvasSelection');
 assert.equal(first.classList.contains('selected'), true);
-assert.equal(layer.classList.contains('selected'), true);
+assert.deepEqual(layerSelection, ['first'], 'the list rows follow the selection');
 assert.equal(first.controls[0].markup, 'first-handles');
 assert.equal(first.content, firstContent);
 assert.equal(document.activeElement, first);

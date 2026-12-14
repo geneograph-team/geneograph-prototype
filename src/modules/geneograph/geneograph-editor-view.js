@@ -545,36 +545,22 @@ function refreshGeneographSelection(action, { force = false } = {})
         {
             const needConnections = force || connectionsChanged;
             const addedConnections = needConnections ? [...connections].filter(id => !previous.connections.has(id)) : [];
-            const connectionRows = (needConnections || state.geneoItemFilter?.status === 'selected')
-                ? [...sidebar.querySelectorAll('[data-geneo-layer-connection]')] : [];
-            const existingConnections = addedConnections.length > 0 && addedConnections.length <= 20
-                ? new Set(connectionRows.map(row => row.dataset.geneoLayerConnection)) : null;
-            const needsDisclosure = Boolean(existingConnections && addedConnections.some(id => !existingConnections.has(id)));
+            const needsDisclosure = addedConnections.length > 0 && addedConnections.length <= 20
+                && addedConnections.some(id => !geneoLayerListHas('connection', id));
             if (state.geneoItemFilter?.status === 'selected' || needsDisclosure)
             {
-                const layer = focused?.closest('[data-geneo-layer], [data-geneo-layer-connection]');
+                const row = focused?.closest('[data-geneo-layer], [data-geneo-layer-connection]');
                 const searches = focused === sidebar.querySelector('#geneoLayerSearch');
                 renderGeneographEditorSidebar(board, { listOnly: true });
                 bindGeneographSidebarControls({ listOnly: true });
                 if (sidebarScroll) sidebar.querySelector('.geneo-sidebar').scrollTop = sidebarScroll;
-                for (const attribute of ['data-geneo-layer', 'data-geneo-layer-connection'])
-                    if (layer?.hasAttribute(attribute))
-                        sidebar.querySelector(`[${attribute}="${CSS.escape(layer.getAttribute(attribute))}"]`)?.focus({ preventScroll: true });
+                if (row) focusGeneographLayerRow(row.dataset.geneoLayer ? 'node' : 'connection', row.dataset.geneoLayer || row.dataset.geneoLayerConnection);
                 if (searches) sidebar.querySelector('#geneoLayerSearch')?.focus({ preventScroll: true });
             }
             else
             {
-                if (force || nodesChanged)
-                {
-                    for (const row of sidebar.querySelectorAll('[data-geneo-layer]'))
-                        row.classList.toggle('selected', nodes.has(row.dataset.geneoLayer));
-                }
-                if (needConnections)
-                {
-                    for (const row of connectionRows)
-                        row.classList.toggle('selected', connections.has(row.dataset.geneoLayerConnection));
-                    geneoConnectionDisclosureSelection.set(board.id, new Set(connections));
-                }
+                syncGeneographLayerListSelection();
+                if (needConnections) geneoConnectionDisclosureSelection.set(board.id, new Set(connections));
             }
         });
         if (!state.geneoInspectorCollapsed)

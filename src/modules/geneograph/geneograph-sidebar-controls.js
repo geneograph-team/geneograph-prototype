@@ -28,14 +28,6 @@ function bindGeneographSidebarControls({ listOnly = false } = {})
             }
         });
     }
-    sidebar.querySelectorAll('[data-geneo-layer-connection]').forEach(row => row.addEventListener('dragstart', event => event.preventDefault()));
-    sidebar.querySelectorAll('[data-geneo-collapse-connections]').forEach(button => button.addEventListener('click', () =>
-    {
-        const expanded = geneoConnectionDisclosureState.get(selectedGeneographBoard().id);
-        const id = button.dataset.geneoCollapseConnections;
-        if (expanded.has(id)) expanded.delete(id); else expanded.add(id);
-        refreshGeneographSidebarOnly({ action: null, preserveFocusSelector: `[data-geneo-collapse-connections="${CSS.escape(id)}"]` });
-    }));
     if (
         !sidebar.dataset
             .geneoLayerRenameBound
@@ -185,7 +177,20 @@ function bindGeneographSidebarControls({ listOnly = false } = {})
             preserveFocusSelector: '#geneoLayerSearch'
         });
     }));
-    sidebar
+}
+
+// Rows come and go while the list is scrolled, so each group is bound when it is added.
+function bindGeneographLayerRows(root)
+{
+    root.querySelectorAll('[data-geneo-layer-connection]').forEach(row => row.addEventListener('dragstart', event => event.preventDefault()));
+    root.querySelectorAll('[data-geneo-collapse-connections]').forEach(button => button.addEventListener('click', () =>
+    {
+        const expanded = geneoConnectionDisclosureState.get(selectedGeneographBoard().id);
+        const id = button.dataset.geneoCollapseConnections;
+        if (expanded.has(id)) expanded.delete(id); else expanded.add(id);
+        refreshGeneographSidebarOnly({ action: null, preserveFocusSelector: `[data-geneo-collapse-connections="${CSS.escape(id)}"]` });
+    }));
+    root
         .querySelectorAll(
             '[data-geneo-layer]'
         )
@@ -208,8 +213,8 @@ function bindGeneographSidebarControls({ listOnly = false } = {})
                     const boardId = selectedGeneographBoard()?.id;
                     if (event.shiftKey && !event.ctrlKey && !event.metaKey)
                     {
-                        const displayedIds = [...sidebar.querySelectorAll('.geneo-layer-list [data-geneo-layer]')]
-                            .map(item => item.dataset.geneoLayer);
+                        const displayedIds = geneoLayerList.items
+                            .filter(item => item.kind === 'node').map(item => item.id);
                         const anchorId = geneoLayerRangeAnchor?.boardId === boardId
                             ? geneoLayerRangeAnchor.nodeId : null;
                         setGeneographNodeSelection(geneoLayerRangeIds(displayedIds, anchorId, nodeId), nodeId);
@@ -273,7 +278,7 @@ function bindGeneographSidebarControls({ listOnly = false } = {})
 
             bindGeneoLayerRow(row);
         });
-    sidebar
+    root
         .querySelectorAll(
             '[data-geneo-layer-connection]'
         )
@@ -350,7 +355,7 @@ function bindGeneographSidebarControls({ listOnly = false } = {})
                 }
             );
         });
-    sidebar.querySelectorAll('[data-geneo-toggle-connection-visible]').forEach(button => button.addEventListener('click', event =>
+    root.querySelectorAll('[data-geneo-toggle-connection-visible]').forEach(button => button.addEventListener('click', event =>
     {
         event.stopPropagation();
         const connection = getGeneographConnection(button.dataset.geneoToggleConnectionVisible);
@@ -360,7 +365,7 @@ function bindGeneographSidebarControls({ listOnly = false } = {})
         touchGeneographBoard();
         renderGeneographEditorPreserveScroll({ preserveSidebarScroll: true });
     }));
-    sidebar.querySelectorAll('[data-geneo-locate-node]').forEach(button => button.addEventListener('click', event =>
+    root.querySelectorAll('[data-geneo-locate-node]').forEach(button => button.addEventListener('click', event =>
     {
         event.stopPropagation();
         const node = getGeneographNode(button.dataset.geneoLocateNode);
@@ -370,7 +375,7 @@ function bindGeneographSidebarControls({ listOnly = false } = {})
         renderGeneographEditorPreserveScroll({ preserveSidebarScroll: true });
         scheduleGeneographViewportRestore(center);
     }));
-    sidebar.querySelectorAll('[data-geneo-locate-connection]').forEach(button => button.addEventListener('click', event =>
+    root.querySelectorAll('[data-geneo-locate-connection]').forEach(button => button.addEventListener('click', event =>
     {
         event.stopPropagation();
         const connection = getGeneographConnection(button.dataset.geneoLocateConnection);
@@ -384,7 +389,7 @@ function bindGeneographSidebarControls({ listOnly = false } = {})
         renderGeneographEditorPreserveScroll({ preserveSidebarScroll: true });
         scheduleGeneographViewportRestore(center);
     }));
-    sidebar.querySelectorAll('[data-geneo-toggle-visible]').forEach(button => button.addEventListener('click', event =>
+    root.querySelectorAll('[data-geneo-toggle-visible]').forEach(button => button.addEventListener('click', event =>
     {
         event.stopPropagation(); const node = getGeneographNode(button.dataset.geneoToggleVisible); if (node)
         {
@@ -392,7 +397,7 @@ function bindGeneographSidebarControls({ listOnly = false } = {})
             refreshGeneographNodesRetained([node], { action: 'layerVisibility', rebuildConnectors: true, refreshSidebar: true });
         }
     }));
-    sidebar.querySelectorAll('[data-geneo-toggle-lock]').forEach(button => button.addEventListener('click', event =>
+    root.querySelectorAll('[data-geneo-toggle-lock]').forEach(button => button.addEventListener('click', event =>
     {
         event.stopPropagation(); const node = getGeneographNode(button.dataset.geneoToggleLock); if (node)
         {
@@ -400,13 +405,13 @@ function bindGeneographSidebarControls({ listOnly = false } = {})
             refreshGeneographNodesRetained([node], { action: 'layerLock', refreshSidebar: true });
         }
     }));
-    sidebar.querySelectorAll('[data-geneo-collapse-panel]').forEach(button => button.addEventListener('click', () =>
+    root.querySelectorAll('[data-geneo-collapse-panel]').forEach(button => button.addEventListener('click', () =>
     {
         const id = button.dataset.geneoCollapsePanel; state.geneoCollapsedPanels[id] = !state.geneoCollapsedPanels[id];
         refreshGeneographSidebarOnly({ action: 'panelCollapse', preserveFocusSelector: `[data-geneo-collapse-panel="${CSS.escape(id)}"]` });
     }));
     const renameInput =
-        sidebar.querySelector(
+        root.querySelector(
             '[data-geneo-layer-rename-input]'
         );
 

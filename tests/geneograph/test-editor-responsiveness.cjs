@@ -462,6 +462,10 @@ const geneoEffectiveConnectionStyle = () => ({ line: { enabled: true } });
 const normalizeGeneographLayerName = v => v || '';
 const renderGeneoAllBoardsNavigationButton = () => '';
 const renderGeneoItemFilterMenu = () => '';
+const document = { activeElement: null };
+const geneoLayerRowKey = () => null;
+let items = [];
+const mountGeneographLayerList = next => { items = next; };
 
 const n1 = { id: 'n1', type: 'person', personId: 'p1', title: 'Person Match', order: 1, visible: true, locked: false };
 const connections = [];
@@ -476,13 +480,15 @@ state.geneoLayerSearch = 'c';
 renderGeneographEditorSidebar(board, { listOnly: true });
 assert.equal(fullMounts, 1, 'listOnly preserves existing sidebar shell and search input');
 assert.equal(listMounts, 1);
-assert.ok(layerListEl._html.includes('aria-expanded="false"'), 'broad search matching >80 connections keeps connection disclosures collapsed');
+assert.deepEqual(items.map(item => [item.id, item.collapsed, item.end]), [['n1', true, 1]],
+    'broad search matching >80 connections keeps connection disclosures collapsed');
 
 board.diagram.connections = connections.slice(0, 5);
 state.geneoLayerSearch = 'c0';
 renderGeneographEditorSidebar(board, { listOnly: true });
 assert.equal(listMounts, 2);
-assert.ok(layerListEl._html.includes('aria-expanded="true"'), 'narrow search <=80 connections auto-expands matching disclosures');
+assert.deepEqual(items.map(item => item.id), ['n1', 'c0'],
+    'narrow search <=80 connections auto-expands matching disclosures');
 `)(assert);
 
 // Step 5 (#542 follow-up): connectionSelection disclosure uses listOnly sidebar refresh.
@@ -522,6 +528,7 @@ const selectedGeneographBoard = () => board;
 const refreshGeneographConnectionSelection = () => {};
 const renderGeneographEditorSidebar = (_b, opts) => sidebarRenderCalls.push(opts || {});
 const bindGeneographSidebarControls = opts => sidebarBindCalls.push(opts || {});
+const geneoLayerListHas = () => false;
 const geneoRefreshSceneSelection = () => {};
 const updateGeneographToolbarDisabled = () => {};
 const syncGeneographInspectorToggleControls = () => {};

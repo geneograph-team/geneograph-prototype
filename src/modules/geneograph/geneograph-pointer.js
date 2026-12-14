@@ -20,12 +20,8 @@ function geneoStartLayerDrag(id)
     const ids = [...geneoSelectedNodeIdSet()].filter(item => ![...geneoSelectedNodeIdSet()].some(parent => parent !== item && geneoNodeInsidePanel(getGeneographNode(item), parent)));
     if (ids.some(item => geneoNodeEffectiveLocked(getGeneographNode(item)))) return false;
     const controller = new AbortController();
-    geneoLayerDrag = { ids, boardId: selectedGeneographBoard()?.id, key: geneoLayerPeerKey(node), controller, frame: null, x: 0, y: 0, targetId: '', before: true };
-    sidebar.querySelectorAll('[data-geneo-layer]').forEach(row =>
-    {
-        row.classList.toggle('selected', geneoSelectedNodeIdSet().has(row.dataset.geneoLayer));
-        row.classList.toggle('layer-dragging', ids.includes(row.dataset.geneoLayer));
-    });
+    geneoLayerDrag = { ids, sourceId: id, boardId: selectedGeneographBoard()?.id, key: geneoLayerPeerKey(node), controller, frame: null, x: 0, y: 0, targetId: '', before: true };
+    syncGeneographLayerListSelection();
     document.addEventListener('keydown', event =>
     {
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); geneoCancelLayerDrag(); renderGeneographEditorPreserveScroll(); }
@@ -55,32 +51,15 @@ function geneoUpdateLayerDropBody(x, y)
     const list = sidebar.querySelector('.geneo-layer-list');
     if (!list) return false;
     const area = list.getBoundingClientRect();
-    const viewport = (sidebar.querySelector('.geneo-sidebar') || sidebar).getBoundingClientRect();
+    const viewport = sidebar.getBoundingClientRect();
     if (x < area.left || x > area.right || y < Math.max(area.top, viewport.top) - 8 || y > Math.min(area.bottom, viewport.bottom) + 8) return false;
-    const hit = document.elementFromPoint(x, y);
-    let block = hit?.closest('[data-geneo-layer-block]');
-    if (block && !list.contains(block)) return false;
-    if (block && !hit.closest('[data-geneo-layer], [data-geneo-layer-connection], .geneo-layer-panel-head')
-        && getGeneographNode(drag.ids[0])?.parentPanelId === block.dataset.geneoLayerBlock) block = null;
-    if (!block)
-    {
-        const candidates = [...list.querySelectorAll('[data-geneo-layer-block]')].filter(element =>
-        {
-            const node = getGeneographNode(element.dataset.geneoLayerBlock);
-            return node && geneoLayerPeerKey(node) === drag.key && !drag.ids.includes(node.id);
-        });
-        const distance = element => { const rect = element.getBoundingClientRect(); return y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0; };
-        block = candidates.sort((a, b) => distance(a) - distance(b))[0];
-    }
-    const node = block && getGeneographNode(block.dataset.geneoLayerBlock);
-    if (!node || geneoLayerPeerKey(node) !== drag.key || drag.ids.includes(node.id)) return false;
-    const row = block.querySelector('[data-geneo-layer]');
-    drag.targetId = node.id;
-    const rect = row.getBoundingClientRect();
-    const midpoint = rect.top + rect.height / 2;
-    drag.before = hit?.closest('[data-geneo-layer-connection]') ? false
-        : previousId === node.id && Math.abs(y - midpoint) < 4 ? previousBefore : y < midpoint;
-    (drag.before ? row : block).classList.add(drag.before ? 'layer-drop-before' : 'layer-drop-after');
+    const target = geneoLayerDropTarget(y - area.top, drag);
+    if (!target) return false;
+    const distance = y - area.top - target.middle;
+    drag.targetId = target.id;
+    drag.before = target.onLine ? false : previousId === target.id && Math.abs(distance) < 4 ? previousBefore : distance < 0;
+    geneoLayerList.rows.get(drag.before ? target.index : target.end)?.querySelector('.geneo-layer-row')
+        .classList.add(drag.before ? 'layer-drop-before' : 'layer-drop-after');
     return true;
 }
 
@@ -90,12 +69,11 @@ function geneoLayerAutoScroll()
     if (!drag) return;
     if (state.activeModule !== 'Geneograph' || selectedGeneographBoard()?.id !== drag.boardId || !sidebar.querySelector('.geneo-sidebar'))
     { geneoCancelLayerDrag(); return; }
-    const scroll = sidebar.querySelector('.geneo-sidebar') || sidebar;
-    const rect = scroll.getBoundingClientRect();
+    const rect = sidebar.getBoundingClientRect();
     if (drag.y > rect.top && drag.y < rect.bottom)
     {
         const delta = drag.y < rect.top + 36 ? -10 : drag.y > rect.bottom - 36 ? 10 : 0;
-        if (delta) { scroll.scrollTop += delta; geneoUpdateLayerDrop(drag.x, drag.y); }
+        if (delta) { sidebar.scrollTop += delta; geneoUpdateLayerDrop(drag.x, drag.y); }
     }
     drag.frame = requestAnimationFrame(geneoLayerAutoScroll);
 }
@@ -309,13 +287,13 @@ function openGeneographObjectContextMenu(targetId, clientX, clientY, surface = '
         : isConnection ? 'connectionSelection' : 'canvasSelection');
     const findAnchor = () => isConnection
         ? (surface === 'sidebar'
-            ? sidebar.querySelector(`[data-geneo-layer-connection="${CSS.escape(targetId)}"]`)
+            ? geneoLayerRow('connection', targetId)
             : surface === 'inspector' ? main.querySelector(`[data-geneo-inspector-connection="${CSS.escape(targetId)}"]`)
                 : main.querySelector(targets.length > 1
                 ? `[data-geneo-family-bus="${CSS.escape(targets.join(','))}"]`
                 : `[data-geneo-connection="${CSS.escape(targetId)}"]`))
         : (surface === 'sidebar'
-            ? sidebar.querySelector(`[data-geneo-layer="${CSS.escape(targetId)}"]`)
+            ? geneoLayerRow('node', targetId)
             : main.querySelector(`.geneo-node[data-geneo-node="${CSS.escape(targetId)}"]`));
     const nodes = geneoObjectGroupNodes();
     const connections = selectedGeneographConnections();
