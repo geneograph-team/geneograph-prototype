@@ -44,6 +44,15 @@ fields SHALL only corroborate or contradict name-based candidates.
   first-name match, and a draft middle name matching the rest SHALL count as
   a middle-name match
 
+#### Scenario: Middle name typed in the first-name field
+- **WHEN** a draft's first-name field holds only a person's later given name,
+  such as "Felix" or "Феликс" for Oliver Felix Whiskerfield, whether it is
+  recorded as a middle name or as part of a compound first name
+- **THEN** it SHALL count as one matching name, not as exact, and SHALL rank
+  below a match on the first name
+- **AND** it SHALL NOT count again when the draft's middle name matches the
+  recorded middle name
+
 #### Scenario: One name with two distinct corroborators
 - **WHEN** one name matches, birth day/month agrees, and birthplace agrees
 - **THEN** that person MAY be shown despite an unknown birth year

@@ -130,6 +130,29 @@ assert.equal(compoundSearch({ middle: 'Felix', last: 'Whiskerfield' })?.personId
 assert.deepEqual(Array.from(compoundSearch({ first: 'Oliver', middle: 'Felix', last: 'Whiskerfield' })?.reasons
     .filter(reason => reason.kind === 'name'), reason => reason.field), ['first', 'middle', 'last']);
 assert.equal(compoundSearch({ first: 'Oliver', middle: 'Xavier' }), undefined);
+// A middle name typed into the first-name field, with the surname, finds the
+// person in either language, wherever the middle name is stored (#926).
+for (const names of [{ first: 'Феликс', last: 'Вискерфильд' }, { first: 'Felix', last: 'Whiskerfield' }])
+{
+    assert.deepEqual(given(names), ['oliver', 'otto'], names.first);
+    assert.equal(givenReason(names)?.exact, false);
+    assert.equal(compoundSearch(names)?.personId, 'compound', names.first);
+}
+// It counts once, needs a second name, and respects dates and projects.
+assert.deepEqual(given({ first: 'Felix' }), []);
+assert.deepEqual(given({ first: 'Феликс', middle: 'Felix' }), []);
+assert.equal(compoundSearch({ first: 'Феликс', middle: 'Felix' }), undefined);
+assert.deepEqual(given({ first: 'Felix', last: 'Moss' }), []);
+assert.deepEqual(given({ first: 'Xavier', last: 'Whiskerfield' }), []);
+assert.deepEqual(given({ first: 'Felix', last: 'Whiskerfield' }, date(1900, null, null)), []);
+// Any of several later given names counts, and a first-name match, even an
+// inexact one, ranks above it.
+const laterIndex = Engine.createIndex([
+    person('a-later', { first: 'Anna', middle: 'Maria Louise', last: 'Moss', maiden: '' }, date(1900, null, null)),
+    person('z-first', { first: 'Louisa', middle: '', last: 'Moss', maiden: '' }, date(1900, null, null))
+], [], [], 'p1');
+assert.deepEqual(Array.from(Engine.search(laterIndex, query({ first: 'Louise', last: 'Moss' })), row => row.personId),
+    ['z-first', 'a-later']);
 
 const many = Array.from({ length: 10000 }, (_, i) => person('p-' + i, { first: 'Person' + i, middle: '', last: 'Surname' + (i % 200), maiden: '' }, date(1900 + i % 100, null, null)));
 const start = performance.now();

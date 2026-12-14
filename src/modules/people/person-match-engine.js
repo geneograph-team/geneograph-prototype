@@ -110,6 +110,17 @@ const PersonMatchEngine = (() =>
         return quality;
     }
 
+    // People are often known by a later given name, so a middle name typed into
+    // the first-name field, such as "Felix" for Oliver Felix, also counts. When
+    // the typed middle name already matches, the same part is not counted twice.
+    function matchesLaterGivenName(query, middleQuery, entry)
+    {
+        const matches = (typed, value) => nameQuality(typed, value) > 0;
+        return entry.names.middle.some(value =>
+            [value, ...splitWords(value)].some(part => matches(query, part)))
+            && !entry.names.middle.some(value => matches(middleQuery, value));
+    }
+
     function alternativeNames(value)
     {
         return String(value || '').split(/[;|\n]+/).map(part =>
@@ -332,13 +343,15 @@ const PersonMatchEngine = (() =>
         {
             const query = draft.names?.[role];
             if (!meaningful(query)) continue;
-            const quality = role === 'first' ? givenNameQuality(query, entry)
+            let quality = role === 'first' ? givenNameQuality(query, entry)
                 : Math.max(0, ...entry.names[role].map(value => nameQuality(query, value)));
+            if (!quality && role === 'first' && matchesLaterGivenName(query, draft.names.middle, entry)) quality = 1;
             if (quality && !matchedNameValues.has(normalized(query)))
             {
                 matchedNameValues.add(normalized(query));
                 nameMatches += 1;
-                score += quality === 3 ? 24 : 15;
+                // A later given name ranks below any match on the first name.
+                score += quality === 3 ? 24 : quality === 2 ? 15 : 10;
                 reasons.push({ kind: 'name', field: role, exact: quality === 3 });
             }
             else if (role === 'last' && meaningful(entry.person.names?.last)) score -= 4;
