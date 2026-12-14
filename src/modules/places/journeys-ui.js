@@ -487,6 +487,8 @@ function openPlacesJourneysModal()
         else return;
         if (!button.hasAttribute('data-journeys-delete')) ui.confirmDelete = false;
         render();
+        if (button.matches('[data-journeys-save-open], [data-journeys-save-as]'))
+            body.querySelector('[data-journeys-save-name]')?.focus({ preventScroll: true });
     });
 
     body.addEventListener('change', event =>
@@ -573,7 +575,7 @@ function renderPlacesJourneysModalBody(draft, ui, rulesMode, projectId)
             <div class="field places-journeys-save-name">
                 <label for="placesJourneysSaveName">${escapeHtml(placesText(ui.saveAsNew ? 'journeys.saveAsName' : 'journeys.saveName'))}</label>
                 <input id="placesJourneysSaveName" type="text" maxlength="120" data-journeys-save-name data-user-content
-                    value="${escapeHtml(ui.saveName)}" autocomplete="off" autofocus>
+                    value="${escapeHtml(ui.saveName)}" autocomplete="off">
             </div>
             <button type="button" class="button primary" data-journeys-save-confirm>${escapeHtml(placesText('journeys.save'))}</button>
             <button type="button" class="button secondary" data-journeys-save-cancel>${escapeHtml(placesText('directory.cancel'))}</button>

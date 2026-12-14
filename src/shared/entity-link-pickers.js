@@ -41,7 +41,7 @@ function openSinglePersonPickerWithDiagnosticsBody({ parent, anchor, subtitle, c
         <p data-user-content>${escapeHtml(subtitle)}</p></div><button type="button" class="close-button" data-single-person-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></header>
         <div class="photo-people-body"><div class="notes-person-search-column">
             <label class="field photo-people-search-field"><span class="search-input">${icon.search}
-                <input type="search" aria-label="${escapeHtml(i18nT('shared:linkModals.searchByNameDatePlace'))}" autocomplete="off" placeholder="${escapeHtml(i18nT('shared:linkModals.searchByNameDatePlace'))}" autofocus></span></label>
+                <input type="search" aria-label="${escapeHtml(i18nT('shared:linkModals.searchByNameDatePlace'))}" autocomplete="off" placeholder="${escapeHtml(i18nT('shared:linkModals.searchByNameDatePlace'))}"></span></label>
             <section class="photo-people-results-panel"><div class="photo-people-results" data-single-person-results></div>
             <div class="single-person-pages" data-single-person-pages hidden>
               <button type="button" class="button secondary" data-single-person-page="-1">${escapeHtml(i18nT('shared:picker.previousPage'))}</button>
@@ -152,6 +152,7 @@ function openSinglePersonPickerWithDiagnosticsBody({ parent, anchor, subtitle, c
     render();
     parent.append(dialog);
     dialog.showModal();
+    search.focus();
 }
 
 function openPeopleLinkModal(options)

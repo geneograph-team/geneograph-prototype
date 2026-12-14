@@ -304,7 +304,7 @@ function renderGeneographPlacePickerModal({
                   autocomplete="off"
                   aria-controls="geneoPlacePickerOptions"
                   data-geneo-place-picker-search
-                  autofocus>
+                  data-modal-initial-focus>
               </label>
             </div>
 

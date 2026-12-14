@@ -495,7 +495,7 @@ function openModal(
     {
         const initial =
             modalBackdrop.querySelector(
-                '[data-modal-initial-focus], [autofocus]'
+                '[data-modal-initial-focus]'
             )
           || modalFocusableElements()[0]
           || modalBackdrop;

@@ -206,7 +206,7 @@ function geneoReviewConfirmUnlink(modal, draft, person)
         <div class="modal-body unlink-relationship-body"><div class="unlink-relationship-warning" id="grUnlinkDescription">
             <strong>${escapeHtml(geneoReviewDisplay('The board card and Family Tree person will be kept.'))}</strong>
             <span>${escapeHtml(geneoReviewDisplay('The link will be removed when you apply changes. Any sync changes selected for this person will be cleared.'))}</span></div></div>
-        <form id="grUnlinkForm" method="dialog" class="modal-footer"><button class="button secondary" value="cancel" autofocus>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+        <form id="grUnlinkForm" method="dialog" class="modal-footer"><button class="button secondary" value="cancel">${escapeHtml(i18nT('common:actions.cancel'))}</button>
         <button class="button danger" value="unlink">${escapeHtml(geneoReviewDisplay('Unlink'))}</button></form>`;
     dialog.addEventListener('click', event => event.stopPropagation());
     dialog.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
@@ -231,6 +231,7 @@ function geneoReviewConfirmUnlink(modal, draft, person)
     }, { once: true });
     modal.append(dialog);
     dialog.showModal();
+    dialog.querySelector('#grUnlinkForm [value="cancel"]').focus();
 }
 
 function geneoReviewPersonDetail(draft, plan)
