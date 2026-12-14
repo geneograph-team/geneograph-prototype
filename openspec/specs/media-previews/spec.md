@@ -24,6 +24,20 @@ Media preview consumers SHALL share the bounded derivative generation slot and p
 - **WHEN** a generated derivative exceeds currently reclaimable capacity
 - **THEN** the target waits for enough safe capacity instead of reopening the original repeatedly, and stale completion never mounts in another scope
 
+### Requirement: Loading and unavailable photos
+
+Albums SHALL tell a photo that is still loading apart from a photo that cannot be shown.
+
+#### Scenario: Open photos whose previews are not ready
+
+- **WHEN** a photo's preview is queued, being prepared, or released and waiting to load again
+- **THEN** its place shows a quiet photo icon without the "Image unavailable" message
+
+#### Scenario: A photo cannot be shown
+
+- **WHEN** a photo has no supported source, or its preview failed or exceeds the limits
+- **THEN** its place shows the "Image unavailable" message
+
 ### Requirement: Albums preview budgets and sizing
 
 Albums SHALL bound preview cache and mounted work while retaining compatible derivatives.

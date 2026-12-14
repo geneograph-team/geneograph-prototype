@@ -462,6 +462,7 @@ const runTests = (async () =>
     await flushFrame();
     assert.equal(attempts(), 1);
     assert.equal(blockedHost.img, null);
+    assert.notEqual(blockedHost.dataset.photoState, 'missing', 'a waiting photo is not reported as unavailable');
     for (let frame = 0; frame < 4; frame++) await flushFrame();
     assert.equal(attempts(), 1, 'unchanged cache pressure must not reopen the source');
     assert.equal(frames.size, 0, 'the blocked target leaves the frame scheduler idle');
@@ -506,6 +507,13 @@ const runTests = (async () =>
     albumVisible(oversizedAlbum, true);
     await flushFrame();
     assert.equal(oversizedAlbum.img, null);
+    assert.equal(oversizedAlbum.dataset.photoState, 'missing', 'a photo without a preview says so');
+    const oversizedAgain = albumHost(photos.get('oversized'));
+    albumVisible(oversizedAgain, true);
+    await flushFrame();
+    assert.equal(oversizedAgain.dataset.photoState, 'missing', 'a remembered failure says so too');
+    const sourceless = albumHost(albumPhoto('sourceless', { src: '' }));
+    assert.equal(sourceless.dataset.photoState, 'missing');
     assert.ok(!opened.includes('blob:album-original-oversized'));
 
     for (let index = 0; index < 267; index++)
@@ -523,6 +531,7 @@ const runTests = (async () =>
     a.src = 'blob:album-original-replacement';
     run('prototypeSessionEditRevision++; albumsPreviewRuntime.lifecycle()');
     assert.equal(duplicate.img, null);
+    assert.equal(duplicate.dataset.photoState, 'loading', 'a released preview waits to load again');
     assert.ok(revoked.includes(shared));
     albumVisible(duplicate, true);
     await flushFrame();

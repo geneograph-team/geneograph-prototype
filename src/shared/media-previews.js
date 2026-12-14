@@ -322,7 +322,12 @@ function createMediaPreviewRuntime(policy)
     function track(element, file, layout)
     {
         const source = policy.source(file);
-        if (!source || !element || typeof IntersectionObserver !== 'function') return;
+        if (!element) return;
+        if (!source || typeof IntersectionObserver !== 'function')
+        {
+            policy.unavailable?.(element);
+            return;
+        }
         if (targets.has(element)) forget(element);
         const tier = policy.tier(layout, element);
         let sourceKey = sourceKeys.get(file);
@@ -401,7 +406,12 @@ function createMediaPreviewRuntime(policy)
 
     function show(target, url, observe = true)
     {
-        if (!url || !targetCurrent(target) || mounted.has(target.element)) return;
+        if (!targetCurrent(target) || mounted.has(target.element)) return;
+        if (!url)
+        {
+            policy.unavailable?.(target.element);
+            return;
+        }
         if (!makeMountRoom())
         {
             target.blocked = true;
@@ -422,6 +432,7 @@ function createMediaPreviewRuntime(policy)
         {
             if (mounted.get(target.element)?.image !== image) return;
             detach(target.element, 'failed');
+            policy.unavailable?.(target.element);
             release(target.key, target.layout);
             // A broken derived URL stays a fallback until its source changes.
             if (makeRoom(0, target.layout))
@@ -566,8 +577,12 @@ function createMediaPreviewRuntime(policy)
             const metricLayout = policy.valid(observation) ? layout : null;
             if (outcome === 'completed') release(key, metricLayout);
             outcome = 'failed';
-            if (!job.canceled && targetCurrent(target) && makeRoom(0, metricLayout))
-                cache.set(key, { file, source, sizeBytes: file.sizeBytes, url: '', bytes: 0 });
+            if (!job.canceled && targetCurrent(target))
+            {
+                policy.unavailable?.(target.element);
+                if (makeRoom(0, metricLayout))
+                    cache.set(key, { file, source, sizeBytes: file.sizeBytes, url: '', bytes: 0 });
+            }
         }
         finally
         {

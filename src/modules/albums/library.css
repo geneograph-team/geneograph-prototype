@@ -513,6 +513,9 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 
 .photo-thumbnail-fallback { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:8px; text-align:center; color:var(--text-secondary); font-size:12px; }
 .photo-thumbnail-fallback[hidden] { display:none; }
+/* A photo that is still loading shows a quiet icon, not the "unavailable" message (#925). */
+.photo-thumbnail[data-photo-state="loading"] > .photo-thumbnail-fallback { color:var(--text-tertiary); }
+.photo-thumbnail[data-photo-state="loading"] > .photo-thumbnail-fallback > span { display:none; }
 .photo-thumbnail-fallback svg { width:24px; height:24px; flex:none; }
 
 /* Shared connected-photo preview */
