@@ -804,9 +804,7 @@ function saveGeneographPersonModalDraft(
             geneoPersonNameFieldValue(existing, 'last', '#addPersonLastName').trim(),
 
             maiden:
-            gender === 'female'
-                ? geneoPersonNameFieldValue(existing, 'maiden', '#addPersonMaidenName').trim()
-                : ''
+            geneoPersonNameFieldValue(existing, 'maiden', '#addPersonMaidenName').trim()
         },
 
         gender,

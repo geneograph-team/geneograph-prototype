@@ -79,6 +79,22 @@ a person on the canvas only. Photos, files, notes, additional facts and place
 addresses SHALL stay in the project person dialog. Geneograph SHALL still
 accept a person with no details, shown as Unknown.
 
+Name fields SHALL follow the order First, Middle / Patronymic, Last, Maiden on
+screen and with Tab. Maiden name SHALL be hidden only while the gender is Male
+and the field is empty. Add person from Family Tree and People SHALL start with
+Unknown gender when no relationship suggests one; Geneograph SHALL start with
+the gender chosen in its toolbar.
+
+#### Scenario: Switch to Male after typing a maiden name
+- **WHEN** the user types a maiden name and then changes the gender to Male
+- **THEN** Maiden name SHALL stay visible with the typed value, and saving SHALL
+  store what the field shows
+
+#### Scenario: Save a canvas person of Unknown gender
+- **WHEN** the user opens a canvas person with a maiden name and Unknown gender
+  and saves without changes
+- **THEN** the maiden name SHALL be kept
+
 #### Scenario: Close a changed canvas person dialog
 - **WHEN** the user closes the Geneograph person dialog after changing a field
 - **THEN** it SHALL ask before discarding the changes, and SHALL close without

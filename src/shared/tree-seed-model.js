@@ -148,23 +148,23 @@ function marriedSpouseForTree(
 // segment of its owning record: canonical by default, localized for display
 // (treePersonDisplayNames). A woman without her own surname shows her spouse's
 // as a display fallback only; it is never persisted. A maiden surname is shown
-// only when it differs from the displayed surname.
+// unless the person is male or it matches the displayed surname.
 function treeCardNameSegments(person, { context, spouseSurnameOwner, segment = (owner, key) => owner?.names?.[key] } = {})
 {
     const names = {};
     for (const key of ['prefix', 'first', 'middle', 'last', 'maiden', 'suffix'])
         names[key] = cleanTreeNamePart(segment(person, key));
-    const isFemale = String(person?.gender || '').toLocaleLowerCase() === 'female';
+    const gender = String(person?.gender || '').toLocaleLowerCase();
     let surnameOwner = null;
     let surname = names.last;
     // A married woman without a recorded surname takes her husband's on the card,
     // unless she has no given name either: then she shows as Unknown.
-    if (isFemale && !surname && (names.first || names.middle))
+    if (gender === 'female' && !surname && (names.first || names.middle))
     {
         surnameOwner = spouseSurnameOwner === undefined ? marriedSpouseForTree(person, context) : spouseSurnameOwner;
         surname = surnameOwner ? cleanTreeNamePart(segment(surnameOwner, 'last')) : '';
     }
-    const maiden = isFemale && names.maiden
+    const maiden = gender !== 'male' && names.maiden
         && comparableTreeSurname(names.maiden) !== comparableTreeSurname(surname) ? names.maiden : '';
     return { names, surname, maiden, spouseSurnameOwner: surname ? surnameOwner : null };
 }

@@ -1077,9 +1077,9 @@ function geneoPersonCardViewModel(
         displayNames.last;
 
     const rawMaidenName =
-        person.gender === 'female'
-            ? displayNames.maiden
-            : '';
+        person.gender === 'male'
+            ? ''
+            : displayNames.maiden;
 
     const maidenName =
         fields.maidenName

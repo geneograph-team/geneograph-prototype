@@ -1622,11 +1622,11 @@ function renderGeneographPersonInspectorContent(
             : '';
 
     const maiden =
-        person?.gender === 'female'
-            ? geneoPersonDisplayNames(
+        person?.gender === 'male'
+            ? ''
+            : geneoPersonDisplayNames(
                 person || {}
-            ).maiden
-            : '';
+            ).maiden;
 
     const details = [
         birthPlace

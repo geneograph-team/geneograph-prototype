@@ -323,6 +323,9 @@ vm.runInContext(`
     assert.equal(composePersonDisplayName({ maiden: 'Purrington' }, { maiden: 'Purrington' }), '');
     assert.equal(JSON.stringify(person), original);
     assert.equal(treePersonCardNames({ ...person, names: { ...person.names, maiden: person.names.last } }).chartMaiden, undefined);
+    // A maiden name shows unless the person is male (#910).
+    for (const [gender, maiden] of [['female', 'Purrington'], ['unknown', 'Purrington'], ['male', undefined]])
+        assert.equal(treePersonCardNames({ ...sample, gender }).chartMaiden, maiden);
     const sampleProjected = { ...sample, ...treePersonCardNames(sample), first: 'Edith' };
     const enSampleNames = treePersonDisplayNames(sampleProjected);
     assert.equal(enSampleNames.chartName, 'Edith Whiskerfield');

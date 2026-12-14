@@ -246,6 +246,10 @@ const maidenFull = context.geneoChartCardDescriptor(chartNode, maidenPerson, com
     { ...chartInfo, nameText: 'Luna Mabel Whiskerfield', align: 'center', showPhoto: false }, metrics(400, 160, 'full', 1, false));
 const inlineMaidenRow = maidenFull.chartRows.find(row => row.role === 'maiden');
 assert.ok(inlineMaidenRow?.inlineWithPrev, 'maiden name stays inline when full width fits');
+for (const [gender, shown] of [['unknown', true], ['male', false]])
+    assert.equal(context.geneoChartCardDescriptor(chartNode, { ...maidenPerson, gender }, compactPaint, {}, compactSettingsLeft,
+        { ...chartInfo, nameText: 'Luna Mabel Whiskerfield', align: 'center', showPhoto: false }, metrics(400, 160, 'full', 1, false))
+        .chartRows.some(row => row.role === 'maiden'), shown, 'maiden name shows unless the person is male');
 assert.equal(inlineMaidenRow.pairAlign, 'center');
 assert.ok(inlineMaidenRow.available > inlineMaidenRow.selfWidth, 'inline maiden row keeps headroom beyond exact Canvas2D width');
 const maidenPrevRow = maidenFull.chartRows[maidenFull.chartRows.indexOf(inlineMaidenRow) - 1];

@@ -214,7 +214,7 @@ function geneoDetailsCardDescriptor(node, person, paint, diagram, settings, info
         ? [names.first, names.middle, names.last].filter(Boolean).join(' ')
         : info.nameText;
     const nameText = full ? info.nameText : compactName;
-    const maiden = settings.fields.maidenName && person.gender === 'female' && names.maiden
+    const maiden = settings.fields.maidenName && person.gender !== 'male' && names.maiden
         && names.maiden.localeCompare(names.last, undefined, { sensitivity: 'accent' }) !== 0 ? '(' + names.maiden + ')' : '';
     const nameSize = full ? settings.nameFontSize : geneoPersonLevelFontSize(metrics.name, settings.nameFontSize, 18);
     const detailSize = full ? settings.detailsFontSize : geneoPersonLevelFontSize(metrics.dates, settings.detailsFontSize, 16);
@@ -587,7 +587,7 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     const names = geneoPersonDisplayNames(person);
     const given = names.first || info.nameText;
     const family = names.last || names.maiden;
-    const maiden = settings.fields.maidenName && person.gender === 'female' && names.maiden
+    const maiden = settings.fields.maidenName && person.gender !== 'male' && names.maiden
         && names.maiden.localeCompare(names.last, undefined, { sensitivity: 'accent' }) !== 0 ? '(' + names.maiden + ')' : '';
     const shortenedGiven = typeof sceneShortenGivenAndMiddle === 'function'
         ? sceneShortenGivenAndMiddle(names.first, names.middle)

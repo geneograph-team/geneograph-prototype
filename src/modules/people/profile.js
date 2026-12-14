@@ -448,7 +448,7 @@ function renderProfileReadOnlyPanelContent(
                 patronymDisplay, { fullValue: true, userContent: true }
             )}
 
-            ${isFemale
+            ${person.gender !== 'male' || details.maidenName
                 ? renderProfileInfoRow(
                     peopleText('editor.maidenName'),
                     maidenDisplay, { fullValue: true, userContent: true }

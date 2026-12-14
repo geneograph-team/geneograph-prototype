@@ -113,8 +113,7 @@ function openAddPersonModal(options = {})
         : getGenderForRelativeType(options.relativeType);
 
     const initialGender = options.gender
-        || (isEditMode ? editValues.gender
-            : !connectionIntent.shouldConnect && state.activeModule === 'People' ? 'Male' : relativeGender)
+        || (isEditMode ? editValues.gender : relativeGender)
         || 'Unknown';
 
     const statusSuggested = !isEditMode && !options.livingStatus && connectionIntent.shouldConnect
@@ -1187,7 +1186,8 @@ function updateAddPersonConditionalFields()
     const status = modalBackdrop.querySelector('#addPersonLivingStatus')?.value || 'Living';
     const maiden = modalBackdrop.querySelector('[data-add-person-maiden-name]');
     const death = modalBackdrop.querySelector('[data-add-person-death-fields]');
-    if (maiden) maiden.hidden = gender !== 'Female';
+    // A recorded or typed maiden name stays visible, so it is never saved or lost out of sight.
+    if (maiden) maiden.hidden = gender === 'Male' && !readAddPersonModalValue('#addPersonMaidenName').trim();
     if (death) death.hidden = status !== 'Deceased';
     updateBiologicalParentNote(gender);
     updateDeceasedOnlyFactButtons();
