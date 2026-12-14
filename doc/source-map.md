@@ -83,8 +83,8 @@ Notes bulk selection is transient in `modules/notes/editor.js`, reconciled again
     - `geneograph-note-picker.js`: stickies linked to project notes and their reviewed sync with Notes.
     - `geneograph-canvas-handlers.js`
     - `geneograph-relative-picker.js`
-    - `geneograph-person-matches.js`
-    - `geneograph-person-dialog.js`
+    - `geneograph-person-matches.js`: what the shared possible matches panel shows on the canvas.
+    - `geneograph-person-dialog.js`: canvas person saves, around the fields shared with People.
     - `geneograph-image-picker.js`
   - After `geneograph-pointer.js`:
     - `geneograph-person-controls.js`
@@ -111,7 +111,7 @@ Notes bulk selection is transient in `modules/notes/editor.js`, reconciled again
   - `relationship-family-choices.js`
   - `relationship-mutations.js`: the planning/application seam and family-write rollback.
   - `relationship-add-person.js`
-  - `relationship-possible-matches.js`
+  - `relationship-possible-matches.js`: the possible matches panel of the tree and canvas person windows; each window passes its own context.
   - `relationship-unlink.js`
   - `relationship-dialogs.js`
 

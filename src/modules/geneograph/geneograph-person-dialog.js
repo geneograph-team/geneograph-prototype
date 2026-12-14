@@ -1,10 +1,5 @@
 // Geneograph person dialog: form, linked board people and saves.
 
-function renderGeneographPersonStatusField(status)
-{
-    return `<div class="field add-person-status-field"><label>${escapeHtml(i18nT('people:editor.livingStatus'))}</label><button class="add-person-status-button" type="button" id="geneoPersonStatusButton" aria-haspopup="listbox" aria-expanded="false"><span class="add-person-status-current"><span class="add-person-status-dot ${statusDotClass(status)}"></span><span id="geneoPersonStatusLabel">${escapeHtml(geneoLivingStatusLabel(status))}</span></span><span class="add-person-status-chevron" aria-hidden="true">${icon.chevron}</span></button><input type="hidden" id="geneoPersonLivingStatus" value="${escapeHtml(status)}"><div class="add-person-status-menu" id="geneoPersonStatusMenu" role="listbox" hidden>${['Living', 'Deceased', 'Unknown'].map(value => `<button class="add-person-status-option ${value === status ? 'active' : ''}" type="button" role="option" aria-selected="${value === status}" data-geneo-person-status="${value}"><span><span class="add-person-status-dot ${statusDotClass(value)}"></span>${escapeHtml(geneoLivingStatusLabel(value))}</span><span data-status-check>${value === status ? icon.check : ''}</span></button>`).join('')}</div></div>`;
-}
-
 // An untouched name field keeps the stored name behind a localized sample name.
 function geneoPersonNameFieldValue(existing, segment, selector)
 {
@@ -44,19 +39,9 @@ function renderGeneographPersonModal(
         && suggestedRelativeLivingStatus(getGeneographPerson(anchorNode.personId)?.birth, geneoRelativeCategory(relative.type)) === 'Deceased';
     const status = person?.livingStatus || (statusSuggested ? 'Deceased' : 'Living');
 
-    const relativeLabel =
-        relative
-            ? geneoRelativeLabel(
-                relative.type
-            )
-            : '';
-
-    const modalTitle =
-        editing
-            ? i18nT('people:editor.editPerson')
-            : relative
-                ? geneoText('relatives.addRelative', { relative: relativeLabel })
-                : i18nT('people:editor.addPerson');
+    const category = relative ? geneoRelativeCategory(relative.type) : '';
+    const modalTitle = i18nT(editing ? 'people:editor.editPerson'
+        : relative ? 'people:editor.addRelative.' + relative.type : 'people:editor.addPerson');
 
     const modalDescription =
         editing
@@ -66,6 +51,11 @@ function renderGeneographPersonModal(
                 : geneoText('personDialog.addDescription');
     const birth = person?.birth || { ...emptyGenealogyDate('Exact date'), placeId: null, placeText: '' };
     const death = person?.death || { ...emptyGenealogyDate('Exact date'), placeId: null, placeText: '' };
+    const anchorNames = anchorNode?.type === 'person' && !editing
+        ? geneoPersonDisplayNames(getGeneographPerson(anchorNode.personId)) : null;
+    const surnameField = relative ? suggestedRelativeSurnameField(relative.type, category, anchorNames) : '';
+    if (surnameField) displayNames.last = cleanEditFieldValue(anchorNames[surnameField]);
+    const relativeConfiguration = editing ? '' : renderGeneoRelativeConfiguration(relative);
     return `<div class="modal add-person-modal geneo-person-modal" role="dialog" aria-modal="true" aria-labelledby="geneoPersonModalTitle">
         <div class="modal-header add-person-header">
           <div class="add-person-icon" aria-hidden="true">
@@ -82,110 +72,37 @@ function renderGeneographPersonModal(
 
         <form id="geneoPersonForm">
           <div class="modal-body add-person-grid geneo-person-grid ${editing ? 'is-editing' : ''}">
-            <div class="form-grid geneo-person-form">
-              <section>
-                <h3 class="form-section-title">${escapeHtml(i18nT('people:editor.identity'))}</h3>
-                <div class="two-col-form add-person-demographics">
-                  <div class="field add-person-select-field">
-                    <label for="geneoPersonGender">${escapeHtml(i18nT('people:common.gender'))}</label>
-                    <select class="compact-select add-person-select" id="geneoPersonGender">
-                      <option value="male" ${gender === 'male' ? 'selected' : ''}>${escapeHtml(i18nT('people:common.male'))}</option>
-                      <option value="female" ${gender === 'female' ? 'selected' : ''}>${escapeHtml(i18nT('people:common.female'))}</option>
-                      <option value="unknown" ${gender === 'unknown' ? 'selected' : ''}>${escapeHtml(i18nT('people:common.unknown'))}</option>
-                    </select>
-                    <span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>
-                  </div>
-
-                  ${renderGeneographPersonStatusField(status)}
-                </div><div class="two-col-form add-person-name-fields">
-                  <div class="field">
-                    <label for="geneoPersonFirstName">${escapeHtml(i18nT('people:editor.firstName'))}</label>
-                    <input id="geneoPersonFirstName" value="${escapeHtml(displayNames.first)}" placeholder="${escapeHtml(geneoText('personDialog.firstNamePlaceholder'))}" autofocus>
-                  </div>
-
-                  <div class="field">
-                    <label for="geneoPersonLastName">${escapeHtml(i18nT('people:editor.lastName'))}</label>
-                    <input id="geneoPersonLastName" value="${escapeHtml(displayNames.last)}" placeholder="${escapeHtml(geneoText('personDialog.lastNamePlaceholder'))}">
-                  </div>
-
-                  <div class="field">
-                    <label for="geneoPersonMiddleName">${escapeHtml(i18nT('people:editor.middleNamePatronym'))}</label>
-                    <input id="geneoPersonMiddleName" value="${escapeHtml(displayNames.middle)}" placeholder="${escapeHtml(geneoText('personDialog.middleNamePlaceholder'))}" title="${escapeHtml(geneoText('pickers.middleNameOrPatronymIfRecorded'))}">
-                  </div>
-
-                  <div class="field" data-geneo-maiden-name ${gender === 'female' ? '' : 'hidden'}>
-                    <label for="geneoPersonMaidenName">${escapeHtml(i18nT('people:editor.maidenName'))}</label>
-                    <input id="geneoPersonMaidenName" value="${escapeHtml(displayNames.maiden)}" placeholder="${escapeHtml(i18nT('people:editor.maidenNamePlaceholder'))}">
-                  </div>
-                </div>
-              </section>
-
-              <section>
-                <h3 class="form-section-title">${escapeHtml(i18nT('people:editor.lifeEvents'))}</h3>
-                <div class="add-person-life-grid">
-                  <div class="add-person-life-event-block">
-                    ${renderGenealogyDateField('geneoPersonBirth', i18nT('people:profile.birthDate'), birth, {
-                        inputId: 'geneoPersonBirthDate',
-                        typeId: 'geneoPersonBirthDateType',
-                        placeholder: i18nT('people:facts.datePlaceholder'),
-                        defaultDateType: 'Exact date',
-                        className: 'genealogy-date-inline-range'
-                    })}
-
-                    ${renderPlaceCombobox({
-                        id: 'geneoPersonBirthPlace',
-                        label: i18nT('people:common.birthPlace'),
-                        value: placeInputDisplayValue(birth.placeId, birth.placeText),
-                        selectedPlaceId: birth.placeId || '',
-                        showAddress: false,
-                        placeholder: i18nT('people:facts.placeSearchPlaceholder'),
-                        inputAttrs: `data-place-project-id="${escapeHtml(selectedGeneographBoard()?.projectId || currentProjectId())}"`
-                    })}
-                  </div>
-
-                  <div class="add-person-life-event-block add-person-death-fields" data-geneo-death-fields ${status === 'Deceased' ? '' : 'hidden'}>
-                    ${renderGenealogyDateField('geneoPersonDeath', i18nT('people:profile.deathDate'), death, {
-                        inputId: 'geneoPersonDeathDate',
-                        typeId: 'geneoPersonDeathDateType',
-                        placeholder: i18nT('people:facts.datePlaceholder'),
-                        defaultDateType: 'Exact date',
-                        className: 'genealogy-date-inline-range'
-                    })}
-
-                    ${renderPlaceCombobox({
-                        id: 'geneoPersonDeathPlace',
-                        label: i18nT('people:common.deathPlace'),
-                        value: placeInputDisplayValue(death.placeId, death.placeText),
-                        selectedPlaceId: death.placeId || '',
-                        showAddress: false,
-                        placeholder: i18nT('people:facts.placeSearchPlaceholder'),
-                        inputAttrs: `data-place-project-id="${escapeHtml(selectedGeneographBoard()?.projectId || currentProjectId())}"`
-                    })}
-                  </div>
-                </div>
-              </section>
+            <div class="form-grid">
+              ${renderPersonBasicFields({
+                  gender: capitalize(gender),
+                  status,
+                  names: displayNames,
+                  birth,
+                  death,
+                  place: vital =>
+                  {
+                      const value = vital === 'birth' ? birth : death;
+                      return {
+                          value: placeInputDisplayValue(value.placeId, value.placeText),
+                          selectedPlaceId: value.placeId || '',
+                          showAddress: false,
+                          inputAttrs: `data-place-project-id="${escapeHtml(selectedGeneographBoard()?.projectId || currentProjectId())}"`
+                      };
+                  },
+                  afterIdentity: category === 'parent' ? relativeConfiguration : ''
+              })}
             </div>
 
-            ${editing ? '' : `
-              <aside class="geneo-person-match-rail">
-                ${renderGeneographPersonPossibleMatchesCard({ relative }, { initial: true })}
-              </aside>
-            `}
-            ${!editing ? renderGeneoRelativeConfiguration(relative) : ''}
+            ${editing ? '' : `<aside>${renderPersonPossibleMatchesCard({ initial: true })}</aside>`}
+            ${category === 'parent' ? '' : relativeConfiguration}
           </div>
 
           <div class="modal-footer add-person-footer">
-            <div class="add-person-footer-left">${!editing && relative && ['child', 'sibling'].includes(geneoRelativeCategory(relative.type)) ? `<label class="checkbox-row"><input type="checkbox" id="geneoPersonAddAnother">${escapeHtml(geneoText('pickers.createAndAddAnother'))}</label>` : ''}</div>
+            <div class="add-person-footer-left">${!editing && ['child', 'sibling'].includes(category) ? renderPersonCreateAnother() : ''}</div>
             <div class="add-person-footer-actions">
               <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
               <button class="button primary" type="submit">
-                ${
-                    editing
-                        ? i18nT('people:editor.saveChanges')
-                        : relative
-                            ? escapeHtml(geneoText('relatives.addRelative', { relative: relativeLabel }))
-                            : i18nT('people:editor.addPerson')
-                }
+                ${escapeHtml(i18nT(editing ? 'people:editor.saveChanges' : 'people:editor.create'))}
               </button>
             </div>
           </div>
@@ -193,19 +110,13 @@ function renderGeneographPersonModal(
       </div>`;
 }
 
-// Hidden death fields keep their values, so switching the status back restores them.
-function updateGeneographPersonModalConditionalFields(relative = null)
+function updateGeneographBiologicalParentNote(relative = null)
 {
-    const gender = modalBackdrop.querySelector('#geneoPersonGender')?.value || 'unknown';
-    const status = modalBackdrop.querySelector('#geneoPersonLivingStatus')?.value || 'Living';
-    const deathFields = modalBackdrop.querySelector('[data-geneo-death-fields]');
-    const maiden = modalBackdrop.querySelector('[data-geneo-maiden-name]');
-    if (maiden) maiden.hidden = gender !== 'female';
-    if (deathFields) deathFields.hidden = status !== 'Deceased';
-    const parentNote = modalBackdrop.querySelector('[data-geneo-biological-parent-note]');
-    if (!parentNote) return;
-    parentNote.textContent = geneoBiologicalParentText(getGeneographNode(relative?.anchorNodeId)?.personId, gender);
-    parentNote.hidden = !parentNote.textContent;
+    const note = modalBackdrop.querySelector('[data-geneo-biological-parent-note]');
+    if (!note) return;
+    const gender = readAddPersonModalValue('#addPersonGender').toLowerCase();
+    note.textContent = geneoBiologicalParentText(getGeneographNode(relative?.anchorNodeId)?.personId, gender);
+    note.hidden = !note.textContent;
 }
 
 function geneoBoardRepresentationForTreePerson(
@@ -543,7 +454,7 @@ function commitGeneographPersonPossibleMatchDraft(
 {
     const treePerson =
         getPerson(
-            geneoPersonPossibleMatchState
+            addPersonPossibleMatchState
                 .selectedPersonId
         );
 
@@ -560,7 +471,7 @@ function commitGeneographPersonPossibleMatchDraft(
         || treePerson.projectId
           !== board.projectId
         || treePerson.deleted
-        || !findGeneographPersonPossibleMatches(options, { fresh: true })
+        || !findPersonPossibleMatches(undefined, { fresh: true })
             .some(item => item.personId === treePerson.id)
     )
     {
@@ -703,7 +614,7 @@ function commitGeneographPersonPossibleMatchDraft(
         touchGeneographBoard();
     }
 
-    closeModal();
+    closeModal({ force: true });
 
     if (
         !mutating
@@ -817,26 +728,26 @@ function saveGeneographPersonModalDraft(
     {
         geneoToast('personDialog.anchorUnavailable');
 
-        closeModal();
+        closeModal({ force: true });
         return;
     }
 
     const birthDate =
         collectGenealogyDateField(
-            'geneoPersonBirth'
+            'addPersonBirth'
         );
 
     const status =
         modalBackdrop
             .querySelector(
-                '#geneoPersonLivingStatus'
+                '#addPersonLivingStatus'
             )?.value
         || 'Living';
 
     const deathDate =
         status === 'Deceased'
             ? collectGenealogyDateField(
-                'geneoPersonDeath'
+                'addPersonDeath'
             )
             : emptyGenealogyDate(
                 'Exact date'
@@ -844,13 +755,7 @@ function saveGeneographPersonModalDraft(
 
     if (!birthDate || !deathDate)
     {
-        revealGenealogyDateError(modalBackdrop);
-        return;
-    }
-
-    if (status === 'Deceased' && genealogyDateDefinitelyAfter(birthDate, deathDate))
-    {
-        geneoToast('pickers.theDeathDateIsEarlierThan');
+        showAddPersonDateError(i18nT(birthDate ? 'people:editor.checkDeathDate' : 'people:editor.checkBirthDate'));
         return;
     }
 
@@ -862,7 +767,7 @@ function saveGeneographPersonModalDraft(
     const birthPlace =
         geneoResolveBoardPersonPlace(
             readPlaceInputValue(
-                '#geneoPersonBirthPlace',
+                '#addPersonBirthPlace',
                 modalBackdrop
             ),
             existing?.birth?.placeId || ''
@@ -872,7 +777,7 @@ function saveGeneographPersonModalDraft(
         status === 'Deceased'
             ? geneoResolveBoardPersonPlace(
                 readPlaceInputValue(
-                    '#geneoPersonDeathPlace',
+                    '#addPersonDeathPlace',
                     modalBackdrop
                 ),
                 existing?.death?.placeId || ''
@@ -882,15 +787,10 @@ function saveGeneographPersonModalDraft(
                 placeText: ''
             };
 
-    const gender =
-        modalBackdrop
-            .querySelector(
-                '#geneoPersonGender'
-            )?.value
-        || 'unknown';
+    const gender = readAddPersonModalValue('#addPersonGender').toLowerCase() || 'unknown';
 
     const enteredFirstName =
-        geneoPersonNameFieldValue(existing, 'first', '#geneoPersonFirstName').trim();
+        geneoPersonNameFieldValue(existing, 'first', '#addPersonFirstName').trim();
 
     const values = {
         names: {
@@ -898,14 +798,14 @@ function saveGeneographPersonModalDraft(
             first: enteredFirstName,
 
             middle:
-            geneoPersonNameFieldValue(existing, 'middle', '#geneoPersonMiddleName').trim(),
+            geneoPersonNameFieldValue(existing, 'middle', '#addPersonMiddleName').trim(),
 
             last:
-            geneoPersonNameFieldValue(existing, 'last', '#geneoPersonLastName').trim(),
+            geneoPersonNameFieldValue(existing, 'last', '#addPersonLastName').trim(),
 
             maiden:
             gender === 'female'
-                ? geneoPersonNameFieldValue(existing, 'maiden', '#geneoPersonMaidenName').trim()
+                ? geneoPersonNameFieldValue(existing, 'maiden', '#addPersonMaidenName').trim()
                 : ''
         },
 
@@ -949,11 +849,11 @@ function saveGeneographPersonModalDraft(
 
     const relativeConfiguration = collectGeneoRelativeConfiguration(relative);
     if (!relativeConfiguration || !geneoValidateRelativeConfiguration(relative, relativeConfiguration, existing || { id: '__new-relative', ...values })) return;
-    const addAnother = Boolean(modalBackdrop.querySelector('#geneoPersonAddAnother')?.checked);
+    const addAnother = Boolean(modalBackdrop.querySelector('#addPersonCreateAnother')?.checked);
 
     if (existing && !geneoPersonFormChangedFacts(existing, values).length)
     {
-        closeModal();
+        closeModal({ force: true });
         return;
     }
 
@@ -1144,7 +1044,7 @@ function saveGeneographPersonModalDraft(
 
     touchGeneographBoard();
 
-    closeModal();
+    closeModal({ force: true });
 
     renderGeneographEditorPreserveScroll();
 
@@ -1190,13 +1090,8 @@ function bindGeneographPersonModal(personId = '', options = {})
         if (event.target.matches('.geneo-relative-family'))
             event.target.querySelector('summary')?.setAttribute('aria-expanded', String(event.target.open));
     }, true);
-    const statusButton = modalBackdrop.querySelector('#geneoPersonStatusButton');
-    const statusMenu = modalBackdrop.querySelector('#geneoPersonStatusMenu');
-    bindGenealogyDateFields(modalBackdrop);
-    bindPlaceComboboxes(modalBackdrop);
-    // Applying a structured calendar date does not fire native input/change.
-    form?.addEventListener('genealogy-date-committed', () =>
-        scheduleGeneographPersonPossibleMatchesRefresh(options));
+    bindPersonBasicFields();
+    bindPersonPossibleMatches();
     modalBackdrop.querySelector('#geneoRelativePartnerType')?.addEventListener('change', event =>
     {
         const section = modalBackdrop.querySelector('[data-geneo-relative-config]');
@@ -1204,77 +1099,8 @@ function bindGeneographPersonModal(personId = '', options = {})
         const marriage = section.querySelector('[data-geneo-relative-marriage]');
         if (marriage) marriage.hidden = !partnerRelationshipDefinition(event.target.value).showsMarriageType;
     });
-    modalBackdrop.querySelector('#geneoPersonGender')?.addEventListener('change', () =>
-    {
-        updateGeneographPersonModalConditionalFields(options.relative);
-        scheduleGeneographPersonPossibleMatchesRefresh(options);
-    });
-    statusButton?.addEventListener('click', event =>
-    {
-        event.stopPropagation();
-        const open = Boolean(statusMenu?.hidden);
-        if (statusMenu) statusMenu.hidden = !open;
-        statusButton.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-    statusMenu?.querySelectorAll('[data-geneo-person-status]').forEach(button => button.addEventListener('click', () =>
-    {
-        const status = button.dataset.geneoPersonStatus;
-        modalBackdrop.querySelector('#geneoPersonLivingStatus').value = status;
-        modalBackdrop.querySelector('#geneoPersonStatusLabel').textContent = geneoLivingStatusLabel(status);
-        const dot = modalBackdrop.querySelector('.add-person-status-current .add-person-status-dot');
-        if (dot) dot.className = `add-person-status-dot ${statusDotClass(status)}`;
-        statusMenu.hidden = true;
-        statusButton.setAttribute('aria-expanded', 'false');
-        statusMenu.querySelectorAll('[data-geneo-person-status]').forEach(option =>
-        {
-            const selected = option.dataset.geneoPersonStatus === status;
-            option.classList.toggle('active', selected);
-            option.setAttribute('aria-selected', selected ? 'true' : 'false');
-            const check = option.querySelector('[data-status-check]');
-            if (check) check.innerHTML = selected ? icon.check : '';
-        });
-        updateGeneographPersonModalConditionalFields(options.relative);
-        scheduleGeneographPersonPossibleMatchesRefresh(options);
-    }));
-
-    bindGeneographPersonPossibleMatchCard(
-        options
-    );
-
-    [
-        '#geneoPersonFirstName',
-        '#geneoPersonMiddleName',
-        '#geneoPersonLastName',
-        '#geneoPersonMaidenName',
-        '#geneoPersonBirthDate',
-        '#geneoPersonDeathDate',
-        '#geneoPersonBirthPlace',
-        '#geneoPersonDeathPlace'
-    ].forEach(selector =>
-    {
-        const input =
-            modalBackdrop.querySelector(
-                selector
-            );
-
-        if (!input) return;
-
-        input.addEventListener(
-            'input',
-            () =>
-                scheduleGeneographPersonPossibleMatchesRefresh(
-                    options
-                )
-        );
-
-        input.addEventListener(
-            'change',
-            () =>
-                scheduleGeneographPersonPossibleMatchesRefresh(
-                    options
-                )
-        );
-    });
+    modalBackdrop.querySelector('#addPersonGender')?.addEventListener('change', () =>
+        updateGeneographBiologicalParentNote(options.relative));
 
     form?.addEventListener(
         'submit',
@@ -1288,7 +1114,9 @@ function bindGeneographPersonModal(personId = '', options = {})
             );
         }
     );
-    updateGeneographPersonModalConditionalFields(options.relative);
+    updateAddPersonConditionalFields();
+    updateGeneographBiologicalParentNote(options.relative);
+    guardAddPersonDiscard();
 }
 
 function openGeneographPersonModal(
@@ -1303,26 +1131,7 @@ function openGeneographPersonModal(
 
     if (personId && !person) return;
 
-    if (
-        geneoPersonPossibleMatchState
-            .refreshFrame
-    )
-    {
-        cancelAnimationFrame(
-            geneoPersonPossibleMatchState
-                .refreshFrame
-        );
-    }
-
-    geneoPersonPossibleMatchState = {
-        selectedPersonId: '',
-        refreshFrame: null,
-        index: null,
-        indexProjectId: '',
-        peopleLength: -1,
-        placesLength: -1,
-        lastHtml: ''
-    };
+    resetPersonPossibleMatches(person ? null : geneoPersonPossibleMatchContext(options));
 
     openModal(
         renderGeneographPersonModal(

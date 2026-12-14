@@ -2896,23 +2896,8 @@ body.mobile-details-open:has(.geneo-inspector) #modalBackdrop.modal-backdrop.ope
     overflow-wrap: anywhere;
 }
 
-.geneo-person-modal {
-    width: min(940px, 100%);
-}
-
 .geneo-person-grid.is-editing {
     grid-template-columns: minmax(0, 1fr);
-}
-
-.geneo-person-form {
-    display: grid;
-    gap: var(--space-6);
-    min-width: 0;
-}
-
-.geneo-person-grid > .add-person-family-connection {
-    grid-column: 1 / -1;
-    min-width: 0;
 }
 
 .geneo-relative-family > summary {
@@ -2955,30 +2940,9 @@ body.mobile-details-open:has(.geneo-inspector) #modalBackdrop.modal-backdrop.ope
     .geneo-relative-partner [data-geneo-partner-dates] { grid-template-columns: minmax(0, 1fr); }
 }
 
-.geneo-person-match-rail {
-    min-width: 0;
-}
-
 .geneo-person-modal .genealogy-date-field {
     width: 100%;
     --genealogy-date-input-column: minmax(260px, 1fr);
-}
-
-.geneo-person-modal .add-person-match-list {
-    padding: var(--space-2);
-}
-
-.geneo-person-modal .add-person-match-action {
-    width: calc(100% - (var(--space-3) * 2));
-    margin: 0 var(--space-3) var(--space-3);
-}
-
-.geneo-person-modal .add-person-match-empty {
-    min-height: 132px;
-}
-
-[data-geneo-maiden-name][hidden] {
-    display: none !important;
 }
 
 .geneo-person-modal .place-combobox-list {

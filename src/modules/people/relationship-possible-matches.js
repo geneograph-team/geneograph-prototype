@@ -1,4 +1,4 @@
-// Add person: possible matches and the attachment side cards.
+// Possible matches for the tree and canvas person windows, and the attachment side cards.
 
 function addPersonDraftMatchEvent(fieldId, placeSelector)
 {
@@ -47,15 +47,29 @@ function collectAddPersonDraftForMatching()
     };
 }
 
-let addPersonPossibleMatchState = {
-    selectedPersonId: '',
-    index: null,
-    indexProjectId: '',
-    peopleLength: -1,
-    placesLength: -1,
-    refreshTimer: null,
-    lastHtml: ''
-};
+let addPersonPossibleMatchState = newPersonPossibleMatchState();
+
+// The open window describes its own panel in context: projectId, the person a relative
+// is added to (anchorPersonId, relationshipType), texts, showNameEvidence,
+// onSelect(personId) and onConfirm().
+function newPersonPossibleMatchState(context = null)
+{
+    return {
+        context,
+        selectedPersonId: '',
+        index: null,
+        peopleLength: -1,
+        placesLength: -1,
+        refreshTimer: null,
+        lastHtml: ''
+    };
+}
+
+function resetPersonPossibleMatches(context = null)
+{
+    clearTimeout(addPersonPossibleMatchState.refreshTimer);
+    addPersonPossibleMatchState = newPersonPossibleMatchState(context);
+}
 
 // Match index for both Add person dialogs. People are found by their saved name
 // and by the name shown in the current language.
@@ -68,21 +82,19 @@ function createPersonMatchIndex(projectId)
         });
 }
 
-function addPersonPossibleMatchIndex(fresh = false)
+function personPossibleMatchIndex(fresh = false)
 {
-    const projectId = currentProjectId();
-    if (!projectId) return null;
-    if (fresh || !addPersonPossibleMatchState.index
-        || addPersonPossibleMatchState.indexProjectId !== projectId
-        || addPersonPossibleMatchState.peopleLength !== sampleData.people.length
-        || addPersonPossibleMatchState.placesLength !== sampleData.places.length)
+    const matchState = addPersonPossibleMatchState;
+    if (!matchState.context?.projectId) return null;
+    if (fresh || !matchState.index
+        || matchState.peopleLength !== sampleData.people.length
+        || matchState.placesLength !== sampleData.places.length)
     {
-        addPersonPossibleMatchState.index = createPersonMatchIndex(projectId);
-        addPersonPossibleMatchState.indexProjectId = projectId;
-        addPersonPossibleMatchState.peopleLength = sampleData.people.length;
-        addPersonPossibleMatchState.placesLength = sampleData.places.length;
+        matchState.index = createPersonMatchIndex(matchState.context.projectId);
+        matchState.peopleLength = sampleData.people.length;
+        matchState.placesLength = sampleData.places.length;
     }
-    return addPersonPossibleMatchState.index;
+    return matchState.index;
 }
 
 function addPersonDraftHasSearchEvidence(draft, hasFamilyContext = false)
@@ -97,17 +109,16 @@ function addPersonDraftHasSearchEvidence(draft, hasFamilyContext = false)
     return Number(specificDate) + Number(knownPlace) + Number(hasFamilyContext) >= 2;
 }
 
-function findAddPersonPossibleMatches(options = {}, editPerson = null, { fresh = false } = {})
+function findPersonPossibleMatches(draft = collectAddPersonDraftForMatching(), { fresh = false } = {})
 {
-    const draft = collectAddPersonDraftForMatching();
-    const intent = addPersonCreateConnectionIntent(options);
-    if (!addPersonDraftHasSearchEvidence(draft, intent.shouldConnect)) return [];
-    const index = addPersonPossibleMatchIndex(fresh);
+    const context = addPersonPossibleMatchState.context;
+    if (!context || !addPersonDraftHasSearchEvidence(draft, Boolean(context.anchorPersonId))) return [];
+    const index = personPossibleMatchIndex(fresh);
     if (!index) return [];
     return PersonMatchEngine.search(index, draft, {
-        excludeIds: [editPerson?.id || '', intent.shouldConnect ? intent.anchorPersonId : ''].filter(Boolean),
-        anchorPersonId: intent.shouldConnect ? intent.anchorPersonId : '',
-        relationshipType: intent.shouldConnect ? intent.relationshipType : '',
+        excludeIds: [context.anchorPersonId].filter(Boolean),
+        anchorPersonId: context.anchorPersonId,
+        relationshipType: context.relationshipType,
         limit: 2
     });
 }
@@ -135,43 +146,28 @@ function addPersonPossibleMatchMeta(person)
         .join('<br>');
 }
 
-function renderAddPersonPossibleMatchRow(
-    item,
-    {
-        context = 'family-tree',
-        selectedPersonId =
-            addPersonPossibleMatchState
-                .selectedPersonId
-    } = {}
-)
+function renderPersonPossibleMatchRow(item)
 {
     const person = item.person;
-    const selected =
-        person.id === selectedPersonId;
-
-    const selectionAttribute =
-        context === 'geneograph'
-            ? 'data-geneo-person-possible-match'
-            : 'data-add-person-possible-match';
-
-    const displayName = peopleDisplayPersonName(person);
+    const { context, selectedPersonId } = addPersonPossibleMatchState;
+    const selected = person.id === selectedPersonId;
 
     return `<button
         class="match-row is-possible-duplicate ${selected ? 'is-selected' : ''}"
         type="button"
-        ${selectionAttribute}="${escapeHtml(person.id)}"
+        data-person-possible-match="${escapeHtml(person.id)}"
         aria-pressed="${selected ? 'true' : 'false'}">
         ${renderPersonAvatar(person, 'small-avatar')}
         <div>
-          <strong data-user-content>${escapeHtml(displayName)}</strong><br>
+          <strong data-user-content>${escapeHtml(peopleDisplayPersonName(person))}</strong><br>
           ${addPersonPossibleMatchMeta(person)}
-          ${renderAddPersonMatchEvidence(item, { showNames: context !== 'geneograph' })}
+          ${renderPersonMatchEvidence(item, context.showNameEvidence)}
         </div>
       </button>`;
 }
 
-// Geneograph cards leave out the name label: a match always starts from the name.
-function renderAddPersonMatchEvidence(item, { showNames = true } = {})
+// Canvas cards leave out the name label: a match always starts from the name.
+function renderPersonMatchEvidence(item, showNames)
 {
     const reasons = (item.reasons || []).filter(reason => showNames || reason.kind !== 'name');
     const evidence = new Set(reasons.map(reason =>
@@ -188,59 +184,33 @@ function renderAddPersonMatchEvidence(item, { showNames = true } = {})
         : '';
 }
 
-function addPersonPossibleMatchActionLabel(options = {})
+// The first render comes before the window is in the page, so it has no draft to read.
+function renderPersonPossibleMatchesCard({ initial = false } = {})
 {
-    const connectionIntent = addPersonCreateConnectionIntent(options);
-    return connectionIntent.shouldConnect
-        ? peopleText('relationships.connectSelected')
-        : peopleText('relationships.openSelected');
-}
+    const matchState = addPersonPossibleMatchState;
+    const { texts } = matchState.context;
+    const draft = initial ? null : collectAddPersonDraftForMatching();
+    const hasName = Boolean(draft) && Object.values(draft.names).some(value => value.trim().length >= 3);
+    const matches = hasName ? findPersonPossibleMatches(draft) : [];
+    if (!matches.some(item => item.person.id === matchState.selectedPersonId)) matchState.selectedPersonId = '';
 
-function renderAddPersonPossibleMatchesCard(options = {}, editPerson = null)
-{
-    const matches = findAddPersonPossibleMatches(options, editPerson);
-    const draft = collectAddPersonDraftForMatching();
-    const selectedPerson = getPerson(addPersonPossibleMatchState.selectedPersonId);
-    const actionLabel = addPersonPossibleMatchActionLabel(options);
-    const cardHeading = `<h3>${escapeHtml(peopleText('relationships.possibleMatches'))}<br><span class="panel-muted">${escapeHtml(peopleText('relationships.similarPeopleInProject'))}</span></h3>`;
-
-    if (!draft.hasSignal || !Object.values(draft.names || {})
-        .some(value => value.trim().length >= 3))
-    {
-        return `<div class="modal-side-card" data-add-person-possible-matches>
-          ${cardHeading}
-          <div class="add-person-match-empty">${escapeHtml(peopleText('relationships.enterNameToCheck'))}</div>
-        </div>`;
-    }
-
-    if (!matches.length)
-    {
-        return `<div class="modal-side-card" data-add-person-possible-matches>
-          ${cardHeading}
-          <div class="add-person-match-empty">${escapeHtml(peopleText('relationships.noConvincingMatches'))}</div>
-        </div>`;
-    }
-
-    const selectedStillVisible = matches.some(item => item.person.id === addPersonPossibleMatchState.selectedPersonId);
-
-    if (addPersonPossibleMatchState.selectedPersonId && !selectedStillVisible)
-    {
-        addPersonPossibleMatchState.selectedPersonId = '';
-    }
-
-    return `<div class="modal-side-card" data-add-person-possible-matches>
-        ${cardHeading}
-        <div class="add-person-match-list">
-          ${matches.map(renderAddPersonPossibleMatchRow).join('')}
+    const body = matches.length
+        ? `<div class="add-person-match-list">
+          ${matches.map(renderPersonPossibleMatchRow).join('')}
         </div>
         <button
           class="button secondary add-person-match-action"
           type="button"
-          data-add-person-match-action
-          ${selectedPerson && selectedStillVisible ? '' : 'disabled'}>
+          data-person-match-action
+          ${matchState.selectedPersonId ? '' : 'disabled'}>
           ${icon.link}
-          <span>${escapeHtml(actionLabel)}</span>
-        </button>
+          <span>${escapeHtml(texts.action)}</span>
+        </button>`
+        : `<div class="add-person-match-empty">${escapeHtml(hasName ? texts.noMatches : texts.enterName)}</div>`;
+
+    return `<div class="modal-side-card" data-person-possible-matches aria-live="polite">
+        <h3>${escapeHtml(peopleText('relationships.possibleMatches'))}<br><span class="panel-muted">${escapeHtml(texts.subtitle)}</span></h3>
+        ${body}
       </div>`;
 }
 
@@ -423,30 +393,78 @@ function renderAddPersonAttachmentSideCard()
       </div>`;
 }
 
-function refreshAddPersonPossibleMatchesCard(options = {}, editPerson = null)
+function refreshPersonPossibleMatches()
 {
-    const container = modalBackdrop?.querySelector('[data-add-person-possible-matches]');
+    const container = modalBackdrop?.querySelector('[data-person-possible-matches]');
     if (!container) return;
 
     const focused = container.contains(document.activeElement) ? document.activeElement : null;
-    const focusedPersonId = focused?.closest('[data-add-person-possible-match]')
-        ?.dataset.addPersonPossibleMatch || '';
-    const focusedAction = Boolean(focused?.matches('[data-add-person-match-action]'));
+    const focusedPersonId = focused?.closest('[data-person-possible-match]')?.dataset.personPossibleMatch || '';
+    const focusedAction = Boolean(focused?.matches('[data-person-match-action]'));
     const listScroll = container.querySelector('.add-person-match-list')?.scrollTop || 0;
-    const next = renderAddPersonPossibleMatchesCard(options, editPerson);
+    const next = renderPersonPossibleMatchesCard();
     if (next === addPersonPossibleMatchState.lastHtml) return;
 
     container.outerHTML = next;
     addPersonPossibleMatchState.lastHtml = next;
-    const refreshed = modalBackdrop.querySelector('[data-add-person-possible-matches]');
-    bindAddPersonPossibleMatchRows(options, editPerson);
+    const refreshed = modalBackdrop.querySelector('[data-person-possible-matches]');
+    bindPersonPossibleMatchRows();
 
     const list = refreshed?.querySelector('.add-person-match-list');
     if (list) list.scrollTop = listScroll;
     const focusTarget = focusedPersonId
-        ? refreshed?.querySelector('[data-add-person-possible-match="' + CSS.escape(focusedPersonId) + '"]')
-        : focusedAction ? refreshed?.querySelector('[data-add-person-match-action]') : null;
+        ? refreshed?.querySelector('[data-person-possible-match="' + CSS.escape(focusedPersonId) + '"]')
+        : focusedAction ? refreshed?.querySelector('[data-person-match-action]') : null;
     focusTarget?.focus({ preventScroll: true });
+}
+
+function bindPersonPossibleMatchRows()
+{
+    modalBackdrop?.querySelectorAll('[data-person-possible-match]').forEach(button =>
+    {
+        button.addEventListener('click', () =>
+        {
+            const personId = button.dataset.personPossibleMatch || '';
+            addPersonPossibleMatchState.selectedPersonId = personId;
+            refreshPersonPossibleMatches();
+            addPersonPossibleMatchState.context.onSelect?.(personId);
+        });
+    });
+
+    modalBackdrop?.querySelector('[data-person-match-action]')
+        ?.addEventListener('click', () => addPersonPossibleMatchState.context.onConfirm());
+}
+
+// Matches follow the name, date and place fields after a short pause in typing.
+function bindPersonPossibleMatches()
+{
+    bindPersonPossibleMatchRows();
+
+    const scheduleRefresh = () =>
+    {
+        clearTimeout(addPersonPossibleMatchState.refreshTimer);
+        addPersonPossibleMatchState.refreshTimer = setTimeout(refreshPersonPossibleMatches, 130);
+    };
+    const selectors = [
+        '#addPersonFirstName', '#addPersonMiddleName', '#addPersonLastName', '#addPersonMaidenName',
+        '#addPersonBirthDate', '#addPersonDeathDate', '#addPersonBirthDateTo', '#addPersonDeathDateTo',
+        '#addPersonBirthDateType', '#addPersonDeathDateType',
+        '#addPersonBirthPlace', '#addPersonDeathPlace'
+    ];
+    selectors.forEach(selector =>
+    {
+        const input = modalBackdrop?.querySelector(selector);
+        input?.addEventListener('input', scheduleRefresh);
+        input?.addEventListener('change', scheduleRefresh);
+    });
+    // Calendar/structured date editor commits without a text input event.
+    modalBackdrop?.querySelector('.add-person-modal')
+        ?.addEventListener('genealogy-date-committed', scheduleRefresh);
+    modalBackdrop?.querySelector('#addPersonStatusMenu')
+        ?.addEventListener('click', event =>
+        {
+            if (event.target.closest('[data-status-value]')) scheduleRefresh();
+        });
 }
 
 function openAddPersonPossibleMatch(personId)
@@ -472,23 +490,7 @@ function openAddPersonPossibleMatch(personId)
     showToast(peopleText('editor.openedPossibleMatch', { name: personDisplayName(person) }));
 }
 
-function bindAddPersonPossibleMatchRows(options = {}, editPerson = null)
-{
-    modalBackdrop?.querySelectorAll('[data-add-person-possible-match]').forEach(button =>
-    {
-        button.addEventListener('click', () =>
-        {
-            selectAddPersonPossibleMatch(button.dataset.addPersonPossibleMatch || '', options, editPerson);
-        });
-    });
-
-    modalBackdrop?.querySelector('[data-add-person-match-action]')?.addEventListener('click', () =>
-    {
-        commitAddPersonPossibleMatchAction(options);
-    });
-}
-
-function bindAddPersonSideCards(options = {}, editPerson = null)
+function bindAddPersonSideCards(editPerson = null)
 {
     const projectId =
         editPerson?.projectId
@@ -637,39 +639,5 @@ function bindAddPersonSideCards(options = {}, editPerson = null)
                 suppressLinkToast:
               true
             });
-        });
-
-    bindAddPersonPossibleMatchRows(options, editPerson);
-
-    const scheduleRefresh = () =>
-    {
-        if (addPersonPossibleMatchState.refreshTimer)
-            clearTimeout(addPersonPossibleMatchState.refreshTimer);
-        addPersonPossibleMatchState.refreshTimer = setTimeout(() =>
-        {
-            addPersonPossibleMatchState.refreshTimer = null;
-            refreshAddPersonPossibleMatchesCard(options, editPerson);
-        }, 130);
-    };
-    const selectors = [
-        '#addPersonFirstName', '#addPersonMiddleName', '#addPersonLastName', '#addPersonMaidenName',
-        '#addPersonBirthDate', '#addPersonDeathDate', '#addPersonBirthDateTo', '#addPersonDeathDateTo',
-        '#addPersonBirthDateType', '#addPersonDeathDateType',
-        '#addPersonBirthPlace', '#addPersonDeathPlace'
-    ];
-    selectors.forEach(selector =>
-    {
-        const input = modalBackdrop?.querySelector(selector);
-        if (!input) return;
-        input.addEventListener('input', scheduleRefresh);
-        input.addEventListener('change', scheduleRefresh);
-    });
-    // Calendar/structured date editor commits without a text input event.
-    modalBackdrop?.querySelector('.add-person-modal')
-        ?.addEventListener('genealogy-date-committed', scheduleRefresh);
-    modalBackdrop?.querySelector('#addPersonStatusMenu')
-        ?.addEventListener('click', event =>
-        {
-            if (event.target.closest('[data-status-value]')) scheduleRefresh();
         });
 }

@@ -361,20 +361,20 @@ function renderGeneoRelativeConfiguration(relative)
     const anchor = getGeneographNode(relative.anchorNodeId);
     const initialType = relative.detailType || (category === 'parent'
         && geneoBiologicalParentText(anchor?.personId, geneoRelativeDefaultGender(relative.type, relative.anchorNodeId)) ? 'Adoptive' : 'Biological');
-    const fields = `<div class="add-person-family-body">
-      <div class="field add-person-select-field"><label for="geneoRelativeType">${escapeHtml(parentChildRelationshipTypeFieldLabel())}</label><select id="geneoRelativeType" class="compact-select add-person-select" ${autoFather ? 'disabled' : ''}>${parentChildRelationshipTypeOptions(initialType)}</select><span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>${category === 'parent' ? '<span class="add-person-field-note" data-geneo-biological-parent-note role="status" hidden></span>' : ''}</div>
-      ${['child', 'sibling'].includes(category) ? `<div class="field add-person-select-field"><label for="geneoRelativeFamily">${escapeHtml(category === 'sibling' ? geneoText('relatives.sharedParents') : i18nT('people:relationships.parents'))}</label><select id="geneoRelativeFamily" class="compact-select add-person-select"><option value="">${escapeHtml(geneoText('pickers.chooseParents'))}</option>${choices.map(choice =>
+    const typeField = `<div class="field add-person-select-field"><label for="geneoRelativeType">${escapeHtml(parentChildRelationshipTypeFieldLabel())}</label><select id="geneoRelativeType" class="compact-select add-person-select" ${autoFather ? 'disabled' : ''}>${parentChildRelationshipTypeOptions(initialType)}</select><span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>${category === 'parent' ? '<span class="add-person-field-note" data-geneo-biological-parent-note role="status" hidden></span>' : ''}</div>`;
+    const error = '<p class="form-error" data-geneo-relative-error hidden></p>';
+    if (category === 'parent') return `<section data-geneo-relative-config>${typeField}${error}</section>`;
+    return `<details class="add-person-family-connection add-person-facts-section geneo-relative-family" data-geneo-relative-config ${selected ? '' : 'open'}><summary class="add-person-facts-header" aria-expanded="${selected ? 'false' : 'true'}"><span class="add-person-facts-header-main"><span class="add-person-facts-chevron" aria-hidden="true">${icon.chevron}</span><span>${escapeHtml(geneoText('pickers.familyConnection'))}</span></span></summary><div class="add-person-facts-body"><div class="add-person-family-body">
+      ${typeField}
+      <div class="field add-person-select-field"><label for="geneoRelativeFamily">${escapeHtml(category === 'sibling' ? geneoText('relatives.sharedParents') : i18nT('people:relationships.parents'))}</label><select id="geneoRelativeFamily" class="compact-select add-person-select"><option value="">${escapeHtml(geneoText('pickers.chooseParents'))}</option>${choices.map(choice =>
       {
           const names = choice.parentIds.map(id => geneoPersonDisplayName(getGeneographPerson(id)));
           const label = category === 'child' && names.length === 1
               ? geneoText('relatives.onlyParent', { name: names[0] })
               : names.length > 1 ? geneoText('relatives.parentPair', { first: names[0], second: names[1] }) : names[0] || '';
           return `<option value="${escapeHtml(choice.value)}" ${choice.value === selected ? 'selected' : ''}>${escapeHtml(choice.value === 'unknown-father' ? geneoText('person.unknownFather') : label)}</option>`;
-      }).join('')}</select><span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>${category === 'child' ? `<span class="field-help">${escapeHtml(geneoText('pickers.chooseWhoWillBeRecordedAs'))}</span>` : ''}</div>` : ''}
-      </div><p class="form-error" data-geneo-relative-error hidden></p>`;
-    return ['child', 'sibling'].includes(category)
-        ? `<details class="add-person-family-connection add-person-facts-section geneo-relative-family" data-geneo-relative-config ${selected ? '' : 'open'}><summary class="add-person-facts-header" aria-expanded="${selected ? 'false' : 'true'}"><span class="add-person-facts-header-main"><span class="add-person-facts-chevron" aria-hidden="true">${icon.chevron}</span><span>${escapeHtml(geneoText('pickers.familyConnection'))}</span></span></summary><div class="add-person-facts-body">${fields}${autoFather ? `<p class="panel-muted">${escapeHtml(geneoText('pickers.anUnknownFatherWillBeCreated'))}</p>` : ''}</div></details>`
-        : `<section class="add-person-family-connection" data-geneo-relative-config>${fields}</section>`;
+      }).join('')}</select><span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>${category === 'child' ? `<span class="field-help">${escapeHtml(geneoText('pickers.chooseWhoWillBeRecordedAs'))}</span>` : ''}</div>
+      </div>${error}${autoFather ? `<p class="panel-muted">${escapeHtml(geneoText('pickers.anUnknownFatherWillBeCreated'))}</p>` : ''}</div></details>`;
 }
 
 function collectGeneoRelativeConfiguration(relative)

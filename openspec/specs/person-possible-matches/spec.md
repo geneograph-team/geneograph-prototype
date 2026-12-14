@@ -70,6 +70,30 @@ remain authoritative. Search indices SHALL be transient, not project data.
 - **THEN** the current relationship validation SHALL run against the
   canonical record without cloning or merging the person
 
+### Requirement: One person form for the tree and the canvas
+The Family Tree/People and Geneograph person dialogs SHALL use the same
+identity and life event fields, the same possible matches panel and the same
+confirmation before unsaved changes are discarded. Each dialog SHALL keep its
+own save: Family Tree and People create a project person, Geneograph creates
+a person on the canvas only. Photos, files, notes, additional facts and place
+addresses SHALL stay in the project person dialog. Geneograph SHALL still
+accept a person with no details, shown as Unknown.
+
+#### Scenario: Close a changed canvas person dialog
+- **WHEN** the user closes the Geneograph person dialog after changing a field
+- **THEN** it SHALL ask before discarding the changes, and SHALL close without
+  asking when nothing was changed or after a save
+
+#### Scenario: Add a child or father on the canvas
+- **WHEN** the user adds a child, or a father, to a person on the canvas
+- **THEN** the surname SHALL be suggested as in Family Tree (the parent's
+  surname, or the child's birth surname for a father) and stay editable
+
+#### Scenario: Use a possible match
+- **WHEN** the user confirms a selected match without adding a relative
+- **THEN** Family Tree and People SHALL open that person, and Geneograph SHALL
+  add them to the canvas
+
 ### Requirement: Compact Geneograph match cards
 Possible-match cards in the Geneograph Add person dialog SHALL show the
 photo, name, dates and place, and SHALL name only the evidence beyond the

@@ -9,6 +9,70 @@ function cleanEditFieldValue(value)
     return text;
 }
 
+// Identity and life events of the tree and canvas person windows. nameAttrs(segment) and
+// place(vital) supply what differs; afterIdentity goes between the two sections.
+function renderPersonBasicFields({ gender, status, names, birth, death, place, nameAttrs = () => '',
+    focusName = true, afterIdentity = '' })
+{
+    const nameField = (segment, id, label, placeholder, { attrs = '', fieldAttrs = 'class="field"' } = {}) => `<div ${fieldAttrs}>
+                <label for="${id}">${escapeHtml(peopleText(label))}</label>
+                <input id="${id}"${nameAttrs(segment)} value="${escapeHtml(names[segment])}" placeholder="${escapeHtml(peopleText(placeholder))}"${attrs}>
+              </div>`;
+    const vitalFields = (vital, id, value) => `${renderGenealogyDateField(id, peopleText(`profile.${vital}Date`), value, {
+        inputId: id + 'Date',
+        typeId: id + 'DateType',
+        placeholder: peopleText(`editor.${vital}DatePlaceholder`),
+        defaultDateType: 'Exact date',
+        className: 'genealogy-date-inline-range'
+    })}
+              ${renderPlaceCombobox({
+                    id: id + 'Place',
+                    label: peopleText(`common.${vital}Place`),
+                    placeholder: peopleText(`editor.${vital}PlacePlaceholder`),
+                    ...place(vital)
+                })}`;
+
+    return `<section><h3 class="form-section-title">${escapeHtml(peopleText('editor.identity'))}</h3><div class="two-col-form add-person-demographics">
+              <div class="field add-person-select-field">
+                <label for="addPersonGender">${escapeHtml(peopleText('common.gender'))}</label>
+                <select class="compact-select add-person-select" id="addPersonGender">
+                  ${['Male', 'Female', 'Unknown'].map(value => `<option value="${value}" ${gender === value ? 'selected' : ''}>${escapeHtml(peopleText('common.' + value.toLowerCase()))}</option>`).join('')}
+                </select>
+                <span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>
+              </div>
+              <div class="field add-person-status-field"><label>${escapeHtml(peopleText('editor.livingStatus'))}</label><button class="add-person-status-button" type="button" id="addPersonStatusButton" aria-haspopup="listbox" aria-expanded="false"><span class="add-person-status-current"><span class="add-person-status-dot ${statusDotClass(status)}"></span><span id="addPersonStatusLabel">${escapeHtml(peopleLivingStatusLabel(status))}</span></span><span class="add-person-status-chevron" aria-hidden="true">${icon.chevron}</span></button><input type="hidden" id="addPersonLivingStatus" value="${escapeHtml(status)}"><div class="add-person-status-menu" id="addPersonStatusMenu" role="listbox" hidden>${['Living', 'Deceased', 'Unknown'].map(value => `<button class="add-person-status-option ${value === status ? 'active' : ''}" type="button" role="option" aria-selected="${value === status ? 'true' : 'false'}" data-status-value="${value}"><span><span class="add-person-status-dot ${statusDotClass(value)}"></span>${escapeHtml(peopleLivingStatusLabel(value))}</span><span data-status-check>${value === status ? icon.check : ''}</span></button>`).join('')}</div></div>
+            </div><div class="two-col-form add-person-name-fields">
+              ${nameField('first', 'addPersonFirstName', 'editor.firstName', 'editor.firstNamePlaceholder', { attrs: focusName ? ' data-modal-initial-focus' : '' })}
+              ${nameField('last', 'addPersonLastName', 'editor.lastName', 'editor.lastNamePlaceholder')}
+              ${nameField('middle', 'addPersonMiddleName', 'editor.middleNamePatronym', 'editor.middleNamePlaceholder')}
+              ${nameField('maiden', 'addPersonMaidenName', 'editor.maidenName', 'editor.maidenNamePlaceholder',
+                  { fieldAttrs: 'class="field add-person-conditional-field" data-add-person-maiden-name' })}
+            </div></section>
+          ${afterIdentity}
+          <section>
+            <h3 class="form-section-title">${escapeHtml(peopleText('editor.lifeEvents'))}</h3>
+            <div class="add-person-life-grid">
+              <div class="add-person-life-event-block">
+                ${vitalFields('birth', 'addPersonBirth', birth)}
+                <div class="add-person-life-event-block add-person-death-fields" data-add-person-death-fields>
+                  ${vitalFields('death', 'addPersonDeath', death)}
+                </div>
+              </div>
+            </div>
+          </section>`;
+}
+
+function renderPersonCreateAnother()
+{
+    return `<label class="checkbox-row add-person-repeat">
+                <input type="checkbox" id="addPersonCreateAnother">
+                <span>
+                  ${escapeHtml(peopleText('editor.createAndAddAnother'))}<br>
+                  <span class="panel-muted">${escapeHtml(peopleText('editor.addAndReopen'))}</span>
+                </span>
+              </label>`;
+}
+
 const RELIGION_VALUES = Object.freeze([
     'Unknown',
     'Orthodox',

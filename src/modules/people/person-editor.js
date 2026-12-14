@@ -35,6 +35,29 @@ function openAddPersonDiscardConfirm()
     overlay.querySelector('[data-add-person-continue-editing]').focus();
 }
 
+// Closing the window asks first once something in it has changed.
+function guardAddPersonDiscard()
+{
+    const modal = modalBackdrop.querySelector('.add-person-modal');
+    const initialSnapshot = addPersonModalSnapshot(modal);
+    modalBackdrop.beforeClose = () =>
+    {
+        if (!modalBackdrop.querySelector('.add-person-modal')) return true;
+        if (addPersonModalSnapshot(modal) === initialSnapshot) return true;
+        openAddPersonDiscardConfirm();
+        return false;
+    };
+}
+
+// A new child starts with the parent's surname and a new father with the child's
+// birth surname, as an editable suggestion; nothing is stored unless the person
+// is created with it.
+function suggestedRelativeSurnameField(relativeType, relationshipType, anchorNames)
+{
+    if (!anchorNames || (relationshipType !== 'child' && relativeType !== 'father')) return '';
+    return relativeType === 'father' && cleanEditFieldValue(anchorNames.maiden) ? 'maiden' : 'last';
+}
+
 const ADD_PERSON_RELATIVE_TYPES = new Set(['father', 'mother', 'parent', 'son', 'daughter', 'child',
     'brother', 'sister', 'sibling', 'partner', 'spouse']);
 
@@ -60,17 +83,7 @@ function openAddPersonModal(options = {})
     initializeAddPersonAttachmentDraft(
         editPerson
     );
-    if (addPersonPossibleMatchState.refreshTimer)
-        clearTimeout(addPersonPossibleMatchState.refreshTimer);
-    addPersonPossibleMatchState = {
-        selectedPersonId: '',
-        index: null,
-        indexProjectId: '',
-        peopleLength: -1,
-        placesLength: -1,
-        refreshTimer: null,
-        lastHtml: ''
-    };
+    resetPersonPossibleMatches(isEditMode ? null : addPersonPossibleMatchContext(options));
     const editValues = editPersonFormValues(editPerson);
     const isPartnerMode = options.relativeType === 'partner';
     const showRelationshipBlock = relationshipBlockShouldShow(options, editPerson);
@@ -106,22 +119,12 @@ function openAddPersonModal(options = {})
         && suggestedRelativeLivingStatus(getPerson(connectionIntent.anchorPersonId)?.birth, connectionIntent.relationshipType) === 'Deceased';
     const initialStatus = options.livingStatus
         || (isEditMode ? editValues.livingStatus : statusSuggested ? 'Deceased' : 'Living');
-    const statusLabel = status => status === 'Living'
-        ? peopleText('common.living')
-        : status === 'Deceased'
-            ? peopleText('common.deceased')
-            : peopleText('common.unknown');
     const { title: modalTitle, subtitle: modalSubtitle } = addPersonModalHeading(options, editPerson);
     const formDisplayValue = (seg, fallback) => createPeopleFormFieldSession('person', editPerson, `names.${seg}`, fallback).displayedValue;
     const nameSampleAttr = seg => isEditMode && editPerson ? ` data-sample-field="names.${seg}"` : '';
-    // A new child starts with the parent's surname and a new father with the child's
-    // birth surname, as an editable suggestion; nothing is stored unless the person
-    // is created with it.
-    const surnameAnchor = !isEditMode && connectionIntent.shouldConnect
-        && (connectionIntent.relationshipType === 'child' || options.relativeType === 'father')
-        ? getPerson(connectionIntent.anchorPersonId) : null;
-    const surnameField = options.relativeType === 'father' && cleanEditFieldValue(surnameAnchor?.names?.maiden) ? 'maiden' : 'last';
-    const suggestedLastName = surnameAnchor
+    const surnameAnchor = !isEditMode && connectionIntent.shouldConnect ? getPerson(connectionIntent.anchorPersonId) : null;
+    const surnameField = suggestedRelativeSurnameField(options.relativeType, connectionIntent.relationshipType, surnameAnchor?.names);
+    const suggestedLastName = surnameField
         ? createPeopleFormFieldSession('person', surnameAnchor, 'names.' + surnameField,
             cleanEditFieldValue(surnameAnchor.names?.[surnameField])).displayedValue
         : '';
@@ -130,96 +133,39 @@ function openAddPersonModal(options = {})
         <div class="modal-header add-person-header"><div class="add-person-icon">${icon.people}</div><div><h2 id="addPersonTitle">${escapeHtml(modalTitle)}</h2><p${isEditMode ? ' data-user-content' : ''}>${escapeHtml(modalSubtitle)}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button></div>
         <div class="modal-body add-person-grid">
           <div class="form-grid">
-            <section><h3 class="form-section-title">${escapeHtml(peopleText('editor.identity'))}</h3><div class="two-col-form add-person-demographics">
-              <div class="field add-person-select-field">
-                <label for="addPersonGender">${escapeHtml(peopleText('common.gender'))}</label>
-                <select class="compact-select add-person-select" id="addPersonGender">
-                  <option value="Male" ${initialGender === 'Male' ? 'selected' : ''}>${escapeHtml(peopleText('common.male'))}</option>
-                  <option value="Female" ${initialGender === 'Female' ? 'selected' : ''}>${escapeHtml(peopleText('common.female'))}</option>
-                  <option value="Unknown" ${initialGender === 'Unknown' ? 'selected' : ''}>${escapeHtml(peopleText('common.unknown'))}</option>
-                </select>
-                <span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>
-              </div>
-              <div class="field add-person-status-field"><label>${escapeHtml(peopleText('editor.livingStatus'))}</label><button class="add-person-status-button" type="button" id="addPersonStatusButton" aria-haspopup="listbox" aria-expanded="false"><span class="add-person-status-current"><span class="add-person-status-dot ${statusDotClass(initialStatus)}"></span><span id="addPersonStatusLabel">${escapeHtml(statusLabel(initialStatus))}</span></span><span class="add-person-status-chevron" aria-hidden="true">${icon.chevron}</span></button><input type="hidden" id="addPersonLivingStatus" value="${initialStatus}"><div class="add-person-status-menu" id="addPersonStatusMenu" role="listbox" hidden>${['Living','Deceased','Unknown'].map(status => `<button class="add-person-status-option ${status === initialStatus ? 'active' : ''}" type="button" role="option" aria-selected="${status === initialStatus ? 'true' : 'false'}" data-status-value="${status}"><span><span class="add-person-status-dot ${statusDotClass(status)}"></span>${escapeHtml(statusLabel(status))}</span><span data-status-check>${status === initialStatus ? icon.check : ''}</span></button>`).join('')}</div></div>
-            </div><div class="two-col-form add-person-name-fields">
-              <div class="field">
-                <label for="addPersonFirstName">${escapeHtml(peopleText('editor.firstName'))}</label>
-                <input id="addPersonFirstName"${nameSampleAttr('first')} value="${escapeHtml(formDisplayValue('first', editValues.firstName))}" placeholder="${escapeHtml(peopleText('editor.firstNamePlaceholder'))}"${options.factTarget ? '' : ' data-modal-initial-focus'}>
-              </div>
-
-              <div class="field">
-                <label for="addPersonLastName">${escapeHtml(peopleText('editor.lastName'))}</label>
-                <input id="addPersonLastName"${nameSampleAttr('last')} value="${escapeHtml(formDisplayValue('last', editValues.lastName) || suggestedLastName)}" placeholder="${escapeHtml(peopleText('editor.lastNamePlaceholder'))}">
-              </div>
-
-              <div class="field">
-                <label for="addPersonMiddleName">${escapeHtml(peopleText('editor.middleNamePatronym'))}</label>
-                <input id="addPersonMiddleName"${nameSampleAttr('middle')} value="${escapeHtml(formDisplayValue('middle', editValues.middleName))}" placeholder="${escapeHtml(peopleText('editor.middleNamePlaceholder'))}">
-              </div>
-
-              <div class="field add-person-conditional-field" id="maidenNameField">
-                <label for="addPersonMaidenName">${escapeHtml(peopleText('editor.maidenName'))}</label>
-                <input id="addPersonMaidenName"${nameSampleAttr('maiden')} value="${escapeHtml(formDisplayValue('maiden', editValues.maidenName))}" placeholder="${escapeHtml(peopleText('editor.maidenNamePlaceholder'))}">
-              </div>
-            </div></section>
-          ${!isEditMode && connectionIntent.shouldConnect && connectionIntent.relationshipType === 'parent'
+            ${renderPersonBasicFields({
+                    gender: initialGender,
+                    status: initialStatus,
+                    names: {
+                        first: formDisplayValue('first', editValues.firstName),
+                        last: formDisplayValue('last', editValues.lastName) || suggestedLastName,
+                        middle: formDisplayValue('middle', editValues.middleName),
+                        maiden: formDisplayValue('maiden', editValues.maidenName)
+                    },
+                    nameAttrs: nameSampleAttr,
+                    focusName: !options.factTarget,
+                    birth: editPerson?.birth || emptyGenealogyDate('Exact date'),
+                    death: editPerson?.death || emptyGenealogyDate('Exact date'),
+                    place: vital => ({
+                        value: vital === 'birth' ? editValues.birthPlace : editValues.deathPlace,
+                        selectedPlaceId: editPerson?.[vital]?.placeId || '',
+                        addressValue: editPerson?.[vital]?.address || '',
+                        sampleOwnerKind: 'person',
+                        sampleOwner: editPerson,
+                        sampleFieldPath: editPerson ? vital + '.placeText' : ''
+                    }),
+                    afterIdentity: !isEditMode && connectionIntent.shouldConnect && connectionIntent.relationshipType === 'parent'
         ? `<div class="field add-person-select-field">
               <label for="addPersonConnectionDetailType">${escapeHtml(parentChildRelationshipTypeFieldLabel())}</label>
               <select class="compact-select add-person-select" id="addPersonConnectionDetailType">${parentChildRelationshipTypeOptions(initialConnectionDetailType)}</select>
               <span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>
               <span class="add-person-field-note" data-biological-parent-note data-child-id="${escapeHtml(connectionIntent.anchorPersonId)}" data-parent-role="${escapeHtml(initialParentRole)}" role="status" hidden></span>
-            </div>` : ''}
-          <section>
-            <h3 class="form-section-title">${escapeHtml(peopleText('editor.lifeEvents'))}</h3>
-            <div class="add-person-life-grid">
-              <div class="add-person-life-event-block">
-                ${renderGenealogyDateField('addPersonBirth', peopleText('profile.birthDate'), editPerson?.birth || emptyGenealogyDate('Exact date'), {
-                    inputId: 'addPersonBirthDate',
-                    typeId: 'addPersonBirthDateType',
-                    placeholder: peopleText('editor.birthDatePlaceholder'),
-                    defaultDateType: 'Exact date',
-                    className: 'genealogy-date-inline-range'
+            </div>` : ''
                 })}
-
-              ${renderPlaceCombobox({
-                    id: 'addPersonBirthPlace',
-                    label: peopleText('common.birthPlace'),
-                    value: editValues.birthPlace,
-                    selectedPlaceId: editPerson?.birth?.placeId || '',
-                    addressValue: editPerson?.birth?.address || '',
-                    placeholder: peopleText('editor.birthPlacePlaceholder'),
-                    sampleOwnerKind: 'person',
-                    sampleOwner: editPerson,
-                    sampleFieldPath: editPerson ? 'birth.placeText' : ''
-                })}
-
-              <div class="add-person-life-event-block add-person-death-fields" id="deathFieldsGroup">
-                ${renderGenealogyDateField('addPersonDeath', peopleText('profile.deathDate'), editPerson?.death || emptyGenealogyDate('Exact date'), {
-                    inputId: 'addPersonDeathDate',
-                    typeId: 'addPersonDeathDateType',
-                    placeholder: peopleText('editor.deathDatePlaceholder'),
-                    defaultDateType: 'Exact date',
-                    className: 'genealogy-date-inline-range'
-                })}
-
-                ${renderPlaceCombobox({
-                    id: 'addPersonDeathPlace',
-                    label: peopleText('common.deathPlace'),
-                    value: editValues.deathPlace,
-                    selectedPlaceId: editPerson?.death?.placeId || '',
-                    addressValue: editPerson?.death?.address || '',
-                    placeholder: peopleText('editor.deathPlacePlaceholder'),
-                    sampleOwnerKind: 'person',
-                    sampleOwner: editPerson,
-                    sampleFieldPath: editPerson ? 'death.placeText' : ''
-                })}
-              </div>
-            </div>
-          </section>
           </div>
           <aside>
             ${renderAddPersonAttachmentSideCard(editPerson)}
-            ${isEditMode ? '' : renderAddPersonPossibleMatchesCard(options, editPerson)}
+            ${isEditMode ? '' : renderPersonPossibleMatchesCard({ initial: true })}
           </aside>
           ${!isEditMode && connectionIntent.shouldConnect && ['child', 'sibling'].includes(connectionIntent.relationshipType)
         ? `<section class="add-person-family-connection" data-add-person-family-connection>
@@ -250,15 +196,7 @@ function openAddPersonModal(options = {})
         </div>
         <div class="modal-footer add-person-footer">
           <div class="add-person-footer-left">
-            ${!isEditMode && ['child', 'sibling'].includes(connectionIntent.relationshipType) ? `
-              <label class="checkbox-row add-person-repeat">
-                <input type="checkbox" id="addPersonCreateAnother">
-                <span>
-                  ${escapeHtml(peopleText('editor.createAndAddAnother'))}<br>
-                  <span class="panel-muted">${escapeHtml(peopleText('editor.addAndReopen'))}</span>
-                </span>
-              </label>
-            ` : ''}
+            ${!isEditMode && ['child', 'sibling'].includes(connectionIntent.relationshipType) ? renderPersonCreateAnother() : ''}
           </div>
 
           <div class="add-person-footer-actions">
@@ -286,21 +224,14 @@ function openAddPersonModal(options = {})
         if (event.target.matches('[data-parent-family-selection]'))
             updateSiblingParentSelectionHelp(event.target);
     });
-    bindAddPersonSideCards(options, editPerson);
+    bindAddPersonSideCards(editPerson);
+    bindPersonPossibleMatches();
     bindManageRelativeReturn(options.managerReturn);
     bindRepeatableFacts(modalBackdrop.querySelector('.add-person-modal'));
     if (options.factTarget)
         focusPersonFactTarget(options.factTarget);
     updateAddPersonConditionalFields();
-    const addPersonModal = modalBackdrop.querySelector('.add-person-modal');
-    const initialSnapshot = addPersonModalSnapshot(addPersonModal);
-    modalBackdrop.beforeClose = () =>
-    {
-        if (!modalBackdrop.querySelector('.add-person-modal')) return true;
-        if (addPersonModalSnapshot(addPersonModal) === initialSnapshot) return true;
-        openAddPersonDiscardConfirm();
-        return false;
-    };
+    guardAddPersonDiscard();
     if (isEditMode)
     {
         const initialRelationships = collectAddPersonRelationshipBlock().relationships || [];
@@ -327,11 +258,28 @@ function openAddPersonModal(options = {})
     }
 }
 
-function selectAddPersonPossibleMatch(personId, options = {}, editPerson = null)
+function addPersonPossibleMatchContext(options)
 {
-    addPersonPossibleMatchState.selectedPersonId = personId || '';
-    refreshAddPersonPossibleMatchesCard(options, editPerson);
     const intent = addPersonCreateConnectionIntent(options);
+    return {
+        projectId: currentProjectId(),
+        anchorPersonId: intent.shouldConnect ? intent.anchorPersonId : '',
+        relationshipType: intent.shouldConnect ? intent.relationshipType : '',
+        showNameEvidence: true,
+        texts: {
+            subtitle: peopleText('relationships.similarPeopleInProject'),
+            enterName: peopleText('relationships.enterNameToCheck'),
+            noMatches: peopleText('relationships.noConvincingMatches'),
+            action: peopleText(intent.shouldConnect ? 'relationships.connectSelected' : 'relationships.openSelected')
+        },
+        onSelect: () => refreshSiblingParentChoices(intent),
+        onConfirm: () => commitAddPersonPossibleMatchAction(options)
+    };
+}
+
+// The selected person may already have parents, which changes the sibling's choices.
+function refreshSiblingParentChoices(intent)
+{
     if (intent.relationshipType !== 'sibling') return;
     const selectedPersonId = addPersonPossibleMatchState.selectedPersonId;
     const selector = modalBackdrop?.querySelector('[data-parent-family-selector]');
@@ -381,11 +329,11 @@ function commitAddPersonPossibleMatchAction(options = {})
         return;
     }
     if (selectedPerson.projectId !== currentProjectId() || selectedPerson.deleted
-        || !findAddPersonPossibleMatches(options, null, { fresh: true })
+        || !findPersonPossibleMatches(undefined, { fresh: true })
             .some(item => item.personId === selectedPerson.id))
     {
         addPersonPossibleMatchState.selectedPersonId = '';
-        refreshAddPersonPossibleMatchesCard(options);
+        refreshPersonPossibleMatches();
         showToast(peopleText('editor.selectedMatchUnavailable'));
         return;
     }
@@ -1168,20 +1116,11 @@ function bindAddPersonFamilyConnection()
     });
 }
 
-function bindAddPersonModalControls(personId = '')
+// Shared by the tree and canvas person windows.
+function bindPersonBasicFields()
 {
     bindGenealogyDateFields(modalBackdrop);
     bindPlaceComboboxes(modalBackdrop);
-    bindNameAffixComboboxes(modalBackdrop);
-    if (personId)
-    {
-        const targetPerson = getPerson(personId);
-        if (targetPerson) bindPeopleFormRegionSessions(modalBackdrop, targetPerson);
-    }
-
-    bindAddPersonAdditionalFacts(personId);
-    bindAddPersonFamilyConnection();
-    bindAddPersonRelationshipBlock();
     const gender = modalBackdrop.querySelector('#addPersonGender');
     const statusButton = modalBackdrop.querySelector('#addPersonStatusButton');
     const statusMenu = modalBackdrop.querySelector('#addPersonStatusMenu');
@@ -1197,11 +1136,7 @@ function bindAddPersonModalControls(personId = '')
     {
         const status = button.dataset.statusValue;
         modalBackdrop.querySelector('#addPersonLivingStatus').value = status;
-        modalBackdrop.querySelector('#addPersonStatusLabel').textContent = status === 'Living'
-            ? peopleText('common.living')
-            : status === 'Deceased'
-                ? peopleText('common.deceased')
-                : peopleText('common.unknown');
+        modalBackdrop.querySelector('#addPersonStatusLabel').textContent = peopleLivingStatusLabel(status);
         const dot = modalBackdrop.querySelector('.add-person-status-current .add-person-status-dot');
         if (dot) dot.className = `add-person-status-dot ${statusDotClass(status)}`;
         statusMenu.hidden = true;
@@ -1217,7 +1152,21 @@ function bindAddPersonModalControls(personId = '')
         // brings the entered date and place back.
         updateAddPersonConditionalFields();
     }));
-    modalBackdrop.querySelectorAll('[data-possible-match]').forEach(button => button.addEventListener('click', () => showToast(`Possible match selected: ${button.dataset.possibleMatch}. Connect/merge flow will be added later.`)));
+}
+
+function bindAddPersonModalControls(personId = '')
+{
+    bindPersonBasicFields();
+    bindNameAffixComboboxes(modalBackdrop);
+    if (personId)
+    {
+        const targetPerson = getPerson(personId);
+        if (targetPerson) bindPeopleFormRegionSessions(modalBackdrop, targetPerson);
+    }
+
+    bindAddPersonAdditionalFacts(personId);
+    bindAddPersonFamilyConnection();
+    bindAddPersonRelationshipBlock();
 }
 
 // Says above the form's buttons, before anything is filled in, that the person already
@@ -1234,8 +1183,8 @@ function updateAddPersonConditionalFields()
 {
     const gender = modalBackdrop.querySelector('#addPersonGender')?.value || 'Unknown';
     const status = modalBackdrop.querySelector('#addPersonLivingStatus')?.value || 'Living';
-    const maiden = modalBackdrop.querySelector('#maidenNameField');
-    const death = modalBackdrop.querySelector('#deathFieldsGroup');
+    const maiden = modalBackdrop.querySelector('[data-add-person-maiden-name]');
+    const death = modalBackdrop.querySelector('[data-add-person-death-fields]');
     if (maiden) maiden.hidden = gender !== 'Female';
     if (death) death.hidden = status !== 'Deceased';
     updateBiologicalParentNote(gender);
