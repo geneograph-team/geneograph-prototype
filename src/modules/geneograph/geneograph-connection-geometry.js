@@ -218,6 +218,22 @@ function geneoConnectionPoint(reference, routes = null)
     return geneoCanvasPointForNode(getGeneographNode(reference?.nodeId), reference?.port);
 }
 
+// The ends a line is drawn from. A partner line without hand-made bends joins
+// the facing sides of its two cards, wherever they are now; a bent one keeps
+// its saved sides, so code that adds the first bend saves these ends with it.
+function geneoConnectionEnds(connection, nodeFor = getGeneographNode)
+{
+    const { source, target } = connection;
+    const sideways = reference => reference?.nodeId && ['left', 'right'].includes(reference.port);
+    if (connection.kind !== 'family-partner' || !sideways(source) || !sideways(target)
+        || connection.route?.mode === 'manual' && connection.route.waypoints?.length) return { source, target };
+    const first = nodeFor(source.nodeId), second = nodeFor(target.nodeId);
+    const distance = first && second ? second.x + second.width / 2 - first.x - first.width / 2 : 0;
+    if (!distance) return { source, target };
+    return { source: { ...source, port: distance > 0 ? 'right' : 'left' },
+        target: { ...target, port: distance > 0 ? 'left' : 'right' } };
+}
+
 function geneoAutomaticObstacleRects(diagram, excludedNodeIds)
 {
     const rects = [];
@@ -546,8 +562,9 @@ function geneoAssignFamilyRailLanes(claims, snap)
 // that route many connections at once.
 function geneoConnectionPoints(connection, routes = null)
 {
-    const start = geneoConnectionPoint(connection.source, routes);
-    const end = geneoConnectionPoint(connection.target, routes);
+    const ends = geneoConnectionEnds(connection);
+    const start = geneoConnectionPoint(ends.source, routes);
+    const end = geneoConnectionPoint(ends.target, routes);
     if (connection.route?.mode === 'manual' && connection.route.waypoints?.length) return [start, ...connection.route.waypoints, end];
     let defaultPoints;
     let laneY = null;
@@ -611,7 +628,7 @@ function geneoConnectionPoints(connection, routes = null)
         if (horizontal)
         {
             const detoured = geneoDetourHorizontalPartnerRoute(
-                start, end, connection.source?.port, connection.target?.port, obstacles, snap
+                start, end, ends.source?.port, ends.target?.port, obstacles, snap
             );
             if (detoured) return detoured;
         }
@@ -764,12 +781,15 @@ function geneoTrimRouteAlong(points, end, primary)
 function geneoMergeSharedEndpointRoutes(connections, drawn)
 {
     const ends = new Map();
+    const nodeById = new Map((selectedGeneographDiagram()?.nodes || []).map(node => [node.id, node]));
     connections.forEach((connection, index) =>
     {
+        if (!drawn.has(connection.id)) return;
+        const references = geneoConnectionEnds(connection, id => nodeById.get(id));
         for (const end of ['source', 'target'])
         {
-            const reference = connection[end];
-            if (!reference?.nodeId || !drawn.has(connection.id)) continue;
+            const reference = references[end];
+            if (!reference?.nodeId) continue;
             const key = `${reference.nodeId}|${reference.port || ''}`;
             if (!ends.has(key)) ends.set(key, []);
             ends.get(key).push({ connection, end, index });
@@ -798,14 +818,15 @@ function geneoMergeSharedEndpointRoutes(connections, drawn)
 function geneoSharedEndpointMerges(connections, routes)
 {
     const counts = new Map();
-    const endKeys = connection => ['source', 'target'].filter(end => connection[end]?.nodeId)
-        .map(end => `${connection[end].nodeId}|${connection[end].port || ''}`);
-    connections.forEach(connection => endKeys(connection)
-        .forEach(key => counts.set(key, (counts.get(key) || 0) + 1)));
+    const nodeById = new Map((selectedGeneographDiagram()?.nodes || []).map(node => [node.id, node]));
+    const endKeys = new Map(connections.map(connection => [connection.id,
+        Object.values(geneoConnectionEnds(connection, id => nodeById.get(id))).filter(reference => reference?.nodeId)
+            .map(reference => `${reference.nodeId}|${reference.port || ''}`)]));
+    endKeys.forEach(keys => keys.forEach(key => counts.set(key, (counts.get(key) || 0) + 1)));
     const drawn = new Map();
     for (const connection of connections)
     {
-        if (!endKeys(connection).some(key => counts.get(key) > 1)) continue;
+        if (!endKeys.get(connection.id).some(key => counts.get(key) > 1)) continue;
         const points = geneoConnectionPoints(connection, routes);
         const bus = routes.byConnection.get(connection.id);
         drawn.set(connection.id, bus ? [{ x: points.at(-1).x, y: bus.railY }, points.at(-1)] : points);
@@ -1004,6 +1025,7 @@ function insertGeneographWaypoint(connectionId, point, requestedSegmentIndex = n
     const insertAt = Math.max(0, Math.min(segmentIndex, waypoints.length));
     geneoPushHistory();
     waypoints.splice(insertAt, 0, insertionPoint);
+    Object.assign(connection, geneoConnectionEnds(connection));
     connection.route = { mode: 'manual', waypoints };
     touchGeneographBoard();
     selectGeneographConnection(connection.id, insertAt);

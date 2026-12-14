@@ -169,8 +169,9 @@ function geneoPreviewPort(reference, byId, diagram)
     if (!node && reference?.connectionId)
     {
         const host = diagram.connections.find(item => item.id === reference.connectionId);
-        const start = geneoPreviewPort(host?.source, byId, diagram);
-        const end = geneoPreviewPort(host?.target, byId, diagram);
+        const ends = host && geneoConnectionEnds(host, id => byId.get(id));
+        const start = geneoPreviewPort(ends?.source, byId, diagram);
+        const end = geneoPreviewPort(ends?.target, byId, diagram);
         const share = reference.at ?? .5;
         return start && end && { x: start.x + (end.x - start.x) * share, y: start.y + (end.y - start.y) * share };
     }
@@ -262,8 +263,9 @@ function geneoPreviewSvg(board, mode, nodes, scene, lookup)
         return connection.visible !== false && source && target && connection.style?.line?.enabled;
     }).map(connection =>
     {
-        const source = geneoPreviewPort(connection.source, byId, board.diagram);
-        const target = geneoPreviewPort(connection.target, byId, board.diagram);
+        const ends = geneoConnectionEnds(connection, id => byId.get(id));
+        const source = geneoPreviewPort(ends.source, byId, board.diagram);
+        const target = geneoPreviewPort(ends.target, byId, board.diagram);
         const points = [source, ...(connection.route?.mode === 'manual' ? connection.route.waypoints || [] : []), target];
         const width = Math.max(2, connection.style.width || 2);
         const dash = geneoConnectionDashArray(connection.style.pattern, width);

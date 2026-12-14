@@ -540,7 +540,7 @@ function geneoConnectionMoveSnapshot(nodes, connections = selectedGeneographConn
             ? (connection.route.waypoints || []).map(point => ({ ...point }))
             : geneoConnectionPoints(connection, routes).slice(1, -1).map(point => ({ ...point }));
         if (!waypoints.length) return [];
-        return [{ id: connection.id, waypoints, materialize: connection.route?.mode !== 'manual' }];
+        return [{ id: connection.id, waypoints, ends: geneoConnectionEnds(connection), materialize: !manual }];
     });
 }
 
@@ -559,6 +559,7 @@ function applyGeneographSelectionTranslation(pointerState, dx, dy)
     {
         const connection = getGeneographConnection(item.id);
         if (!connection) return;
+        Object.assign(connection, item.ends);
         connection.route = {
             mode: 'manual',
             waypoints: item.waypoints.map(point =>
@@ -2014,7 +2015,7 @@ function endGeneographObjectDragBody(event)
         if (stateBefore.previousRoute)
         {
             const connection = getGeneographConnection(stateBefore.connectionId);
-            if (connection) connection.route = stateBefore.previousRoute;
+            if (connection) Object.assign(connection, stateBefore.previousEnds, { route: stateBefore.previousRoute });
         }
         if (!stateBefore.deferredHistory) geneoHistoryRuntime.undo.pop();
         return;

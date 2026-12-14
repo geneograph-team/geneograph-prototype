@@ -52,10 +52,11 @@ const editorView = read('geneograph-editor-view.js');
 // Bind real route controls and finish the real pointer gesture. No-op and
 // canceled gestures must preserve both undo and redo, including at capacity.
 new Function('assert', section(controls, 'bindGeneographConnectionSelectionControls', 'bindGeneographConnectorGroups')
+    + section(read('geneograph-connection-geometry.js'), 'geneoConnectionEnds', 'geneoAutomaticObstacleRects')
     + section(editorView, 'refreshGeneographRouteInspector', 'rememberGeneographSelection')
     + section(pointer, 'restoreGeneographMarqueeSelection', 'endGeneographObjectDrag')
     + section(pointer, 'endGeneographObjectDragBody', 'commitGeneoInlineEdit') + `
-const initial = { connections: [{ id: 'link', route: { mode: 'auto', waypoints: [] } }] };
+const initial = { connections: [{ id: 'link', source: { nodeId: 'one' }, target: { nodeId: 'two' }, route: { mode: 'auto', waypoints: [] } }] };
 const board = { diagram: JSON.parse(JSON.stringify(initial)) };
 const geneoHistoryRuntime = { undo: ['old', 'latest'], redo: ['future'] };
 const geneoCanvasRuntime = { bounds: {left:-100, top:-100, right:100, bottom:100} };

@@ -1160,6 +1160,7 @@ function bindGeneographInspectorActions(root)
                 ? geneoConnectionPoints(connection) : null;
             geneoPushHistory();
 
+            Object.assign(connection, geneoConnectionEnds(connection));
             connection.route.mode =
                 event.target.value;
 

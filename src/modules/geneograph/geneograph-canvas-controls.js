@@ -676,8 +676,10 @@ function bindGeneographConnectionSelectionControls(root)
         const first = route.waypoints[firstWaypoint], second = route.waypoints[secondWaypoint];
         if (!first || !second) return;
         const beforeSnapshot = geneoSnapshot();
+        const previousEnds = { source: connection.source, target: connection.target };
+        if (previousRoute) Object.assign(connection, geneoConnectionEnds(connection));
         connection.route = route;
-        geneoPointerState = { kind: 'segment', pointerId: event.pointerId, connectionId: connection.id, previousRoute,
+        geneoPointerState = { kind: 'segment', pointerId: event.pointerId, connectionId: connection.id, previousRoute, previousEnds,
             beforeSnapshot, deferredHistory: true, start: geneoPointerToCanvas(event), firstWaypoint, secondWaypoint,
             first: { ...first }, second: { ...second }, vertical: Math.abs(first.x - second.x) < Math.abs(first.y - second.y), moved: false };
     }));

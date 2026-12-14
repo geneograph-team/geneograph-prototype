@@ -44,6 +44,7 @@ const context = vm.createContext({
 vm.runInContext([read('geneograph-connection-geometry.js'),
     section(relationships, 'geneoVisualConnectionResult', 'createGeneographPartnerRelationship'),
     section(history, 'geneoConnectionReferenceNodes', 'geneoNodeEffectiveLocked'),
+    section(read('geneograph-layout.js'), 'geneoFamilyPartnerNodes', 'geneoBoardContentBounds'),
     section(pointer, 'geneoConnectionCandidateExists', 'geneoConnectionTipText')].join('\n'), context);
 const run = source => { const value = vm.runInContext(source, context); return value === undefined ? value : JSON.parse(JSON.stringify(value)); };
 const points = id => run(`geneoConnectionPoints(getGeneographConnection('${id}'))`);
@@ -58,6 +59,19 @@ const [start] = points('deep');
 const host = points('memo');
 assert.ok(host.slice(1).some((end, index) => start.x >= Math.min(host[index].x, end.x) - .01 && start.x <= Math.max(host[index].x, end.x) + .01
     && start.y >= Math.min(host[index].y, end.y) - .01 && start.y <= Math.max(host[index].y, end.y) + .01), 'a chained line starts on its host');
+
+// A partner line joins the facing sides of its cards until it is bent by hand.
+const [mother, father] = diagram.nodes, partners = diagram.connections[0];
+Object.assign(mother, { x: 900, width: 300 });
+assert.deepEqual(points('partners'), [{ x: 900, y: 50 }, { x: 800, y: 50 }], 'a card moved to the other side swaps the sides');
+assert.deepEqual(run(`geneoFamilyJunction('f')`), { x: 850, y: 50 }, 'the family point stays in the middle of the gap');
+assert.deepEqual([partners.source.port, partners.target.port], ['right', 'left'], 'drawing does not change the record');
+assert.deepEqual(run(`(() => { const saved = geneoConnectionEnds(getGeneographConnection('partners')); return [saved.source.port, saved.target.port]; })()`), ['left', 'right']);
+partners.route = { mode: 'manual', waypoints: [{ x: 850, y: 300 }] };
+assert.deepEqual(points('partners'), [{ x: 1200, y: 50 }, { x: 850, y: 300 }, { x: 600, y: 50 }], 'a bent line keeps its saved sides');
+partners.route = { mode: 'auto', waypoints: [] };
+Object.assign(mother, { x: 0, width: 200 });
+assert.deepEqual(points('partners'), [{ x: 200, y: 50 }, { x: 600, y: 50 }]);
 
 const pick = (id, x, y, snap = 12) => run(`geneoLineReferenceAt([{ connection: getGeneographConnection('${id}'),
     points: geneoConnectionPoints(getGeneographConnection('${id}')) }], { x: ${x}, y: ${y} }, ${snap})`);

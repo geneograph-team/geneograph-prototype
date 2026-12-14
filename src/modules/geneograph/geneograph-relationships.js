@@ -309,9 +309,12 @@ function makeGeneographConnectionsVisual(connections)
         const parents = geneoFamilyPartnerNodes(getGeneographFamily(reference.familyId), diagram);
         return parents.length === 1 ? { nodeId: parents[0].id, port: 'bottom' } : null;
     };
-    const plans = converted.map(connection => ({ connection, familyId: connection.familyId, kind: connection.kind,
-        points: geneoConnectionPoints(connection, routes),
-        source: visualEnd(connection.source), target: visualEnd(connection.target) }));
+    const plans = converted.map(connection =>
+    {
+        const ends = geneoConnectionEnds(connection);
+        return { connection, familyId: connection.familyId, kind: connection.kind, points: geneoConnectionPoints(connection, routes),
+            source: visualEnd(ends.source), target: visualEnd(ends.target) };
+    });
     if (plans.some(plan => !plan.source || !plan.target)) { geneoToast('makeVisual.needsParent'); return; }
     if (plans.some(plan => geneoConnectionCandidateExists(plan.source, plan.target, 'visual'))) { geneoToast('connect.exists'); return; }
     geneoPushHistory();
