@@ -288,6 +288,7 @@ function openGeneoConnectionPurposeMenu(anchor, activateTool = false)
         anchor.title = label; anchor.setAttribute('aria-label', label);
         anchor.focus({ preventScroll: true });
         updateGeneographConnectionTip();
+        geneoSceneCurrent()?.frame.request();
     });
     bindMenuLifecycle(anchor, { ignoreScrollWithin: anchor.closest('[data-geneo-connection-panel]') });
 }

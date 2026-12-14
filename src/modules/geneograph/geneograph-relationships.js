@@ -108,18 +108,40 @@ function geneoVisualConnectionResult(source, target)
     return { valid: true, kind: 'visual', source: from, target: to };
 }
 
-function canCreateGeneographConnection(source, target, purpose = 'automatic')
+const geneoConnectionLookup = { personIdForNode: nodeId => geneoPersonIdForNode(nodeId),
+    hasAncestor: (ancestorId, personId) => geneoHasAncestor(ancestorId, personId) };
+
+// The same answers from maps, for checking many connection points at once. It holds
+// only while the diagram's people, cards and families stay unchanged.
+function geneoIndexedConnectionLookup(diagram)
+{
+    const personByNode = new Map(diagram.nodes.map(node => [node.id, node.type === 'person' ? node.personId : null]));
+    const parentsByChild = new Map();
+    for (const family of diagram.families)
+        for (const { personId } of family.children)
+            parentsByChild.set(personId, [...parentsByChild.get(personId) || [], ...family.partnerIds]);
+    const hasAncestor = (ancestorId, personId, seen = new Set()) =>
+    {
+        if (ancestorId === personId) return true;
+        if (seen.has(personId)) return false;
+        seen.add(personId);
+        return (parentsByChild.get(personId) || []).some(parentId => hasAncestor(ancestorId, parentId, seen));
+    };
+    return { personIdForNode: nodeId => personByNode.get(nodeId) || null, hasAncestor };
+}
+
+function canCreateGeneographConnection(source, target, purpose = 'automatic', { personIdForNode, hasAncestor } = geneoConnectionLookup)
 {
     if (!source || !target) return { valid: false, reason: geneoText('connect.reasons.chooseTwoPoints') };
     if (source.nodeId && source.nodeId === target.nodeId) return { valid: false, reason: geneoText('connect.reasons.selfConnection') };
     if (purpose === 'visual' || source.connectionId || target.connectionId) return geneoVisualConnectionResult(source, target);
-    const sourcePersonId = geneoPersonIdForNode(source.nodeId); const targetPersonId = geneoPersonIdForNode(target.nodeId);
+    const sourcePersonId = personIdForNode(source.nodeId); const targetPersonId = personIdForNode(target.nodeId);
     if (source.familyId && targetPersonId && target.port === 'top')
     {
         const family = getGeneographFamily(source.familyId);
         if (!family) return { valid: false, reason: geneoText('connect.reasons.familyUnavailable') };
         if (family.children.some(child => child.personId === targetPersonId)) return { valid: false, reason: geneoText('connect.reasons.childInFamily') };
-        if (family.partnerIds.some(parentId => geneoHasAncestor(targetPersonId, parentId))) return { valid: false, reason: geneoText('connect.reasons.ancestryCycle') };
+        if (family.partnerIds.some(parentId => hasAncestor(targetPersonId, parentId))) return { valid: false, reason: geneoText('connect.reasons.ancestryCycle') };
         return { valid: true, kind: 'family-child', familyId: source.familyId, childPersonId: targetPersonId, childReference: target };
     }
     if (target.familyId && sourcePersonId && source.port === 'top')
@@ -127,14 +149,14 @@ function canCreateGeneographConnection(source, target, purpose = 'automatic')
         const family = getGeneographFamily(target.familyId);
         if (!family) return { valid: false, reason: geneoText('connect.reasons.familyUnavailable') };
         if (family.children.some(child => child.personId === sourcePersonId)) return { valid: false, reason: geneoText('connect.reasons.childInFamily') };
-        if (family.partnerIds.some(parentId => geneoHasAncestor(sourcePersonId, parentId))) return { valid: false, reason: geneoText('connect.reasons.ancestryCycle') };
+        if (family.partnerIds.some(parentId => hasAncestor(sourcePersonId, parentId))) return { valid: false, reason: geneoText('connect.reasons.ancestryCycle') };
         return { valid: true, kind: 'family-child', familyId: target.familyId, childPersonId: sourcePersonId, childReference: source };
     }
     if (sourcePersonId && targetPersonId)
     {
         if (source.port === 'top' && target.port === 'top')
         {
-            if (geneoHasAncestor(sourcePersonId, targetPersonId) || geneoHasAncestor(targetPersonId, sourcePersonId)) return { valid: false, reason: geneoText('connect.reasons.ancestorsNotSiblings') };
+            if (hasAncestor(sourcePersonId, targetPersonId) || hasAncestor(targetPersonId, sourcePersonId)) return { valid: false, reason: geneoText('connect.reasons.ancestorsNotSiblings') };
             const sourceFamily = geneoSiblingFamilyForPerson(sourcePersonId);
             const targetFamily = geneoSiblingFamilyForPerson(targetPersonId);
             if (sourceFamily && targetFamily && sourceFamily.id === targetFamily.id) return { valid: false, reason: geneoText('connect.reasons.siblingExists') };
@@ -143,7 +165,7 @@ function canCreateGeneographConnection(source, target, purpose = 'automatic')
         const horizontal = ['left', 'right'].includes(source.port) && ['left', 'right'].includes(target.port) && source.port !== target.port;
         if (horizontal)
         {
-            if (geneoHasAncestor(sourcePersonId, targetPersonId) || geneoHasAncestor(targetPersonId, sourcePersonId)) return { valid: false, reason: geneoText('connect.reasons.ancestorsNotPartners') };
+            if (hasAncestor(sourcePersonId, targetPersonId) || hasAncestor(targetPersonId, sourcePersonId)) return { valid: false, reason: geneoText('connect.reasons.ancestorsNotPartners') };
             if (findGeneographFamilyForPartners(sourcePersonId, targetPersonId)) return { valid: false, reason: geneoText('connect.reasons.partnerExists') };
             return { valid: true, kind: 'family-partner', sourcePersonId, targetPersonId };
         }
@@ -152,7 +174,7 @@ function canCreateGeneographConnection(source, target, purpose = 'automatic')
         if (sourceIsParent || targetIsParent)
         {
             const parentPersonId = sourceIsParent ? sourcePersonId : targetPersonId; const childPersonId = sourceIsParent ? targetPersonId : sourcePersonId;
-            if (geneoHasAncestor(childPersonId, parentPersonId)) return { valid: false, reason: geneoText('connect.reasons.ancestryCycle') };
+            if (hasAncestor(childPersonId, parentPersonId)) return { valid: false, reason: geneoText('connect.reasons.ancestryCycle') };
             if (selectedGeneographDiagram().families.some(family => family.partnerIds.includes(parentPersonId) && family.children.some(child => child.personId === childPersonId))) return { valid: false, reason: geneoText('connect.reasons.parentChildExists') };
             return {
                 valid: true,

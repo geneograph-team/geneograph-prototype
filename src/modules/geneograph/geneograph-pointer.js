@@ -714,6 +714,40 @@ function geneoConnectionReferencesMatch(source, target)
         && source?.port === target?.port;
 }
 
+let geneoConnectionTargetCache = { key: null, diagram: null, kinds: new Map(), lookup: null };
+
+// What decides the available connection points, or null when the Connect tool is off.
+function geneoConnectionTargetsKey()
+{
+    if (state.geneoTool !== 'connect') return null;
+    const source = state.geneoConnectionDraft;
+    const board = selectedGeneographBoard();
+    return [board?.id, board?.modifiedAt, geneoConnectionToolRuntime.purpose,
+        source?.nodeId, source?.familyId, source?.connectionId, source?.at, source?.port].join('|');
+}
+
+// What a connection from the current start makes at this point: 'family', 'visual',
+// or 'none' when it cannot end here. Before a start is chosen every point is 'open'.
+function geneoConnectionTargetKind(reference)
+{
+    const source = state.geneoConnectionDraft;
+    if (!source) return 'open';
+    if (geneoConnectionReferencesMatch(source, reference)) return 'source';
+    const key = geneoConnectionTargetsKey();
+    const diagram = selectedGeneographDiagram();
+    if (geneoConnectionTargetCache.key !== key || geneoConnectionTargetCache.diagram !== diagram)
+        geneoConnectionTargetCache = { key, diagram, kinds: new Map(), lookup: geneoIndexedConnectionLookup(diagram) };
+    const { kinds, lookup } = geneoConnectionTargetCache;
+    const point = [reference.nodeId, reference.familyId, reference.connectionId, reference.port].join('|');
+    // A line can be joined anywhere along its length, so only fixed points are remembered.
+    if (!reference.connectionId && kinds.has(point)) return kinds.get(point);
+    const result = canCreateGeneographConnection(source, reference, geneoConnectionToolRuntime.purpose, lookup);
+    const kind = !result.valid || geneoConnectionCandidateExists(result.source || source, result.target || reference, result.kind)
+        ? 'none' : result.kind === 'visual' ? 'visual' : 'family';
+    if (!reference.connectionId) kinds.set(point, kind);
+    return kind;
+}
+
 function geneoConnectionTipText(source, target)
 {
     if (geneoConnectionReferencesMatch(source, target)) return null;
@@ -815,6 +849,7 @@ function geneoShowLineAttachPoint(scene, reference)
     const radius = Math.max(7, 600 / state.geneoZoom);
     for (const [name, value] of Object.entries({ cx: x, cy: y, r: radius, 'stroke-width': radius * .4 }))
         point.setAttribute(name, value);
+    point.dataset.geneoTarget = geneoConnectionTargetKind(reference);
     if (state.geneoConnectionDraft) setGeneographConnectionHoverTarget(point, reference);
 }
 

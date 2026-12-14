@@ -29,7 +29,7 @@ const diagram = {
 };
 const context = vm.createContext({
     GENEO_GRID_SIZE: 20, GENEO_TOP_ROUTE_CLEARANCE: 28, snapGeneographCoordinate: value => Math.round(value / 20) * 20, geneoNumber: (value, fallback) => Number.isFinite(value) ? value : fallback,
-    selectedGeneographDiagram: () => diagram,
+    selectedGeneographDiagram: () => diagram, selectedGeneographBoard: () => ({ id: 'b', modifiedAt: '' }),
     getGeneographNode: id => diagram.nodes.find(node => node.id === id) || null,
     getGeneographConnection: id => diagram.connections.find(item => item.id === id) || null,
     getGeneographFamily: id => diagram.families.find(family => family.id === id) || null,
@@ -91,6 +91,32 @@ assert.equal(reach(couple, { connectionId: 'partners', at: .2 }).valid, false, '
 assert.equal(reach({ connectionId: 'memo' }, { connectionId: 'childLine' }).kind, 'visual');
 assert.equal(run(`geneoConnectionCandidateExists({ nodeId: 'note', port: 'bottom' }, { connectionId: 'partners' }, 'visual')`), true);
 assert.equal(run(`geneoConnectionCandidateExists({ nodeId: 'note', port: 'bottom' }, { connectionId: 'partners', at: .2 }, 'visual')`), false);
+
+// While a connection is drawn, each point shows what it would make (#928).
+const targetKinds = (source, purpose = 'automatic') =>
+{
+    context.state = { geneoTool: 'connect', geneoConnectionDraft: source };
+    context.geneoConnectionToolRuntime = { purpose };
+    return reference => run(`geneoConnectionTargetKind(${JSON.stringify(reference)})`);
+};
+const on = (nodeId, port) => ({ nodeId, port });
+assert.equal(targetKinds(null)(on('mother', 'top')), 'open', 'before a start every point is open');
+let kindOf = targetKinds(on('mother', 'bottom'));
+assert.equal(kindOf(on('mother', 'bottom')), 'source');
+assert.equal(kindOf(on('mother', 'left')), 'none', 'a card cannot connect to itself');
+assert.deepEqual(['top', 'right', 'bottom', 'left'].map(port => kindOf(on('other', port))), ['family', 'none', 'none', 'none']);
+assert.equal(kindOf(on('child', 'top')), 'none', 'an existing child is not offered again');
+assert.equal(kindOf(on('note', 'left')), 'visual');
+kindOf = targetKinds(couple);
+assert.equal(kindOf(couple), 'source');
+assert.deepEqual(['top', 'left'].map(port => kindOf(on('other', port))), ['family', 'visual'], 'a couple adds a child at the top socket only');
+assert.equal(kindOf(on('note', 'bottom')), 'none', 'a repeated line is not offered');
+assert.equal(targetKinds(on('mother', 'bottom'), 'visual')(on('other', 'left')), 'visual', 'the visual purpose opens every socket');
+assert.equal(run(`(() => { const fast = geneoIndexedConnectionLookup(selectedGeneographDiagram());
+    return [fast.hasAncestor('p-mother', 'p-child'), fast.hasAncestor('p-child', 'p-mother'), fast.personIdForNode('note')].join(); })()`),
+'true,false,', 'the indexed lookup reads the same families and cards');
+context.state.geneoTool = 'pan';
+assert.equal(run('geneoConnectionTargetsKey()'), null, 'nothing is marked outside the Connect tool');
 
 const visible = id => run(`geneoConnectionEffectiveVisible(getGeneographConnection('${id}'))`);
 diagram.connections[0].visible = false;

@@ -2212,6 +2212,7 @@
     background: var(--gg-panel);
     box-shadow: 0 0 0 1px var(--gg-panel);
     cursor: crosshair;
+    scale: var(--geneo-socket-scale, 1);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -2232,7 +2233,7 @@
 .geneo-port:hover,
 .geneo-port:focus-visible,
 .geneo-port.active {
-    scale: 1.22;
+    scale: calc(var(--geneo-socket-scale, 1) * 1.22);
     background: var(--gg-hover);
     outline: 2px solid var(--gg-accent-heritage-green-outline);
     outline-offset: 1px;
@@ -2247,24 +2248,44 @@
     left: 50%;
     top: 0;
     transform: translate(-50%, -50%);
+    transform-origin: 0 0;
 }
 
 .geneo-port[data-geneo-port="bottom"] {
     left: 50%;
     bottom: 0;
     transform: translate(-50%, 50%);
+    transform-origin: 0 100%;
 }
 
 .geneo-port[data-geneo-port="left"] {
     top: 50%;
     left: 0;
     transform: translate(-50%, -50%);
+    transform-origin: 0 0;
 }
 
 .geneo-port[data-geneo-port="right"] {
     top: 50%;
     right: 0;
     transform: translate(50%, -50%);
+    transform-origin: 100% 0;
+}
+
+/* Where the connection being drawn can end: filled green makes a family connection,
+   a gray ring a visual line. Other points appear only when pointed at, with the reason. */
+.geneo-canvas-stage.is-connecting .geneo-port[data-geneo-target="family"] {
+    border-color: var(--gg-panel);
+    background: var(--gg-accent-heritage-green-outline);
+}
+
+.geneo-canvas-stage.is-connecting .geneo-port:is([data-geneo-target="visual"], [data-geneo-target="none"]) {
+    border-color: var(--gg-text-secondary);
+    outline-color: var(--gg-text-secondary);
+}
+
+.geneo-canvas-stage.is-connecting :is(.geneo-port, .geneo-family-junction)[data-geneo-target="none"]:not(:hover, :focus-visible) {
+    opacity: 0;
 }
 
 .geneo-resize-handle {
@@ -2736,6 +2757,20 @@
     fill: var(--gg-primary);
     stroke: var(--gg-on-primary);
     pointer-events: none;
+}
+
+.geneo-canvas-stage.connection-tool .geneo-family-junction:is(:hover, :focus-visible) {
+    stroke-width: 5;
+}
+
+.geneo-canvas-stage.is-connecting .geneo-family-junction[data-geneo-target="source"] {
+    fill: var(--gg-panel);
+    stroke: var(--gg-primary);
+}
+
+.geneo-canvas-stage.is-connecting :is(.geneo-family-junction, .geneo-line-attach):is([data-geneo-target="visual"], [data-geneo-target="none"]) {
+    fill: var(--gg-panel);
+    stroke: var(--gg-text-secondary);
 }
 
 .geneo-relationship-date {

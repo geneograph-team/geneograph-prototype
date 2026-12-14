@@ -431,6 +431,28 @@ A line on the canvas SHALL be able to start from and end on another line. A line
 - **WHEN** a canvas is reopened, exported or imported
 - **THEN** attached lines SHALL keep their place, and a `.ggboard` file whose line is attached to a missing line or leads back to itself SHALL be rejected
 
+### Requirement: Available connection points
+With the Connect tool, sockets and the points in the middle of partner lines SHALL show on every card large enough on screen to hold them, whether or not "Always show connection points" is on. Once a line is started, only the points it can end on SHALL stay, following the rules that decide whether the connection is created. Showing them never changes lines or records.
+
+#### Scenario: Before a line is started
+- **WHEN** the Connect tool is on and no line is started
+- **THEN** all sockets and family points SHALL show in one neutral style
+
+#### Scenario: While a line is drawn
+- **WHEN** a line is started from a socket, a family point or another line
+- **THEN** points that make a family connection SHALL be filled green, points that make a visual line SHALL be gray rings, and the starting point SHALL stay marked
+- **AND** points that cannot take the line, including repeated connections, SHALL stay hidden until pointed at, and then show the reason
+- **AND** switching between family and visual connections SHALL update the points
+
+#### Scenario: Pointing at and choosing a point
+- **WHEN** the pointer reaches an available point
+- **THEN** it SHALL stand out and a click SHALL use it without selecting or moving its card
+
+#### Scenario: Zooming out and finishing
+- **WHEN** the canvas is zoomed out
+- **THEN** points SHALL keep their size on screen until their card is too small for them
+- **AND** finishing or cancelling the line SHALL return to the neutral style or, when the tool closes, clear the points
+
 ### Requirement: Family lines made visual
 Make visual only SHALL turn the selected family lines into visual lines in one step, without a dialog. The canvas keeps its look, the lines leave Family Tree sync, and Family Tree records and cards do not change. A help icon beside the action SHALL explain this on hover and keyboard focus.
 

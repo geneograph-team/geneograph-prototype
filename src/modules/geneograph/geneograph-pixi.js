@@ -2453,9 +2453,10 @@ var GeneoPixiRenderer = (function (global)
     {
         const { shared } = st;
         const drawingFn = getDrawingWorldPointsFn();
-        // Cards are painted here, so the stage's show-sockets class draws their four
-        // sockets too; the HTML sockets exist only on cards being worked on.
-        const sockets = Boolean(scene.stage?.classList.contains('show-sockets'));
+        // Cards are painted here, so their sockets are too, for the Connect tool and the
+        // stage's show-sockets class; HTML sockets exist only on cards being worked on.
+        const targetsKey = typeof geneoConnectionTargetsKey === 'function' ? geneoConnectionTargetsKey() : null;
+        const sockets = targetsKey !== null || Boolean(scene.stage?.classList.contains('show-sockets'));
         if (sockets && st.socketRunsRef !== cardRuns)
         {
             st.socketRunsRef = cardRuns;
@@ -2466,7 +2467,8 @@ var GeneoPixiRenderer = (function (global)
             [...selectedNodes].join(','),
             scene.objectGeometryRevision || 0,
             Math.round(camera.k * 100),
-            sockets ? st.socketRunsRevision : ''
+            sockets ? st.socketRunsRevision : '',
+            targetsKey
         ].join('|');
         if (st.selectionKey === selKey)
         {
@@ -2525,28 +2527,39 @@ var GeneoPixiRenderer = (function (global)
                 }
             }
         }
-        if (sockets) drawSockets(g, scene, cardRuns, invScale);
+        if (sockets) drawSockets(g, scene, cardRuns, camera.k, targetsKey !== null);
     }
 
-    // Matches the 14px .geneo-port: a panel-colored dot with a 2px green ring.
-    function drawSockets(g, scene, cardRuns, invScale)
+    // Matches the 14px .geneo-port: a panel-colored dot with a 2px green ring. While a
+    // connection is drawn, only the points it can end on show: filled green for a family
+    // connection, a gray ring for a visual line.
+    function drawSockets(g, scene, cardRuns, zoom, connecting)
     {
+        const invScale = 1 / Math.max(0.03, zoom);
         const style = getComputedStyle(scene.stage);
         const ring = parseCssColor(style.getPropertyValue('--gg-accent-heritage-green-outline').trim() || '#2b7a58');
         const fill = parseCssColor(style.getPropertyValue('--gg-panel').trim() || '#ffffff');
-        const radius = 6 * invScale;
+        const quiet = parseCssColor(style.getPropertyValue('--gg-text-secondary').trim() || '#515e63');
+        const looks = { open: [fill, ring], visual: [fill, quiet], family: [ring, fill] };
+        const points = { open: [], visual: [], family: [] };
         for (const run of cardRuns)
         {
             for (const { node } of run.entries)
             {
-                if (node.type === 'drawing' || node.width < radius * 6 || node.height < radius * 6) continue;
+                if (node.type === 'drawing' || !geneoSocketsFit(node, zoom)) continue;
                 const { x, y, width, height } = node;
-                for (const [cx, cy] of [[x + width / 2, y], [x + width, y + height / 2], [x + width / 2, y + height], [x, y + height / 2]])
-                    g.circle(cx, cy, radius);
+                for (const [port, cx, cy] of [['top', x + width / 2, y], ['right', x + width, y + height / 2],
+                    ['bottom', x + width / 2, y + height], ['left', x, y + height / 2]])
+                    points[connecting ? geneoConnectionTargetKind({ nodeId: node.id, port }) : 'open']?.push([cx, cy]);
             }
         }
-        g.fill({ color: fill.color, alpha: fill.alpha });
-        g.stroke({ color: ring.color, alpha: ring.alpha, width: 2 * invScale });
+        for (const [kind, [inside, outline]] of Object.entries(looks))
+        {
+            if (!points[kind].length) continue;
+            for (const [cx, cy] of points[kind]) g.circle(cx, cy, 6 * invScale);
+            g.fill({ color: inside.color, alpha: inside.alpha });
+            g.stroke({ color: outline.color, alpha: outline.alpha, width: 2 * invScale });
+        }
     }
 
     function resolveSelectionColor(shared, scene)
