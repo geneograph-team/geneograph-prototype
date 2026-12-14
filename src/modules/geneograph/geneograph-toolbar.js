@@ -292,6 +292,36 @@ function openGeneoConnectionPurposeMenu(anchor, activateTool = false)
     bindMenuLifecycle(anchor, { ignoreScrollWithin: anchor.closest('[data-geneo-connection-panel]') });
 }
 
+function openGeneoFamilyLineMenu(anchor)
+{
+    if (closeGeneoOpenMenuOnTrigger(anchor)) return;
+    closeMenu();
+    const choices = geneoFamilyLineChoices(selectedGeneographConnections());
+    if (!choices.length) return;
+    const menu = document.createElement('div');
+    menu.id = 'projectMenu';
+    menu.className = 'menu-popover tool-options-menu geneo-purpose-menu geneo-family-line-menu';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', geneoText('makeFamily.action'));
+    menu.innerHTML = choices.map((choice, index) =>
+    {
+        const note = choice.reason || choice.note;
+        return `<button type="button" role="menuitem" data-family-line-choice="${index}" ${choice.reason ? 'aria-disabled="true"' : ''}><span><strong>${escapeHtml(choice.label)}</strong>${note ? `<small>${escapeHtml(note)}</small>` : ''}</span></button>`;
+    }).join('');
+    document.body.appendChild(menu);
+    positionAnchoredActionMenu(menu, anchor);
+    if (innerWidth <= BREAKPOINTS.tablet) mountMobileChoiceSheet(menu, anchor, geneoText('makeFamily.action'));
+    menu.addEventListener('click', event =>
+    {
+        const choice = choices[event.target.closest('[data-family-line-choice]')?.dataset.familyLineChoice];
+        if (!choice || choice.reason) return;
+        closeMenu();
+        makeGeneographConnectionsFamily(choice);
+        main.querySelector('[data-geneo-make-visual]')?.focus({ preventScroll: true });
+    });
+    bindMenuLifecycle(anchor);
+}
+
 function renderGeneoConnectionToolPanel()
 {
     if (state.geneoTool !== 'connect' || !geneoConnectionToolRuntime.panelOpen) return '';

@@ -164,6 +164,20 @@
     },
     "relationshipDate": "Relationship date: {{date}}"
   },
+  "makeFamily": {
+    "action": "Make family line",
+    "help": "Choose what the line means. Partners start as married and children as biological, and you can change that here afterwards. The line then takes part in Family Tree sync. Family Tree records do not change until you apply a sync.",
+    "partners": "{{names}} are partners",
+    "siblings": "{{names}} are siblings",
+    "parent_one": "{{parent}} is a parent of {{children}}",
+    "parent_other": "{{parent}} is a parent of {{children}}",
+    "couple_one": "{{parents}} are parents of {{children}}",
+    "couple_other": "{{parents}} are parents of {{children}}",
+    "partnersWithChildren_one": "{{parents}} are partners and parents of {{children}}",
+    "partnersWithChildren_other": "{{parents}} are partners and parents of {{children}}",
+    "coupleToo": "The line between {{parents}} also becomes a partner line.",
+    "parentageUnknown": "Another biological parent is already recorded, so the parentage was left unknown."
+  },
   "makeVisual": {
     "needsParent": "Add a parent card before converting this connection.",
     "confirm": "Make visual only",

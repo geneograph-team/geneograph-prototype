@@ -446,3 +446,30 @@ Make visual only SHALL turn the selected family lines into visual lines in one s
 - **WHEN** converted lines are moved, saved, reopened or exported
 - **THEN** they SHALL keep the shared trunk, and one Undo SHALL restore the family lines
 - **AND** sync SHALL still offer the Family Tree's own relationships
+
+### Requirement: Visual lines made family lines
+Make family line SHALL turn selected visual lines between people into family lines. A menu lists every meaning the lines can have as a sentence with the people's names, none of them preselected, and choosing one converts in one Undo step. New partners start as married and children as biological. Family Tree records do not change until a sync is applied.
+
+#### Scenario: Choosing the meaning of a line between two people
+- **WHEN** the menu opens for one visual line between two people
+- **THEN** it SHALL offer partners, either person as the other's parent, and siblings
+- **AND** when lines to children are attached to it, it SHALL also offer partners together with those children
+
+#### Scenario: Converting lines to children
+- **WHEN** selected visual lines start from one line between two people, or from one person's card, and end on other people
+- **THEN** the menu SHALL offer them as the children of that couple or person, and a visual line between the parents SHALL become a partner line with them
+- **AND** other lines attached to the converted lines SHALL stay visual
+
+#### Scenario: A relationship that cannot be made
+- **WHEN** a relationship already exists on the canvas or would make a person their own ancestor
+- **THEN** its choice SHALL stay visible with the reason and do nothing
+- **AND** lines to other objects, or attached to any other line, SHALL NOT offer the action
+
+#### Scenario: A biological parent is already recorded
+- **WHEN** a converted line would give a child a second biological father or mother, or a third biological parent
+- **THEN** that parentage SHALL stay unknown and a message SHALL say so
+
+#### Scenario: Look after the conversion
+- **WHEN** a visual line becomes a family line
+- **THEN** it SHALL keep its color, width and pattern and lose its arrowheads
+- **AND** ends on other card sides SHALL move to the sides the relationship uses, with an automatic route

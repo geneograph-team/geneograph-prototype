@@ -525,6 +525,7 @@ function bindGeneoConnectionControls(root = main)
         dateToggle.addEventListener('change', () => geneoCommitMultiConnectionAppearance('showRelationshipDates', dateToggle.checked));
     }
     root.querySelector('[data-geneo-make-visual]')?.addEventListener('click', () => makeGeneographConnectionsVisual(selectedGeneographConnections()));
+    root.querySelector('[data-geneo-make-family]')?.addEventListener('click', event => openGeneoFamilyLineMenu(event.currentTarget));
     root.querySelector('[data-geneo-connection-purpose]')?.addEventListener('click', event => openGeneoConnectionPurposeMenu(event.currentTarget));
     root.querySelector('[data-geneo-connection-tool-arrows]')?.addEventListener('click', event => openGeneoConnectionStyleMenu(event.currentTarget, 'arrows'));
     root.querySelector('[data-geneo-connection-tool-swatch]')?.addEventListener('click', event => openGeneoPaintPopover({ scope: 'connection-tool', property: 'line' }, event.currentTarget));

@@ -27,7 +27,7 @@ function geneoSiblingFamilyForPerson(personId)
     ) || null;
 }
 
-function createGeneographSiblingRelationship(firstPersonId, secondPersonId, source, target)
+function geneoEnsureSiblingFamily(firstPersonId, secondPersonId)
 {
     const diagram = selectedGeneographDiagram();
     const firstFamily = geneoSiblingFamilyForPerson(firstPersonId);
@@ -63,7 +63,13 @@ function createGeneographSiblingRelationship(firstPersonId, secondPersonId, sour
     {
         if (!family.children.some(child => child.personId === personId)) family.children.push({ personId, parentageType: 'unknown' });
     });
-    diagram.connections.push(geneoCreateConnection('family-sibling', source, target, family.id));
+    return family;
+}
+
+function createGeneographSiblingRelationship(firstPersonId, secondPersonId, source, target)
+{
+    const family = geneoEnsureSiblingFamily(firstPersonId, secondPersonId);
+    selectedGeneographDiagram().connections.push(geneoCreateConnection('family-sibling', source, target, family.id));
     return family;
 }
 
@@ -162,7 +168,7 @@ function canCreateGeneographConnection(source, target, purpose = 'automatic')
     return geneoVisualConnectionResult(source, target);
 }
 
-function createGeneographPartnerRelationship(firstPersonId, secondPersonId, source, target)
+function geneoEnsurePartnerFamily(firstPersonId, secondPersonId)
 {
     const diagram = selectedGeneographDiagram();
     let family = findGeneographFamilyForPartners(firstPersonId, secondPersonId);
@@ -172,6 +178,13 @@ function createGeneographPartnerRelationship(firstPersonId, secondPersonId, sour
         family.events.push(createRelationshipEvent('MARR', 'Marriage', { id: family.id + '-start', typeLabel: 'Civil' }));
         diagram.families.push(family);
     }
+    return family;
+}
+
+function createGeneographPartnerRelationship(firstPersonId, secondPersonId, source, target)
+{
+    const diagram = selectedGeneographDiagram();
+    const family = geneoEnsurePartnerFamily(firstPersonId, secondPersonId);
     if (!diagram.connections.some(item => item.kind === 'family-partner' && item.familyId === family.id)) diagram.connections.push(geneoCreateConnection('family-partner', source, target, family.id));
     return family;
 }
@@ -222,7 +235,7 @@ function addGeneographChildToFamily(familyId, childPersonId, target)
     return family;
 }
 
-function createGeneographParentChildRelationship(parentPersonId, childPersonId, source, target)
+function geneoEnsureSingleParentFamily(parentPersonId)
 {
     const diagram = selectedGeneographDiagram();
     let family = diagram.families.find(item => item.partnerIds.length === 1 && item.partnerIds[0] === parentPersonId);
@@ -230,6 +243,13 @@ function createGeneographParentChildRelationship(parentPersonId, childPersonId, 
     {
         family = { id: createRuntimeId('geneo-family'), partnerIds: [parentPersonId], children: [], relationshipType: 'Unknown relationship', relationshipStatus: 'active', events: [] }; diagram.families.push(family);
     }
+    return family;
+}
+
+function createGeneographParentChildRelationship(parentPersonId, childPersonId, source, target)
+{
+    const diagram = selectedGeneographDiagram();
+    const family = geneoEnsureSingleParentFamily(parentPersonId);
     addGeneographChildToFamily(family.id, childPersonId, target);
     const connection = diagram.connections.find(item => item.kind === 'family-child' && item.familyId === family.id && item.target.nodeId === target.nodeId);
     if (connection && !connection.source.nodeId) connection.source = { ...source };
@@ -326,6 +346,163 @@ function makeGeneographConnectionsVisual(connections)
     if (alsoConverted) geneoToast('makeVisual.attachedToo', { count: alsoConverted });
     touchGeneographBoard();
     renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
+}
+
+function geneoConnectionPersonNodes(connection)
+{
+    return [connection?.source, connection?.target].map(reference => getGeneographNode(reference?.nodeId))
+        .filter(node => node?.type === 'person');
+}
+
+// The two people a line joins: one line between two different people's cards.
+function geneoConnectionCouple(connection)
+{
+    const nodes = geneoConnectionPersonNodes(connection);
+    return ['visual', 'family-partner'].includes(connection?.kind) && nodes.length === 2
+        && nodes[0].personId !== nodes[1].personId ? nodes : null;
+}
+
+// Every family meaning the selected visual lines can have. A choice names the
+// line between two parents or the parent's card, and each child's line and card.
+function geneoFamilyLineChoices(connections)
+{
+    if (!connections.length || connections.some(connection => connection.kind !== 'visual')) return [];
+    const diagram = selectedGeneographDiagram();
+    const fullName = node => geneoPersonDisplayName(getGeneographPerson(node.personId) || {});
+    const people = connections.flatMap(geneoConnectionPersonNodes);
+    // People with the same name are told apart by gender.
+    const name = node => people.some(other => other.personId !== node.personId && fullName(other) === fullName(node))
+        ? `${fullName(node)} (${geneoGenderLabel(getGeneographPerson(node.personId)?.gender)})` : fullName(node);
+    const names = nodes => new Intl.ListFormat(i18nLanguage(), { type: 'conjunction' }).format(nodes.map(name));
+    const childOf = (connection, couple) =>
+    {
+        const [node] = geneoConnectionPersonNodes(connection);
+        return node && !couple.some(parent => parent.personId === node.personId) ? { connection, node } : null;
+    };
+    const attachedTo = host => connection => connection.kind === 'visual'
+        && [connection.source, connection.target].some(reference => reference?.connectionId === host.id);
+    const reasonFor = (kind, parents, children = []) =>
+    {
+        const check = (source, target) => canCreateGeneographConnection(source, target).reason || '';
+        const [first, second] = parents;
+        if (kind === 'partners' || kind === 'siblings')
+        {
+            const ports = kind === 'partners' ? ['right', 'left'] : ['top', 'top'];
+            const reason = check({ nodeId: first.id, port: ports[0] }, { nodeId: second.id, port: ports[1] });
+            if (reason) return reason;
+        }
+        for (const { node } of children)
+            for (const parent of parents)
+            {
+                const reason = check({ nodeId: parent.id, port: 'bottom' }, { nodeId: node.id, port: 'top' });
+                if (reason) return reason;
+            }
+        return '';
+    };
+    const uniqueChildren = children => new Set(children.map(child => child.node.personId)).size === children.length;
+    const coupleChoice = (host, children) =>
+    {
+        const parents = geneoConnectionCouple(host);
+        const convertsHost = host.kind === 'visual';
+        return { kind: 'child', host, parents, children,
+            label: geneoText('makeFamily.couple', { parents: names(parents), children: names(children.map(child => child.node)), count: children.length }),
+            note: convertsHost ? geneoText('makeFamily.coupleToo', { parents: names(parents) }) : '',
+            reason: reasonFor(convertsHost ? 'partners' : 'child', parents, children) };
+    };
+    const parentChoice = (parent, children) => ({ kind: 'child', parents: [parent], children,
+        label: geneoText('makeFamily.parent', { parent: name(parent), children: names(children.map(child => child.node)), count: children.length }),
+        reason: reasonFor('child', [parent], children) });
+
+    // Lines to children of one couple, with or without the line between the parents.
+    const selected = new Set(connections);
+    const hosts = new Set(connections.flatMap(connection => [connection.source?.connectionId, connection.target?.connectionId].filter(Boolean)));
+    if (hosts.size)
+    {
+        const host = hosts.size === 1 ? getGeneographConnection([...hosts][0]) : null;
+        const couple = geneoConnectionCouple(host);
+        if (!couple) return [];
+        const lines = connections.filter(connection => connection !== host);
+        const children = lines.map(connection => childOf(connection, couple));
+        return children.every(Boolean) && uniqueChildren(children) ? [coupleChoice(host, children)] : [];
+    }
+    const couples = connections.map(geneoConnectionCouple);
+    if (!couples.every(Boolean)) return [];
+    if (connections.length === 1)
+    {
+        const [connection] = connections;
+        const [first, second] = couples[0];
+        const pair = kind => ({ kind, host: connection, parents: [first, second], children: [],
+            label: geneoText(`makeFamily.${kind}`, { names: names([first, second]) }), reason: reasonFor(kind, [first, second]) });
+        const children = diagram.connections.filter(attachedTo(connection)).map(item => childOf(item, couples[0])).filter(Boolean);
+        return [pair('partners'),
+            ...(children.length && uniqueChildren(children) ? [{ ...coupleChoice(connection, children), note: '',
+                label: geneoText('makeFamily.partnersWithChildren', { parents: names([first, second]),
+                    children: names(children.map(child => child.node)), count: children.length }) }] : []),
+            parentChoice(first, [{ connection, node: second }]),
+            parentChoice(second, [{ connection, node: first }]),
+            pair('siblings')];
+    }
+    // A shared line from one parent's card.
+    const parent = couples[0].find(node => couples.every(couple => couple.includes(node)));
+    const children = parent ? couples.map((couple, index) => ({ connection: connections[index], node: couple.find(node => node !== parent) })) : [];
+    return parent && selected.size === children.length && uniqueChildren(children) ? [parentChoice(parent, children)] : [];
+}
+
+// Gives visual lines the chosen family meaning. Ends move to the card sides a
+// family line uses; a drawn route stays only when its ends did not have to move.
+function makeGeneographConnectionsFamily(choice)
+{
+    if (!choice || choice.reason) return false;
+    const { kind, host, parents, children } = choice;
+    geneoPushHistory();
+    const convert = (connection, nextKind, familyId, source, target) =>
+    {
+        const samePort = (before, after) => before?.nodeId === after.nodeId && before?.port === after.port
+            || Boolean(after.familyId && before?.connectionId && before.at === undefined);
+        const reversed = connection.target?.nodeId === source.nodeId && Boolean(source.nodeId)
+            || Boolean(source.familyId && connection.target?.connectionId);
+        const [from, to] = reversed ? [connection.target, connection.source] : [connection.source, connection.target];
+        if (!samePort(from, source) || !samePort(to, target)) connection.route = { mode: 'auto', waypoints: [] };
+        else if (reversed) connection.route.waypoints.reverse();
+        Object.assign(connection, { kind: nextKind, familyId, source, target });
+        delete connection.branchId;
+        delete connection.style.arrows;
+    };
+    const [first, second] = parents;
+    let family = null;
+    if (host?.kind === 'visual')
+    {
+        const [left, right] = first.x + first.width / 2 <= second.x + second.width / 2 ? [first, second] : [second, first];
+        if (kind === 'siblings')
+            convert(host, 'family-sibling', geneoEnsureSiblingFamily(first.personId, second.personId).id,
+                { nodeId: first.id, port: 'top' }, { nodeId: second.id, port: 'top' });
+        else
+        {
+            family = geneoEnsurePartnerFamily(left.personId, right.personId);
+            convert(host, 'family-partner', family.id, { nodeId: left.id, port: 'right' }, { nodeId: right.id, port: 'left' });
+        }
+    }
+    else if (host) family = getGeneographFamily(host.familyId);
+    let unknownParentage = false;
+    if (children.length)
+    {
+        family ||= geneoEnsureSingleParentFamily(first.personId);
+        for (const { connection, node } of children)
+        {
+            convert(connection, 'family-child', family.id,
+                host ? { familyId: family.id, port: 'bottom' } : { nodeId: first.id, port: 'bottom' }, { nodeId: node.id, port: 'top' });
+            family.children.push({ personId: node.personId, parentageType: 'unknown' });
+            for (const parentId of family.partnerIds)
+            {
+                if (geneoBiologicalParentText(node.personId, getGeneographPerson(parentId)?.gender, parentId)) unknownParentage = true;
+                else setGeneographParentageType(family, node.personId, parentId, 'Biological');
+            }
+        }
+    }
+    if (unknownParentage) geneoToast('makeFamily.parentageUnknown');
+    touchGeneographBoard();
+    renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
+    return true;
 }
 
 // Lines cannot stay attached to a line that is gone. Returns how many were removed.

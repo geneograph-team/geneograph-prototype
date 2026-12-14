@@ -1294,11 +1294,16 @@ function renderGeneoConnectionTypeRow(connections)
     const visual = connections.every(connection => connection.kind === 'visual');
     const mixed = !visual && connections.some(connection => connection.kind === 'visual');
     const label = mixed ? 'sidebar.mixed' : visual ? 'connect.purpose.visual' : 'inspector.familyRelationship';
+    const action = !visual ? geneoText('makeVisual.confirm')
+        : geneoFamilyLineChoices(connections).length ? geneoText('makeFamily.action') : '';
+    const button = visual
+        ? `<button class="geneo-type-convert" type="button" data-geneo-make-family aria-haspopup="menu" aria-expanded="false">${escapeHtml(action)}${icon.chevron}</button>`
+        : `<button class="geneo-type-convert" type="button" data-geneo-make-visual>${escapeHtml(action)}</button>`;
     return `<div class="geneo-connection-type-row"><span class="geneo-connection-type-label">${visual ? icon.link : icon.tree}<span>${escapeHtml(geneoText(label))}</span></span>
-      ${visual ? '' : `<span class="geneo-connection-convert"><button class="geneo-type-convert" type="button" data-geneo-make-visual>${escapeHtml(geneoText('makeVisual.confirm'))}</button>
-        <button class="geneo-setting-info" type="button" aria-label="${escapeHtml(geneoText('inspector.moreAbout', { setting: geneoText('makeVisual.confirm') }))}"
-          aria-describedby="geneoMakeVisualHelp">${icon.help}</button>
-        <span class="geneo-setting-tooltip" id="geneoMakeVisualHelp" role="tooltip">${escapeHtml(geneoText('makeVisual.help'))}</span></span>`}</div>`;
+      ${action ? `<span class="geneo-connection-convert">${button}
+        <button class="geneo-setting-info" type="button" aria-label="${escapeHtml(geneoText('inspector.moreAbout', { setting: action }))}"
+          aria-describedby="geneoConnectionTypeHelp">${icon.help}</button>
+        <span class="geneo-setting-tooltip" id="geneoConnectionTypeHelp" role="tooltip">${escapeHtml(geneoText(visual ? 'makeFamily.help' : 'makeVisual.help'))}</span></span>` : ''}</div>`;
 }
 
 function renderGeneographMultiConnectionAppearance(connections, mixed = false)

@@ -1,7 +1,7 @@
 'use strict';
 
 // Visual lines that start from or end on other lines: where they meet, what
-// may connect, which saved lines are valid, and how family lines become visual.
+// may connect, which saved lines are valid, and how family lines become visual and back.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -152,4 +152,78 @@ assert.deepEqual(JSON.parse(JSON.stringify(lines.memo.target)), { connectionId: 
 lines = convert(['kidLine', 'sisters']);
 assert.deepEqual(JSON.parse(JSON.stringify(lines.kidLine.source)), { nodeId: 'single', port: 'bottom' });
 assert.deepEqual(diagram.families.map(item => item.id), ['f', 'g']);
+// Visual lines become family lines again, with the meaning the user picks.
+const plain = value => JSON.parse(JSON.stringify(value));
+const genders = { 'p-mother': 'female', 'p-father': 'male', 'p-single': 'male' };
+let created = 0;
+Object.assign(context, { i18nLanguage: () => 'en', geneoText: (key, options) => options ? `${key} ${Object.values(options).join(' / ')}` : key,
+    getGeneographPerson: id => ({ id, gender: genders[id] || 'unknown' }), geneoPersonDisplayName: person => person.id.slice(2),
+    createRuntimeId: prefix => `${prefix}-${++created}`, createRelationshipEvent: (tag, type, extra) => ({ gedcomTag: tag, ...extra }),
+    biologicalParentRecordedText: (parents, gender) => parents.length > 1 || parents.some(parent => parent.gender === gender) ? 'recorded' : '' });
+vm.runInContext(section(relationships, 'findGeneographFamilyForPartners', 'geneoPersonIdForNode')
+    + section(relationships, 'geneoHasAncestor', 'rebuildGeneographSiblingFamily')
+    + section(relationships, 'geneoBoardParentageValue', 'addGeneographChildToFamily')
+    + section(relationships, 'geneoEnsurePartnerFamily', 'createGeneographPartnerRelationship')
+    + section(relationships, 'geneoEnsureSingleParentFamily', 'createGeneographParentChildRelationship')
+    + section(relationships, 'geneoConnectionPersonNodes', 'geneoRemoveUnattachedLines')
+    + section(read('geneograph-relative-picker.js'), 'geneoBiologicalParentText', 'renderGeneoRelativeConfiguration'), context);
+const choices = ids => run(`geneoFamilyLineChoices(${JSON.stringify(ids)}.map(getGeneographConnection))`);
+const apply = (ids, index = 0) => run(`makeGeneographConnectionsFamily(geneoFamilyLineChoices(${JSON.stringify(ids)}.map(getGeneographConnection))[${index}])`);
+const drawing = () => diagram.connections.map(item => points(item.id));
+const children = ['oneLine', 'twoLine', 'threeLine'];
+
+convert(['couple']);
+let drawn = drawing();
+context.undo = 0;
+let [choice, ...rest] = choices(children);
+assert.equal(rest.length, 0);
+assert.equal(choice.label, 'makeFamily.couple mother and father / one, two, and three / 3');
+assert.equal(choice.note, 'makeFamily.coupleToo mother and father', 'a visual line between the parents converts too');
+assert.equal(apply(children), true);
+assert.deepEqual(drawing(), drawn, 'converting back keeps the drawing');
+assert.equal(context.undo, 1);
+const pair = diagram.families.find(item => item.partnerIds.length === 2);
+assert.equal(pair.relationshipType, 'Married');
+assert.deepEqual(plain(pair.children.map(child => child.personId)), ['p-one', 'p-two', 'p-three']);
+assert.deepEqual(plain(pair.children[0].parentChildTypes), { 'p-mother': 'biological', 'p-father': 'biological' });
+assert.deepEqual(diagram.connections.filter(item => item.kind === 'visual').map(item => item.id), ['memo'], 'other attached lines stay visual');
+assert.deepEqual(plain(diagram.connections[1].source), { familyId: pair.id, port: 'bottom' });
+assert.equal('branchId' in diagram.connections[1], false);
+
+convert(['couple']);
+const meanings = choices(['couple']);
+assert.deepEqual(meanings.map(item => item.label.split(' ')[0]), ['makeFamily.partners', 'makeFamily.partnersWithChildren', 'makeFamily.parent', 'makeFamily.parent', 'makeFamily.siblings']);
+apply(['couple'], 0);
+assert.deepEqual(diagram.connections.filter(item => item.kind === 'family-child').map(item => item.id), ['kidLine'], 'partners only leaves the children visual');
+assert.equal(choices(['oneLine', 'twoLine'])[0].note, '', 'the parents are partners already');
+apply(['oneLine', 'twoLine']);
+assert.deepEqual(plain(diagram.families.find(item => item.partnerIds.length === 2).children.map(child => child.personId)), ['p-one', 'p-two']);
+
+// Turned around: the line starts at the child and its ends move to the usual sides.
+convert(['kidLine']);
+let kid = diagram.connections.find(item => item.id === 'kidLine');
+Object.assign(kid, { source: { nodeId: 'kid', port: 'left' }, target: { nodeId: 'single', port: 'bottom' }, route: { mode: 'manual', waypoints: [{ x: 5, y: 5 }] } });
+const parentChoice = choices(['kidLine']).findIndex(item => item.label.startsWith('makeFamily.parent single'));
+apply(['kidLine'], parentChoice);
+assert.deepEqual(plain([kid.kind, kid.source, kid.target, kid.route.mode]),
+    ['family-child', { nodeId: 'single', port: 'bottom' }, { nodeId: 'kid', port: 'top' }, 'auto']);
+
+// Existing and impossible relationships are offered with a reason and never applied.
+diagram.connections.push(line('again', 'visual', { nodeId: 'single', port: 'left' }, { nodeId: 'kid', port: 'left' }));
+assert.deepEqual(choices(['again']).map(item => item.reason), ['connect.reasons.ancestorsNotPartners', 'connect.reasons.parentChildExists',
+    'connect.reasons.ancestryCycle', 'connect.reasons.ancestorsNotSiblings']);
+assert.equal(apply(['again'], 1), false);
+
+// A second biological father stays unknown.
+context.toasts = [];
+diagram.connections.push(line('secondFather', 'visual', { nodeId: 'father', port: 'bottom' }, { nodeId: 'kid', port: 'top' }));
+apply(['secondFather'], choices(['secondFather']).findIndex(item => item.label.startsWith('makeFamily.parent father')));
+assert.equal(diagram.families.find(item => item.partnerIds.join() === 'p-father').children[0].parentageType, 'unknown');
+assert.deepEqual(context.toasts, [['makeFamily.parentageUnknown', undefined]]);
+
+// Lines that cannot be family lines offer nothing.
+diagram.nodes.push({ ...card('note', 0, 900), type: 'sticky', personId: null });
+diagram.connections.push(line('noteLine', 'visual', { nodeId: 'note', port: 'top' }, { nodeId: 'kid', port: 'bottom' }),
+    line('toSisters', 'visual', { nodeId: 'one', port: 'bottom' }, { connectionId: 'sisters' }));
+for (const ids of [['noteLine'], ['toSisters'], ['sisters'], ['noteLine', 'again'], []]) assert.deepEqual(choices(ids), [], ids.join());
 console.log('Geneograph lines attach to other lines.');
