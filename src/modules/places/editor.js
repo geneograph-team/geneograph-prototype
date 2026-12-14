@@ -1987,7 +1987,7 @@ function openPlaceMergeModal(leftId, rightId, { onComplete = null } = {})
                                 type="button" data-place-merge-copy="${escapeHtml(key)}"
                                 aria-label="${escapeHtml(copyLabel)}" title="${escapeHtml(copyLabel)}"
                                 aria-pressed="${copied}" ${canCopy ? '' : 'disabled'}>${icon.arrow}</button>
-                            ${copied ? `<button class="gr-reset-icon" type="button"
+                            ${copied ? `<button class="place-merge-reset" type="button"
                                 data-place-merge-reset="${escapeHtml(key)}"
                                 aria-label="${escapeHtml(resetLabel)}" title="${escapeHtml(resetLabel)}">${icon.undo}</button>` : ''}
                         </div>
