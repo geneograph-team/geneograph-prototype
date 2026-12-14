@@ -1275,12 +1275,13 @@ Object.assign(context, {
     clearPeopleSelection() {},
     treeDefaultPersonId: () => project.defaultPersonId,
     currentProjectId: () => project.id,
-    invalidateProjectReadModel() {},
     updatePrototypeSessionUnloadGuard() {},
     closeModal() {},
     render() {},
     showToast() {}
 });
+for (const file of ['core/project-read-model.js', 'shared/project-read-providers.js'])
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8'), context, { filename: file });
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/core/bootstrap.js'), 'utf8')
     .split('function prototypeSessionBeforeUnload')[0], context);
 Object.assign(sample, JSON.parse(before));

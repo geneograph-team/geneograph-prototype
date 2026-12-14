@@ -964,6 +964,13 @@ function geneoReviewCollection(key, board)
     return key.startsWith('board.') ? board.diagram[key.slice(6)] : sampleData[key];
 }
 
+// The records the review compares, as they were when it opened. Records of the canvas are copied
+// at once. Project records are copied when the review first reads them, because it needs few of
+// them and a large project has tens of thousands (#921). Once the project has changed, a record
+// that was not read before counts as changed and the review asks for a refresh.
+const GENEO_REVIEW_BASELINE_DOMAINS = ['people', 'families', 'events', 'archive', 'notes', 'sources'];
+const GENEO_REVIEW_CHANGED_RECORD = Object.freeze({ changedSinceOpening: true });
+
 function geneoReviewRecordSnapshot(board)
 {
     if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure) return geneoReviewRecordSnapshotWithDiagnosticsBody(board);
@@ -973,18 +980,34 @@ function geneoReviewRecordSnapshot(board)
 function geneoReviewRecordSnapshotWithDiagnosticsBody(board)
 {
     const records = new Map();
+    for (const key of ['board.people', 'board.families', 'board.connections', 'board.nodes'])
+        for (const record of geneoReviewCollection(key, board) || []) records.set(`${key}:${record.id}`, structuredClone(record));
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
-    const canonicalKeys = new Set(['people', 'families', 'events', 'archiveFiles', 'notes', 'sourceLinks']);
-    for (const key of ['people', 'families', 'events', 'archiveFiles', 'notes', 'sourceLinks', 'board.people', 'board.families', 'board.connections', 'board.nodes'])
+    if (trace) appPerf.count(trace, 'snapshotRecords', records.size, true);
+    return { board, records, indexes: new Map(), revision: geneoReviewBaselineRevision(board.projectId) };
+}
+
+function geneoReviewBaselineRevision(projectId)
+{
+    const read = acquireProjectReadModel(projectId);
+    return `${read.generation}:${read.revisionToken(GENEO_REVIEW_BASELINE_DOMAINS)}`;
+}
+
+function geneoReviewBaselineRecord(draft, key, id)
+{
+    const { board, records, indexes, revision } = draft.baseline;
+    const token = `${key}:${id}`;
+    if (!records.has(token) && !key.startsWith('board.'))
     {
-        const collection = geneoReviewCollection(key, board) || [];
-        const scoped = canonicalKeys.has(key) && board?.projectId
-            ? collection.filter(record => record?.projectId === board.projectId)
-            : collection;
-        if (trace) appPerf.count(trace, 'snapshotRecords', scoped.length, true);
-        for (const record of scoped) records.set(`${key}:${record.id}`, structuredClone(record));
+        if (geneoReviewBaselineRevision(board.projectId) !== revision) return GENEO_REVIEW_CHANGED_RECORD;
+        if (!indexes.has(key))
+            indexes.set(key, new Map((geneoReviewCollection(key, board) || [])
+                .filter(record => record?.projectId === board.projectId).map(record => [record.id, record])));
+        records.set(token, structuredClone(indexes.get(key).get(id) || null));
+        const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
+        if (trace) appPerf.count(trace, 'snapshotRecords', 1, true);
     }
-    return records;
+    return records.get(token) || null;
 }
 
 function geneoReviewDraft(board, anchorId)
@@ -1029,7 +1052,7 @@ function geneoReviewPrepareTreeRelationIds(draft)
 function geneoReviewPrepareFamilyIds(draft, familyId)
 {
     if (draft.treeFamilyIds.has(familyId)) return;
-    const family = draft.baseline.get(`families:${familyId}`);
+    const family = geneoReviewBaselineRecord(draft, 'families', familyId);
     if (!family || family.projectId !== draft.projectId) return;
     const parents = geneoReviewFamilyParents(family);
     draft.treeFamilyIds.set(familyId, createRuntimeId('geneo-family'));
@@ -1046,7 +1069,7 @@ function geneoReviewPrepareFamilyIds(draft, familyId)
 function geneoReviewEnsureSiblingIds(draft, relation)
 {
     if (relation?.type !== 'sibling' || !relation.treeFamilyId || relation.treeIds?.length !== 2) return;
-    const family = draft.baseline.get(`families:${relation.treeFamilyId}`);
+    const family = geneoReviewBaselineRecord(draft, 'families', relation.treeFamilyId);
     if (!family || family.projectId !== draft.projectId) return;
     const [a, b] = relation.treeIds;
     const children = family.childIds || [];
@@ -1058,7 +1081,7 @@ function geneoReviewEnsureSiblingIds(draft, relation)
 
 function geneoReviewTreeBoardPerson(draft, treeId)
 {
-    const person = draft.baseline.get(`people:${treeId}`);
+    const person = geneoReviewBaselineRecord(draft, 'people', treeId);
     if (!person || person.deleted || person.projectId !== draft.projectId) return null;
     if (!draft.treeBoardPeople.has(treeId))
     {
@@ -1291,7 +1314,7 @@ function createGeneoTreePreviewProjection(previewBuild)
         const token = `${key}:${id}`;
         if (reads.has(token)) return;
         reads.add(token);
-        const before = draft.baseline.get(token) || null;
+        const before = geneoReviewBaselineRecord(draft, key, id);
         const current = liveRecord(key, id);
         if (!geneoReviewEqual(before, current)) fail('A reviewed record changed. Refresh the review to keep your choices and compare the latest values.');
     };

@@ -132,6 +132,7 @@ for (const existing of [false, true])
     draft = open();
     const originalName = canonical.names.first;
     canonical.names.first = 'Changed after opening';
+    invalidateProjectReadModel('p1', ['people']);
     const changed = snapshot();
     assert.equal(geneoTreeImportCommit(), false);
     assert.equal(snapshot(), changed, 'Stale Apply made a write');

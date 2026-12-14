@@ -184,13 +184,11 @@ const foreignSnapshot = serialize([
 
 const draft = geneoTreeImportDraft = geneoReviewDraft(hdBoard, bp0.id);
 
-// Verify project isolation in baseline snapshot
-assert.equal(draft.baseline.has('people:foreign-person'), false);
-assert.equal(draft.baseline.has('families:foreign-family'), false);
-assert.equal(draft.baseline.has('events:event-foreign-1'), false);
-assert.equal(draft.baseline.has('archiveFiles:arch-foreign-1'), false);
-assert.equal(draft.baseline.has('notes:note-foreign-1'), false);
-assert.equal(draft.baseline.has('sourceLinks:src-foreign-1'), false);
+// Opening copies only the records the review reads, never those of another project
+assert.ok([...draft.baseline.records.keys()].filter(key => !key.startsWith('board.')).length < getPeople('p1').length);
+for (const [key, id] of [['people', 'foreign-person'], ['families', 'foreign-family'], ['events', 'event-foreign-1'],
+    ['archiveFiles', 'arch-foreign-1'], ['notes', 'note-foreign-1'], ['sourceLinks', 'src-foreign-1']])
+    assert.equal(geneoReviewBaselineRecord(draft, key, id), null);
 
 // Verify lazy sibling IDs: geneoReviewAllRelations inside geneoReviewDraft must NOT pre-allocate C*(C-1) sibling keys
 const preSiblingKeys = [...draft.treeConnectionIds.keys()].filter(key => key.startsWith('tree:' + highDegreeFamily.id + ':sibling:'));
@@ -307,9 +305,23 @@ assert.equal(serialize([hdBoard.diagram.people, hdBoard.diagram.families, hdBoar
 const staleDraft = geneoTreeImportDraft = geneoReviewDraft(hdBoard, bp0.id);
 const lateCandidate = sampleData.people.find(p => p.id === 'shortlist-1');
 lateCandidate.names.last = 'MutatedOutsideReview';
+invalidateProjectReadModel('p1', ['people']);
 staleDraft.choices.set(bp0.id, lateCandidate.id);
 const stalePlan = geneoTreeImportPreview(staleDraft);
 assert.ok(stalePlan.error.includes('A reviewed record changed'));
+
+// A record read before the edit keeps its first copy; unrelated edits do not count as a change
+const readDraft = geneoTreeImportDraft = geneoReviewDraft(hdBoard, bp0.id);
+const copied = geneoReviewBaselineRecord(readDraft, 'people', 'shortlist-1');
+assert.notEqual(copied, lateCandidate);
+lateCandidate.names.last = 'MutatedAgain';
+invalidateProjectReadModel('p1', ['media', 'albums']);
+assert.equal(geneoReviewBaselineRecord(readDraft, 'people', 'shortlist-1').names.last, 'MutatedOutsideReview');
+assert.equal(geneoReviewBaselineRecord(readDraft, 'people', 'shortlist-2').id, 'shortlist-2');
+invalidateProjectReadModel('p1', ['people']);
+assert.equal(geneoReviewBaselineRecord(readDraft, 'people', 'shortlist-1').names.last, 'MutatedOutsideReview');
+assert.equal(geneoReviewEqual(geneoReviewBaselineRecord(readDraft, 'people', 'shortlist-3'),
+    sampleData.people.find(p => p.id === 'shortlist-3')), false);
 
 assert.equal(serialize([
     sampleData.people.find(p => p.id === 'foreign-person'),
