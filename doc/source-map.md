@@ -145,6 +145,7 @@ The classic-script order is coordinator, relationship rules, then providers. The
 | `families:graph` | Relationship provider builds adjacency from the scoped people and families | None |
 | `families:labels` | `projectRelationshipLabels(context, referenceId)` applies genealogy rules to people and adjacency | Reference person ID |
 | `people:directory` | `peopleDirectoryContext(projectId)` reads people, families, places, sources, archive and events | Language, reference person ID and source-link collection replacement |
+| `people:directory-order` | The People list keeps its filtered and sorted records, so a page turn only takes the next rows; reads people and families | Directory records, filters, search, sort and direction |
 | `people:geneo-match-names` | Geneograph Sync automatic matching reads eligible people, records eligible order, groups by name and prepares birth dates on demand | Language |
 | `notes:search-resources` | Notes search indexes eligible linked records and formats labels and person search fields by people, families, places, events, media, archive and sources revisions | Language |
 | `people:link-search` | `projectPersonSearch(context)` holds one search record per person from people and places, shared by the people linker and the Albums and Archive tagging window; `prepareProjectPersonSearch(projectId)` fills the search text in short steps while a window is open | Language |

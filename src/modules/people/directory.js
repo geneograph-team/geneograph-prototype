@@ -529,6 +529,7 @@ function peopleDirectoryContext(projectId = currentProjectId())
             sourceIdsByPerson.get(link.targetId).add(link.sourceId);
         }
 
+        const sourceStatuses = new Map();
         const records = people.eligible.map(person =>
         {
             const baseRecord = toPeopleQueryRecord(person, labels, placeLabel);
@@ -551,7 +552,9 @@ function peopleDirectoryContext(projectId = currentProjectId())
                     .filter(Boolean).join(' ')),
                 sourceCount: sourceIdsByPerson.get(person.id)?.size || 0
             };
-            const sourceStatus = getPeopleSourceStatus(record);
+            // One text per count: counted translations are slow and thousands of people share a few.
+            if (!sourceStatuses.has(record.sourceCount)) sourceStatuses.set(record.sourceCount, getPeopleSourceStatus(record));
+            const sourceStatus = sourceStatuses.get(record.sourceCount);
             // The relationship is searchable in English as well as the interface language.
             const localizedMeta = [formatKinshipLabel(record.relation), peopleLivingStatusLabel(record.living), sourceStatus].filter(Boolean);
             record.personSearchText = personSearchHaystack(person, [
@@ -1132,14 +1135,19 @@ function filteredPeople(records)
     return result;
 }
 
+
 function filteredPeopleWithDiagnosticsBody(records = peopleDirectoryContext().records)
 {
     const filters = peopleFiltersWithDefaults();
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('People');
-    if (!trace) return sortPeopleRecords(peopleRecordsMatchingFilters(records, filters));
-    appPerf.count(trace, 'recordsScanned', records.length, true);
-    const matched = appPerf.measure(trace, 'filter', () => peopleRecordsMatchingFilters(records, filters));
-    return appPerf.measure(trace, 'sort', () => sortPeopleRecords(matched));
+    // Turning a page or selecting a person keeps the order until the records or the query change.
+    return acquireProjectReadModel(currentProjectId()).read('people:directory-order', ['people', 'families'], () =>
+    {
+        if (!trace) return Object.freeze(sortPeopleRecords(peopleRecordsMatchingFilters(records, filters)));
+        appPerf.count(trace, 'recordsScanned', records.length, true);
+        const matched = appPerf.measure(trace, 'filter', () => peopleRecordsMatchingFilters(records, filters));
+        return Object.freeze(appPerf.measure(trace, 'sort', () => sortPeopleRecords(matched)));
+    }, [records, JSON.stringify(filters), state.peopleSearch, state.peopleSort, state.peopleSortDirection]);
 }
 
 const PEOPLE_ROWS_PER_PAGE_OPTIONS =

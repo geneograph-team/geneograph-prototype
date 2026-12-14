@@ -18,7 +18,7 @@ The read model SHALL retain compatible active-project projections and invalidate
     - Live providers SHALL use explicit project ownership and read canonical objects without writing through the read model.
     - The active project SHALL retain one lazy compatible value per provider key. Exit, project replacement and rollback release its generation. Off-project reads are uncached.
     - Typed successful edits SHALL invalidate affected domains. An unclassified edit invalidates retained projections conservatively.
-    - People and Profile SHALL use the shared person and family indexes. An ID query does not build relationship adjacency or the directory. People prepares detailed rows after pagination.
+    - People and Profile SHALL use the shared person and family indexes. An ID query does not build relationship adjacency or the directory. People prepares detailed rows after pagination and keeps the filtered and sorted order until the records, the reference person, the language, the search, the filters or the sorting change.
 
 #### Scenario: Switch projects or replace the active project
 

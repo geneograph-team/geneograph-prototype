@@ -86,7 +86,7 @@ function personSearchHaystack(person, additional = [], { localizeSample = true }
             localized.push(localizedBuiltInSamplePlaceAlias(placeId, person.projectId));
     }
     const raw = new Set(fields.map(value => String(value)));
-    return normalizePersonSearch([...fields, ...localized.filter(value => value && !raw.has(value))].join(' '));
+    return normalizePersonSearch([...raw, ...localized.filter(value => value && !raw.has(value))].join(' '));
 }
 
 function personSearchMatches(tokens, haystack)

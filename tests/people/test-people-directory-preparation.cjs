@@ -130,6 +130,27 @@ for (const rowsPerPage of [10, 25, 50, 100, 500])
     assert.equal(counts.display, Math.min(rowsPerPage, 135));
     assert.equal(displayedRows.length, Math.min(rowsPerPage, 135));
 }
+// Turning a page keeps the sorted order; an edit, another sort or another search sorts again.
+{
+    const sort = context.appSortRecords;
+    let sorts = 0;
+    context.appSortRecords = (...args) => { sorts++; return sort(...args); };
+    const sortedAgain = change => { const before = sorts; change(); renderPeople(); return sorts > before; };
+    state.peopleRowsPerPage = 25;
+    renderPeople();
+    const firstPage = displayedRows;
+    assert.equal(sortedAgain(() => { state.peoplePage = 2; }), false);
+    assert.ok(displayedRows.length && !displayedRows.some(id => firstPage.includes(id)));
+    const previous = [state.peopleSort, state.peopleSearch, state.peopleSortDirection];
+    assert.equal(sortedAgain(() => { state.peopleSort = previous[0] === 'birth' ? 'last' : 'birth'; }), true);
+    assert.equal(sortedAgain(() => { state.peopleSearch = 'birch'; }), true);
+    assert.equal(sortedAgain(() => { state.peopleSortDirection = previous[2] === 'desc' ? 'asc' : 'desc'; }), true);
+    assert.equal(sortedAgain(() => context.invalidateProjectReadModel('p1', ['people'])), true);
+    assert.equal(sortedAgain(() => context.invalidateProjectReadModel('p1', ['media'])), false);
+    [state.peopleSort, state.peopleSearch, state.peopleSortDirection] = previous;
+    state.peoplePage = 1;
+    context.appSortRecords = sort;
+}
 state.peopleRowsPerPage = 25;
 renderPeople();
 state.peoplePage = 3;
