@@ -9,7 +9,7 @@ function addPersonModalSnapshot(modal)
     return JSON.stringify({ controls, attachments });
 }
 
-function openAddPersonDiscardConfirm()
+function openAddPersonDiscardConfirm(onDiscard)
 {
     if (document.getElementById('addPersonDiscardOverlay')) return;
     const overlay = document.createElement('div');
@@ -31,20 +31,22 @@ function openAddPersonDiscardConfirm()
     {
         overlay.remove();
         closeModal({ force: true });
+        onDiscard?.();
     });
     overlay.querySelector('[data-add-person-continue-editing]').focus();
 }
 
-// Closing the window asks first once something in it has changed.
+// Closing the window asks first once something in it has changed; onDiscard runs
+// only if the user then discards.
 function guardAddPersonDiscard()
 {
     const modal = modalBackdrop.querySelector('.add-person-modal');
     const initialSnapshot = addPersonModalSnapshot(modal);
-    modalBackdrop.beforeClose = () =>
+    modalBackdrop.beforeClose = onDiscard =>
     {
         if (!modalBackdrop.querySelector('.add-person-modal')) return true;
         if (addPersonModalSnapshot(modal) === initialSnapshot) return true;
-        openAddPersonDiscardConfirm();
+        openAddPersonDiscardConfirm(onDiscard);
         return false;
     };
 }

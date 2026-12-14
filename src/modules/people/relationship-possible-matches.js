@@ -530,9 +530,15 @@ function openAddPersonPossibleMatch(personId)
 {
     const person = getPerson(personId);
     if (!person) return;
+    // With unsaved changes the person opens only once the user discards them.
+    if (modalBackdrop.beforeClose?.(() => showAddPersonPossibleMatch(person)) === false) return;
 
-    closeModal();
+    closeModal({ force: true });
+    showAddPersonPossibleMatch(person);
+}
 
+function showAddPersonPossibleMatch(person)
+{
     state.selectedPersonId = person.id;
     state.selectedPeopleId = person.id;
     state.treeInspectorCollapsed = false;

@@ -94,6 +94,13 @@ accept a person with no details, shown as Unknown.
 - **THEN** Family Tree and People SHALL open that person, and Geneograph SHALL
   add them to the canvas
 
+#### Scenario: Open a match with unsaved changes
+- **WHEN** the user opens a match in Family Tree or People after changing the
+  form
+- **THEN** the app SHALL ask before discarding the changes and SHALL move to
+  that person only after the user discards them
+- **AND** continuing to edit SHALL keep the form and the current person
+
 ### Requirement: Compact match item with a preview
 In both person dialogs a possible match SHALL show only the photo, the name on
 one line and the recorded dates, with a preview button on the name row. The
