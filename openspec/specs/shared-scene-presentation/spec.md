@@ -431,6 +431,17 @@ A line on the canvas SHALL be able to start from and end on another line. A line
 - **WHEN** a canvas is reopened, exported or imported
 - **THEN** attached lines SHALL keep their place, and a `.ggboard` file whose line is attached to a missing line or leads back to itself SHALL be rejected
 
+### Requirement: Visual lines between matching sockets
+An automatic visual line between two top sockets or two bottom sockets SHALL leave both cards outward and run past the outer one with room for its width, never along or through the edges of the two cards. The line shown while drawing SHALL be the line that is created. Lines bent by hand, family lines and lines made visual from a shared family line keep their own routes.
+
+#### Scenario: Cards side by side or offset
+- **WHEN** a visual line joins two top sockets, or two bottom sockets
+- **THEN** its level part SHALL lie above the higher card, or below the lower one
+
+#### Scenario: One card behind the other
+- **WHEN** the line to the farther card would cross the nearer one
+- **THEN** it SHALL pass around the nearer card's side
+
 ### Requirement: Available connection points
 With the Connect tool, sockets and the points in the middle of partner lines SHALL show on every card large enough on screen to hold them, whether or not "Always show connection points" is on. Once a line is started, only the points it can end on SHALL stay, following the rules that decide whether the connection is created. Showing them never changes lines or records.
 

@@ -263,7 +263,8 @@ function renderGeneographConnectionPreview()
 {
     const style = geneoConnectionToolStyle();
     const path = geneoRoundedPolylinePath(
-        geneoConnectionPreviewPoints(state.geneoConnectionDraft, geneoCanvasRuntime.connectionPreviewPoint), style.cornerRadius);
+        geneoConnectionPreviewPoints(state.geneoConnectionDraft, geneoCanvasRuntime.connectionPreviewPoint,
+            geneoCanvasRuntime.connectionHoverTarget?.reference), style.cornerRadius);
     const color = escapeHtml(geneoPaintCssColor(style.line));
     const arrow = end => [end, 'both'].includes(style.arrows) ? `marker-${end}="url(#geneo-preview-arrow)"` : '';
     return `<defs data-geneo-connection-preview-arrow><marker id="geneo-preview-arrow" viewBox="0 0 8 8" markerWidth="5" markerHeight="5" refX="8" refY="4" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="${color}"></path></marker></defs>

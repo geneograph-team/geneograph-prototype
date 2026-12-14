@@ -607,6 +607,8 @@ function geneoConnectionPoints(connection, routes = null)
         if (bus) return [start, { x: start.x, y: bus.railY }, { x: end.x, y: bus.railY }, end];
         laneY = routes.laneByConnection?.get(connection.id) ?? null;
     }
+    if (connection.kind === 'visual' && !familyRoute)
+        defaultPoints = geneoSameSideRoute(ends.source, ends.target, geneoEffectiveConnectionStyle(connection).width);
     if (!defaultPoints && connection.kind === 'family-sibling' && connection.source?.port === 'top' && connection.target?.port === 'top')
     {
         const routeY = snapGeneographCoordinate(Math.min(start.y, end.y) - GENEO_TOP_ROUTE_CLEARANCE);
@@ -732,6 +734,35 @@ function geneoConnectionPoints(connection, routes = null)
     }
 
     return defaultPoints;
+}
+
+// A visual line between the top, or the bottom, sockets of two cards leaves both outward and runs
+// past them, far enough for its arrowheads and corners. Null for other ends and overlapping cards.
+function geneoSameSideRoute(source, target, width)
+{
+    const port = source?.port;
+    if (!['top', 'bottom'].includes(port) || target?.port !== port) return null;
+    const first = getGeneographNode(source.nodeId), second = getGeneographNode(target.nodeId);
+    if (!first || !second) return null;
+    const outward = port === 'top' ? -1 : 1;
+    const snap = Boolean(selectedGeneographDiagram()?.canvas.snapToGrid);
+    const away = (value, direction) => snap
+        ? direction * Math.ceil(direction * value / GENEO_GRID_SIZE) * GENEO_GRID_SIZE : Math.round(value);
+    const clearance = GENEO_GRID_SIZE * Math.max(2, Math.ceil(width * 5 / GENEO_GRID_SIZE) + 1);
+    const start = geneoCanvasPointForNode(first, port), end = geneoCanvasPointForNode(second, port);
+    const startIsOuter = outward * start.y >= outward * end.y;
+    const [card, outer, inner] = startIsOuter ? [first, start, end] : [second, end, start];
+    const railY = away(outer.y + outward * clearance, outward);
+    const behind = inner.x > card.x - GENEO_GRID_SIZE / 2 && inner.x < card.x + card.width + GENEO_GRID_SIZE / 2;
+    const gap = outward < 0 ? inner.y - card.y - card.height : card.y - inner.y;
+    if (!behind || gap <= 0)
+        return Math.abs(start.x - end.x) < 4 ? null : [start, { x: start.x, y: railY }, { x: end.x, y: railY }, end];
+    // The other card is behind this one, so the line goes around its nearer side.
+    const side = inner.x < outer.x ? -1 : 1;
+    const sideX = away((side < 0 ? card.x : card.x + card.width) + side * clearance, side);
+    const laneY = Math.round(inner.y + outward * Math.min(clearance, gap / 2));
+    const route = [outer, { x: outer.x, y: railY }, { x: sideX, y: railY }, { x: sideX, y: laneY }, { x: inner.x, y: laneY }, inner];
+    return startIsOuter ? route : route.reverse();
 }
 
 // Card sockets and couples set a line's direction; on another line it leaves at a right angle.
@@ -1064,8 +1095,12 @@ function insertGeneographWaypoint(connectionId, point, requestedSegmentIndex = n
     return true;
 }
 
-function geneoConnectionPreviewPoints(reference, end)
+// `target` is the point the preview ends on, when it is over one.
+function geneoConnectionPreviewPoints(reference, end, target = null)
 {
+    const route = target && geneoConnectionTargetKind(target) === 'visual'
+        && geneoSameSideRoute(reference, target, geneoConnectionToolStyle().width);
+    if (route) return route;
     const start = geneoConnectionPoint(reference);
     if (!end) return [start, start];
     if (Math.abs(start.x - end.x) < 4 || Math.abs(start.y - end.y) < 4) return [start, end];

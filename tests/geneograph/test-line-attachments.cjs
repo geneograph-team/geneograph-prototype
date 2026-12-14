@@ -116,6 +116,40 @@ assert.equal(reach({ connectionId: 'memo' }, { connectionId: 'childLine' }).kind
 assert.equal(run(`geneoConnectionCandidateExists({ nodeId: 'note', port: 'bottom' }, { connectionId: 'partners' }, 'visual')`), true);
 assert.equal(run(`geneoConnectionCandidateExists({ nodeId: 'note', port: 'bottom' }, { connectionId: 'partners', at: .2 }, 'visual')`), false);
 
+// A visual line between two top or two bottom sockets runs past both cards, not along their edges (#933).
+const sameSide = { ...before, nodes: [card('a', 0, 0), { ...card('b', 400, 0), height: 160 }], families: [], connections: [] };
+Object.assign(diagram, sameSide);
+const [cardA, cardB] = diagram.nodes;
+const join = (port, extra) => { diagram.connections = [line('same', 'visual', { nodeId: 'a', port }, { nodeId: 'b', port }, extra)]; return points('same'); };
+assert.deepEqual(join('top'), [{ x: 100, y: 0 }, { x: 100, y: -40 }, { x: 500, y: -40 }, { x: 500, y: 0 }]);
+assert.deepEqual(join('bottom'), [{ x: 100, y: 100 }, { x: 100, y: 200 }, { x: 500, y: 200 }, { x: 500, y: 160 }]);
+const manual = { route: { mode: 'manual', waypoints: [{ x: 300, y: 50 }] } };
+assert.deepEqual(join('top', manual), [{ x: 100, y: 0 }, { x: 300, y: 50 }, { x: 500, y: 0 }], 'a line bent by hand keeps its bends');
+cardB.y = -90;
+assert.deepEqual(join('top')[1], { x: 100, y: -130 }, 'the higher card sets the height');
+diagram.canvas.snapToGrid = true;
+assert.deepEqual(join('top')[1], { x: 100, y: -140 }, 'the grid never brings the line closer');
+diagram.canvas.snapToGrid = false;
+Object.assign(cardB, { x: 20, y: 300 });
+const stacked = join('top');
+assert.deepEqual(stacked, [{ x: 100, y: 0 }, { x: 100, y: -40 }, { x: 240, y: -40 }, { x: 240, y: 260 }, { x: 120, y: 260 }, { x: 120, y: 300 }], 'a card behind the other is reached around its side');
+diagram.connections[0] = line('same', 'visual', { nodeId: 'b', port: 'top' }, { nodeId: 'a', port: 'top' });
+assert.deepEqual(points('same'), [...stacked].reverse(), 'the direction does not change the route');
+Object.assign(cardB, { x: 400, y: 0 });
+context.state = { geneoTool: 'connect', geneoConnectionDraft: { nodeId: 'a', port: 'top' } };
+context.geneoConnectionToolStyle = () => ({ width: 2 });
+context.geneoSiblingFamilyForPerson = () => null;
+diagram.connections = [];
+const preview = purpose =>
+{
+    context.geneoConnectionToolRuntime = { purpose };
+    return run(`geneoConnectionPreviewPoints({ nodeId: 'a', port: 'top' }, { x: 500, y: 0 }, { nodeId: 'b', port: 'top' })`);
+};
+assert.deepEqual(preview('visual'), join('top'), 'the preview shows the line that will be drawn');
+diagram.connections = [];
+assert.equal(preview('automatic').length, 2, 'a family line keeps its preview');
+Object.assign(diagram, before);
+
 // While a connection is drawn, each point shows what it would make (#928).
 const targetKinds = (source, purpose = 'automatic') =>
 {

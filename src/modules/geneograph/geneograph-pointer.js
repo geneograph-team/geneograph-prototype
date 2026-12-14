@@ -791,7 +791,7 @@ function updateGeneographConnectionTip()
     const socketRect = target.element.getBoundingClientRect();
     const stageRect = main.querySelector('[data-geneo-stage]')?.getBoundingClientRect();
     const bounds = geneoCanvasRuntime.bounds || { left: 0, top: 0 };
-    const points = geneoConnectionPreviewPoints(state.geneoConnectionDraft, geneoConnectionPoint(target.reference));
+    const points = geneoConnectionPreviewPoints(state.geneoConnectionDraft, geneoConnectionPoint(target.reference), target.reference);
     const end = points.at(-1);
     const previous = points.at(-2);
     const zoom = state.geneoZoom / 100;
@@ -861,7 +861,7 @@ function setGeneographConnectionHoverTarget(element, reference = null)
     geneoCanvasRuntime.connectionHoverTarget = { element, reference };
     geneoCanvasRuntime.connectionPreviewPoint = geneoConnectionPoint(reference);
     main.querySelector('[data-geneo-connection-preview]')?.setAttribute('d',
-        geneoRoundedPolylinePath(geneoConnectionPreviewPoints(state.geneoConnectionDraft, geneoCanvasRuntime.connectionPreviewPoint), geneoConnectionToolStyle().cornerRadius));
+        geneoRoundedPolylinePath(geneoConnectionPreviewPoints(state.geneoConnectionDraft, geneoCanvasRuntime.connectionPreviewPoint, reference), geneoConnectionToolStyle().cornerRadius));
     updateGeneographConnectionTip();
 }
 
@@ -913,12 +913,12 @@ function updateGeneographConnectionPreview(event)
         const runtime = geneoCanvasRuntime;
         const update = () =>
         {
-            const point = geneoCanvasRuntime.connectionHoverTarget?.element?.isConnected
-                ? geneoConnectionPoint(geneoCanvasRuntime.connectionHoverTarget.reference)
-                : geneoPointerToCanvas({ clientX, clientY });
+            const hover = geneoCanvasRuntime.connectionHoverTarget;
+            const target = hover?.element?.isConnected ? hover.reference : null;
+            const point = target ? geneoConnectionPoint(target) : geneoPointerToCanvas({ clientX, clientY });
             geneoCanvasRuntime.connectionPreviewPoint = point;
             const preview = main.querySelector('[data-geneo-connection-preview]');
-            if (preview) preview.setAttribute('d', geneoRoundedPolylinePath(geneoConnectionPreviewPoints(state.geneoConnectionDraft, point), geneoConnectionToolStyle().cornerRadius));
+            if (preview) preview.setAttribute('d', geneoRoundedPolylinePath(geneoConnectionPreviewPoints(state.geneoConnectionDraft, point, target), geneoConnectionToolStyle().cornerRadius));
         };
         // Avoid replacing an active canvas drag observation with its preview callback.
         if (geneoPointerState || geneoImageCropRuntime?.drag || geneoLayerDrag
