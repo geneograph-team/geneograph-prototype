@@ -225,7 +225,7 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
         state.geneoView = 'home'; renderGeneographHome(); return;
     }
     const zoom = Math.max(.03, Math.min(1.8, state.geneoZoom / 100));
-    measure('sidebar', () => renderGeneographEditorSidebar(board));
+    measure('sidebar', () => geneoWithDiagramIndex(() => renderGeneographEditorSidebar(board)));
     const diagram = board.diagram;
     const bounds = measure('viewport', () => geneoDerivedCanvasBounds(diagram));
     geneoCanvasRuntime.bounds = bounds;
@@ -836,7 +836,7 @@ function refreshGeneographSidebarOnly({ action = 'layerFilter', preserveFocusSel
             return;
         }
         const sidebarScroll = sidebarEl.scrollTop || 0;
-        renderGeneographEditorSidebar(board, { listOnly });
+        geneoWithDiagramIndex(() => renderGeneographEditorSidebar(board, { listOnly }));
         bindGeneographSidebarControls({ listOnly });
         const nextSidebar = sidebar.querySelector('.geneo-sidebar');
         if (sidebarScroll && nextSidebar) nextSidebar.scrollTop = sidebarScroll;

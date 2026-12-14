@@ -50,13 +50,58 @@ function geneoLayoutNodeBounds(node)
 function geneoFamilyPartnerNodes(family, diagram)
 {
     if (!family || !diagram) return [];
-    const nodeById = id => diagram.nodes.find(node => node.id === id);
-    const line = diagram.connections?.find(connection => connection.kind === 'family-partner'
-        && connection.familyId === family.id && connection.source?.nodeId && connection.target?.nodeId);
+    const nodes = geneoDiagramIndexPart(diagram, 'nodes', () => geneoFirstByKey(diagram.nodes, node => node.id));
+    const personNodes = geneoDiagramIndexPart(diagram, 'personNodes', () => geneoFirstByKey(diagram.nodes, node => node.type === 'person' && node.personId));
+    const nodeById = id => nodes ? nodes.get(id) : diagram.nodes.find(node => node.id === id);
+    const line = geneoPartnerLine(diagram, family.id);
     const lineNodes = line ? [nodeById(line.source.nodeId), nodeById(line.target.nodeId)] : [];
     if (lineNodes.length && lineNodes.every(node => node?.type === 'person')) return lineNodes;
-    return (family.partnerIds || []).map(personId =>
-        diagram.nodes.find(node => node.type === 'person' && node.personId === personId)).filter(Boolean);
+    return (family.partnerIds || []).map(personId => personNodes ? personNodes.get(personId)
+        : diagram.nodes.find(node => node.type === 'person' && node.personId === personId)).filter(Boolean);
+}
+
+// The line between two cards that stands for a couple.
+function geneoPartnerLine(diagram, familyId)
+{
+    const isPartnerLine = connection => connection.kind === 'family-partner' && connection.source?.nodeId && connection.target?.nodeId;
+    const lines = geneoDiagramIndexPart(diagram, 'partnerLines',
+        () => geneoFirstByKey(diagram.connections, connection => isPartnerLine(connection) && connection.familyId));
+    return lines ? lines.get(familyId) : diagram.connections?.find(connection => connection.familyId === familyId && isPartnerLine(connection));
+}
+
+// Lookups shared by one pass over the open canvas, such as drawing its lines (#930). They live
+// only while `run` does, which must not change the canvas or wait for anything.
+let geneoDiagramIndex = null;
+
+function geneoWithDiagramIndex(run)
+{
+    const diagram = selectedGeneographDiagram();
+    if (!diagram || geneoDiagramIndex?.diagram === diagram) return run();
+    const outer = geneoDiagramIndex;
+    geneoDiagramIndex = { diagram, parts: new Map() };
+    try { return run(); }
+    finally { geneoDiagramIndex = outer; }
+}
+
+// One part of the shared lookups, built on first use, or null outside such a pass.
+function geneoDiagramIndexPart(diagram, name, build)
+{
+    if (!diagram || geneoDiagramIndex?.diagram !== diagram) return null;
+    const { parts } = geneoDiagramIndex;
+    if (!parts.has(name)) parts.set(name, build());
+    return parts.get(name);
+}
+
+// The first item wins, as it does when the list is searched.
+function geneoFirstByKey(items, keyOf)
+{
+    const found = new Map();
+    for (const item of items || [])
+    {
+        const key = keyOf(item);
+        if (key && !found.has(key)) found.set(key, item);
+    }
+    return found;
 }
 
 function geneoBoardContentBounds(diagram)

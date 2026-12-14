@@ -73,6 +73,30 @@ partners.route = { mode: 'auto', waypoints: [] };
 Object.assign(mother, { x: 0, width: 200 });
 assert.deepEqual(points('partners'), [{ x: 200, y: 50 }, { x: 600, y: 50 }]);
 
+// Lines drawn in one pass share their lookups; the routes stay the same as one by one (#930).
+const before = { nodes: diagram.nodes, families: diagram.families, connections: diagram.connections };
+Object.assign(diagram, { nodes: [], families: [], connections: [] });
+for (let row = 0; row < 6; row++)
+    for (let column = 0; column < 8; column++)
+        diagram.nodes.push({ ...card('g' + row + column, column * 260 + row * 37 % 90, row * 230 + column * 53 % 60), width: 120 + (row * 7 + column * 31) % 160 });
+for (let index = 0; index < 20; index++)
+{
+    const at = (row, column) => 'g' + row % 6 + column % 8, id = 'r' + index;
+    diagram.families.push({ id, partnerIds: ['p-' + at(index, index), 'p-' + at(index, index + 3)], children: [] });
+    diagram.connections.push(line('a' + id, 'family-partner', { nodeId: at(index, index), port: 'right' }, { nodeId: at(index, index + 3), port: 'left' }, { familyId: id }));
+    for (let child = 0; child <= index % 3; child++)
+        diagram.connections.push(line('c' + child + id, 'family-child', { familyId: id, port: 'bottom' }, { nodeId: at(index + 2, index + child * 2), port: 'top' }, { familyId: id }));
+}
+const allRoutes = `(() => { const routes = geneoFamilyChildBusGroupsBody(selectedGeneographDiagram());
+    return [routes.buses.map(bus => [bus.connectionIds, bus.railY]), [...routes.laneByConnection], selectedGeneographDiagram().connections.map(item => geneoConnectionPoints(item, routes))]; })()`;
+const apart = run(allRoutes);
+assert.ok(apart[0].length && apart[1].length && apart[2].some(route => route.length > 4), 'the sample has shared rails and detours');
+assert.deepEqual(run(`geneoWithDiagramIndex(() => ${allRoutes})`), apart);
+diagram.nodes.forEach(node => { node.x += node.id.charCodeAt(2) * 11 % 70; });
+assert.deepEqual(run(`geneoWithDiagramIndex(() => ${allRoutes})`), run(allRoutes), 'a later pass starts from the moved cards');
+assert.equal(run('geneoDiagramIndex'), null);
+Object.assign(diagram, before);
+
 const pick = (id, x, y, snap = 12) => run(`geneoLineReferenceAt([{ connection: getGeneographConnection('${id}'),
     points: geneoConnectionPoints(getGeneographConnection('${id}')) }], { x: ${x}, y: ${y} }, ${snap})`);
 assert.deepEqual(pick('partners', 405, 52), { familyId: 'f', port: 'bottom' }, 'the middle of a partner line is the family point');
@@ -152,8 +176,7 @@ const family = () => ({
 Object.assign(context, { toasts: [], undo: 0, geneoToast: (key, options) => context.toasts.push([key, options?.count]),
     geneoPushHistory: () => { context.undo++; }, touchGeneographBoard() {}, renderGeneographEditorPreserveScroll() {} });
 vm.runInContext(section(relationships, 'rebuildGeneographSiblingFamily', 'geneoVisualConnectionResult')
-    + section(relationships, 'makeGeneographConnectionsVisual', 'geneoRemoveUnattachedLines')
-    + section(read('geneograph-layout.js'), 'geneoFamilyPartnerNodes', 'geneoBoardContentBounds'), context);
+    + section(relationships, 'makeGeneographConnectionsVisual', 'geneoRemoveUnattachedLines'), context);
 const convert = ids =>
 {
     Object.assign(diagram, family());

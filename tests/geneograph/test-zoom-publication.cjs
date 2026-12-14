@@ -320,6 +320,7 @@ const geneoGridStep = () => 1;
 const geneoGridOrigin = v => v;
 const renderGeneographEditorPreserveCenter = () => {};
 const geneoFamilyJunction = () => ({ x: 0, y: 0 });
+const geneoWithDiagramIndex = run => run();
 let selectedNodes = new Set();
 let selectedConns = new Set();
 const diagram = {

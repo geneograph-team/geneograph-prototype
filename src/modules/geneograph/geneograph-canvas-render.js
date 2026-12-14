@@ -78,9 +78,9 @@ function renderGeneographConnectionGroup({ connection, selected, points, style, 
 
 function renderGeneographConnectors(liveSvg = null, { publish = true, affectedNodeIds = null, collectEntries = null } = {})
 {
-    if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure)
-        return renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affectedNodeIds, collectEntries);
-    return appPerf.geneoMeasure('routing', () => renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affectedNodeIds, collectEntries));
+    const render = () => geneoWithDiagramIndex(() =>
+        renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affectedNodeIds, collectEntries));
+    return typeof appPerf === 'undefined' || !appPerf.geneoMeasure ? render() : appPerf.geneoMeasure('routing', render);
 }
 
 function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affectedNodeIds = null, collectEntries = null)

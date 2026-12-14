@@ -456,6 +456,7 @@ With the Connect tool, sockets and the points in the middle of partner lines SHA
 #### Scenario: Large canvases
 - **WHEN** a line is started, refused, cancelled or left on a canvas with thousands of cards
 - **THEN** only its preview, the available points and the tool controls SHALL change, without redrawing cards, lines or the list of canvas items
+- **AND** finishing or undoing a line SHALL look up cards, families and obstacles once for the whole redraw, with the same routes as routing each line alone
 
 ### Requirement: List of canvas items
 The list SHALL present every item that matches the search and filters in canvas order, and SHALL keep only a bounded run of rows around its visible part in the page. All actions SHALL work with the whole list.

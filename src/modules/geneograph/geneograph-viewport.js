@@ -12,10 +12,10 @@ function geneoContentBounds(diagram = selectedGeneographDiagram())
     {
         (connection.route?.waypoints || []).forEach(point => extents.push(point));
     });
-    (diagram?.families || []).forEach(family =>
+    geneoWithDiagramIndex(() => (diagram?.families || []).forEach(family =>
     {
         if (family.partnerIds.length === 2) extents.push(geneoFamilyJunction(family.id));
-    });
+    }));
     if (!extents.length) return { left: -300, top: -220, right: 300, bottom: 220, width: 600, height: 440 };
     const xs = extents.map(point => point.x);
     const ys = extents.map(point => point.y);

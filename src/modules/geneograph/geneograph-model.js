@@ -1861,19 +1861,27 @@ function selectedGeneographDiagram()
     return selectedGeneographBoard()?.diagram || null;
 }
 
+function geneoDiagramItem(collection, id)
+{
+    const diagram = selectedGeneographDiagram();
+    const items = diagram?.[collection];
+    const indexed = geneoDiagramIndexPart(diagram, collection, () => geneoFirstByKey(items, item => item.id));
+    return (indexed ? indexed.get(id) : items?.find(item => item.id === id)) || null;
+}
+
 function getGeneographNode(nodeId)
 {
-    return selectedGeneographDiagram()?.nodes.find(node => node.id === nodeId) || null;
+    return geneoDiagramItem('nodes', nodeId);
 }
 
 function getGeneographConnection(connectionId)
 {
-    return selectedGeneographDiagram()?.connections.find(connection => connection.id === connectionId) || null;
+    return geneoDiagramItem('connections', connectionId);
 }
 
 function getGeneographPerson(personId)
 {
-    return selectedGeneographDiagram()?.people.find(person => person.id === personId) || null;
+    return geneoDiagramItem('people', personId);
 }
 
 function normalizeGeneographPersonNames(person = {})
@@ -1994,7 +2002,7 @@ function geneoPersonPlaceLabel(vital, person = null, vitalKey = '')
 
 function getGeneographFamily(familyId)
 {
-    return selectedGeneographDiagram()?.families.find(family => family.id === familyId) || null;
+    return geneoDiagramItem('families', familyId);
 }
 
 function normalizeGeneographIdArray(

@@ -9,6 +9,7 @@ const vm = require('node:vm');
 const { installI18n } = require('../shared/i18n-test-context.cjs');
 
 const context = installI18n(vm.createContext({
+    geneoDiagramIndexPart: () => null,
     window: { GENEO_SEED_BOARD_ASSETS: [], addEventListener() {} },
     t: text => text,
     // Canonical place reads; the owner lives in state-tree-core, outside this file set.

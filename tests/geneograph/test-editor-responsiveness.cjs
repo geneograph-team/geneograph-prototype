@@ -370,6 +370,7 @@ const geneoEffectiveCanvasTool = () => state.geneoTool;
 const renderGeneographEditorPreserveScroll = () => { fullRenders++; };
 const renderGeneoConnectionToolPanel = () => '';
 const renderGeneoCreationToolPanel = () => '';
+const geneoWithDiagramIndex = run => run();
 const renderGeneographEditorSidebar = () => { sidebarInner = { scrollTop: 0 }; };
 const bindGeneographSidebarControls = () => { sidebarBound++; };
 const renderGeneographInspector = () => '<aside class="geneo-inspector"></aside>';

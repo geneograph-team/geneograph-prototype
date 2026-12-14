@@ -11,12 +11,8 @@ function geneoCanvasPointForNode(node, port = 'bottom')
 
 function geneoPartnerConnectionForFamily(familyId)
 {
-    return selectedGeneographDiagram()?.connections.find(connection =>
-        connection.kind === 'family-partner'
-        && connection.familyId === familyId
-        && connection.source?.nodeId
-        && connection.target?.nodeId
-    ) || null;
+    const diagram = selectedGeneographDiagram();
+    return diagram && geneoPartnerLine(diagram, familyId) || null;
 }
 
 function geneoPolylineMidpoint(points)
@@ -234,12 +230,38 @@ function geneoConnectionEnds(connection, nodeFor = getGeneographNode)
         target: { ...target, port: distance > 0 ? 'left' : 'right' } };
 }
 
-function geneoAutomaticObstacleRects(diagram, excludedNodeIds)
+// The cards an automatic line keeps clear of. `span` limits them to those a line between its
+// `left` and `right` can touch.
+function geneoAutomaticObstacleRects(diagram, excludedNodeIds, span = null)
+{
+    const shared = geneoDiagramIndexPart(diagram, 'obstacles', () =>
+    {
+        const rects = geneoCollectObstacleRects(diagram);
+        return { rects, byLeft: [...rects].sort((a, b) => a.left - b.left),
+            width: rects.reduce((most, rect) => Math.max(most, rect.right - rect.left), 0) };
+    });
+    const allowed = rect => !excludedNodeIds?.has(rect.id);
+    if (!shared) return geneoCollectObstacleRects(diagram).filter(allowed);
+    if (!span) return shared.rects.filter(allowed);
+    const near = [];
+    let low = 0, high = shared.byLeft.length;
+    while (low < high)
+    {
+        const middle = low + high >> 1;
+        if (shared.byLeft[middle].left < span.left - shared.width) low = middle + 1;
+        else high = middle;
+    }
+    for (; shared.byLeft[low]?.left <= span.right; low++)
+        if (shared.byLeft[low].right >= span.left && allowed(shared.byLeft[low])) near.push(shared.byLeft[low]);
+    return near;
+}
+
+function geneoCollectObstacleRects(diagram)
 {
     const rects = [];
     for (const node of diagram?.nodes || [])
     {
-        if (!node || node.visible === false || node.type === 'panel' || excludedNodeIds?.has(node.id)) continue;
+        if (!node || node.visible === false || node.type === 'panel') continue;
         if (!Number.isFinite(node.x) || !Number.isFinite(node.y)
             || !Number.isFinite(node.width) || !Number.isFinite(node.height)) continue;
         rects.push({
@@ -354,6 +376,11 @@ function geneoDetourHorizontalPartnerRoute(start, end, sourcePort, targetPort, o
 
 function geneoFamilyChildBusGroups(diagram = selectedGeneographDiagram())
 {
+    return geneoWithDiagramIndex(() => geneoFamilyChildBusGroupsBody(diagram));
+}
+
+function geneoFamilyChildBusGroupsBody(diagram)
+{
     const candidates = new Map();
     for (const connection of diagram?.connections || [])
     {
@@ -406,7 +433,8 @@ function geneoFamilyChildBusGroups(diagram = selectedGeneographDiagram())
         let busClear = null;
         if (!Number.isFinite(savedRailY))
         {
-            const obstacles = geneoAutomaticObstacleRects(diagram, new Set(sourceNodes.map(node => node.id)));
+            const excluded = new Set(sourceNodes.map(node => node.id));
+            const obstacles = geneoAutomaticObstacleRects(diagram, excluded, { left: minX, right: maxX });
             busClear = candY => geneoFamilyChildRouteClear(obstacles, start, ends, minX, maxX, candY, group);
             if (!busClear(railY))
             {
@@ -416,7 +444,7 @@ function geneoFamilyChildBusGroups(diagram = selectedGeneographDiagram())
                 const floor = y => snap ? Math.floor(y / GENEO_GRID_SIZE) * GENEO_GRID_SIZE : Math.floor(y);
                 const ceil = y => snap ? Math.ceil(y / GENEO_GRID_SIZE) * GENEO_GRID_SIZE : Math.ceil(y);
                 const lanes = new Set([ceil(lowerBound), floor(upperBound)]);
-                for (const rect of obstacles)
+                for (const rect of geneoAutomaticObstacleRects(diagram, excluded))
                 {
                     lanes.add(floor(rect.top));
                     lanes.add(ceil(rect.bottom));
@@ -509,7 +537,8 @@ function geneoSingleChildRailClaim(connection, diagram)
         fixed: false,
         clear: candY =>
         {
-            obstacles ??= geneoAutomaticObstacleRects(diagram, new Set([...sourceNodes, ...targetNodes].map(node => node.id)));
+            obstacles ??= geneoAutomaticObstacleRects(diagram, new Set([...sourceNodes, ...targetNodes].map(node => node.id)),
+                { left: Math.min(start.x, end.x), right: Math.max(start.x, end.x) });
             return geneoFamilyChildRouteClear(obstacles, start, new Map([[connection.id, end]]),
                 Math.min(start.x, end.x), Math.max(start.x, end.x), candY, [connection]);
         }
@@ -617,9 +646,11 @@ function geneoConnectionPoints(connection, routes = null)
         geneoConnectionReferenceNodes(connection.source).forEach(node => excluded.add(node.id));
         geneoConnectionReferenceNodes(connection.target).forEach(node => excluded.add(node.id));
     }
-    const obstacles = geneoAutomaticObstacleRects(diagram, excluded);
-    const hits = geneoPolylineHitsObstacles(defaultPoints, obstacles);
+    const xs = defaultPoints.map(point => point.x);
+    const hits = geneoPolylineHitsObstacles(defaultPoints,
+        geneoAutomaticObstacleRects(diagram, excluded, { left: Math.min(...xs), right: Math.max(...xs) }));
     if (!hits.length) return defaultPoints;
+    const obstacles = geneoAutomaticObstacleRects(diagram, excluded);
 
     const snap = Boolean(diagram.canvas?.snapToGrid);
     if (connection.kind === 'family-partner')
