@@ -70,6 +70,21 @@ remain authoritative. Search indices SHALL be transient, not project data.
 - **THEN** the current relationship validation SHALL run against the
   canonical record without cloning or merging the person
 
+### Requirement: Compact Geneograph match cards
+Possible-match cards in the Geneograph Add person dialog SHALL show the
+photo, name, dates and place, and SHALL name only the evidence beyond the
+name: compatible dates, matching places or a family connection. The People
+dialog SHALL continue to list matching names with the other evidence.
+
+#### Scenario: Only the name matches
+- **WHEN** a Geneograph candidate has no evidence beyond its name
+- **THEN** its card SHALL have no evidence line and no empty space for one
+
+#### Scenario: Name and other evidence match
+- **WHEN** a Geneograph candidate also has a compatible date, matching place
+  or family connection
+- **THEN** its card SHALL list that evidence without the name label
+
 ### Requirement: Responsive suggestions
 The UI SHALL debounce matching input, preserve form focus and scroll, avoid
 unneeded card replacement, and keep selection while the candidate remains

@@ -165,14 +165,16 @@ function renderAddPersonPossibleMatchRow(
         <div>
           <strong data-user-content>${escapeHtml(displayName)}</strong><br>
           ${addPersonPossibleMatchMeta(person)}
-          ${renderAddPersonMatchEvidence(item)}
+          ${renderAddPersonMatchEvidence(item, { showNames: context !== 'geneograph' })}
         </div>
       </button>`;
 }
 
-function renderAddPersonMatchEvidence(item)
+// Geneograph cards leave out the name label: a match always starts from the name.
+function renderAddPersonMatchEvidence(item, { showNames = true } = {})
 {
-    const evidence = new Set((item.reasons || []).map(reason =>
+    const reasons = (item.reasons || []).filter(reason => showNames || reason.kind !== 'name');
+    const evidence = new Set(reasons.map(reason =>
         reason.kind === 'name'
             ? peopleText('relationships.namesAgree')
             : reason.kind === 'date'
