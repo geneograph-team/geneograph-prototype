@@ -2514,7 +2514,7 @@
     transform: none !important;
 }
 
-[data-geneo-stage] .geneo-node-person:is([data-geneo-detail="thumbnail"], [data-geneo-detail="label"], [data-geneo-detail="marker"]) .geneo-port {
+[data-geneo-stage]:not(.connection-tool) .geneo-node-person:is([data-geneo-detail="thumbnail"], [data-geneo-detail="label"], [data-geneo-detail="marker"]) .geneo-port {
     display: none;
 }
 
