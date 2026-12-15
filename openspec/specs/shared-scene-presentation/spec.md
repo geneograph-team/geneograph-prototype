@@ -382,6 +382,14 @@ Copy and paste, Duplicate and Cut and paste SHALL bring the lines among the obje
 - **THEN** each paste has its own partner line, child line and note line between the copies, and its own family of the copied people, in one Undo step
 - **AND** a line from a copied card to a card left behind is not copied
 
+### Requirement: Portrait cards keep a steady photo
+
+A person card in the Photo (portrait) style SHALL draw its photo or initials at one size and position for every card of the same size, whatever the name, the name size or the semantic stage, on the canvas and in exports; the photo SHALL NOT shrink to make room for text, and the card SHALL NOT grow. The name SHALL take at most two lines below the photo and end with an ellipsis when it needs more; dates and maiden names give way first. A card that shows less than the whole name SHALL offer it on pointer hover, and the inspector SHALL show it in full.
+
+#### Scenario: Long and short names at the largest name size
+- **WHEN** portrait cards of one size show "Новое дитя", "Д" and a long three-part name at the largest name size
+- **THEN** their photos have the same size and position, and the long name ends its last line with "…"
+
 ### Requirement: Place card content scales together
 
 A place card SHALL draw its icon, gap and name at one size that follows the chosen font size, vertically centered, on the canvas and in exports. Its icon SHALL be hideable in the item settings.

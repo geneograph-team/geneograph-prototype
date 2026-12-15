@@ -616,8 +616,10 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     const bleedInset = isCompactBleed && paint?.stroke?.enabled ? (paint.strokeWidth || 1) : 0;
     const portraitTarget = isPortrait && photo ? geneoPersonCardPhotoBaseSize(settings) : 0;
     const portraitMaxWidth = isPortrait && photo ? Math.max(0, width - pad * 2) : 0;
-    const portraitMinPhoto = isPortrait && photo ? Math.min(48, portraitTarget, portraitMaxWidth) : 0;
     const portraitInnerHeight = Math.max(0, height - pad * 2);
+    // A portrait keeps one photo size for every card of the same size, whatever
+    // the name; the name takes at most two lines below it (#952).
+    const portraitPhoto = isPortrait && photo ? Math.round(Math.min(portraitTarget, portraitMaxWidth, portraitInnerHeight)) : 0;
     let photoHeight = !photo || isPortrait ? 0
         : isCompactBleed
             ? Math.max(0, height - bleedInset * 2)
@@ -657,21 +659,34 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     const nameMeasure = measure(nameSize, metrics.weight);
     const maidenSize = full ? dateSize : Math.round(nameSize * 0.9);
     const maidenMeasure = measure(maidenSize, 500);
-    const surname = detail === 'identity' ? family : '';
     let dates = dateLines.length === 2 && dateMeasure(dateLines.join(' ')) <= textWidth
         ? [dateLines.join(' ')] : dateLines;
     const dateHeight = () => dates.length ? dates.length * dateSize * 1.3 + dates.length - 1 + 6 : 0;
     let nameLimit = isPortrait
-        ? (detail === 'marker' ? 0 : detail === 'thumbnail' ? 2 : detail === 'label' ? (metrics.labelInitials ? 1 : 4) : 3)
+        ? (detail === 'marker' ? 0 : detail === 'label' && metrics.labelInitials ? 1 : 2)
         : (detail === 'label' ? (metrics.labelInitials ? 1 : 2) : 6);
+    // A portrait name that needs more lines ends its last one with an ellipsis.
+    const nameLines = (lineWidth, limit) =>
+    {
+        const lines = scenePersonCardNameLines(nameText, lineWidth, limit, nameMeasure);
+        if (!isPortrait || !lines.length) return lines;
+        const words = String(nameText || '').trim().split(/\s+/u).filter(Boolean);
+        const shown = lines.join(' ').split(/\s+/u).filter(Boolean).length;
+        if (shown >= words.length || lines.at(-1).endsWith('…')) return lines;
+        const last = lines.length - 1;
+        const lastWidth = typeof lineWidth === 'function' ? lineWidth(last) : lineWidth;
+        const glyphs = Array.from([lines[last], ...words.slice(shown)].join(' '));
+        while (glyphs.length && nameMeasure(glyphs.join('').trimEnd() + '…') > lastWidth) glyphs.pop();
+        lines[last] = glyphs.join('').trimEnd() + '…';
+        return lines;
+    };
     let maidenRows = dated && maiden ? scenePersonCardNameLines(maiden, textWidth, 1, maidenMeasure) : [];
     const budget = isPortrait
-        ? Math.max(0, portraitInnerHeight - (photo ? portraitMinPhoto + contentGap : 0))
+        ? Math.max(0, portraitInnerHeight - (photo ? portraitPhoto + contentGap : 0))
         : Math.max(0, height - 4);
     const inlineGap = Math.max(6, Math.round(nameSize * 0.32));
     const prelimNameLimit = Math.min(nameLimit, Math.max(1, Math.floor(Math.max(0, budget - dateHeight()) / (nameSize * lineHeight))));
-    const prelimNameLines = detail !== 'marker'
-        ? scenePersonCardNameLines(nameText, textWidth, prelimNameLimit, nameMeasure, surname) : [];
+    const prelimNameLines = detail !== 'marker' ? nameLines(textWidth, prelimNameLimit) : [];
     const maidenFitsFull = maidenRows.length === 1 && maidenRows[0] === maiden;
     const canInlineMaiden = maidenFitsFull && prelimNameLines.length > 0
         && nameMeasure(prelimNameLines.at(-1)) + inlineGap + maidenMeasure(maidenRows[0]) <= textWidth;
@@ -684,7 +699,7 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     nameLimit = Math.min(nameLimit, Math.max(1, Math.floor(textBudget / (nameSize * lineHeight))));
     if (detail !== 'marker')
     {
-        const finalNameLines = scenePersonCardNameLines(nameText, textWidth, nameLimit, nameMeasure, surname);
+        const finalNameLines = nameLines(textWidth, nameLimit);
         for (const text of finalNameLines)
             add(text, nameSize, metrics.weight, info.textColor, 'name');
         const inlineNow = maidenFitsFull && maidenRows.length === 1 && finalNameLines.length > 0
@@ -710,13 +725,7 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     if (isPortrait)
     {
         const idleTextHeight = rowsBlockHeight(rows);
-        if (photo)
-        {
-            const availForPhoto = Math.max(portraitMinPhoto,
-                portraitInnerHeight - (idleTextHeight > 0 ? contentGap + idleTextHeight : 0));
-            photoSize = Math.max(0, Math.round(Math.min(portraitTarget, portraitMaxWidth, availForPhoto)));
-            photoHeight = photoSize;
-        }
+        photoSize = photoHeight = portraitPhoto;
         const combinedHeight = photoSize + (photoSize > 0 && idleTextHeight > 0 ? contentGap : 0) + idleTextHeight;
         if (photoSize > 0)
         {
@@ -850,8 +859,7 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
                 const template = Array.from({ length: count }, () => ({ ...nameRows[0] }));
                 const slots = positionRows([...template, ...otherRows], portraitFixedTextTop);
                 if (isPortrait && portraitFixedTextTop !== null && portraitFixedTextTop + rowsBlockHeight(slots) > y + height - 2) continue;
-                const lines = scenePersonCardNameLines(nameText, index => laneFor(slots[index]).width,
-                    count, nameMeasure, surname);
+                const lines = nameLines(index => laneFor(slots[index]).width, count);
                 if (lines.length !== count) continue;
                 const candidate = positionRows([...lines.map((text, index) => ({ ...template[index], text })), ...otherRows], portraitFixedTextTop)
                     .map(fitRow);
@@ -880,6 +888,9 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
         initialsFont: '700 ' + Math.min(metrics.initials, avatarMinDim * .65) + 'px Inter, system-ui, sans-serif',
         initialsSize: Math.min(metrics.initials, avatarMinDim * .65), initialsWeight: 700,
         nameText, nameFont: metrics.weight + ' ' + nameSize + 'px Inter, system-ui, sans-serif',
+        // The whole name, offered on hover when the card shows less of it.
+        nameTruncated: chartRows.filter(row => row.role === 'name').map(row => row.text).join(' ') !== info.nameText,
+        fullName: info.nameText,
         nameX: chartRows[0]?.x ?? x + width / 2, nameY: chartRows[0]?.y ?? center,
         available: chartRows[0]?.available ?? textWidth, align, weight: metrics.weight, detailsFontSize: dateSize
     };
@@ -1812,10 +1823,22 @@ function geneoConnectLineAt(scene, event)
     return geneoLineReferenceAt(lines, geneoPointerToCanvas(event), 12 / Math.max(.03, state.geneoZoom / 100));
 }
 
+// A person card that shows less than the whole name offers it on hover (#952).
+function geneoShowCardNameTitle(scene, event)
+{
+    const hit = event && scene.stage.contains(event.target) ? geneoPickCanvasCard(scene, geneoPointerToCanvas(event), -Infinity) : null;
+    const info = hit?.node.type === 'person' ? scene.cardPaintCache?.get(hit.key)?.personInfo : null;
+    const title = info?.nameTruncated ? info.fullName : '';
+    if ((scene.stage.getAttribute('title') || '') === title) return;
+    if (title) scene.stage.setAttribute('title', title);
+    else scene.stage.removeAttribute('title');
+}
+
 // Marks the line that a click would select: one branch, or a shared family line with its branches.
 function geneoHoverCanvasEdge(scene, event = null)
 {
     const hovering = event && event.pointerType !== 'touch' && !event.buttons && !geneoPointerState;
+    geneoShowCardNameTitle(scene, hovering ? event : null);
     const socket = hovering ? geneoConnectSocketAt(scene, event) : null;
     const socketCard = hovering ? geneoSocketHoverCardAt(scene, event, socket) : null;
     if ((scene.socketHoverCard || null) !== socketCard)

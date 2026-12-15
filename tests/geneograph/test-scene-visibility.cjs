@@ -419,7 +419,7 @@ const edgeClicks = [];
 ctx.edgeClickTarget = { closest: () => null };
 ctx.geneoPointerToCanvas = () => ({ x: 10, y: 0 });
 ctx.handleGeneographFamilyBusSelection = (_event, path) => edgeClicks.push(path);
-ctx.edgeInputStage = { isConnected: true, contains: () => true };
+ctx.edgeInputStage = { isConnected: true, contains: () => true, getAttribute: () => null };
 ctx.busPath = busPath;
 run(`
     Object.assign(paintScene, {stage: edgeInputStage, diagram, nodeById: new Map(),

@@ -275,12 +275,12 @@ const portraitLongPerson = {
     death: { first: { year: 1950, month: 11, day: 4 } }
 };
 for (const [detail, scale, maxNameLines, expectPhoto] of [
-    ['full', 1, 3, true],
-    ['short', .82, 3, true],
-    ['compact', .65, 3, true],
-    ['identity', .45, 3, true],
+    ['full', 1, 2, true],
+    ['short', .82, 2, true],
+    ['compact', .65, 2, true],
+    ['identity', .45, 2, true],
     ['thumbnail', .30, 2, true],
-    ['label', .20, 3, false],
+    ['label', .20, 2, false],
     ['marker', .15, 0, false]
 ])
 {
@@ -324,13 +324,26 @@ const portraitThumb32 = context.geneoChartCardDescriptor(portraitNode, portraitL
     metrics(280, 400, 'thumbnail', 0.32, false));
 assert.equal(portraitThumb32.chartRows[0].size, 40, 'portrait thumbnail uses smaller 40px font at 30-35% zoom');
 
-// Shorter Portrait card reduces photo size to accommodate text rather than shrinking the name.
+// A portrait photo keeps one size on cards of one size, whatever the name or the
+// name size; the name takes at most two lines and ends with an ellipsis (#952).
 const portraitShortCard = context.geneoChartCardDescriptor({ ...portraitNode, height: 300 }, portraitLongPerson, {}, {}, portraitSettings,
     { ...chartInfo, nameText: 'Елизавета Ивановна Подгорная-Воскресенская', align: 'center', showPhoto: true },
     metrics(280, 300, 'full', 1, false));
-assert.ok(portraitShortCard.avatarSize < 200 && portraitShortCard.avatarSize >= 48,
-    'short portrait card reduces photo size to fit text');
-assert.equal(portraitShortCard.chartRows.find(row => row.role === 'name').size, 18, 'name keeps full font size when photo reduces');
+assert.equal(portraitShortCard.avatarSize, 200, 'a short portrait card keeps its photo size');
+assert.equal(portraitShortCard.chartRows.find(row => row.role === 'name').size, 18, 'and the name its font size');
+assert.ok(portraitShortCard.chartRows.every(row => row.y + row.height / 2 <= portraitNode.y + 300), 'the text stays on the card');
+const largeName = { ...portraitSettings, nameFontSize: 32 };
+const portraitSizes = [['Новое дитя', 'Новое', 'дитя'], ['Д', 'Д', ''], ['Елизавета Ивановна Подгорная-Воскресенская', 'Елизавета', 'Подгорная-Воскресенская']]
+    .map(([nameText, first, last]) => context.geneoChartCardDescriptor({ x: 0, y: 0, width: 180, height: 240 },
+        { names: { first, last }, livingStatus: 'Living' }, {}, {}, largeName,
+        { ...chartInfo, nameText, align: 'center', showPhoto: true }, metrics(180, 240, 'full', 1, false)));
+assert.equal(new Set(portraitSizes.map(card => card.avatarSize)).size, 1, 'one photo size for every name at the largest name size');
+assert.equal(new Set(portraitSizes.map(card => card.avatarY)).size, 1, 'and one photo position');
+const longName = portraitSizes[2].chartRows.filter(row => row.role === 'name');
+assert.ok(longName.length <= 2 && longName.at(-1).text.endsWith('…'), 'a long name ends its second line with an ellipsis');
+assert.equal(portraitSizes[2].nameTruncated, true);
+assert.equal(portraitSizes[2].fullName, 'Елизавета Ивановна Подгорная-Воскресенская', 'the whole name is offered on hover');
+assert.equal(portraitSizes[1].nameTruncated, false);
 
 // Portrait honors left/center/right text alignment and centers vertically when photo is disabled.
 for (const alignment of ['left', 'center', 'right'])
