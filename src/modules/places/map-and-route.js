@@ -42,19 +42,29 @@ function createPlaceMapMarker(place, context = placesMapMarkerContext())
 {
     const latLng = placeLatLng(place);
     if (!latLng || !placesMapReady()) return null;
+    // Pins outlive a switch between Places and Origins, so the mode is read on use.
     const marker = placesMapAdapter.createMarker(placesMapRuntime.map, latLng, {
         className: 'places-map-marker-icon',
-        selected: place.id === state.selectedPlaceId,
-        onSelect: () => selectPlace(place.id, { source: 'map', focusMap: false }),
-        tooltipHtml: () => placeMapMarkerTooltipHtml(getPlace(place.id) || place)
+        selected: place.id === placesMapSelectedPlaceId(),
+        onSelect: () => placesOriginsActive() ? selectPlacesOriginsPlace(place.id)
+            : selectPlace(place.id, { source: 'map', focusMap: false }),
+        tooltipHtml: () => placesOriginsActive() ? placesOriginsMarkerTooltipHtml(getPlace(place.id) || place)
+            : placeMapMarkerTooltipHtml(getPlace(place.id) || place)
     });
     if (context) paintPlaceMapMarker(marker, place, context);
     return marker;
 }
 
+// The highlighted pin: the selected place, or in Origins the selected birthplace.
+function placesMapSelectedPlaceId()
+{
+    return placesOriginsActive() ? placesOriginsView().placeId : state.selectedPlaceId;
+}
+
 // What every pin needs from the visible journeys and Colour by, computed once per paint pass.
 function placesMapMarkerContext()
 {
+    if (placesOriginsActive()) return placesOriginsMarkerContext();
     const journeys = placesMapJourneyState();
     return {
         journeys,
@@ -103,6 +113,11 @@ function placeMapMarkerColorSlot(place, context)
 
 function paintPlaceMapMarker(marker, place, context)
 {
+    if (context.origins)
+    {
+        paintPlacesOriginsMarker(marker, place, context);
+        return;
+    }
     const element = marker?.getElement();
     if (!element) return;
     const selected = place.id === state.selectedPlaceId;
@@ -513,7 +528,7 @@ function updatePlacesMapData(places, { force = false } = {})
     const key = JSON.stringify([placesMapDataKey(list), state.language, list.map(place => place.name)]);
     if (!force && key === placesMapRuntime.mountedListKey)
     {
-        updatePlacesMapSelection(state.selectedPlaceId);
+        updatePlacesMapSelection(placesMapSelectedPlaceId());
         renderPlacesJourneyLayer();
         return;
     }
@@ -527,7 +542,7 @@ function updatePlacesMapData(places, { force = false } = {})
         if (marker) placesMapRuntime.markersById.set(place.id, marker);
     });
     placesMapRuntime.mountedListKey = key;
-    updatePlacesMapSelection(state.selectedPlaceId);
+    updatePlacesMapSelection(placesMapSelectedPlaceId());
     renderPlacesJourneyLayer();
     updatePlacesJourneyControl();
     updatePlacesMapToolControls();
@@ -551,7 +566,7 @@ function updatePlacesMapAfterMatching(list)
             if (marker) placesMapRuntime.markersById.set(place.id, marker);
         }
     placesMapRuntime.mountedListKey = JSON.stringify([placesMapDataKey(list), state.language, list.map(place => place.name)]);
-    updatePlacesMapSelection(state.selectedPlaceId);
+    updatePlacesMapSelection(placesMapSelectedPlaceId());
     renderPlacesJourneyLayer();
     updatePlacesJourneyControl();
     updatePlacesMapToolControls();
@@ -683,6 +698,11 @@ function renderPlacesJourneyLayer()
     repaintPlacesMapMarkers(context);
     const theme = placeJourneyCurrentTheme();
     const casing = placeJourneyCasing(theme);
+    if (context.origins)
+    {
+        placesMapAdapter.setJourneyLines(map, placesOriginsLineFeatures(context, theme), casing);
+        return;
+    }
     const visible = context.journeys.derived.filter(derived => derived.stops.length >= 2);
     const features = visible.flatMap((derived, index) =>
     {

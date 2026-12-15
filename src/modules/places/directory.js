@@ -944,9 +944,11 @@ function renderPlacesInspectorAside(place, pair, owners)
 
 function renderPlacesInspectorAsideWithDiagnosticsBody(place, pair = null, owners)
 {
+    const origins = !pair && placesOriginsActive();
+    const label = pair ? 'directory.possibleDuplicate' : origins ? 'origins.title' : 'inspector.selectedPlace';
     return `<aside class="places-inspector ${state.placesInspectorCollapsed ? 'collapsed' : 'side-panel'}" data-places-inspector
-        aria-label="${escapeHtml(placesText(pair ? 'directory.possibleDuplicate' : 'inspector.selectedPlace'))}">${pair
-            ? renderPlacesDuplicateInspector(pair) : renderPlacesInspector(place, owners)}</aside>`;
+        aria-label="${escapeHtml(placesText(label))}">${pair
+            ? renderPlacesDuplicateInspector(pair) : origins ? renderPlacesOriginsInspector() : renderPlacesInspector(place, owners)}</aside>`;
 }
 
 // Search matches stored and displayed names, so either language finds a translated sample place.
@@ -1446,11 +1448,14 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
         return;
     }
 
+    const origins = placesOriginsActive();
+    if (origins) state.placesViewMode = 'map';
     list ??= filteredPlaces();
     if (list.length) owners ??= projectPlaceReferenceOwners(currentProjectId());
 
     const selected =
         selectedPlaceFromVisibleList(list);
+    const mapPlaces = origins ? placesOriginsPlaces() : list;
 
     const isPlacesListView =
         state.placesViewMode === 'list';
@@ -1469,6 +1474,7 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
               <div
                 class="places-toolbar module-toolbar"
                 aria-label="${escapeHtml(placesText('toolbar.controls'))}">
+                ${origins ? '' : `
                 ${renderModuleSearchToggle({ inputId: 'placesSearch', label: placesText('toolbar.search'), hasQuery: Boolean(state.placesSearch?.trim()) })}
                 <label
                   class="app-search-field"
@@ -1519,7 +1525,10 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
                     ${icon.list}
                   </button>
                 </div>
+                `}
                 <div class="module-toolbar-actions">
+                  ${renderPlacesMapModeSwitch()}
+                  ${origins ? '' : `
                   <button
                     class="button secondary module-toolbar-secondary places-journeys-toolbar-button ${journeysShown ? 'active' : ''}"
                     type="button"
@@ -1539,17 +1548,18 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
                     ${icon.plus}
                     <span class="module-toolbar-label">${escapeHtml(placesText('editor.addPlace'))}</span>
                   </button>
+                  `}
                 </div>
               </div>
 
-              ${renderPlacesActiveFilters()}
+              ${origins ? '' : renderPlacesActiveFilters()}
 
               ${
                     state.placesViewMode === 'list'
                         ? renderPlacesListPanel(list, owners)
                         : `
                     <div class="places-content map">
-                      ${renderPlacesMapShell(list)}
+                      ${renderPlacesMapShell(mapPlaces)}
                     </div>
                   `
                 }
@@ -1562,7 +1572,8 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
     replacePlacesMainMarkup(markup);
     bindPlacesControls(list);
     mountPlacesMobileDetailsClose();
-    if (state.placesViewMode === 'map') schedulePlacesMapMount(list);
+    if (state.placesViewMode === 'map') schedulePlacesMapMount(mapPlaces);
+    fitPlacesMapToOriginsWhenReady();
 }
 
 function replacePlacesMainMarkup(markup)
@@ -1954,7 +1965,7 @@ function renderPlacesMapShell(list)
             class="places-vector-map">
           </div>
 
-          ${renderPlacesJourneyPanel()}
+          ${placesOriginsActive() ? renderPlacesOriginsMapNote() : renderPlacesJourneyPanel()}
 
           <div class="places-map-navigation-wrap">
             <div

@@ -683,7 +683,8 @@ function rerenderPlacesInspector({
     const pair = state.placesView === 'review' && state.selectedPlaceReviewPairKey
         ? getPlaceDuplicatePairs().find(item => item.key === state.selectedPlaceReviewPairKey) : null;
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Places');
-    const render = () => pair ? renderPlacesDuplicateInspector(pair) : renderPlacesInspector(getPlace(state.selectedPlaceId));
+    const render = () => pair ? renderPlacesDuplicateInspector(pair)
+        : placesOriginsActive() ? renderPlacesOriginsInspector() : renderPlacesInspector(getPlace(state.selectedPlaceId));
     const markup = trace ? appPerf.measure(trace, 'evidence', render) : render();
     const mount = () => { inspector.innerHTML = markup; };
     if (trace) appPerf.measure(trace, 'dom', mount);
@@ -692,6 +693,7 @@ function rerenderPlacesInspector({
     bindPlacesInspectorControls(
         inspector
     );
+    bindPlacesOriginsControls(inspector);
 
     if (preserveScroll)
     {
@@ -773,6 +775,28 @@ function renderPlaceAttention({
     </div>`;
 }
 
+// The collapsed Places details panel, shared by the place inspector and Origins.
+function renderPlacesInspectorRestoreButton()
+{
+    return `
+      <button
+        class="
+          people-collapse-button
+          person-sidebar-restore-button
+          albums-detail-restore
+          sidebar-toggle-icon
+          sidebar-toggle-icon-restore
+        "
+        type="button"
+        data-places-inspector-toggle
+        aria-label="${escapeHtml(placesText('inspector.expand'))}"
+        aria-expanded="false"
+        title="${escapeHtml(placesText('inspector.expand'))}">
+        ${icon.doublechevronSidebar}
+      </button>
+    `;
+}
+
 function renderPlacesInspector(
     place, owners
 )
@@ -781,23 +805,7 @@ function renderPlacesInspector(
         state.placesInspectorCollapsed
     )
     {
-        return `
-          <button
-            class="
-              people-collapse-button
-              person-sidebar-restore-button
-              albums-detail-restore
-              sidebar-toggle-icon
-              sidebar-toggle-icon-restore
-            "
-            type="button"
-            data-places-inspector-toggle
-            aria-label="${escapeHtml(placesText('inspector.expand'))}"
-            aria-expanded="false"
-            title="${escapeHtml(placesText('inspector.expand'))}">
-            ${icon.doublechevronSidebar}
-          </button>
-        `;
+        return renderPlacesInspectorRestoreButton();
     }
 
     const collapseButton = sidePanelPinButton('people-collapse-button people-sidebar-toggle-icon albums-detail-collapse');

@@ -480,6 +480,93 @@
     "prussia": "Prussia",
     "ddr": "East Germany"
   },
+  "origins": {
+    "modeLabel": "Map view",
+    "modes": {
+      "places": "Places",
+      "origins": "Origins"
+    },
+    "title": "Origins",
+    "subtitle": "Where {{name}}'s ancestors were born",
+    "noPeople": "Add people to see where their ancestors were born.",
+    "noParents": "No parents are recorded for {{name}} yet. Add parents in the Family Tree to see where the family came from.",
+    "focus": {
+      "bornYearPlace": "Born {{year}} · {{place}}",
+      "bornPlace": "Born in {{place}}",
+      "noBirthplace": "No birthplace on the map",
+      "change": "Change",
+      "pickerSubtitle": "Origins shows where this person's ancestors were born.",
+      "followsTree": "Starts from the Family Tree focus person.",
+      "chosen": "Chosen here.",
+      "useTree": "Use the Family Tree focus person"
+    },
+    "generations": "Generations",
+    "generationNames": {
+      "1": "Parents",
+      "2": "Grandparents",
+      "3": "Great-grandparents",
+      "great": "{{count}}× great-grandparents"
+    },
+    "backTo": {
+      "1": "Back to parents",
+      "2": "Back to grandparents",
+      "3": "Back to great-grandparents",
+      "great": "Back to {{count}}× great-grandparents"
+    },
+    "counts_one": "{{count}} ancestor · {{mapped}} on the map",
+    "counts_other": "{{count}} ancestors · {{mapped}} on the map",
+    "highlights": {
+      "title": "What stands out",
+      "allNear_one": "The mapped ancestor was born within {{km}} km of {{place}}.",
+      "allNear_other": "All {{count}} mapped ancestors were born within {{km}} km of {{place}}.",
+      "branchNear_one": "{{name}}'s line was born within {{km}} km of {{place}} for {{count}} generation.",
+      "branchNear_other": "{{name}}'s line was born within {{km}} km of {{place}} for {{count}} generations.",
+      "farthest": "Farthest birthplace: {{place}}, about {{km}} km from {{from}}.",
+      "countries_one": "Birthplaces span {{count}} country: {{list}}.",
+      "countries_other": "Birthplaces span {{count}} countries: {{list}}.",
+      "gap": "{{name}} has no birthplace on the map, so that part of the line is dashed."
+    },
+    "branches": {
+      "title": "Family lines",
+      "hint": "Select a line to show it on its own.",
+      "people_one": "{{count}} person",
+      "people_other": "{{count}} people",
+      "noBirthplaces": "No birthplaces on the map"
+    },
+    "relations": {
+      "father": {
+        "father": "Father's father",
+        "mother": "Father's mother",
+        "parent": "Father's parent"
+      },
+      "mother": {
+        "father": "Mother's father",
+        "mother": "Mother's mother",
+        "parent": "Mother's parent"
+      },
+      "parent": {
+        "father": "Parent's father",
+        "mother": "Parent's mother",
+        "parent": "Parent's parent"
+      }
+    },
+    "bornIn": "Born in",
+    "unknownBirthplace": "Not known",
+    "missing_one": "{{count}} ancestor has no birthplace on the map.",
+    "missing_other": "{{count}} ancestors have no birthplace on the map.",
+    "place": {
+      "bornHere": "Born here",
+      "bornHereList": "Born here: {{list}}",
+      "focusBornHere": "{{name}} was born here.",
+      "open": "Open in Places",
+      "close": "Close"
+    },
+    "note": {
+      "lines": "Lines run from parent to child, ending at {{name}}.",
+      "gap": "Dashed: skips an ancestor with no birthplace."
+    },
+    "fitMap": "Show all birthplaces"
+  },
   "journeys": {
     "title": "Journeys",
     "toolbarActive_one": "Journeys, {{count}} shown",

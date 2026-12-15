@@ -79,6 +79,7 @@ context.restorePlaceEditorReviewContext = () => {};
 context.openPlaceModal = (_id, options) => { reopened = options.draft; };
 context.updatePlacesMapSelection = () => {};
 context.renderPlacesJourneyLayer = () => {};
+context.placesOriginsActive = () => false;
 context.renderPlaceAreaOverlays = () => {};
 context.updatePlacesJourneyControl = () => {};
 context.placeHasCoordinates = () => false;

@@ -351,8 +351,13 @@ function updatePlacesMapToolControls()
     const centerSelected = main.querySelector('[data-map-fit]');
     if (centerSelected)
     {
+        // In Origins the button fits the map to every birthplace shown.
+        const origins = placesOriginsActive();
         centerSelected.disabled = !placesMapReady()
-            || !placeHasCoordinates(getPlace(state.selectedPlaceId));
+            || (origins ? !placesOriginsPlaces().length : !placeHasCoordinates(getPlace(state.selectedPlaceId)));
+        const label = placesText(origins ? 'origins.fitMap' : 'directory.centreMapOnSelectedPlace');
+        centerSelected.setAttribute('aria-label', label);
+        centerSelected.title = label;
     }
 
     const draft = placeEditorDraft;

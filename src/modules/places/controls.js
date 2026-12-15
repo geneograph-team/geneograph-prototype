@@ -133,6 +133,8 @@ function bindPlacesControls(list)
     bindPlacesJourneyPanel(main.querySelector('[data-places-journey-panel]'));
     bindPlacesMapLegend(main.querySelector('#placesMapInfoPanel'));
     bindPlacesInspectorControls(main.querySelector('[data-places-inspector]') || main);
+    bindPlacesMapModeSwitch(main);
+    bindPlacesOriginsControls(main.querySelector('[data-places-inspector]'));
     if (state.placesViewMode === 'map')
     {
         bindPlacesMapEditingControls();
@@ -140,6 +142,11 @@ function bindPlacesControls(list)
         main.querySelector('[data-map-zoom-out]')?.addEventListener('click', () => placesMapRuntime.map?.zoomOut());
         main.querySelector('[data-map-fit]')?.addEventListener('click', () =>
         {
+            if (placesOriginsActive())
+            {
+                fitPlacesMap(placesOriginsPlaces());
+                return;
+            }
             const selected = getPlace(state.selectedPlaceId);
             if (placesMapReady() && placeHasCoordinates(selected))
             {

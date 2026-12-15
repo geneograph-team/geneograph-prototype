@@ -929,6 +929,17 @@ function selectPlaceWithDiagnosticsBody(
         return;
     }
 
+    // Choosing one place leaves Origins for the ordinary Places view of that place.
+    if (placesOriginsActive())
+    {
+        state.placesMapMode = 'places';
+        state.selectedPlaceId = place.id;
+        placesMapRuntime.pendingOriginsFit = false;
+        placesMapRuntime.pendingFocusPlaceId = focusMap && placeHasCoordinates(place) ? place.id : null;
+        renderPlacesMain();
+        return;
+    }
+
     state.selectedPlaceReviewPairKey = '';
 
     const placeChanged =

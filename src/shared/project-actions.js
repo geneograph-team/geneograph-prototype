@@ -312,6 +312,7 @@ function deleteProject(projectId)
 
     delete state.treeProjectViews[project.id];
     delete state.placesJourneyViews[project.id];
+    delete state.placesOriginsViews[project.id];
     deletedBoardIds.forEach(boardId =>
     {
         delete state.geneoBoardViewports[boardId];
