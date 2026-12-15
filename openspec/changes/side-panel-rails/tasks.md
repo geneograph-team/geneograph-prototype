@@ -6,6 +6,7 @@
 - [x] 1.4 Panel pin replaces the » collapse button in Family Tree, People, People review, Albums, Archive and Places; unused collapse strings removed
 - [x] 1.5 Double-click on People rows opens the folded panel
 - [x] 1.6 Tour shows the full sidebar; tablet and phone layouts unchanged
+- [x] 1.7 Projects views (library and overview) always keep the full sidebar, without a pin
 
 ## 2. Strings and checks
 

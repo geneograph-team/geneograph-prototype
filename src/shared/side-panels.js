@@ -110,7 +110,9 @@ function sidePanelIsRail(side)
 function applySidePanelState()
 {
     const body = document.body;
-    const leftAvailable = !workspace.classList.contains('no-sidebar') && Boolean(sidebar.querySelector('.side-link'));
+    // The Projects views (library and project overview) always keep the full sidebar.
+    const leftAvailable = state.activeModule !== 'Projects'
+        && !workspace.classList.contains('no-sidebar') && Boolean(sidebar.querySelector('.side-link'));
     const rightAvailable = Boolean(sidePanelDetails()?.getClientRects().length);
     body.classList.toggle('side-left-rail', leftAvailable && !sidePanelRuntime.pinned.left);
     body.classList.toggle('side-right-rail', rightAvailable && !sidePanelRuntime.pinned.right);

@@ -2,7 +2,7 @@
 
 ### Requirement: Side panels fold to rails
 
-Above the tablet breakpoint, the navigation sidebar and the details panel of Family Tree, People, People review, Albums, Archive and Places SHALL each be either pinned (shown at full width in the layout) or folded to a 56 px rail. A folded side SHALL open over the content without moving it. At or below the tablet breakpoint, and while the guided tour is open, the existing layouts SHALL apply.
+Above the tablet breakpoint, the navigation sidebar and the details panel of Family Tree, People, People review, Albums, Archive and Places SHALL each be either pinned (shown at full width in the layout) or folded to a 56 px rail. A folded side SHALL open over the content without moving it. The Projects views (project library and project overview) SHALL always show the full navigation sidebar without a pin. At or below the tablet breakpoint, and while the guided tour is open, the existing layouts SHALL apply.
 
 #### Scenario: Opening a folded side
 
