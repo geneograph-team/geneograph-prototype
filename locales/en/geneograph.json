@@ -1376,6 +1376,11 @@
     "differs": "Differs from Notes",
     "changed": "The note changed since this review opened. Check the latest values and choose again.",
     "unavailable": "There is nothing left to sync for this note.",
+    "copiedFrom": "Copied from here",
+    "replaced": "Will be replaced",
+    "unchanged_one": "{{count}} unchanged paragraph",
+    "unchanged_other": "{{count}} unchanged paragraphs",
+    "showUnchanged": "Show",
     "fields": {
       "title": "Title",
       "content": "Content"

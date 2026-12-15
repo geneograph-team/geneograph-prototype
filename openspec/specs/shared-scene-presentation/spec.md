@@ -257,7 +257,9 @@ A sticky SHALL be able to link to a project note of the same project. The sticky
 
 #### Scenario: Sync with Notes
 - **WHEN** a user opens Sync with Notes from the inspector row or the context menu of a sticky that differs
-- **THEN** the review lists the title and the content that differ with both values and their formatting, with no direction chosen
+- **THEN** the review lists the title and the content that differ, each as two panes, On canvas and In Notes, with their formatting and the arrows of the other sync reviews between them, and no direction chosen
+- **AND** paragraphs line up across the panes in one scroll, a paragraph that differs is tinted on both sides with its differing words highlighted, a paragraph on only one side leaves a gap on the other, and longer stretches of unchanged paragraphs fold into a line that shows them
+- **AND** choosing a direction marks one pane as copied from and the other as replaced, and choosing it again clears it
 - **AND** applying copies each chosen field in its direction and leaves other fields and note data unchanged, Cancel changes nothing, and a review that is out of date shows the latest values instead of applying
 - **AND** one board Undo step restores both records while the note still has the content the sync left, otherwise the step is skipped with a message
 

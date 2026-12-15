@@ -2,7 +2,7 @@
 
 // Stickies linked to project notes (#756, #757, #758, #862): their own title and
 // text, the differences from the note, the reviewed sync in both directions with
-// Undo and Redo, deletion and .ggboard export keeping the sticky's text, adding
+// Undo and Redo, the aligned comparison in the review, deletion and .ggboard export keeping the sticky's text, adding
 // existing notes from the toolbar and saving a sticky as a note.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -281,6 +281,42 @@ function testSyncBothDirections()
     assert.equal(context.applyGeneographNoteSync('s1', { title: 'notes' }, signature()), false, 'A sticky without a title cannot clear the note title');
 }
 
+// The review shows aligned paragraphs, marks only the differing words, keeps
+// formatting and folds long unchanged stretches (#942).
+function testSyncReviewComparison()
+{
+    const { context } = createContext();
+    const paragraphs = (...lines) => context.geneoNoteSyncParagraphs(lines.join('\n'), null);
+    const canvas = context.geneoNoteSyncParagraphs('', { ops: [
+        { insert: 'Heading' }, { insert: '\n', attributes: { header: 3 } },
+        { insert: 'Born in ' }, { insert: 'Pawford', attributes: { bold: true } }, { insert: ' in 1949.\nSame line\nOnly on the canvas\n' }] });
+    assert.deepEqual(plain(canvas.map(paragraph => paragraph.block)), [{ header: 3 }, {}, {}, {}], 'Block formatting stays with its paragraph');
+    const notes = context.geneoNoteSyncParagraphs('', { ops: [
+        { insert: 'Heading' }, { insert: '\n', attributes: { header: 3 } },
+        { insert: 'Born in ' }, { insert: 'Pawford', attributes: { bold: true } }, { insert: ' in 1950.\nSame line\n' }] });
+    const rows = context.geneoNoteSyncRows(canvas, notes);
+    assert.deepEqual(plain(rows.map(row => [Boolean(row.left), Boolean(row.right), row.changed])),
+        [[true, true, false], [true, true, true], [true, true, false], [true, false, true]], 'Equal paragraphs line up and one-sided ones leave a gap');
+
+    const [left, right] = context.geneoNoteSyncMarkedTokens(rows[1].left, rows[1].right);
+    assert.deepEqual(plain(left.filter(token => token.marked).map(token => token.text)), ['1949.']);
+    assert.deepEqual(plain(right.filter(token => token.marked).map(token => token.text)), ['1950.']);
+    assert.equal(context.geneoNoteSyncParagraphHtml(rows[1].left, left, 0), '<p>Born in <strong>Pawford</strong> in <mark>1949.</mark></p>',
+        'Formatting is kept and only the differing word is marked');
+    assert.equal(context.geneoNoteSyncParagraphHtml(rows[0].left, context.geneoNoteSyncTokens(rows[0].left), 0), '<h3>Heading</h3>');
+    const phrase = context.geneoNoteSyncMarkedTokens(paragraphs('a b c d')[0], paragraphs('a x y d')[0])[1];
+    assert.equal(context.geneoNoteSyncParagraphHtml(paragraphs('a x y d')[0], phrase, 0), '<p>a <mark>x y</mark> d</p>', 'A changed phrase is one highlight');
+    const bolded = context.geneoNoteSyncMarkedTokens(paragraphs('Pawford')[0], { runs: [{ text: 'Pawford', attributes: { bold: true } }], block: {} });
+    assert.deepEqual(plain(bolded.map(tokens => tokens[0].marked)), [true, true], 'A formatting change marks the word');
+
+    const long = Array.from({ length: 8 }, (_, index) => `Line ${index}`);
+    const changedLong = [...long.slice(0, 6), 'Edited', long[7]];
+    const visible = context.geneoNoteSyncVisibleRows(context.geneoNoteSyncRows(paragraphs(...long), paragraphs(...changedLong)), false);
+    assert.deepEqual(plain(visible.map(row => row.folded || (row.changed ? 'changed' : row.left.runs[0].text))),
+        [5, 'Line 5', 'changed', 'Line 7'], 'Long unchanged stretches fold, keeping one paragraph beside a change');
+    assert.equal(context.geneoNoteSyncVisibleRows(context.geneoNoteSyncRows(paragraphs(...long), paragraphs(...changedLong)), true).length, 8);
+}
+
 async function testExportKeepsStickyContent()
 {
     const { context, board } = createContext();
@@ -300,6 +336,7 @@ Promise.resolve()
     .then(testAddExistingNotes)
     .then(testSaveStickyAsNote)
     .then(testSyncBothDirections)
+    .then(testSyncReviewComparison)
     .then(testExportKeepsStickyContent)
     .then(() => console.log('Linked sticky content, reviewed note sync, deletion, export, add-note and save-as-note checks passed.'))
     .catch(error =>

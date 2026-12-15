@@ -9,21 +9,26 @@ function geneoRefreshSyncedCanvas()
 // `read` returns the current differences or null, `target` names the choice that
 // copies from the canvas to the record ('board' copies to the canvas), and
 // `apply` returns false when either side changed after `signature` was taken.
-function openGeneographRecordSyncModal({ textKey, recordLabel, target, read, signature: signatureOf, renderRows, apply: applyChoices })
+// `renderRows` gets a `view` it may keep display state in, such as unfolded
+// text; a `[data-geneo-sync-expand]` button sets `view.expanded`. Rows that
+// label their own sides pass `columnHeadings: false`.
+function openGeneographRecordSyncModal({ textKey, recordLabel, target, read, signature: signatureOf, renderRows, apply: applyChoices,
+    columnHeadings = true, className = '' })
 {
     let resolved = read();
     if (!resolved) return;
     let signature = signatureOf(resolved);
     let choices = {};
+    const view = {};
     const tx = key => escapeHtml(geneoText(key));
     openModal(`
-        <div class="modal geneo-family-review geneo-record-sync-modal" role="dialog" aria-modal="true" aria-labelledby="geneoRecordSyncTitle">
+        <div class="modal geneo-family-review geneo-record-sync-modal ${escapeHtml(className)}" role="dialog" aria-modal="true" aria-labelledby="geneoRecordSyncTitle">
           <header class="modal-header">
             <div><h2 id="geneoRecordSyncTitle">${tx(`${textKey}.title`)}</h2><p>${tx(`${textKey}.description`)}</p></div>
             <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
           </header>
           <div class="gr-final">
-            <div class="gr-values"><strong>${tx('recordSync.onCanvas')}</strong><span></span><strong>${escapeHtml(recordLabel)}</strong></div>
+            ${columnHeadings ? `<div class="gr-values"><strong>${tx('recordSync.onCanvas')}</strong><span></span><strong>${escapeHtml(recordLabel)}</strong></div>` : ''}
             <div data-geneo-sync-rows></div>
           </div>
           <div class="gr-errors"><span role="alert" data-gr-error></span></div>
@@ -38,7 +43,7 @@ function openGeneographRecordSyncModal({ textKey, recordLabel, target, read, sig
     const apply = modal.querySelector('[data-geneo-sync-apply]');
     const refresh = () =>
     {
-        rows.innerHTML = renderRows(resolved, choices);
+        rows.innerHTML = renderRows(resolved, choices, view);
         apply.disabled = !Object.values(choices).some(Boolean);
     };
     const finish = message =>
@@ -50,6 +55,13 @@ function openGeneographRecordSyncModal({ textKey, recordLabel, target, read, sig
     refresh();
     rows.addEventListener('click', event =>
     {
+        if (event.target.closest('[data-geneo-sync-expand]'))
+        {
+            view.expanded = true;
+            refresh();
+            rows.querySelector('[data-geneo-sync-field]')?.focus();
+            return;
+        }
         const button = event.target.closest('[data-geneo-sync-field]');
         if (!button) return;
         const { geneoSyncField: field, source } = button.dataset;
