@@ -412,7 +412,10 @@
     "highlight": {
       "none": "Без выделения",
       "linkedPeople": "Связанные люди",
-      "unlinkedPeople": "Люди без связи с древом"
+      "unlinkedPeople": "Люди без связи с древом",
+      "notes": "Заметки",
+      "projectGroup": "Записи проекта",
+      "canvasGroup": "Только на холсте"
     },
     "canvasAppearance": "Оформление холста",
     "defaultCardAppearance": "Оформление карточек по умолчанию",

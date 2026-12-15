@@ -1198,6 +1198,7 @@ function geneoCanvasObjectDimmed(node, person, highlight)
         const valid = Boolean(linked && !linked.deleted && linked.projectId === currentProjectId());
         return highlight === 'linked' ? !valid : valid;
     }
+    if (highlight === 'note') return !(node.type === 'sticky' && node.noteRef?.scope === 'project');
     return true;
 }
 

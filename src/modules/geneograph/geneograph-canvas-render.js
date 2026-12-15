@@ -1204,15 +1204,10 @@ function renderGeneographObject(node, { snapshot = false } = {})
             )
             : null;
     const boardPerson = node.type === 'person' ? getGeneographPerson(node.personId) : null;
-    const treeMatch = boardPerson?.treePersonId ? getPerson(boardPerson.treePersonId) : null;
-    const personLinked = Boolean(treeMatch && !treeMatch.deleted && treeMatch.projectId === currentProjectId());
     const linkStatus = snapshot ? null : geneoNodeLinkStatus(node, diagram, boardPerson);
     const personCardCount = boardPerson ? geneoPersonOccurrenceCounts(selectedGeneographDiagram()).get(boardPerson.id) || 0 : 0;
     const highlight = geneoCanvasRuntime.objectHighlight || 'none';
-    const highlighted = highlight === node.type
-        || (node.type === 'person' && (highlight === 'linked' && personLinked
-            || highlight === 'unlinked' && !personLinked));
-    const dimmed = highlight !== 'none' && !highlighted;
+    const dimmed = geneoCanvasObjectDimmed(node, boardPerson, highlight);
     const visibleAppearance =
         geneoResolveVisibleNodeAppearance(
             node,

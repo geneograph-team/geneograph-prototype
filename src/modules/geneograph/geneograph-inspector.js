@@ -937,12 +937,7 @@ function renderGeneographInspector()
           <label for="geneoObjectHighlight">${escapeHtml(geneoText('inspector.highlightObjects'))}</label>
           <div class="common-select-shell">
             <select class="common-select" id="geneoObjectHighlight" data-geneo-object-highlight>
-              ${[
-                  ['none', geneoText('inspector.highlight.none')], ['person', geneoText('itemFilter.types.person')], ['linked', geneoText('inspector.highlight.linkedPeople')],
-                  ['unlinked', geneoText('inspector.highlight.unlinkedPeople')], ['image', geneoText('itemFilter.types.image')], ['place', geneoText('itemFilter.types.place')],
-                  ['sticky', geneoText('itemFilter.types.sticky')], ['text', geneoText('node.text')], ['shape', geneoText('itemFilter.types.shape')],
-                  ['drawing', geneoText('itemFilter.types.drawing')], ['panel', geneoText('itemFilter.types.panel')]
-              ].map(([value, label]) => `<option value="${value}" ${highlight === value ? 'selected' : ''}>${escapeHtml(label)}</option>`).join('')}
+              ${renderGeneoObjectHighlightOptions(highlight)}
             </select>
             <span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span>
           </div>
@@ -995,6 +990,20 @@ function renderGeneographInspector()
           </div>
         </aside>
       `;
+}
+
+// Highlight choices in a fixed order (#951): project records, then canvas-only objects.
+function renderGeneoObjectHighlightOptions(highlight)
+{
+    const option = (value, key) => `<option value="${value}" ${highlight === value ? 'selected' : ''}>${escapeHtml(geneoText(key))}</option>`;
+    const group = (labelKey, options) => `<optgroup label="${escapeHtml(geneoText(labelKey))}">${options.map(([value, key]) => option(value, key)).join('')}</optgroup>`;
+    return option('none', 'inspector.highlight.none')
+        + group('inspector.highlight.projectGroup', [
+            ['person', 'itemFilter.types.person'], ['linked', 'inspector.highlight.linkedPeople'], ['unlinked', 'inspector.highlight.unlinkedPeople'],
+            ['image', 'itemFilter.types.image'], ['place', 'itemFilter.types.place'], ['note', 'inspector.highlight.notes']])
+        + group('inspector.highlight.canvasGroup', [
+            ['text', 'node.text'], ['sticky', 'itemFilter.types.sticky'], ['drawing', 'itemFilter.types.drawing'],
+            ['shape', 'itemFilter.types.shape'], ['panel', 'itemFilter.types.panel']]);
 }
 
 function geneoSharedPersonCardValue(

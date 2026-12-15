@@ -400,7 +400,10 @@
     "highlight": {
       "none": "No highlight",
       "linkedPeople": "Linked people",
-      "unlinkedPeople": "Unlinked people"
+      "unlinkedPeople": "Unlinked people",
+      "notes": "Notes",
+      "projectGroup": "Project records",
+      "canvasGroup": "Canvas only"
     },
     "canvasAppearance": "Canvas appearance",
     "defaultCardAppearance": "Default card appearance",
