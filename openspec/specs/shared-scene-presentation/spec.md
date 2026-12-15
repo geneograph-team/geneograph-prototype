@@ -368,6 +368,15 @@ Copying or duplicating person cards SHALL create canvas-only people that keep th
 - **WHEN** a user copies and pastes, or duplicates, a card linked to a sample Tree person while the interface is in Russian
 - **THEN** the canvas-only copy shows the same Russian name and the same portrait, and keeps them after switching language, reopening or exporting the canvas
 
+### Requirement: Copied objects keep their lines
+
+Copy and paste, Duplicate and Cut and paste SHALL bring the lines among the objects they take: a line comes along when both its cards, both partners of the couple it starts from, or the line it is attached to come along. Family lines SHALL bring their board family with only the members those lines join, with parentage to the parents that come along. Pasted objects, people, families and lines SHALL get new board IDs, except that cut people keep theirs, with each reference, branch, bend and family rail moved with the cards and the line styles, visibility and panel membership kept. Lines to objects left behind SHALL stay behind, and a paste SHALL NOT change the originals or the Family Tree.
+
+#### Scenario: Copy a family with a note
+- **WHEN** a user copies two partners, their child and a note whose line is attached to the partner line, and pastes them twice
+- **THEN** each paste has its own partner line, child line and note line between the copies, and its own family of the copied people, in one Undo step
+- **AND** a line from a copied card to a card left behind is not copied
+
 ### Requirement: Place card content scales together
 
 A place card SHALL draw its icon, gap and name at one size that follows the chosen font size, vertically centered, on the canvas and in exports. Its icon SHALL be hideable in the item settings.

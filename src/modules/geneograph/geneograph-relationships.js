@@ -587,6 +587,54 @@ function geneoObjectGroupNodes(nodeIds = [...geneoSelectedNodeIdSet()])
     return diagram.nodes.filter(node => included.has(node.id));
 }
 
+// Lines among copied cards come with them, with the families they draw (#935):
+// a line whose cards, couple or host line are all copied. Each family keeps only
+// the members its copied lines join, so no copy refers to a card left behind.
+function geneoSnapshotConnections(diagram, nodes)
+{
+    const nodeIds = new Set(nodes.map(node => node.id));
+    const personOf = new Map(nodes.filter(node => node.type === 'person').map(node => [node.id, node.personId]));
+    let connections = diagram.connections.filter(connection =>
+        geneoReferenceMovesWithNodes(connection.source, nodeIds) && geneoReferenceMovesWithNodes(connection.target, nodeIds));
+    const joined = new Map();
+    const join = (familyId, role, personId) =>
+    {
+        if (!familyId || !personId) return;
+        if (!joined.has(familyId)) joined.set(familyId, { partners: new Set(), children: new Set() });
+        joined.get(familyId)[role].add(personId);
+    };
+    for (const connection of connections)
+    {
+        const { familyId, source, target } = connection;
+        if (connection.kind === 'family-partner')
+        {
+            join(familyId, 'partners', personOf.get(source.nodeId));
+            join(familyId, 'partners', personOf.get(target.nodeId));
+        }
+        else if (connection.kind === 'family-child')
+        {
+            const parents = source.familyId
+                ? geneoFamilyPartnerNodes(getGeneographFamily(source.familyId), diagram) : [getGeneographNode(source.nodeId)];
+            parents.forEach(node => join(familyId, 'partners', personOf.get(node?.id)));
+            join(familyId, 'children', personOf.get(target.nodeId));
+        }
+        else if (connection.kind === 'family-sibling')
+        {
+            join(familyId, 'children', personOf.get(source.nodeId));
+            join(familyId, 'children', personOf.get(target.nodeId));
+        }
+    }
+    const families = diagram.families.filter(family => joined.has(family.id)).map(family =>
+    {
+        const { partners, children } = joined.get(family.id);
+        return geneoKeepFamilyMembers(structuredClone(family), personId => partners.has(personId) || children.has(personId));
+    }).filter(geneoFamilyStands);
+    const familyIds = new Set(families.map(family => family.id));
+    connections = connections.filter(connection => !connection.familyId || familyIds.has(connection.familyId));
+    const resolvable = geneoResolvableConnectionIds(connections, nodeIds, familyIds);
+    return { families, connections: connections.filter(connection => resolvable.has(connection.id)) };
+}
+
 function geneoObjectSnapshot(nodes)
 {
     const diagram = selectedGeneographDiagram();
@@ -602,6 +650,7 @@ function geneoObjectSnapshot(nodes)
         nodes,
         people: diagram.people.filter(person => personIds.has(person.id)),
         assets: (diagram.assets || []).filter(asset => assetIds.has(asset.id)),
+        ...geneoSnapshotConnections(diagram, nodes),
         pasteCount: 0
     });
 }
@@ -614,27 +663,38 @@ function copyGeneographSelection()
     return true;
 }
 
+// Keeps the family members `keep` accepts, with their parentage to the parents that stay.
+function geneoKeepFamilyMembers(family, keep)
+{
+    family.partnerIds = family.partnerIds.filter(keep);
+    family.children = family.children.filter(child => keep(child.personId));
+    for (const child of family.children)
+    {
+        if (!child.parentChildTypes) continue;
+        for (const parentId of Object.keys(child.parentChildTypes))
+            if (!family.partnerIds.includes(parentId)) delete child.parentChildTypes[parentId];
+        if (family.partnerIds.length === 1)
+        {
+            child.parentageType = child.parentChildTypes[family.partnerIds[0]] || child.parentageType;
+            delete child.parentChildTypes;
+        }
+        else if (!Object.keys(child.parentChildTypes).length) delete child.parentChildTypes;
+    }
+    return family;
+}
+
+// A family with no parents left stands only as siblings.
+function geneoFamilyStands(family)
+{
+    return family.partnerIds.length > 0 || family.relationshipType === 'Sibling relationship' && family.children.length > 0;
+}
+
 function geneoDetachCutPeople(personIds)
 {
     if (!personIds.size) return;
     const diagram = selectedGeneographDiagram();
     diagram.families = diagram.families.filter(family =>
-    {
-        family.partnerIds = family.partnerIds.filter(id => !personIds.has(id));
-        family.children = family.children.filter(child => !personIds.has(child.personId));
-        for (const child of family.children)
-        {
-            if (!child.parentChildTypes) continue;
-            for (const parentId of personIds) delete child.parentChildTypes[parentId];
-            if (family.partnerIds.length === 1)
-            {
-                child.parentageType = child.parentChildTypes[family.partnerIds[0]] || child.parentageType;
-                delete child.parentChildTypes;
-            }
-            else if (!Object.keys(child.parentChildTypes).length) delete child.parentChildTypes;
-        }
-        return family.partnerIds.length || family.relationshipType === 'Sibling relationship' && family.children.length;
-    });
+        geneoFamilyStands(geneoKeepFamilyMembers(family, personId => !personIds.has(personId))));
     const familyIds = new Set(diagram.families.map(family => family.id));
     diagram.connections = diagram.connections.filter(connection =>
         !connection.familyId || familyIds.has(connection.familyId));
@@ -717,16 +777,47 @@ function pasteGeneographObjects(snapshot = geneoObjectClipboard, { duplicate = f
             diagram.people.push({ ...geneoDetachedPersonCopy(person), id, treePersonId: null, syncState: 'local' });
         });
     }
+    const familyMap = new Map(snapshot.families.map(family => [family.id, createRuntimeId('geneo-family')]));
+    const connectionMap = new Map(snapshot.connections.map(connection => [connection.id, createRuntimeId('geneo-connection')]));
+    const personOf = id => personMap.get(id) || id;
+    const moved = (value, delta) => geneoNumber(value + delta, value, -GENEO_WORLD_LIMIT, GENEO_WORLD_LIMIT);
+    diagram.families.push(...snapshot.families.map(family => ({
+        ...structuredClone(family),
+        id: familyMap.get(family.id),
+        partnerIds: family.partnerIds.map(personOf),
+        children: family.children.map(child => ({
+            ...structuredClone(child),
+            personId: personOf(child.personId),
+            ...(child.parentChildTypes ? { parentChildTypes: Object.fromEntries(Object.entries(child.parentChildTypes)
+                .map(([parentId, type]) => [personOf(parentId), type])) } : {})
+        }))
+    })));
+    const reference = end => end.nodeId ? { ...end, nodeId: nodeMap.get(end.nodeId) }
+        : end.familyId ? { ...end, familyId: familyMap.get(end.familyId) } : { ...end, connectionId: connectionMap.get(end.connectionId) };
+    const pastedConnections = snapshot.connections.map(connection => ({
+        ...structuredClone(connection),
+        id: connectionMap.get(connection.id),
+        familyId: familyMap.get(connection.familyId) || null,
+        ...(connection.branchId ? { branchId: familyMap.get(connection.branchId) || connection.branchId } : {}),
+        source: reference(connection.source),
+        target: reference(connection.target),
+        route: {
+            ...structuredClone(connection.route),
+            waypoints: connection.route.waypoints.map(point => ({ x: moved(point.x, dx), y: moved(point.y, dy) })),
+            ...(Number.isFinite(connection.route.railY) ? { railY: moved(connection.route.railY, dy) } : {})
+        }
+    }));
     const pastedNodes = snapshot.nodes.map((node, index) => ({
         ...structuredClone(node),
         id: nodeMap.get(node.id),
         personId: node.type === 'person' ? (personMap.get(node.personId) || node.personId) : node.personId,
         parentPanelId: nodeMap.get(node.parentPanelId) || null,
-        x: geneoNumber(node.x + dx, node.x, -GENEO_WORLD_LIMIT, GENEO_WORLD_LIMIT),
-        y: geneoNumber(node.y + dy, node.y, -GENEO_WORLD_LIMIT, GENEO_WORLD_LIMIT),
+        x: moved(node.x, dx),
+        y: moved(node.y, dy),
         order: nextOrder + index + 1
     }));
     diagram.nodes.push(...pastedNodes);
+    diagram.connections.push(...pastedConnections);
     setGeneographNodeSelection(pastedNodes.map(node => node.id), pastedNodes.at(-1)?.id);
     touchGeneographBoard();
     renderGeneographEditorPreserveScroll();
