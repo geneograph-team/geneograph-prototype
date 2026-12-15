@@ -33,7 +33,6 @@ const placesMapRuntime = {
     host: null,
     projectId: null,
     scheduledMount: null,
-    journeyOnlyPlaceIds: new Set(),
     markersById: new Map(),
     areaIds: new Set(),
     draftRadiusMarker: null,
@@ -47,7 +46,8 @@ const placesMapRuntime = {
     mountedListKey: '',
     currentPlaces: [],
     pendingFocusPlaceId: null,
-    pendingJourneyFitKey: null,
+    // Origins fits the camera to its birthplaces once the map is ready.
+    pendingOriginsFit: false,
     suppressViewCapture: false,
     mode: 'browse',
     draftMarker: null,

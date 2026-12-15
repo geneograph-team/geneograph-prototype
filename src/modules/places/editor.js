@@ -1309,7 +1309,7 @@ function renderPlaceEditorMarkerPreview(draft)
     const iconName = PLACE_MARKER_ICONS[draft.markerIcon] || '';
     return `<span class="place-editor-marker-preview" data-place-marker-preview aria-hidden="true">
         <span class="map-place-marker${draft.markerColor ? ' has-color' : ''}"
-            ${draft.markerColor ? `style="${placeJourneyColorStyle(draft.markerColor, 'pin')}"` : ''}>
+            ${draft.markerColor ? `style="${placeMapColorStyle(draft.markerColor, 'pin')}"` : ''}>
             <span class="map-place-marker-glyph">${iconName ? icon[iconName] : ''}</span>
         </span></span>`;
 }
@@ -1332,8 +1332,8 @@ function renderPlaceEditorMarkerSection(draft)
         <fieldset class="place-editor-marker-options">
           <legend>${escapeHtml(placesText('editor.marker.color'))}</legend>
           ${colorOption('', placesText('editor.marker.none'), '<span class="place-editor-marker-default" aria-hidden="true"></span>')}
-          ${PLACE_JOURNEY_COLOR_SLOTS.map(slot => colorOption(slot, placesText('editor.marker.colorNumber', { number: slot }),
-            `<span class="places-journey-swatch" style="${placeJourneyColorStyle(slot)}" aria-hidden="true"></span>`)).join('')}
+          ${PLACE_COLOR_SLOTS.map(slot => colorOption(slot, placesText('editor.marker.colorNumber', { number: slot }),
+            `<span class="places-color-swatch" style="${placeMapColorStyle(slot)}" aria-hidden="true"></span>`)).join('')}
         </fieldset>
         <fieldset class="place-editor-marker-options">
           <legend>${escapeHtml(placesText('editor.marker.icon'))}</legend>
@@ -1829,7 +1829,7 @@ function openDeletePlaceModal(placeId, { returnToEditor = false, unlinkedOnly = 
         <div class="modal-header"><div><h2 id="deletePlaceTitle">${text('title')}</h2><p>${escapeHtml(i18nT('common:delete.cannotUndo'))}</p></div>
           <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
         <div class="modal-body place-delete-confirm"><strong data-user-content>${escapeHtml(placeLocalizedDisplayText(place))}</strong>
-          <ul><li>${text('journeys')}</li><li>${text('links')}</li><li>${text('recordsRemain')}</li><li>${text('mentions')}</li></ul></div>
+          <ul><li>${text('links')}</li><li>${text('recordsRemain')}</li><li>${text('mentions')}</li></ul></div>
         <div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
           <button class="button danger" type="button" data-confirm-delete-place>${escapeHtml(i18nT('common:delete.confirm'))}</button></div></div>`);
     modalBackdrop.querySelector('[data-confirm-delete-place]')?.addEventListener('click', () =>

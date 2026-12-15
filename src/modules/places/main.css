@@ -1152,18 +1152,18 @@
     width: 20px;
     height: 0;
     display: block;
-    border-top: 3px solid var(--journey-line-light, var(--text-secondary));
+    border-top: 3px solid var(--map-line-light, var(--text-secondary));
 }
 
 [data-theme="dark"] .places-map-legend-route {
-    border-top-color: var(--journey-line-dark, var(--text-secondary));
+    border-top-color: var(--map-line-dark, var(--text-secondary));
 }
 
 .places-map-legend-route.is-gap {
     border-top-style: dashed;
 }
 
-/* Places map pins: a teardrop with an optional icon, plus journey stop badges. */
+/* Places map pins: a teardrop with an optional icon, plus an Origins count badge. */
 
 /* MapLibre positions the marker (absolute + transform); never override its position here. */
 .places-map-marker-icon {
@@ -1286,7 +1286,7 @@
     background: currentColor;
 }
 
-/* Journey stop numbers beside the pin, one badge per journey. */
+/* Count badge beside the pin: in Origins, how many ancestors were born there. */
 .map-place-stops {
     position: absolute;
     left: calc(100% - 4px);
@@ -1305,8 +1305,8 @@
     display: grid;
     place-items: center;
     box-sizing: border-box;
-    background: var(--journey-line-light);
-    color: var(--journey-ink-light);
+    background: var(--map-line-light);
+    color: var(--map-ink-light);
     font-size: 10px;
     font-weight: 800;
     line-height: 1;
@@ -1315,21 +1315,8 @@
 }
 
 [data-theme="dark"] .map-place-stop {
-    background: var(--journey-line-dark);
-    color: var(--journey-ink-dark);
-}
-
-/* Start keeps a round badge with a double ring; the end is square. */
-.map-place-stop.is-start {
-    box-shadow: 0 0 0 1.5px var(--journey-line-light), 0 1px 3px color-mix(in srgb, var(--gg-scrim) 36%, transparent);
-}
-
-[data-theme="dark"] .map-place-stop.is-start {
-    box-shadow: 0 0 0 1.5px var(--journey-line-dark), 0 1px 3px color-mix(in srgb, var(--gg-scrim) 36%, transparent);
-}
-
-.map-place-stop.is-end {
-    border-radius: 3px;
+    background: var(--map-line-dark);
+    color: var(--map-ink-dark);
 }
 
 .map-place-stop.is-more {
@@ -1337,136 +1324,45 @@
     color: var(--text-primary);
 }
 
-.places-map-tooltip-journey {
-    padding-left: 14px;
-    position: relative;
-    font-weight: 700;
-}
-
-.places-map-tooltip-journey::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    width: 9px;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--journey-line-light);
-}
-
-[data-theme="dark"] .places-map-tooltip-journey::before {
-    background: var(--journey-line-dark);
-}
-
-/* Journey colour swatch, shared by the panel, the modal and the place editor:
+/* Colour swatch, shared by Origins and the place editor:
    a short stroke of the line with its casing, as it is drawn on the map. */
-.places-journey-swatch {
+.places-color-swatch {
     width: 22px;
     height: 8px;
     flex: 0 0 22px;
     border-radius: 4px;
     display: inline-block;
-    background: var(--journey-line-light);
+    background: var(--map-line-light);
     box-shadow: 0 0 0 2px #ffffff, 0 0 0 3px var(--border-default);
 }
 
-[data-theme="dark"] .places-journey-swatch {
-    background: var(--journey-line-dark);
+[data-theme="dark"] .places-color-swatch {
+    background: var(--map-line-dark);
     box-shadow: 0 0 0 2px #0b1014, 0 0 0 3px var(--border-default);
 }
 
-/* Places / Origins switch in the Places toolbar. */
-.places-map-modes {
-    height: 44px;
-    display: inline-flex;
-    flex: 0 0 auto;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    overflow: hidden;
-    background: var(--surface-card);
-}
-
-.places-map-mode {
-    height: 100%;
-    padding: 0 14px;
-    border: 0;
-    border-right: 1px solid var(--border-default);
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    background: transparent;
-    color: var(--text-secondary);
-    font-weight: 600;
-    transition: background var(--ease), color var(--ease);
-}
-
-.places-map-mode:last-child {
-    border-right: 0;
-}
-
-.places-map-mode svg {
-    width: 18px;
-    height: 18px;
-}
-
-.places-map-mode:hover {
-    background: var(--surface-card-hover);
-    color: var(--text-primary);
-}
-
-.places-map-mode[aria-pressed="true"] {
+/* Origins toggle in the Places toolbar: pressed like an active filter. */
+.places-origins-toolbar-button.active {
+    border-color: color-mix(in srgb, var(--gg-primary) 38%, transparent);
     background: var(--surface-selected);
     color: var(--text-primary);
 }
 
-.places-map-mode:focus-visible {
-    outline: 2px solid var(--gg-primary);
-    outline-offset: -2px;
-}
-
-/* Origins: the starting person's pin and the gap swatch. */
-.map-place-marker.is-origins-focus:not(.selected) {
+/* Origins: the starting person's pin. */
+.map-place-marker.is-origins-focus:not(.selected),
+.places-map-legend-marker.is-origins-focus {
     border-color: var(--gg-primary);
     background: var(--surface-card);
     color: var(--gg-primary);
 }
 
-.places-journey-swatch.is-gap {
-    background: repeating-linear-gradient(90deg, var(--journey-line-light) 0 4px, transparent 4px 7px);
-}
-
-[data-theme="dark"] .places-journey-swatch.is-gap {
-    background: repeating-linear-gradient(90deg, var(--journey-line-dark) 0 4px, transparent 4px 7px);
-}
-
-/* Origins note on the map: what the lines mean. */
-.places-origins-note {
-    position: absolute;
-    z-index: 515;
-    top: 14px;
-    left: 14px;
-    max-width: min(320px, calc(100% - 28px));
-    padding: 10px 12px;
-    display: grid;
-    gap: 6px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    background: var(--surface-card);
-    box-shadow: var(--shadow-soft);
-    color: var(--text-secondary);
-    font-size: 13px;
-    line-height: 1.4;
-}
-
-.places-origins-note > span {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
 /* Origins side panel */
+.places-origins-summary {
+    padding-bottom: var(--space-2);
+}
+
 .places-origins-section {
-    padding: var(--space-4) var(--space-5);
+    padding: var(--space-3) var(--space-5);
     display: grid;
     gap: var(--space-2);
     border-bottom: 1px solid var(--border-default);
@@ -1475,7 +1371,7 @@
 .places-origins-section h3 {
     margin: 0;
     color: var(--text-primary);
-    font-size: 16px;
+    font-size: 15px;
 }
 
 .places-origins-hint,
@@ -1487,18 +1383,24 @@
 }
 
 .places-origins-label {
+    color: var(--text-primary);
     font-weight: 700;
 }
 
 .places-origins-link {
+    justify-self: start;
     padding: 0;
     border: 0;
     background: none;
     color: var(--gg-primary);
     font: inherit;
+    font-size: 13px;
     font-weight: 700;
-    text-decoration: underline;
     cursor: pointer;
+}
+
+.places-origins-link:hover {
+    text-decoration: underline;
 }
 
 .places-origins-focus {
@@ -1515,7 +1417,7 @@
 
 .places-origins-focus strong {
     color: var(--text-primary);
-    font-size: 16px;
+    font-size: 15px;
 }
 
 .places-origins-focus small {
@@ -1524,52 +1426,69 @@
 }
 
 .places-origins-avatar {
-    width: 44px;
-    height: 44px;
-    flex: 0 0 44px;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
     border-radius: var(--radius-sm);
     overflow: hidden;
 }
 
-.places-origins-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+/* Generations: a label, a compact stepper and the count on one row. */
+.places-origins-generations-row {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-3);
 }
 
-.places-origins-pill {
-    min-width: 44px;
-    height: 36px;
+.places-origins-generations-row .places-origins-hint {
+    justify-self: end;
+    text-align: right;
+}
+
+.places-origins-stepper {
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
     border: 1px solid var(--border-default);
     border-radius: 999px;
     background: var(--surface-card);
-    color: var(--text-primary);
-    font-weight: 600;
 }
 
-.places-origins-pill[aria-pressed="true"] {
-    border-color: color-mix(in srgb, var(--gg-primary) 35%, transparent);
-    background: var(--surface-selected);
-}
-
-.places-origins-pill:focus-visible,
-.places-origins-branch:focus-visible {
-    outline: 2px solid var(--gg-primary);
-    outline-offset: 2px;
-}
-
-.places-origins-highlights {
-    margin: 0;
+.places-origins-stepper button {
+    width: 32px;
+    height: 30px;
     padding: 0;
+    border: 0;
+    border-radius: 999px;
     display: grid;
-    gap: var(--space-2);
-    list-style: none;
+    place-items: center;
+    background: none;
+    color: var(--text-primary);
 }
 
-.places-origins-highlights li {
-    padding: 10px 12px;
-    border-radius: var(--radius-sm);
-    background: var(--gg-accent-map-cyan-subtle-container);
+.places-origins-stepper button svg {
+    width: 16px;
+    height: 16px;
+}
+
+.places-origins-stepper button:hover:not(:disabled) {
+    background: var(--surface-card-hover);
+}
+
+.places-origins-stepper button:disabled {
+    color: var(--text-disabled, var(--text-secondary));
+    opacity: 0.45;
+}
+
+.places-origins-stepper output {
+    min-width: 20px;
+    color: var(--text-primary);
+    font-weight: 700;
+    text-align: center;
+}
+
+.places-origins-highlight {
+    margin: 0;
     color: var(--text-primary);
     font-size: 14px;
     line-height: 1.45;
@@ -1577,15 +1496,16 @@
 
 .places-origins-branches {
     display: grid;
-    gap: 4px;
+    gap: 2px;
 }
 
 .places-origins-branch {
-    min-height: 44px;
-    padding: 8px 10px;
+    min-height: 40px;
+    padding: 6px 8px;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
-    display: flex;
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-3);
     background: none;
@@ -1593,19 +1513,19 @@
     text-align: left;
 }
 
-.places-origins-branch > span:last-child {
-    min-width: 0;
-    display: grid;
-}
-
 .places-origins-branch strong {
+    overflow: hidden;
     color: var(--text-primary);
     font-size: 14px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .places-origins-branch small {
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: 12px;
+    white-space: nowrap;
 }
 
 .places-origins-branch:hover {
@@ -1621,35 +1541,45 @@
     opacity: 0.55;
 }
 
-.places-origins-generations {
-    margin: 0;
-    display: grid;
-    gap: 6px;
+.places-origins-stepper button:focus-visible,
+.places-origins-branch:focus-visible,
+.places-origins-link:focus-visible,
+.places-origins-icon-button:focus-visible {
+    outline: 2px solid var(--gg-primary);
+    outline-offset: 2px;
 }
 
-.places-origins-generations > div {
-    display: grid;
-    grid-template-columns: minmax(0, 132px) minmax(0, 1fr);
-    gap: var(--space-2);
-    align-items: start;
+.places-origins-place {
+    background: var(--gg-accent-map-cyan-subtle-container);
 }
 
-.places-origins-generations dt {
-    padding-top: 3px;
-    color: var(--text-secondary);
-    font-size: 13px;
-}
-
-.places-origins-generations dd {
-    margin: 0;
+.places-origins-place-head {
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
 }
 
-.places-origins-unknown {
-    border-style: dashed;
+.places-origins-icon-button {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    display: grid;
+    place-items: center;
     background: none;
+    color: var(--text-secondary);
+}
+
+.places-origins-icon-button svg {
+    width: 16px;
+    height: 16px;
+}
+
+.places-origins-icon-button:hover {
+    background: var(--surface-card-hover);
+    color: var(--text-primary);
 }
 
 .places-origins-people {
@@ -1660,715 +1590,16 @@
 }
 
 .places-origins-people li {
-    padding: 6px 0;
+    padding: 4px 0;
     display: grid;
     grid-template-columns: 22px minmax(0, 1fr) auto;
     gap: var(--space-2);
     align-items: center;
-    border-top: 1px solid var(--border-default);
     font-size: 14px;
-}
-
-.places-origins-people li:first-child {
-    border-top: 0;
 }
 
 .places-origins-people small {
     color: var(--text-secondary);
-}
-
-.places-origins-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-}
-
-.places-origins-missing {
-    margin: 0;
-    padding: 10px 12px;
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
-    border: 1px solid var(--gg-status-pending-outline);
-    border-radius: var(--radius-sm);
-    background: var(--gg-status-pending-subtle-container);
-    color: var(--gg-status-pending-on-container);
-    font-size: 14px;
-}
-
-.places-origins-missing svg {
-    width: 18px;
-    height: 18px;
-    flex: 0 0 18px;
-}
-
-/* Journeys panel on the map */
-.places-journey-panel {
-    position: absolute;
-    z-index: 515;
-    top: 14px;
-    left: 14px;
-    width: min(340px, calc(100% - 28px));
-    /* Leave the map navigation at the bottom free. */
-    max-height: calc(100% - 96px);
-    min-width: 0;
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    background: var(--surface-card);
-    box-shadow: var(--shadow-soft);
-    box-sizing: border-box;
-}
-
-.places-journey-panel-head {
-    min-width: 0;
-    padding: 8px 8px 8px 12px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    border-bottom: 1px solid var(--border-default);
-}
-
-.places-journey-panel-head strong {
-    color: var(--text-primary);
-    font-size: 14px;
-}
-
-.places-journey-panel-head > span {
-    flex: 1;
-    min-width: 0;
-    color: var(--text-secondary);
-    font-size: 12px;
-}
-
-.places-journey-panel-action,
-.places-journey-text-action,
-.places-journey-fix {
-    min-height: 32px;
-    padding: 0 8px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--gg-primary);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.places-journey-panel-close,
-.places-journey-visibility,
-.places-journeys-icon {
-    width: 32px;
-    height: 32px;
-    flex: 0 0 32px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-sm);
-    display: grid;
-    place-items: center;
-    background: transparent;
-    color: var(--text-secondary);
-    cursor: pointer;
-}
-
-.places-journey-panel-close svg,
-.places-journey-visibility svg,
-.places-journeys-icon svg {
-    width: 16px;
-    height: 16px;
-}
-
-.places-journey-panel-action:hover,
-.places-journey-text-action:hover,
-.places-journey-fix:hover,
-.places-journey-panel-close:hover,
-.places-journey-visibility:hover,
-.places-journeys-icon:hover {
-    background: var(--surface-hover);
-}
-
-.places-journey-panel button:focus-visible,
-.places-journeys-modal button:focus-visible {
-    outline: 2px solid var(--gg-primary);
-    outline-offset: 2px;
-}
-
-.places-journey-list {
-    min-height: 0;
-    margin: 0;
-    padding: 4px;
-    overflow-y: auto;
-    list-style: none;
-}
-
-.places-journey-row {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-}
-
-.places-journey-toggle {
-    flex: 1;
-    min-width: 0;
-    min-height: 44px;
-    padding: 4px 8px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    background: transparent;
-    color: var(--text-primary);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-
-.places-journey-toggle:hover {
-    background: var(--surface-hover);
-}
-
-.places-journey-copy,
-.places-journey-stop-copy,
-.places-journeys-row-copy {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    gap: 1px;
-}
-
-.places-journey-copy strong,
-.places-journey-stop-copy strong,
-.places-journeys-row-copy strong {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* Metrics and dates wrap rather than hide the end date. */
-.places-journey-copy small,
-.places-journey-stop-copy small,
-.places-journeys-row-copy small {
-    overflow-wrap: anywhere;
-    line-height: 1.35;
-}
-
-.places-journey-copy strong,
-.places-journey-stop-copy strong,
-.places-journeys-row-copy strong {
-    font-size: 13px;
-}
-
-.places-journey-copy small,
-.places-journey-stop-copy small,
-.places-journeys-row-copy small {
-    color: var(--text-secondary);
-    font-size: 12px;
-}
-
-.places-journeys-row-copy small.is-warning {
-    color: var(--gg-status-warning-outline);
-}
-
-.places-journey-chevron {
-    display: grid;
-    color: var(--text-secondary);
-    transition: transform var(--ease);
-}
-
-.places-journey-chevron svg {
-    width: 14px;
-    height: 14px;
-}
-
-.places-journey-toggle[aria-expanded="true"] .places-journey-chevron {
-    transform: rotate(90deg);
-}
-
-.places-journey-item.is-hidden .places-journey-toggle {
-    color: var(--text-secondary);
-}
-
-.places-journey-item.is-hidden .places-journey-swatch {
-    opacity: 0.4;
-}
-
-.places-journey-details {
-    padding: 0 4px 8px 28px;
-}
-
-.places-journey-details[hidden] {
-    display: none;
-}
-
-.places-journey-stops,
-.places-journey-excluded ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.places-journey-stop {
-    width: 100%;
-    min-height: 40px;
-    padding: 4px 6px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: transparent;
-    color: var(--text-primary);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-
-.places-journey-stop:hover {
-    background: var(--surface-hover);
-}
-
-.places-journey-stop.is-current {
-    background: color-mix(in srgb, var(--gg-primary) 12%, transparent);
-}
-
-.places-journey-stop-number {
-    min-width: 22px;
-    height: 22px;
-    padding: 0 4px;
-    border-radius: 11px;
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    background: var(--journey-line-light);
-    color: var(--journey-ink-light);
-    font-size: 11px;
-    font-weight: 800;
-}
-
-[data-theme="dark"] .places-journey-stop-number {
-    background: var(--journey-line-dark);
-    color: var(--journey-ink-dark);
-}
-
-.places-journey-stop-number.is-end {
-    border-radius: 4px;
-}
-
-.places-journey-gap {
-    margin: 2px 0 2px 16px;
-    padding: 2px 0 2px 14px;
-    border-left: 2px dashed var(--border-strong);
-    color: var(--text-secondary);
-    font-size: 12px;
-}
-
-.places-journey-empty,
-.places-journey-note {
-    margin: 4px 0;
-    color: var(--text-secondary);
-    font-size: 12px;
-}
-
-.places-journey-note {
-    padding: 8px 12px;
-    display: flex;
-    gap: 6px;
-    border-top: 1px solid var(--border-default);
-}
-
-.places-journey-note svg {
-    width: 14px;
-    height: 14px;
-    flex: 0 0 14px;
-}
-
-.places-journey-excluded {
-    margin-top: 8px;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    background: var(--surface-input);
-    font-size: 12px;
-}
-
-.places-journey-excluded summary {
-    min-height: 36px;
-    padding: 6px 10px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--text-secondary);
-    cursor: pointer;
-    list-style: none;
-}
-
-.places-journey-excluded summary::-webkit-details-marker {
-    display: none;
-}
-
-.places-journey-excluded summary:hover {
-    color: var(--text-primary);
-}
-
-.places-journey-excluded summary:focus-visible {
-    outline: 2px solid var(--control-field-focus-color);
-    outline-offset: -2px;
-}
-
-.places-journey-excluded summary > svg {
-    width: 14px;
-    height: 14px;
-    flex: 0 0 14px;
-    color: var(--gg-status-warning-outline);
-}
-
-.places-journey-excluded summary > span {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    gap: 1px;
-}
-
-.places-journey-excluded summary strong {
-    color: var(--text-primary);
-    font-weight: 700;
-}
-
-.places-journey-excluded summary .places-journey-chevron {
-    width: 16px;
-    height: 16px;
-    flex: none;
-    place-items: center;
-}
-
-.places-journey-excluded[open] summary .places-journey-chevron {
-    transform: rotate(90deg);
-}
-
-.places-journey-excluded ul {
-    padding: 0 6px 6px;
-    display: grid;
-    gap: 2px;
-}
-
-.places-journey-excluded li {
-    min-height: 36px;
-    padding: 2px 4px;
-    border-top: 1px solid var(--border-default);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.places-journey-excluded li > span {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    color: var(--text-primary);
-}
-
-.places-journey-excluded small {
-    color: var(--text-tertiary);
-}
-
-.places-journey-fix {
-    min-height: 28px;
-    border: 1px solid var(--border-default);
-}
-
-.places-journey-fix:hover {
-    border-color: var(--border-strong);
-}
-
-/* Journeys modal: the shared filter modal frame, sections and pills. */
-.places-journeys-modal.shared-filter-modal {
-    width: min(680px, calc(100vw - 32px));
-}
-
-.places-journeys-body {
-    display: grid;
-    align-content: start;
-    gap: var(--space-5);
-}
-
-.places-journeys-section {
-    min-width: 0;
-    display: grid;
-    gap: var(--space-3);
-}
-
-.places-journeys-section + .places-journeys-section {
-    padding-top: var(--space-5);
-    border-top: 1px solid var(--border-default);
-}
-
-.places-journeys-section .shared-filter-section-title {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    font-size: 14px;
-}
-
-.places-journeys-body p {
-    margin: 0;
-}
-
-.places-journeys-section-head {
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-.places-journeys-count {
-    flex: 1;
-    min-width: 0;
-    color: var(--text-tertiary);
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.places-journeys-saved-row,
-.places-journeys-save-form,
-.places-journeys-add,
-.places-journeys-path-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: var(--space-2);
-}
-
-.places-journeys-saved-row .common-select-shell {
-    flex: 1 1 220px;
-    width: auto;
-}
-
-.places-journeys-save-name {
-    flex: 1 1 220px;
-    min-width: 0;
-}
-
-.places-journeys-save-name label {
-    font-size: 12px;
-}
-
-.places-journeys-list {
-    margin: 0;
-    padding: 0;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    background: var(--surface-input);
-    list-style: none;
-}
-
-.places-journeys-row {
-    min-width: 0;
-    padding: 6px 6px 6px 4px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-}
-
-.places-journeys-row + .places-journeys-row {
-    border-top: 1px solid var(--border-default);
-}
-
-.places-journeys-row.is-hidden .places-journeys-row-copy,
-.places-journeys-row.is-hidden .places-journeys-color {
-    opacity: 0.55;
-}
-
-.places-journeys-color {
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    display: grid;
-    place-items: center;
-    background: transparent;
-    cursor: pointer;
-}
-
-.places-journeys-color:hover,
-.places-journeys-color[aria-expanded="true"] {
-    border-color: var(--border-default);
-    background: var(--surface-card-hover);
-}
-
-.places-journeys-swatches {
-    flex-basis: 100%;
-    margin: 2px 0 4px 44px;
-    padding: 8px;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    display: grid;
-    grid-template-columns: repeat(8, 32px);
-    gap: 6px;
-    background: var(--surface-card);
-}
-
-.places-journeys-swatches button {
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 2px solid transparent;
-    border-radius: var(--radius-sm);
-    display: grid;
-    place-items: center;
-    background: transparent;
-    cursor: pointer;
-}
-
-.places-journeys-swatches button:hover {
-    background: var(--surface-card-hover);
-}
-
-.places-journeys-swatches button[aria-pressed="true"] {
-    border-color: var(--control-field-focus-color);
-}
-
-.places-journeys-empty,
-.places-journeys-hint {
-    color: var(--text-secondary);
-    font-size: 13px;
-}
-
-.places-journeys-empty {
-    padding: var(--space-4);
-    border: 1px dashed var(--border-default);
-    border-radius: var(--radius-sm);
-    text-align: center;
-}
-
-.places-journeys-warning {
-    padding: 8px 10px;
-    border: 1px solid color-mix(in srgb, var(--gg-status-warning-outline) 45%, transparent);
-    border-radius: var(--radius-sm);
-    display: flex;
-    gap: 8px;
-    background: var(--gg-status-warning-container);
-    color: var(--gg-status-warning-on-container);
-    font-size: 13px;
-}
-
-.places-journeys-warning svg {
-    width: 16px;
-    height: 16px;
-    flex: 0 0 16px;
-}
-
-.places-journeys-notice {
-    color: var(--text-secondary);
-    font-size: 13px;
-}
-
-.places-journeys-notice:empty {
-    display: none;
-}
-
-.places-journeys-add .button {
-    gap: 8px;
-}
-
-.places-journeys-add .button svg {
-    width: 16px;
-    height: 16px;
-}
-
-.places-journeys-add-panel {
-    padding: var(--space-4);
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    display: grid;
-    gap: var(--space-3);
-    background: var(--surface-input);
-}
-
-.places-journeys-add-panel label,
-.places-journeys-person-field {
-    display: grid;
-    gap: 6px;
-    color: var(--text-secondary);
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.places-journeys-add-panel .button.primary,
-.places-journeys-person-field .button {
-    justify-self: start;
-}
-
-.places-journeys-path {
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 4px;
-    list-style: none;
-}
-
-.places-journeys-path li {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-}
-
-.places-journeys-path-step {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: var(--surface-card-hover);
-    font-size: 11px;
-    font-weight: 800;
-}
-
-.places-journeys-parents {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: 13px;
-}
-
-.places-journeys-parents > span {
-    flex-basis: 100%;
-    color: var(--text-secondary);
-}
-
-.places-journeys-parents .button small {
-    margin-left: 6px;
-    color: var(--text-secondary);
-    font-weight: 500;
-}
-
-.places-journeys-path-actions {
-    align-items: center;
-    justify-content: space-between;
-}
-
-.places-journeys-types {
-    margin-top: 4px;
-}
-
-.places-journeys-years {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 160px));
-    gap: var(--space-3);
-}
-
-.place-editor-marker-options .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
 }
 
 /* Place editor: map marker colour and icon */
@@ -2434,7 +1665,7 @@
     outline-offset: 2px;
 }
 
-.place-editor-marker-swatch .places-journey-swatch {
+.place-editor-marker-swatch .places-color-swatch {
     width: 20px;
     height: 20px;
 }
@@ -2458,19 +1689,9 @@
     height: 18px;
 }
 
-@media (max-width: 600px) {
-    .places-journey-panel {
-        top: 10px;
-        left: 10px;
-        width: calc(100% - 20px);
-        max-height: 45%;
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     .map-place-marker,
-    .places-map-marker-icon,
-    .places-journey-chevron {
+    .places-map-marker-icon {
         transition: none;
     }
 }

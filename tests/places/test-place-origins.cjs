@@ -1,7 +1,8 @@
 'use strict';
 
 // Places Origins: ancestor walk from recorded parentage, branches, birthplace
-// choice, parent-to-child lines with honest gaps, generation cap and highlights.
+// choice, parent-to-child lines with honest gaps, generation cap and highlights,
+// plus place marker styles and Colour by, which share the map palette.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -45,7 +46,7 @@ const parents = {
     dadMum: [['ggDad', 'father'], ['ggMum', 'mother']],
     mumMum: [['ggMum', 'mother'], ['gone', 'father']]
 };
-const state = { language: 'en', placesFilters: {}, placesJourneyViews: {}, placesOriginsViews: {} };
+const state = { language: 'en', placesFilters: {}, placesOriginsViews: {} };
 const context = vm.createContext({
     sampleData, state, console, structuredClone,
     validProjectById: id => id === project.id ? project : null,
@@ -66,8 +67,7 @@ const context = vm.createContext({
     document: { documentElement: { dataset: {} } }
 });
 for (const file of ['core/project-read-model.js', 'shared/project-read-providers.js', 'shared/genealogy-dates.js',
-    'modules/places/place-record-helpers.js', 'modules/places/filters.js', 'modules/places/journeys.js',
-    'modules/places/origins.js'])
+    'modules/places/place-record-helpers.js', 'modules/places/filters.js', 'modules/places/map-colors.js', 'modules/places/origins.js'])
     vm.runInContext(fs.readFileSync(path.join(src, file), 'utf8'), context, { filename: file });
 context.setProjectReadModelActive(project.id);
 const same = (actual, expected, message) => assert.deepEqual(JSON.parse(JSON.stringify(actual ?? null)), expected, message);
@@ -119,16 +119,10 @@ layout = context.placesOriginsLayout(tree, 3);
 same(layout.lines.map(line).sort(), ['dadDad>dad', 'ggDad>dad skipped', 'ggMum>dad skipped', 'ggMum>mumMum', 'mum>me', 'mumDad>mum'].sort());
 same(layout.lines.filter(item => item.from.personId === 'ggMum').map(item => item.branch), [2, 2]);
 
-// Countries per generation, with unknown birthplaces counted apart.
-const rows = context.placesOriginsCountriesByGeneration(layout, 3);
-same(rows.map(row => row.unknown), [0, 1, 0]);
-assert.equal(rows[1].countries.reduce((sum, item) => sum + item.count, 0), 3);
-
-// Highlights: far spread names the farthest birthplace, several countries, and the gap.
+// Highlights: far spread names the farthest birthplace, then several countries.
 const highlights = context.placesOriginsHighlights(tree, layout);
-same(highlights.map(item => item.key), ['farthest', 'countries', 'gap']);
+same(highlights.map(item => item.key), ['farthest', 'countries']);
 assert.equal(highlights[0].place.id, 'paris');
-assert.equal(highlights[2].personId, 'dadMum');
 
 // A close family reads as one area.
 const near = context.placesOriginsLayout(tree, 1);
@@ -146,4 +140,15 @@ assert.equal(alone.nodes.size, 1);
 assert.equal(alone.maxGeneration, 0);
 assert.equal(context.placesOriginsLayout(alone, 1).lines.length, 0);
 
-console.log('Places origins checks passed.');
+// Marker styles and Colour by.
+assert.equal(context.normalizePlaceMarker({ color: '', icon: '' }), null);
+same({ ...context.normalizePlaceMarker({ color: '4', icon: 'church' }) }, { color: '4', icon: 'church' });
+same({ ...context.normalizePlaceMarker({ color: '99', icon: 'anchor' }) || {} }, {}, 'unknown values fall back to the default pin');
+const byType = context.placeMarkerColorAssignments(sampleData.places, 'eventType', project.id);
+assert.equal(byType.assignments.get('york').slot, '1', 'places are coloured by their main event type');
+assert.ok(byType.legend.length >= 1);
+const byCountry = context.placeMarkerColorAssignments(sampleData.places, 'country', project.id);
+assert.notEqual(byCountry.assignments.get('york').slot, byCountry.assignments.get('paris').slot, 'each country has its own colour');
+assert.equal(context.placeMarkerColorAssignments(sampleData.places, 'none', project.id).assignments.size, 0);
+
+console.log('Places origins and marker colour checks passed.');

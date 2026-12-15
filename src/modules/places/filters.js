@@ -929,10 +929,10 @@ function selectPlaceWithDiagnosticsBody(
         return;
     }
 
-    // Choosing one place leaves Origins for the ordinary Places view of that place.
+    // Choosing one place turns Origins off and shows that place.
     if (placesOriginsActive())
     {
-        state.placesMapMode = 'places';
+        state.placesOriginsShown = false;
         state.selectedPlaceId = place.id;
         placesMapRuntime.pendingOriginsFit = false;
         placesMapRuntime.pendingFocusPlaceId = focusMap && placeHasCoordinates(place) ? place.id : null;

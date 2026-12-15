@@ -8,7 +8,11 @@ Highlights use only birthplaces and recorded years: if every mapped birthplace i
 
 ## Presentation
 
-`modules/places/origins-ui.js` owns the mode switch, map note, side panel, marker painting and line features. Origins reuses the Places map, the journey line layers (`setJourneyLines`, now with per-feature opacity) and place markers (count badge, focus glyph, dimmed pins). The map selection in Origins is the Origins place, not the Places selection; Open in Places switches mode and selects the place.
+`modules/places/origins-ui.js` owns the toolbar toggle, side panel, map legend, marker painting and line features. Origins reuses the Places map, its line layers (`setLines`, with per-feature opacity) and place markers (count badge, focus glyph, dimmed pins). `modules/places/map-colors.js` keeps the palette tones and Colour by that Journeys used to own. Origins is on only in the map view; the list view and selecting a place from the list turn it off. Search and filters keep applying to the list. The map selection in Origins is the Origins place, not the Places selection; Open in Places turns Origins off and selects the place.
+
+## Removing Journeys
+
+Journeys' model, UI, saved setups, strings, styles and tests are deleted. Nothing reads an older shape: per the repository rule, no migration is kept for `placeSavedJourneys`.
 
 ## Not included
 

@@ -61,49 +61,14 @@ function placesMapSelectedPlaceId()
     return placesOriginsActive() ? placesOriginsView().placeId : state.selectedPlaceId;
 }
 
-// What every pin needs from the visible journeys and Colour by, computed once per paint pass.
+// What every pin needs from Colour by, computed once per paint pass.
 function placesMapMarkerContext()
 {
     if (placesOriginsActive()) return placesOriginsMarkerContext();
-    const journeys = placesMapJourneyState();
     return {
-        journeys,
-        palette: placeJourneyPalette(),
-        colors: placeMarkerColorAssignments(placesMapRuntime.currentPlaces || []).assignments,
-        dimOthers: journeys.derived.some(derived => derived.stops.length)
+        palette: placeMapPalette(),
+        colors: placeMarkerColorAssignments(placesMapRuntime.currentPlaces || []).assignments
     };
-}
-
-function placesMapJourneyState()
-{
-    const view = placesJourneyView();
-    const derived = view.journeys.length
-        ? derivePlaceJourneys(view.journeys, view.stopRules).filter(item => item.journey.visible)
-        : [];
-    const stopsByPlace = new Map();
-    derived.forEach(item => item.stops.forEach(stop =>
-    {
-        if (!stopsByPlace.has(stop.placeId)) stopsByPlace.set(stop.placeId, []);
-        stopsByPlace.get(stop.placeId).push({ derived: item, stop });
-    }));
-    return { view, derived, stopsByPlace };
-}
-
-// Stop numbers of one journey at a place, e.g. "1 · 4".
-function placeJourneyStopNumbers(entries)
-{
-    return entries.map(entry => entry.stop.sequence).join(' · ');
-}
-
-function placeMapMarkerStops(placeId, context)
-{
-    const byJourney = new Map();
-    for (const entry of context.journeys.stopsByPlace.get(placeId) || [])
-    {
-        if (!byJourney.has(entry.derived.id)) byJourney.set(entry.derived.id, []);
-        byJourney.get(entry.derived.id).push(entry);
-    }
-    return [...byJourney.values()];
 }
 
 function placeMapMarkerColorSlot(place, context)
@@ -123,48 +88,30 @@ function paintPlaceMapMarker(marker, place, context)
     const selected = place.id === state.selectedPlaceId;
     const style = normalizePlaceMarker(place.marker);
     const slot = placeMapMarkerColorSlot(place, context);
-    const groups = placeMapMarkerStops(place.id, context);
     const iconName = style?.icon ? PLACE_MARKER_ICONS[style.icon] : '';
-    const shownGroups = groups.slice(0, 3);
-    const badges = shownGroups.map(entries =>
-    {
-        const derived = entries[0].derived;
-        const total = derived.stops.length;
-        const sequences = entries.map(entry => entry.stop.sequence);
-        return `<span class="map-place-stop${sequences.includes(1) ? ' is-start' : ''}${sequences.includes(total) ? ' is-end' : ''}"
-            style="${placeJourneyColorStyle(derived.journey.colorSlot, 'journey', context.palette)}">${escapeHtml(placeJourneyStopNumbers(entries))}</span>`;
-    }).join('') + (groups.length > shownGroups.length
-        ? `<span class="map-place-stop is-more">+${groups.length - shownGroups.length}</span>` : '');
     element.classList.toggle('is-selected', selected);
-    element.classList.toggle('is-journey-stop', groups.length > 0);
-    element.classList.toggle('is-dimmed', context.dimOthers && !groups.length);
+    element.classList.remove('is-origins-focus', 'is-ancestor-place', 'is-dimmed');
     const html = `<span class="map-place-marker${selected ? ' selected' : ''}${slot ? ' has-color' : ''}"
-            ${slot ? `style="${placeJourneyColorStyle(slot, 'pin', context.palette)}"` : ''} aria-hidden="true">
+            ${slot ? `style="${placeMapColorStyle(slot, 'pin', context.palette)}"` : ''} aria-hidden="true">
             <span class="map-place-marker-glyph">${iconName ? icon[iconName] : ''}</span>
-        </span>${badges ? `<span class="map-place-stops" aria-hidden="true">${badges}</span>` : ''}`;
+        </span>`;
     // Most renders change nothing on a pin; keep its nodes when the markup is the same.
     if (marker.geneoPaintedHtml !== html)
     {
         element.innerHTML = html;
         marker.geneoPaintedHtml = html;
     }
-    const label = placeMapMarkerLabel(place, groups);
+    const label = placeMapMarkerLabel(place);
     element.title = label;
     element.setAttribute('aria-label', label);
 }
 
-function placeMapMarkerLabel(place, groups = [])
+function placeMapMarkerLabel(place)
 {
     const approximate = placeHasApproximateArea(place)
         ? ' · ' + placesText('directory.approximateLocation') + ': ' + formatPlaceRadius(place.approximateRadiusMeters)
         : '';
-    const stops = groups.map(entries => placesText('journeys.markerStops', {
-        name: entries[0].derived.subject,
-        stops: placeJourneyStopNumbers(entries),
-        total: entries[0].derived.stops.length
-    }));
-    return placesText('route.selectPlace') + ': ' + placeLocalizedDisplayText(place) + approximate
-        + (stops.length ? '; ' + stops.join('; ') : '');
+    return placesText('route.selectPlace') + ': ' + placeLocalizedDisplayText(place) + approximate;
 }
 
 function placeMapMarkerTooltipHtml(place)
@@ -176,21 +123,10 @@ function placeMapMarkerTooltipHtml(place)
     const colorInfo = context.colors.get(place.id);
     if (!normalizePlaceMarker(place.marker)?.color && colorInfo?.types?.length > 1)
         lines.push(escapeHtml(colorInfo.types.map(type => placeEventTypeLabel(type === 'other' ? '' : type)).join(', ')));
-    placeMapMarkerStops(place.id, context).forEach(entries =>
-    {
-        lines.push(`<span class="places-map-tooltip-journey" style="${placeJourneyColorStyle(entries[0].derived.journey.colorSlot, 'journey', context.palette)}">${escapeHtml(entries[0].derived.subject)}</span>`);
-        entries.forEach(({ stop }) => lines.push(escapeHtml(`${stop.sequence}. ${stop.dateLabel} · ${placeJourneyStopEventText(stop)}`)));
-    });
     return lines.join('<br>');
 }
 
-function placeJourneyStopEventText(stop)
-{
-    return [...new Set(stop.events.map(item =>
-        projectedEventTitleText(item.event?.title || item.event?.type) || placesText('route.event')))].join(', ');
-}
-
-function renderPlaceAreaOverlays(journeys = null)
+function renderPlaceAreaOverlays()
 {
     if (!placesMapReady() || placesMapRuntime.styleLoading) return;
     const map = placesMapRuntime.map;
@@ -199,9 +135,6 @@ function renderPlaceAreaOverlays(journeys = null)
     {
         if (placeHasApproximateArea(place)) places.set(place.id, place);
     });
-    for (const derived of (journeys || placesMapJourneyState()).derived)
-        for (const stop of derived.stops)
-            if (placeHasApproximateArea(stop.place)) places.set(stop.place.id, stop.place);
     const colors = getComputedStyle(document.documentElement);
     const normal = colors.getPropertyValue('--gg-accent-map-cyan-accent').trim();
     const selected = colors.getPropertyValue('--gg-primary').trim();
@@ -285,8 +218,7 @@ function destroyPlacesMap({ preserveWaiters = false } = {})
         placesMapAdapter.removeArea(placesMapRuntime.map, 'place-' + id)
     );
     placesMapRuntime.areaIds.clear();
-    placesMapAdapter.clearJourneyLines(placesMapRuntime.map);
-    placesMapRuntime.journeyOnlyPlaceIds = new Set();
+    placesMapAdapter.clearLines(placesMapRuntime.map);
     if (placesMapRuntime.map)
     {
         placesMapRuntime.map.remove();
@@ -306,7 +238,7 @@ function destroyPlacesMap({ preserveWaiters = false } = {})
     if (!preserveWaiters)
     {
         placesMapRuntime.pendingFocusPlaceId = null;
-        placesMapRuntime.pendingJourneyFitKey = null;
+        placesMapRuntime.pendingOriginsFit = false;
     }
     placesMapRuntime.suppressViewCapture = false;
     if (!preserveWaiters) resolvePlacesMapWaiters(false);
@@ -398,7 +330,7 @@ function mountPlacesMap(places)
                     clearTimeout(placesMapRuntime.loadTimeout);
                     placesMapRuntime.loadTimeout = null;
                     renderPlaceAreaOverlays();
-                    renderPlacesJourneyLayer();
+                    renderPlacesMapLines();
                     renderPlacesDraftArea();
                     setPlacesMapStatus();
                 }
@@ -414,14 +346,12 @@ function mountPlacesMap(places)
                 setPlacesMapStatus();
                 updatePlacesMapData(placesMapRuntime.currentPlaces, { force: true });
 
-                // Showing journeys is explicit navigation. Queue it until MapLibre
-                // finishes loading rather than racing two animation frames.
-                const pendingJourneyKey = placesMapRuntime.pendingJourneyFitKey;
-                placesMapRuntime.pendingJourneyFitKey = null;
+                // Turning Origins on is explicit navigation: its fit wins over the saved camera.
                 let cameraFocused = false;
-                if (pendingJourneyKey && pendingJourneyKey === placesJourneyFitKey())
+                if (placesOriginsActive() && placesMapRuntime.pendingOriginsFit)
                 {
-                    fitPlacesMapToJourneys();
+                    placesMapRuntime.pendingOriginsFit = false;
+                    fitPlacesMap(placesMapRuntime.currentPlaces);
                     cameraFocused = true;
                 }
 
@@ -529,13 +459,12 @@ function updatePlacesMapData(places, { force = false } = {})
     if (!force && key === placesMapRuntime.mountedListKey)
     {
         updatePlacesMapSelection(placesMapSelectedPlaceId());
-        renderPlacesJourneyLayer();
+        renderPlacesMapLines();
         return;
     }
     placesMapRuntime.markersById.forEach(marker => marker.remove());
     placesMapRuntime.markersById.clear();
-    placesMapRuntime.journeyOnlyPlaceIds = new Set();
-    // Pins are painted once below, with the journeys and colours of this pass.
+    // Pins are painted once below, with the colours of this pass.
     list.filter(placeHasCoordinates).forEach(place =>
     {
         const marker = createPlaceMapMarker(place, null);
@@ -543,8 +472,7 @@ function updatePlacesMapData(places, { force = false } = {})
     });
     placesMapRuntime.mountedListKey = key;
     updatePlacesMapSelection(placesMapSelectedPlaceId());
-    renderPlacesJourneyLayer();
-    updatePlacesJourneyControl();
+    renderPlacesMapLines();
     updatePlacesMapToolControls();
 }
 
@@ -567,8 +495,7 @@ function updatePlacesMapAfterMatching(list)
         }
     placesMapRuntime.mountedListKey = JSON.stringify([placesMapDataKey(list), state.language, list.map(place => place.name)]);
     updatePlacesMapSelection(placesMapSelectedPlaceId());
-    renderPlacesJourneyLayer();
-    updatePlacesJourneyControl();
+    renderPlacesMapLines();
     updatePlacesMapToolControls();
 }
 
@@ -579,7 +506,6 @@ function updatePlacesMapSelection(placeId, { focusMap = false } = {})
         placesMapAdapter.updateSelection(marker, id === placeId);
     });
     renderPlaceAreaOverlays();
-    syncPlacesJourneyPanelSelection(placeId);
     const place = getPlace(placeId);
     if (!focusMap && placesMapRuntime.pendingFocusPlaceId !== placeId)
     {
@@ -644,44 +570,8 @@ function placesMapPadding()
     };
 }
 
-function placesJourneyFitKey(view = placesJourneyView())
-{
-    return [currentProjectId(), ...placeJourneysVisible(view).map(journey => journey.id)].join('|');
-}
-
-// Fit the camera to every stop of the visible journeys, after the map is ready.
-function fitPlacesMapToJourneys()
-{
-    const places = placesMapJourneyState().derived.flatMap(derived => derived.stops.map(stop => stop.place));
-    if (places.length) fitPlacesMap(places);
-}
-
-// One pin per place: the visible list plus places that only a visible journey reaches.
-function syncPlacesJourneyOnlyMarkers(context)
-{
-    const listed = new Set((placesMapRuntime.currentPlaces || []).map(place => place.id));
-    const wanted = new Set([...context.journeys.stopsByPlace.keys()].filter(id => !listed.has(id)));
-    for (const id of placesMapRuntime.journeyOnlyPlaceIds)
-    {
-        if (wanted.has(id) || listed.has(id)) continue;
-        placesMapRuntime.markersById.get(id)?.remove();
-        placesMapRuntime.markersById.delete(id);
-    }
-    for (const id of wanted)
-    {
-        const place = getPlace(id);
-        if (!placesMapRuntime.markersById.has(id) && place && placeHasCoordinates(place))
-        {
-            const marker = createPlaceMapMarker(place, context);
-            if (marker) placesMapRuntime.markersById.set(id, marker);
-        }
-    }
-    placesMapRuntime.journeyOnlyPlaceIds = wanted;
-}
-
 function repaintPlacesMapMarkers(context = placesMapMarkerContext())
 {
-    syncPlacesJourneyOnlyMarkers(context);
     placesMapRuntime.markersById.forEach((marker, id) =>
     {
         const place = getPlace(id);
@@ -689,49 +579,21 @@ function repaintPlacesMapMarkers(context = placesMapMarkerContext())
     });
 }
 
-function renderPlacesJourneyLayer()
+// Origins draws parent-to-child lines; Places mode draws none.
+function renderPlacesMapLines()
 {
     if (!placesMapReady() || placesMapRuntime.styleLoading) return;
     const map = placesMapRuntime.map;
     const context = placesMapMarkerContext();
-    renderPlaceAreaOverlays(context.journeys);
+    renderPlaceAreaOverlays();
     repaintPlacesMapMarkers(context);
-    const theme = placeJourneyCurrentTheme();
-    const casing = placeJourneyCasing(theme);
-    if (context.origins)
+    if (!context.origins)
     {
-        placesMapAdapter.setJourneyLines(map, placesOriginsLineFeatures(context, theme), casing);
+        placesMapAdapter.clearLines(map);
         return;
     }
-    const visible = context.journeys.derived.filter(derived => derived.stops.length >= 2);
-    const features = visible.flatMap((derived, index) =>
-    {
-        const tones = placeJourneyTones(derived.journey.colorSlot, theme, context.palette);
-        // Spread journeys that share a road so each line stays visible.
-        const offset = (index - (visible.length - 1) / 2) * 4;
-        return derivePlaceJourneySegments(derived).map(segment => ({
-            coordinates: [segment.from.coordinates, segment.to.coordinates],
-            color: tones.line,
-            ink: tones.ink,
-            gap: segment.gap,
-            offset
-        }));
-    });
-    placesMapAdapter.setJourneyLines(map, features, casing);
-}
-
-function updatePlacesJourneyControl()
-{
-    const button = document.getElementById('placesJourneysButton');
-    if (!button) return;
-    const view = placesJourneyView();
-    const visible = placeJourneysVisible(view).length;
-    button.classList.toggle('active', visible > 0);
-    const label = visible
-        ? placesText('journeys.toolbarActive', { count: visible })
-        : placesText('journeys.title');
-    button.setAttribute('aria-label', label);
-    button.title = label;
+    const theme = placeMapCurrentTheme();
+    placesMapAdapter.setLines(map, placesOriginsLineFeatures(context, theme), placeMapCasing(theme));
 }
 
 function fitPlacesMap(places = placesMapRuntime.currentPlaces || [], { markUserMoved = true } = {})

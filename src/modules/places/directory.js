@@ -1449,7 +1449,6 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
     }
 
     const origins = placesOriginsActive();
-    if (origins) state.placesViewMode = 'map';
     list ??= filteredPlaces();
     if (list.length) owners ??= projectPlaceReferenceOwners(currentProjectId());
 
@@ -1461,9 +1460,6 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
         state.placesViewMode === 'list';
     const activeFilterCount =
         activePlaceFilterCount();
-    const journeysShown =
-        !isPlacesListView
-        && placeJourneysVisible().length > 0;
     const shellClasses =
         placesInspectorShellClasses();
 
@@ -1474,7 +1470,6 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
               <div
                 class="places-toolbar module-toolbar"
                 aria-label="${escapeHtml(placesText('toolbar.controls'))}">
-                ${origins ? '' : `
                 ${renderModuleSearchToggle({ inputId: 'placesSearch', label: placesText('toolbar.search'), hasQuery: Boolean(state.placesSearch?.trim()) })}
                 <label
                   class="app-search-field"
@@ -1525,20 +1520,8 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
                     ${icon.list}
                   </button>
                 </div>
-                `}
                 <div class="module-toolbar-actions">
-                  ${renderPlacesMapModeSwitch()}
-                  ${origins ? '' : `
-                  <button
-                    class="button secondary module-toolbar-secondary places-journeys-toolbar-button ${journeysShown ? 'active' : ''}"
-                    type="button"
-                    id="placesJourneysButton"
-                    aria-label="${escapeHtml(placesText('journeys.title'))}"
-                    aria-haspopup="dialog"
-                    title="${escapeHtml(placesText('journeys.title'))}">
-                    ${icon.link}
-                    <span class="module-toolbar-label">${escapeHtml(placesText('toolbar.journeys'))}</span>
-                  </button>
+                  ${renderPlacesOriginsToggle()}
                   <button
                     class="button primary module-toolbar-primary"
                     type="button"
@@ -1548,11 +1531,10 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
                     ${icon.plus}
                     <span class="module-toolbar-label">${escapeHtml(placesText('editor.addPlace'))}</span>
                   </button>
-                  `}
                 </div>
               </div>
 
-              ${origins ? '' : renderPlacesActiveFilters()}
+              ${renderPlacesActiveFilters()}
 
               ${
                     state.placesViewMode === 'list'
@@ -1965,7 +1947,6 @@ function renderPlacesMapShell(list)
             class="places-vector-map">
           </div>
 
-          ${placesOriginsActive() ? renderPlacesOriginsMapNote() : renderPlacesJourneyPanel()}
 
           <div class="places-map-navigation-wrap">
             <div
@@ -2134,7 +2115,7 @@ function flushPlacesMatchingRefresh()
     // A pending refresh must not replace any active control, draft or
     // menu anchor. Search inputs and map interactions retain their nodes.
     const inEditableRegion = active?.matches?.('input, textarea, select, [contenteditable="true"]')
-        && active.closest('[data-places-inspector], .places-list-panel, .places-country-tree, .places-journey-panel');
+        && active.closest('[data-places-inspector], .places-list-panel, .places-country-tree');
     if (modalBackdrop.classList.contains('open') || placesMapRuntime.mode !== 'browse'
         || document.querySelector('.menu-popover, .is-editing-reason')
         || inEditableRegion)
@@ -2147,10 +2128,9 @@ function flushPlacesMatchingRefresh()
     const focusId = focusRow?.dataset.placeId;
     const focusPair = focusRow?.dataset.placePairKey;
     const focusGroup = active?.closest?.('[data-place-review-group]')?.dataset.placeReviewGroup;
-    const focusRoot = focusRow || active?.closest?.('[data-places-inspector], .places-country-tree, .places-journey-panel');
+    const focusRoot = focusRow || active?.closest?.('[data-places-inspector], .places-country-tree');
     const focusRootSelector = focusRoot?.matches('[data-places-inspector]') ? '[data-places-inspector]'
-        : focusRoot?.matches('.places-country-tree') ? '.places-country-tree'
-        : focusRoot?.matches('.places-journey-panel') ? '.places-journey-panel' : '';
+        : focusRoot?.matches('.places-country-tree') ? '.places-country-tree' : '';
     const focusAttribute = active && [...(active.attributes || [])].find(attr =>
         attr.name.startsWith('data-') && !['data-matching-signature', 'data-place-id', 'data-place-pair-key'].includes(attr.name));
     const owners = projectPlaceReferenceOwners(projectId);
@@ -2260,11 +2240,11 @@ function flushPlacesMatchingRefresh()
         }
         else
         {
+            const mapPlaces = placesOriginsActive() ? placesOriginsPlaces() : list;
             if (placesMapRuntime.scheduledMount && !placesMapRuntime.host)
-                schedulePlacesMapMount(list);
-            else updatePlacesMapAfterMatching(list);
+                schedulePlacesMapMount(mapPlaces);
+            else updatePlacesMapAfterMatching(mapPlaces);
             if (ids.has(state.selectedPlaceId) && placesMapReady()) setPlacesMapStatus();
-            refreshPlacesJourneyPanel();
         }
         // Review/duplicate indicators in the selected inspector can change
         // even when a different record acquired coordinates.

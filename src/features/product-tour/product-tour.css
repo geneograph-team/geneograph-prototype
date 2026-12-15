@@ -69,7 +69,7 @@ body.geneo-tour-tree-relationship-actions .tree-inspector
 }
 
 @media (min-width: 601px) and (max-width: 900px) {
-    .geneo-tour.is-places-routes .geneo-tour-card {
+    .geneo-tour.is-places-origins .geneo-tour-card {
         width: 300px;
     }
 

@@ -1,5 +1,5 @@
 /*
- * Renderer boundary for Places. No place-record or journey derivation logic here.
+ * Renderer boundary for Places. No place-record or Origins derivation logic here.
  * MapLibre is imported only when a hosted Places map is requested.
  */
 const placesMapAdapter = (function ()
@@ -231,7 +231,7 @@ const placesMapAdapter = (function ()
     }
 
     // A small direction arrow per line colour, outlined for contrast on any basemap.
-    function journeyArrowImage(color, outline)
+    function lineArrowImage(color, outline)
     {
         const size = 32, samples = 4;
         const data = new Uint8Array(size * size * 4);
@@ -268,19 +268,19 @@ const placesMapAdapter = (function ()
         return { width: size, height: size, data };
     }
 
-    const JOURNEY_SOURCE = 'places-journey-lines';
-    const JOURNEY_LAYERS = ['places-journey-casing', 'places-journey-gap', 'places-journey-line', 'places-journey-arrow'];
+    const LINE_SOURCE = 'places-lines';
+    const LINE_LAYERS = ['places-line-casing', 'places-line-gap', 'places-line', 'places-line-arrow'];
 
     // features: [{ coordinates: [[lat, lng], ...], color, gap, offset, opacity }]; casing is drawn under every line.
-    function setJourneyLines(map, features, casing)
+    function setLines(map, features, casing)
     {
         if (!map?.getStyle()) return;
         const data = {
             type: 'FeatureCollection',
             features: features.map(feature =>
             {
-                const arrow = 'places-journey-arrow-' + feature.color.slice(1) + '-' + casing.slice(1);
-                if (!map.hasImage(arrow)) map.addImage(arrow, journeyArrowImage(feature.color, casing), { pixelRatio: 2 });
+                const arrow = 'places-line-arrow-' + feature.color.slice(1) + '-' + casing.slice(1);
+                if (!map.hasImage(arrow)) map.addImage(arrow, lineArrowImage(feature.color, casing), { pixelRatio: 2 });
                 return {
                     type: 'Feature',
                     properties: { color: feature.color, casing, gap: feature.gap, offset: feature.offset, opacity: feature.opacity ?? 1, arrow },
@@ -288,32 +288,32 @@ const placesMapAdapter = (function ()
                 };
             })
         };
-        if (map.getSource(JOURNEY_SOURCE))
+        if (map.getSource(LINE_SOURCE))
         {
-            map.getSource(JOURNEY_SOURCE).setData(data);
+            map.getSource(LINE_SOURCE).setData(data);
             return;
         }
-        map.addSource(JOURNEY_SOURCE, { type: 'geojson', data });
+        map.addSource(LINE_SOURCE, { type: 'geojson', data });
         const layout = { 'line-cap': 'round', 'line-join': 'round' };
         map.addLayer({
-            id: 'places-journey-casing', type: 'line', source: JOURNEY_SOURCE, layout,
+            id: 'places-line-casing', type: 'line', source: LINE_SOURCE, layout,
             paint: { 'line-color': ['get', 'casing'], 'line-width': ['case', ['==', ['get', 'gap'], true], 5, 8],
                 'line-opacity': ['*', ['get', 'opacity'], ['case', ['==', ['get', 'gap'], true], 0.55, 0.85]],
                 'line-offset': ['get', 'offset'] }
         });
         map.addLayer({
-            id: 'places-journey-gap', type: 'line', source: JOURNEY_SOURCE, filter: ['==', ['get', 'gap'], true],
+            id: 'places-line-gap', type: 'line', source: LINE_SOURCE, filter: ['==', ['get', 'gap'], true],
             layout: { 'line-join': 'round' },
             paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-offset': ['get', 'offset'],
                 'line-opacity': ['get', 'opacity'], 'line-dasharray': [1.5, 1.5] }
         });
         map.addLayer({
-            id: 'places-journey-line', type: 'line', source: JOURNEY_SOURCE, filter: ['!=', ['get', 'gap'], true], layout,
+            id: 'places-line', type: 'line', source: LINE_SOURCE, filter: ['!=', ['get', 'gap'], true], layout,
             paint: { 'line-color': ['get', 'color'], 'line-width': 4.5, 'line-offset': ['get', 'offset'],
                 'line-opacity': ['get', 'opacity'] }
         });
         map.addLayer({
-            id: 'places-journey-arrow', type: 'symbol', source: JOURNEY_SOURCE,
+            id: 'places-line-arrow', type: 'symbol', source: LINE_SOURCE,
             layout: {
                 'symbol-placement': 'line-center',
                 'icon-image': ['get', 'arrow'],
@@ -325,11 +325,11 @@ const placesMapAdapter = (function ()
         });
     }
 
-    function clearJourneyLines(map)
+    function clearLines(map)
     {
         if (!map || !map.getStyle()) return;
-        for (const layer of JOURNEY_LAYERS) if (map.getLayer(layer)) map.removeLayer(layer);
-        if (map.getSource(JOURNEY_SOURCE)) map.removeSource(JOURNEY_SOURCE);
+        for (const layer of LINE_LAYERS) if (map.getLayer(layer)) map.removeLayer(layer);
+        if (map.getSource(LINE_SOURCE)) map.removeSource(LINE_SOURCE);
     }
 
     // Future #154 supplies a geographic-radius polygon, never a pixel circle.
@@ -378,6 +378,6 @@ const placesMapAdapter = (function ()
     return Object.freeze({
         supportedProtocol, load, styleUrl, createMap, createMarker,
         toLngLat, fromLngLat, updateSelection, fitPoints, focusPoint,
-        setJourneyLines, clearJourneyLines, setArea, removeArea
+        setLines, clearLines, setArea, removeArea
     });
 })();

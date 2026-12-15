@@ -301,8 +301,8 @@ const state = {
         dismissed: false
     },
     placesViewMode: 'map',
-    // 'places' shows the project's places; 'origins' shows where one person's ancestors were born.
-    placesMapMode: 'places',
+    // Origins on the Places map: where one person's ancestors were born, instead of the project's places.
+    placesOriginsShown: false,
     placesInspectorCollapsed: false,
     placesInspectorSections: {
         names: true,
@@ -319,8 +319,6 @@ const state = {
         userMoved: false,
         lastFitKey: ''
     },
-    // Working journeys per project; saved setups live in placeSavedJourneys.
-    placesJourneyViews: {},
     // Origins per project: chosen person, generations, isolated branch and selected birthplace.
     placesOriginsViews: {},
     placesMarkerColorBy: 'none',

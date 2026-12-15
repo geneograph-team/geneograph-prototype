@@ -265,7 +265,13 @@
       "centreHere": "Centre map here"
     },
     "canvasTitle": "Map",
-    "toggleAttribution": "Toggle attribution"
+    "toggleAttribution": "Toggle attribution",
+    "colorBy": "Colour places by",
+    "colorModes": {
+      "none": "Place style only",
+      "eventType": "Main event type",
+      "country": "Country"
+    }
   },
   "common": {
     "km": "km",
@@ -405,7 +411,6 @@
   },
   "deletePlace": {
     "title": "Delete place?",
-    "journeys": "The place will no longer appear as a stop on map journeys.",
     "links": "Structured links from connected records will be cleared.",
     "recordsRemain": "Connected people, events, files, photos, and notes will remain.",
     "mentions": "Textual mentions may remain in free-text content."
@@ -467,7 +472,6 @@
     "openFilters": "Open place filters",
     "filters": "Filters",
     "sort": "Sort places",
-    "journeys": "Journeys",
     "viewMode": "Places view mode",
     "mapView": "Map view"
   },
@@ -481,57 +485,44 @@
     "ddr": "East Germany"
   },
   "origins": {
-    "modeLabel": "Map view",
-    "modes": {
-      "places": "Places",
-      "origins": "Origins"
-    },
     "title": "Origins",
-    "subtitle": "Where {{name}}'s ancestors were born",
+    "toggle": "Origins",
+    "toggleHint": "Show where a person's ancestors were born",
     "noPeople": "Add people to see where their ancestors were born.",
-    "noParents": "No parents are recorded for {{name}} yet. Add parents in the Family Tree to see where the family came from.",
+    "noParents": "No parents are recorded for {{name}} yet.",
     "focus": {
       "bornYearPlace": "Born {{year}} · {{place}}",
       "bornPlace": "Born in {{place}}",
       "noBirthplace": "No birthplace on the map",
       "change": "Change",
       "pickerSubtitle": "Origins shows where this person's ancestors were born.",
-      "followsTree": "Starts from the Family Tree focus person.",
-      "chosen": "Chosen here.",
-      "useTree": "Use the Family Tree focus person"
+      "useTree": "Use the Family Tree person"
     },
     "generations": "Generations",
-    "generationNames": {
-      "1": "Parents",
-      "2": "Grandparents",
-      "3": "Great-grandparents",
-      "great": "{{count}}× great-grandparents"
-    },
+    "fewer": "Fewer generations",
+    "more": "More generations",
     "backTo": {
       "1": "Back to parents",
       "2": "Back to grandparents",
       "3": "Back to great-grandparents",
       "great": "Back to {{count}}× great-grandparents"
     },
-    "counts_one": "{{count}} ancestor · {{mapped}} on the map",
-    "counts_other": "{{count}} ancestors · {{mapped}} on the map",
+    "onMap_one": "{{mapped}} of {{count}} on the map",
+    "onMap_other": "{{mapped}} of {{count}} on the map",
+    "noneOnMap": "None of their birthplaces is on the map yet. Give birth events a place with a map point.",
     "highlights": {
-      "title": "What stands out",
+      "samePlace_one": "The mapped ancestor was born in {{place}} too.",
+      "samePlace_other": "All {{count}} mapped ancestors were born in {{place}} too.",
       "allNear_one": "The mapped ancestor was born within {{km}} km of {{place}}.",
       "allNear_other": "All {{count}} mapped ancestors were born within {{km}} km of {{place}}.",
       "branchNear_one": "{{name}}'s line was born within {{km}} km of {{place}} for {{count}} generation.",
       "branchNear_other": "{{name}}'s line was born within {{km}} km of {{place}} for {{count}} generations.",
       "farthest": "Farthest birthplace: {{place}}, about {{km}} km from {{from}}.",
       "countries_one": "Birthplaces span {{count}} country: {{list}}.",
-      "countries_other": "Birthplaces span {{count}} countries: {{list}}.",
-      "gap": "{{name}} has no birthplace on the map, so that part of the line is dashed."
+      "countries_other": "Birthplaces span {{count}} countries: {{list}}."
     },
     "branches": {
-      "title": "Family lines",
-      "hint": "Select a line to show it on its own.",
-      "people_one": "{{count}} person",
-      "people_other": "{{count}} people",
-      "noBirthplaces": "No birthplaces on the map"
+      "title": "Family lines"
     },
     "relations": {
       "father": {
@@ -550,10 +541,6 @@
         "parent": "Parent's parent"
       }
     },
-    "bornIn": "Born in",
-    "unknownBirthplace": "Not known",
-    "missing_one": "{{count}} ancestor has no birthplace on the map.",
-    "missing_other": "{{count}} ancestors have no birthplace on the map.",
     "place": {
       "bornHere": "Born here",
       "bornHereList": "Born here: {{list}}",
@@ -561,136 +548,12 @@
       "open": "Open in Places",
       "close": "Close"
     },
-    "note": {
-      "lines": "Lines run from parent to child, ending at {{name}}.",
-      "gap": "Dashed: skips an ancestor with no birthplace."
+    "legend": {
+      "birthplace": "Birthplace",
+      "focus": "Starting person",
+      "line": "Parent to child",
+      "gap": "Birthplace missing on the way"
     },
     "fitMap": "Show all birthplaces"
-  },
-  "journeys": {
-    "title": "Journeys",
-    "toolbarActive_one": "Journeys, {{count}} shown",
-    "toolbarActive_other": "Journeys, {{count}} shown",
-    "description": "Show where people lived and moved. Each journey is one line on the map, in date order.",
-    "edit": "Edit",
-    "clearAll": "Clear journeys",
-    "showOnMap": "Show on map",
-    "kindLife": "Life journey",
-    "kindGenerations": "Generations",
-    "needsTwoStops": "Needs two mapped stops",
-    "noStops": "No stops match. Check the stop rules or fix the events below.",
-    "start": "Start",
-    "end": "End",
-    "gap": "Missing step",
-    "fix": "Fix",
-    "hideJourney": "Hide {{name}}",
-    "showJourney": "Show {{name}}",
-    "removeJourney": "Remove {{name}}",
-    "changeColor": "Line colour for {{name}}",
-    "colorNumber": "Colour {{number}}",
-    "markerStops": "{{name}}, stop {{stops}} of {{total}}",
-    "legendGap": "Missing step",
-    "colorBy": "Colour places by",
-    "colorModes": {
-      "none": "Place style only",
-      "eventType": "Main event type",
-      "country": "Country"
-    },
-    "counts": {
-      "stops_one": "{{count}} stop",
-      "stops_other": "{{count}} stops",
-      "shown_one": "{{count}} of {{total}} shown",
-      "shown_other": "{{count}} of {{total}} shown",
-      "moreJourneys_one": "{{count}} more journey",
-      "moreJourneys_other": "{{count}} more journeys"
-    },
-    "reasons": {
-      "missingDate": "No date",
-      "missingYear": "No known year",
-      "missingPlace": "No place",
-      "missingCoordinates": "Place not on the map",
-      "missingEvent": "No birth or baptism recorded"
-    },
-    "savedTitle": "Saved journeys",
-    "unsaved": "Not saved",
-    "save": "Save",
-    "saveChanges": "Save changes",
-    "saveAsNew": "Save as new",
-    "saveName": "Name",
-    "saveAsName": "Name for the new setup",
-    "delete": "Delete",
-    "confirmDelete": "Confirm delete",
-    "listTitle": "On the map",
-    "removeAll": "Remove all",
-    "empty": "No journeys yet. Add a person, a group or a line of generations.",
-    "manyVisible": "More than {{count}} lines are hard to tell apart. Hide some to keep the map readable.",
-    "addTitle": "Add journeys",
-    "addPerson": "Add person",
-    "addGroup": "Add group",
-    "addGenerations": "Add generations",
-    "choosePersonSubtitle": "Their dated, mapped events become one line.",
-    "chooseGroupPersonSubtitle": "The group is built around this person.",
-    "chooseDescendantSubtitle": "Start from the youngest generation.",
-    "groupKind": "Group",
-    "groups": {
-      "surname": "Everyone with a surname",
-      "family": "A person with parents, partners and children",
-      "ancestors": "A person's ancestors",
-      "descendants": "A person's descendants",
-      "filter": "People linked to places in the current filter"
-    },
-    "surname": "Surname",
-    "chooseSurname": "Choose a surname",
-    "person": "Person",
-    "choosePerson": "Choose a person",
-    "filterGroupHint": "Uses the people linked to the places your filters show now.",
-    "addPeople": "Add people",
-    "addPeopleCount_one": "Add {{count}} person",
-    "addPeopleCount_other": "Add {{count}} people",
-    "generationsHint": "One line through the birthplaces of a family line, oldest first. Pick the youngest person, then a parent for each earlier generation.",
-    "chooseDescendant": "Choose the youngest person",
-    "nextGeneration": "Previous generation",
-    "noRecordedParents": "No recorded parents",
-    "parentRoles": {
-      "father": "Father",
-      "mother": "Mother",
-      "parent": "Parent"
-    },
-    "removeLastGeneration": "Remove last generation",
-    "startAgain": "Start again",
-    "addGenerationsLine_one": "Add line of {{count}} generation",
-    "addGenerationsLine_other": "Add line of {{count}} generations",
-    "stopsTitle": "Stops",
-    "stopsDescription": "Which events become stops on life journeys.",
-    "eventsLegend": "Events",
-    "ruleModes": {
-      "all": "All events",
-      "key": "Key life events",
-      "chosen": "Choose types"
-    },
-    "yearFrom": "From year",
-    "yearTo": "To year",
-    "yearFromPlaceholder": "e.g. 1700",
-    "yearToPlaceholder": "e.g. 2025",
-    "generationsRules": "Generations always use each person's birth, or baptism when there is no birth. The years still apply.",
-    "notices": {
-      "added_one": "Added {{count}} journey.",
-      "added_other": "Added {{count}} journeys.",
-      "skipped_one": "{{count}} was already on the map.",
-      "skipped_other": "{{count}} were already on the map.",
-      "limited_one": "{{count}} more was left out; a group adds at most 50.",
-      "limited_other": "{{count}} more were left out; a group adds at most 50.",
-      "hidden_one": "{{count}} starts hidden to keep the map readable.",
-      "hidden_other": "{{count}} start hidden to keep the map readable.",
-      "generationsAdded": "Added the generations line.",
-      "generationsExists": "This line is already on the map.",
-      "saved": "Saved {{name}}.",
-      "deleted": "Deleted {{name}}.",
-      "loaded": "Loaded {{name}}.",
-      "missingPeople_one": "Loaded. {{count}} journey was left out because its people were deleted.",
-      "missingPeople_other": "Loaded. {{count}} journeys were left out because their people were deleted.",
-      "nameRequired": "Enter a name to save.",
-      "nothingToSave": "Add a journey before saving."
-    }
   }
 }

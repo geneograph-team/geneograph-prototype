@@ -125,15 +125,15 @@ function bindPlacesControls(list)
                 placeHasCoordinates(selected) ? selected.id : null;
         }
         state.placesViewMode = nextMode;
+        // Origins is a map; the list always shows the project's places.
+        if (state.placesViewMode === 'list') state.placesOriginsShown = false;
         if (state.placesViewMode === 'list') destroyPlacesMap();
         renderPlacesMain();
     }));
     bindPlacesListContent(main);
-    main.querySelector('#placesJourneysButton')?.addEventListener('click', () => openPlacesJourneysModal());
-    bindPlacesJourneyPanel(main.querySelector('[data-places-journey-panel]'));
     bindPlacesMapLegend(main.querySelector('#placesMapInfoPanel'));
     bindPlacesInspectorControls(main.querySelector('[data-places-inspector]') || main);
-    bindPlacesMapModeSwitch(main);
+    bindPlacesOriginsToggle(main);
     bindPlacesOriginsControls(main.querySelector('[data-places-inspector]'));
     if (state.placesViewMode === 'map')
     {

@@ -292,7 +292,7 @@
     "sourcesCount_other": "{{count}} sources",
     "factsCount_one": "{{count}} fact",
     "factsCount_other": "{{count}} facts",
-    "showJourney": "Show journey on map"
+    "showOrigins": "Show origins on map"
   },
   "editor": {
     "unknownFather": "Unknown father",

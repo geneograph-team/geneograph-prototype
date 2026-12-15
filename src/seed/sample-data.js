@@ -715,7 +715,6 @@ const sampleData = {
             updatedAt: '2026-05-01T00:00:00Z'
         }
     ],
-    placeSavedJourneys: [],
     placeIssues: [],
     reviewDismissals: [],
     events: [],

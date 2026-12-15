@@ -77,7 +77,7 @@ It gives equal importance to:
 - photographs and albums;
 - files and recorded media;
 - personal notes and memories;
-- places and journeys;
+- places and where the family came from (Origins);
 - visual exploration and custom diagrams;
 - books, reports, and other finished creations.
 

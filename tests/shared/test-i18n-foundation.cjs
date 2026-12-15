@@ -1018,7 +1018,6 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     actionCtx.disposeProjectReadModel = () => {};
     actionCtx.render = () => {};
     actionCtx.state.treeProjectViews = { p1: {} };
-    actionCtx.state.placesJourneyViews = { p1: {} };
     actionCtx.state.placesOriginsViews = { p1: {} };
     actionCtx.state.geneoBoardViewports = {};
     actionCtx.sampleData.projects = [{ id: 'p1', name: 'One' }, { id: 'p2', name: 'Two' }];
