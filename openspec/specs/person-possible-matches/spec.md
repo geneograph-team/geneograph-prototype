@@ -2,14 +2,17 @@
 
 ## Purpose
 
-Define conservative advisory name-based identity discovery without modifying canonical records.
+Define conservative advisory name-based identity discovery without modifying canonical records. Names, dates, places, gender and living status are compared by the [shared identity rules](../person-identity-matching/spec.md); this spec defines how much evidence Add person needs.
 
 ## Requirements
 
 ### Requirement: Conservative identity candidate discovery
-The Add Person Possible matches panel SHALL require at least one meaningful
-canonical name field before querying candidates. Date, place and relationship
-fields SHALL only corroborate or contradict name-based candidates.
+The Add Person Possible matches panel SHALL show a person when two typed name
+parts match and at least one of them is exact or near, or when one name part
+is exact or near and two of these agree: a same-day birth or death date, a
+place and a family link to the person being added to. A name being typed SHALL
+count as a prefix match from three letters, weaker than any complete match.
+Date, place and relationship fields SHALL only corroborate or contradict.
 
 #### Scenario: No useful name
 - **WHEN** a draft has only a name part or only date/place details
@@ -19,6 +22,19 @@ fields SHALL only corroborate or contradict name-based candidates.
 - **WHEN** two independent recorded name parts match a canonical person,
   allowing bounded name variation and recorded aliases
 - **THEN** that person MAY be shown without a matching date or place
+
+#### Scenario: Surname still being typed
+- **WHEN** the project holds Опал Велветпоу and the user types the first name
+  Опал and the surname Вел
+- **THEN** Опал Велветпоу SHALL be shown, and SHALL stay shown as the surname
+  is typed out
+- **AND** Ве (two letters), Ола Велветпоу and Опа Вел (no complete name) SHALL
+  NOT show the person
+
+#### Scenario: Several people share the prefix
+- **WHEN** Опал Велветпоу and Опал Великанова both begin with the typed Опал Вел
+- **THEN** both SHALL be shown, the shorter surname first, and a complete
+  surname match SHALL rank above any prefix match
 
 #### Scenario: Translated sample name
 - **WHEN** a draft uses a sample person's first and last names as displayed in
@@ -53,6 +69,13 @@ fields SHALL only corroborate or contradict name-based candidates.
 - **AND** it SHALL NOT count again when the draft's middle name matches the
   recorded middle name
 
+#### Scenario: Gender and living status
+- **WHEN** the form's gender is Female, or its living status was chosen as
+  Deceased
+- **THEN** a recorded male SHALL NOT be shown, and a recorded Living person
+  SHALL rank below otherwise equal matches
+- **AND** the form's initial Living status SHALL NOT count until chosen
+
 #### Scenario: One name with two distinct corroborators
 - **WHEN** one name matches, birth day/month agrees, and birthplace agrees
 - **THEN** that person MAY be shown despite an unknown birth year
@@ -66,7 +89,7 @@ as weaker evidence when enough name evidence exists.
 #### Scenario: Luna Mabel with different recorded surname completeness
 - **WHEN** Luna Mabel Purrington (maiden; surname missing), born in 1999,
   is compared with Luna Mabel Whiskerfield (maiden missing), born in 1998
-- **THEN** the existing person SHALL remain an eligible moderate match
+- **THEN** the existing person SHALL remain a possible match
 
 ### Requirement: Project-scoped and advisory suggestions
 Candidate retrieval SHALL be project-scoped, exclude deleted records and
@@ -134,6 +157,11 @@ SHALL open over the form and show the person's name, maiden name, birth, death,
 parents, partners and children, leaving out empty rows. Rows compared with the
 form SHALL be marked as matching or SHALL show the differing entry; fields left
 empty in the form SHALL get neither.
+
+#### Scenario: More than three matches
+- **WHEN** more than three people qualify
+- **THEN** the three best SHALL show with Show more, which reveals up to five
+  more in ranked order; a selected match SHALL always stay visible
 
 #### Scenario: Compare a differing birth year
 - **WHEN** the form has the birth year 1947 and the previewed person was born

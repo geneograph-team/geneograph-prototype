@@ -33,17 +33,18 @@ function collectAddPersonDraftForMatching()
         maiden: readAddPersonModalValue('#addPersonMaidenName')
     };
     const birth = addPersonDraftMatchEvent('addPersonBirth', '#addPersonBirthPlace');
-    const isDeceased = readAddPersonModalValue('#addPersonLivingStatus') === 'Deceased';
+    const livingStatus = readAddPersonModalValue('#addPersonLivingStatus');
+    const isDeceased = livingStatus === 'Deceased';
     const death = isDeceased
         ? addPersonDraftMatchEvent('addPersonDeath', '#addPersonDeathPlace')
         : emptyGenealogyDate();
+    // The form starts as Living, so living status counts only once chosen.
     return {
         names,
         birth,
         death,
-        hasSignal: Boolean(Object.values(names).some(value => value.trim())
-            || birth.state === 'known' || birth.placeId || birth.placeText
-            || death.state === 'known' || death.placeId || death.placeText)
+        gender: readAddPersonModalValue('#addPersonGender'),
+        livingStatus: addPersonPossibleMatchState.livingStatusChosen ? livingStatus : ''
     };
 }
 
@@ -60,7 +61,9 @@ function newPersonPossibleMatchState(context = null)
         peopleLength: -1,
         placesLength: -1,
         refreshTimer: null,
-        lastHtml: ''
+        lastHtml: '',
+        livingStatusChosen: false,
+        showMore: false
     };
 }
 
@@ -96,29 +99,21 @@ function personPossibleMatchIndex(fresh = false)
     return matchState.index;
 }
 
-function addPersonDraftHasSearchEvidence(draft, hasFamilyContext = false)
-{
-    const meaningfulNames = Object.values(draft.names).filter(value => value.trim().length >= 3);
-    if (meaningfulNames.length >= 2) return true;
-    if (meaningfulNames.length !== 1) return false;
-    const specificDate = [draft.birth, draft.death].some(date =>
-        date.state === 'known' && date.first?.month && date.first?.day);
-    const knownPlace = [draft.birth, draft.death].some(date =>
-        Boolean(date.placeId || date.placeText));
-    return Number(specificDate) + Number(knownPlace) + Number(hasFamilyContext) >= 2;
-}
+// Three possible matches show at first; Show more reveals up to five more.
+const PERSON_POSSIBLE_MATCHES_SHOWN = 3;
+const PERSON_POSSIBLE_MATCHES_MAX = 8;
 
 function findPersonPossibleMatches(draft = collectAddPersonDraftForMatching(), { fresh = false } = {})
 {
     const context = addPersonPossibleMatchState.context;
-    if (!context || !addPersonDraftHasSearchEvidence(draft, Boolean(context.anchorPersonId))) return [];
+    if (!context) return [];
     const index = personPossibleMatchIndex(fresh);
     if (!index) return [];
     return PersonMatchEngine.search(index, draft, {
         excludeIds: [context.anchorPersonId].filter(Boolean),
         anchorPersonId: context.anchorPersonId,
         relationshipType: context.relationshipType,
-        limit: 2
+        limit: PERSON_POSSIBLE_MATCHES_MAX
     });
 }
 
@@ -243,14 +238,24 @@ function renderPersonPossibleMatchesCard({ initial = false } = {})
     const matchState = addPersonPossibleMatchState;
     const { texts } = matchState.context;
     const draft = initial ? null : collectAddPersonDraftForMatching();
-    const hasName = Boolean(draft) && Object.values(draft.names).some(value => value.trim().length >= 3);
+    const hasName = Boolean(draft) && Object.values(draft.names).some(PersonIdentity.meaningfulName);
     const matches = hasName ? findPersonPossibleMatches(draft) : [];
     if (!matches.some(item => item.person.id === matchState.selectedPersonId)) matchState.selectedPersonId = '';
+    const selectedIndex = matches.findIndex(item => item.person.id === matchState.selectedPersonId);
+    if (selectedIndex >= PERSON_POSSIBLE_MATCHES_SHOWN) matchState.showMore = true;
+    if (!matches.length) matchState.showMore = false;
+    const shown = matchState.showMore ? matches : matches.slice(0, PERSON_POSSIBLE_MATCHES_SHOWN);
 
     const body = matches.length
         ? `<div class="add-person-match-list">
-          ${matches.map(renderPersonPossibleMatchRow).join('')}
+          ${shown.map(renderPersonPossibleMatchRow).join('')}
         </div>
+        ${shown.length < matches.length ? `<button
+          class="button ghost add-person-match-more"
+          type="button"
+          data-person-match-more>
+          ${escapeHtml(peopleText('common.showMore'))}
+        </button>` : ''}
         <button
           class="button secondary add-person-match-action"
           type="button"
@@ -492,6 +497,14 @@ function bindPersonPossibleMatchRows()
 
     modalBackdrop?.querySelector('[data-person-match-action]')
         ?.addEventListener('click', () => addPersonPossibleMatchState.context.onConfirm());
+
+    modalBackdrop?.querySelector('[data-person-match-more]')?.addEventListener('click', () =>
+    {
+        addPersonPossibleMatchState.showMore = true;
+        refreshPersonPossibleMatches();
+        modalBackdrop.querySelectorAll('[data-person-possible-match]')[PERSON_POSSIBLE_MATCHES_SHOWN]
+            ?.focus({ preventScroll: true });
+    });
 }
 
 // Matches follow the name, date and place fields after a short pause in typing.
@@ -505,7 +518,7 @@ function bindPersonPossibleMatches()
         addPersonPossibleMatchState.refreshTimer = setTimeout(refreshPersonPossibleMatches, 130);
     };
     const selectors = [
-        '#addPersonFirstName', '#addPersonMiddleName', '#addPersonLastName', '#addPersonMaidenName',
+        '#addPersonGender', '#addPersonFirstName', '#addPersonMiddleName', '#addPersonLastName', '#addPersonMaidenName',
         '#addPersonBirthDate', '#addPersonDeathDate', '#addPersonBirthDateTo', '#addPersonDeathDateTo',
         '#addPersonBirthDateType', '#addPersonDeathDateType',
         '#addPersonBirthPlace', '#addPersonDeathPlace'
@@ -522,7 +535,9 @@ function bindPersonPossibleMatches()
     modalBackdrop?.querySelector('#addPersonStatusMenu')
         ?.addEventListener('click', event =>
         {
-            if (event.target.closest('[data-status-value]')) scheduleRefresh();
+            if (!event.target.closest('[data-status-value]')) return;
+            addPersonPossibleMatchState.livingStatusChosen = true;
+            scheduleRefresh();
         });
 }
 

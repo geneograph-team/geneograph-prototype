@@ -2025,6 +2025,12 @@ body.mobile-person-details-open .relative-popover-body {
     gap: var(--space-2);
 }
 
+.add-person-match-more {
+    display: flex;
+    width: fit-content;
+    margin: 0 auto var(--space-2);
+}
+
 .add-person-match-action svg {
     width: 18px;
     height: 18px;
