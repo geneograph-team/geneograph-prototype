@@ -20,7 +20,7 @@ const GENEO_EXPORT_FORMATS = Object.freeze({
     },
     pdf: {
         tag: 'PDF', icon: () => icon.file, errorCode: 'image_export_failed',
-        render: session => renderGeneographPdfExport({ ...geneoPdfExportOptions, pattern: geneoExportBackgroundPattern }, session),
+        render: (session, isWanted) => renderGeneographPdfExport({ ...geneoPdfExportOptions, pattern: geneoExportBackgroundPattern }, session, isWanted),
         completed: () => 'export.pdfStarted'
     }
 });
@@ -47,7 +47,8 @@ function rememberGeneographExportFormat(format)
 }
 
 // One export is prepared at a time. A format that is no longer wanted when its
-// turn comes, because the user switched or closed the dialog, is skipped.
+// turn comes, because the user switched or closed the dialog, is skipped, and
+// a PDF stops between its steps.
 let geneoExportQueue = Promise.resolve();
 
 function prepareGeneographExport(format, isWanted, session)
@@ -56,7 +57,7 @@ function prepareGeneographExport(format, isWanted, session)
     {
         // Lets the dialog paint first, and settles quick switches between formats.
         await new Promise(resolve => setTimeout(resolve, 60));
-        return isWanted() ? GENEO_EXPORT_FORMATS[format].render(session) : null;
+        return isWanted() ? GENEO_EXPORT_FORMATS[format].render(session, isWanted) : null;
     });
     geneoExportQueue = prepared.catch(() => {});
     return prepared;
@@ -231,7 +232,9 @@ function openGeneographExportDialog()
     const pdfOptions = form.querySelector('[data-geneo-export-pdf]');
     const patternOption = form.querySelector('[data-geneo-export-pattern]');
     const outputs = new Map();
-    const session = {};
+    const session = {
+        wantsPdfDrawing: pattern => form.isConnected && selectedFormat() === 'pdf' && geneoExportBackgroundPattern === pattern
+    };
     const selectedFormat = () => form.querySelector('input[name="format"]:checked').value;
     const outputKey = () => [
         selectedFormat(),

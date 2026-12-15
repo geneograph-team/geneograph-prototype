@@ -200,11 +200,23 @@ async function geneoPdfPrepareText(svg, doc, faces)
 
 /* ---------------------------------------------------------------- output */
 
+// Lets the page paint and answer input between long steps, and stops work that
+// is no longer wanted because the dialog closed or another format was chosen.
+async function geneoPdfContinue(isWanted)
+{
+    await new Promise(resolve => setTimeout(resolve, 0));
+    if (!isWanted()) throw Object.assign(new Error('Export no longer wanted.'), { kind: 'cancelled' });
+}
+
 // The whole canvas as one drawing inside a document that has no pages yet.
-async function createGeneographPdfDrawing(pattern)
+// A PDF object cannot be larger than a page, so a canvas larger than the
+// largest page is drawn smaller (`formScale`) and stays a vector drawing.
+async function createGeneographPdfDrawing(pattern, isWanted = () => true)
 {
     const [{ jsPDF, svg2pdf }, scene] = await Promise.all([window.loadPdfWriter(), buildGeneographExportSvg({ pdf: true, pattern })]);
+    await geneoPdfContinue(isWanted);
     const { svg, width, height, revision, title, links } = scene;
+    const formScale = Math.min(1, GENEO_PDF_MAX_SIDE / Math.max(width, height));
     const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true, putOnlyUsedFonts: true });
     doc.setProperties({ title, creator: 'GeneoGraph' });
     doc.setLanguage(state.language === 'ru' ? 'ru-RU' : 'en-US');
@@ -216,14 +228,15 @@ async function createGeneographPdfDrawing(pattern)
     try
     {
         const text = await geneoPdfPrepareText(svg, doc, faces);
+        await geneoPdfContinue(isWanted);
         host.append(svg);
         document.body.append(host);
         doc.advancedAPI();
-        doc.beginFormObject(0, 0, width, height, doc.unitMatrix);
-        await svg2pdf(svg, doc, { x: 0, y: 0, width, height });
+        doc.beginFormObject(0, 0, width * formScale, height * formScale, doc.unitMatrix);
+        await svg2pdf(svg, doc, { x: 0, y: 0, width: width * formScale, height: height * formScale });
         doc.endFormObject('canvas');
         doc.compatAPI();
-        return { doc, width, height, revision, links, pattern, ...text };
+        return { doc, width, height, formScale, revision, links, pattern, ...text };
     }
     finally
     {
@@ -232,7 +245,7 @@ async function createGeneographPdfDrawing(pattern)
     }
 }
 
-function writeGeneographPdf({ doc, links }, layout)
+function writeGeneographPdf({ doc, links, formScale }, layout)
 {
     const { page, area, margin, scale, columns, rows } = layout;
     const previousPages = doc.getNumberOfPages();
@@ -247,7 +260,7 @@ function writeGeneographPdf({ doc, links }, layout)
             doc.rect(margin, margin, area.width, area.height, null);
             doc.clip();
             doc.discardPath();
-            doc.advancedAPI(() => doc.doFormObject('canvas', doc.Matrix(scale, 0, 0, scale, left, top)));
+            doc.advancedAPI(() => doc.doFormObject('canvas', doc.Matrix(scale / formScale, 0, 0, scale / formScale, left, top)));
             doc.restoreGraphicsState();
             // Links belong to pages, not to the shared drawing, so each page marks the parts it shows.
             for (const link of links)
@@ -292,22 +305,29 @@ function writeGeneographPdfAssembly(doc, layout, row, column)
     }
 }
 
-// `session` belongs to one open dialog: the drawing is made once and reused by
-// every page option.
-async function renderGeneographPdfExport(options, session)
+// `session` belongs to one open dialog: the drawing and its picture are made
+// once and reused by every page option. Work stops between steps once it is no
+// longer wanted, and then resolves to null: the pages when `isWanted` turns
+// false, the drawing only when `session.wantsPdfDrawing(pattern)` does, so
+// changing a page option does not start it over.
+async function renderGeneographPdfExport(options, session, isWanted = () => true)
 {
+    const drawingWanted = () => session.wantsPdfDrawing ? session.wantsPdfDrawing(options.pattern) : isWanted();
     try
     {
         if (session.pdfDrawing?.pattern !== options.pattern) session.pdfDrawing = session.pdfPicture = null;
-        session.pdfDrawing ||= await createGeneographPdfDrawing(options.pattern);
+        session.pdfDrawing ||= await createGeneographPdfDrawing(options.pattern, drawingWanted);
         const drawing = session.pdfDrawing;
         const layout = geneoPdfLayout(options, drawing.width, drawing.height);
+        let whole = null;
         if (!session.pdfPicture)
         {
-            const whole = geneoPdfLayout({ mode: 'canvas' }, drawing.width, drawing.height);
-            session.pdfPicture = await geneoPdfPagePicture(writeGeneographPdf(drawing, whole));
+            await geneoPdfContinue(drawingWanted);
+            whole = writeGeneographPdf(drawing, geneoPdfLayout({ mode: 'canvas' }, drawing.width, drawing.height));
+            session.pdfPicture = await geneoPdfPagePicture(whole, drawingWanted);
         }
-        const blob = writeGeneographPdf(drawing, layout);
+        await geneoPdfContinue(isWanted);
+        const blob = whole && layout.mode === 'canvas' ? whole : writeGeneographPdf(drawing, layout);
         geneoAssertExportBoardRevision(drawing.revision);
         return {
             ok: true, revision: drawing.revision, blob, layout,
@@ -317,6 +337,7 @@ async function renderGeneographPdfExport(options, session)
     }
     catch (error)
     {
+        if (error.kind === 'cancelled') return null;
         session.pdfDrawing = null;
         session.pdfPicture = null;
         if (!['empty', 'changed'].includes(error.kind)) console.error('Geneograph PDF export failed:', error);
@@ -324,8 +345,9 @@ async function renderGeneographPdfExport(options, session)
     }
 }
 
-// The PDF read back by PDF.js, so the preview shows what a reader shows.
-async function geneoPdfPagePicture(blob)
+// The PDF read back by PDF.js, so the preview shows what a reader shows. PDF.js
+// draws a little each frame, and stops once the picture is no longer wanted.
+async function geneoPdfPagePicture(blob, isWanted = () => true)
 {
     const pdfjs = await import(archivePdfModuleUrl());
     pdfjs.GlobalWorkerOptions.workerSrc = archivePdfWorkerUrl();
@@ -338,7 +360,14 @@ async function geneoPdfPagePicture(blob)
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(viewport.width));
         canvas.height = Math.max(1, Math.round(viewport.height));
-        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+        const render = page.render({ canvasContext: canvas.getContext('2d'), viewport });
+        render.onContinue = proceed => isWanted() ? proceed() : render.cancel();
+        try { await render.promise; }
+        catch (error)
+        {
+            if (error?.name === 'RenderingCancelledException') error.kind = 'cancelled';
+            throw error;
+        }
         return canvas;
     }
     finally

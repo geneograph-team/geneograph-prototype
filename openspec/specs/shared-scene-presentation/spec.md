@@ -300,6 +300,7 @@ Every canvas export entry point SHALL open one Export canvas dialog that offers 
 
 - **WHEN** the dialog closes or the format changes while a file is prepared
 - **THEN** no file SHALL be downloaded for the abandoned work, and only one file SHALL be prepared at a time
+- **AND** a PDF being prepared SHALL stop at its next step once the dialog closes or another format is chosen, while a change of page options SHALL keep the drawing made for the canvas, so it is not made again
 - **AND** a failure SHALL show its reason with a retry while the other formats stay available
 - **AND** a file prepared before the canvas changed SHALL NOT be downloaded
 
@@ -322,6 +323,7 @@ PDF export SHALL draw the whole visible canvas, including formatted notes, as ve
 
 - **WHEN** one page would print text too small to read, the canvas exceeds the largest PDF page, or text uses characters the PDF font lacks
 - **THEN** the dialog SHALL say so: respectively suggesting Split into pages, stating the reduced scale, or stating that this text is placed as a picture
+- **AND** a canvas larger than the largest PDF page SHALL still be drawn whole, as vectors, in every page mode, without warnings from the PDF writer
 
 ### Requirement: Places on the canvas keep their own details
 
