@@ -40,7 +40,7 @@ function placesOriginsPersonName(personId)
 function placesOriginsGenerationText(generation)
 {
     if (generation <= 3) return placesText(`origins.backTo.${generation}`);
-    return placesText('origins.backTo.great', { count: generation - 2, generation });
+    return placesText('origins.backTo.great', { generation });
 }
 
 function placesOriginsBranchRelation(roles)

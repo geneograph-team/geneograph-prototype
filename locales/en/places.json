@@ -505,15 +505,15 @@
       "1": "Back to parents",
       "2": "Back to grandparents",
       "3": "Back to great-grandparents",
-      "great": "Back to {{count}}× great-grandparents"
+      "great": "Back {{generation}} generations"
     },
     "onMap_one": "{{mapped}} of {{count}} on the map",
     "onMap_other": "{{mapped}} of {{count}} on the map",
     "noneOnMap": "None of their birthplaces is on the map yet. Give birth events a place with a map point.",
     "highlights": {
-      "samePlace_one": "The mapped ancestor was born in {{place}} too.",
+      "samePlace_one": "{{count}} mapped ancestor was born in {{place}} too.",
       "samePlace_other": "All {{count}} mapped ancestors were born in {{place}} too.",
-      "allNear_one": "The mapped ancestor was born within {{km}} km of {{place}}.",
+      "allNear_one": "{{count}} mapped ancestor was born within {{km}} km of {{place}}.",
       "allNear_other": "All {{count}} mapped ancestors were born within {{km}} km of {{place}}.",
       "branchNear_one": "{{name}}'s line was born within {{km}} km of {{place}} for {{count}} generation.",
       "branchNear_other": "{{name}}'s line was born within {{km}} km of {{place}} for {{count}} generations.",
