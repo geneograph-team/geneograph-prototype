@@ -324,6 +324,7 @@ async function runTest()
     ctx.geneoToast = (key, options) => ctx.showToast(ctx.geneoText(key, options), { translated: true });
     ctx.geneoBoardDisplayTitle = board => board.title;
     ctx.GENEO_GRID_SIZE = 20;
+    ctx.geneoCanvasPatternInk = () => '#000000';
     ctx.GENEO_EXPORT_FONT = ctx.GENEO_EXPORT_FONT_STACK = 'Export';
     ctx.loadGeneographCardFonts = async () => {};
     ctx.loadGeneographElementFonts = async () => new Map();
@@ -512,6 +513,20 @@ async function runTest()
         'The pattern stays on the canvas grid wherever the area starts');
     assert.equal(ctx.geneoExportPattern('grid', patternArea).getAttribute('d'),
         'M-45 20.5H5M-45 40.5H5M-39.5 10V45M-19.5 10V45M0.5 10V45');
+
+    // The pattern ink follows the canvas background, not the app theme (#950).
+    const section = require('./source-section.cjs');
+    const read = file => fs.readFileSync(path.join(__dirname, '../../src/modules', file), 'utf8');
+    const inkContext = vm.createContext({ geneoDefaultCanvasColor: () => '#F4F6F5' });
+    vm.runInContext(section(read('family-tree/tree-branches.js'), 'treePaletteLinearRgb', 'treePaletteLab')
+        + section(read('geneograph/geneograph-board-records.js'), 'normalizeGeneoHexColor', 'geneoPaintCssColor')
+        + section(read('geneograph/geneograph-model.js'), 'geneoCanvasPatternInk', 'geneoCanvasBackgroundStyle'), inkContext);
+    assert.equal(inkContext.geneoCanvasPatternInk({ color: '#98BDEB' }), '#000000', 'Light custom background, dark ink');
+    assert.equal(inkContext.geneoCanvasPatternInk({ color: '#000000' }), '#ffffff', 'Black background, light ink');
+    assert.equal(inkContext.geneoCanvasPatternInk({ color: '#1F5C3A' }), '#ffffff', 'Saturated dark background, light ink');
+    ctx.geneoCanvasPatternInk = inkContext.geneoCanvasPatternInk;
+    assert.equal(ctx.geneoExportPattern('dots', patternArea, undefined, { color: '#101817' }).getAttribute('stroke'), '#ffffff');
+    assert.equal(ctx.geneoExportPattern('grid', patternArea, undefined, { color: '#FFFFFF' }).getAttribute('stroke'), '#000000');
 
     // PDF page options each prepare their own file and reuse it when chosen again.
     const pdfRenders = [];

@@ -894,6 +894,8 @@ function renderGeneographInspector()
           <div
             class="geneo-background-pattern"
             role="group"
+            data-geneo-canvas-background-style
+            style="${escapeHtml(geneoCanvasBackgroundStyle(canvas.backgroundPaint))}"
             aria-label="${escapeHtml(geneoText('inspector.backgroundPattern'))}">
             ${['dots', 'grid', 'clear']
                 .map(pattern =>
@@ -911,7 +913,7 @@ function renderGeneographInspector()
                         canvas.backgroundPattern
                       === pattern
                     }">
-                    <span class="geneo-pattern-preview pattern-${pattern}" style="background-color:${geneoPaintCssColor(canvas.backgroundPaint)}" aria-hidden="true"></span>
+                    <span class="geneo-pattern-preview pattern-${pattern}" aria-hidden="true"></span>
                     ${escapeHtml(
                         label
                     )}

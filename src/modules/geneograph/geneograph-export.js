@@ -1303,7 +1303,8 @@ function geneoSvgShapeElement(node, info)
 }
 
 // The canvas's dots or grid over an area, as one small path. `origin` is the canvas position of the area's zero point.
-function geneoExportPattern(kind, { x, y, width, height }, origin = { left: 0, top: 0 })
+// Drawn in the same ink as the canvas pattern, which contrasts with the background paint.
+function geneoExportPattern(kind, { x, y, width, height }, origin = { left: 0, top: 0 }, backgroundPaint = null)
 {
     if (kind !== 'dots' && kind !== 'grid') return null;
     // Stylesheet dots and lines start at the grid point, so their middle is half a pixel in.
@@ -1316,7 +1317,7 @@ function geneoExportPattern(kind, { x, y, width, height }, origin = { left: 0, t
         for (let left = firstColumn; left < x + width; left += GENEO_GRID_SIZE) columns.push(`M${left} ${y}V${y + height}`);
     return geneoSvgElement('path', {
         d: [...rows, ...columns].join(''), fill: 'none',
-        stroke: getComputedStyle(document.documentElement).getPropertyValue('--gg-text').trim(),
+        stroke: geneoCanvasPatternInk(backgroundPaint),
         ...(kind === 'grid' ? { 'stroke-width': 1, 'stroke-opacity': 0.1 }
             : { 'stroke-width': 1.25, 'stroke-opacity': 0.16, 'stroke-linecap': 'round', 'stroke-dasharray': `0 ${GENEO_GRID_SIZE}` })
     });
@@ -1634,7 +1635,7 @@ async function buildGeneographExportSvg({ pdf = false, pattern = false } = {})
         const paintBackground = canvasOrigin =>
         {
             svg.append(geneoSvgElement('rect', { x, y, width, height, fill: background }));
-            const path = pattern && geneoExportPattern(board.diagram.canvas.backgroundPattern, { x, y, width, height }, canvasOrigin);
+            const path = pattern && geneoExportPattern(board.diagram.canvas.backgroundPattern, { x, y, width, height }, canvasOrigin, board.diagram.canvas.backgroundPaint);
             if (path) svg.append(path);
         };
         await loadGeneographCardFonts();
@@ -2002,7 +2003,7 @@ async function renderGeneographPngExport({ pattern = false } = {})
             x: bounds.left - GENEO_PNG_PADDING - Math.max(0, finalWidth - Math.ceil(boardWidth * scale)) / 2 / scale,
             y: bounds.top - GENEO_PNG_PADDING, width: finalWidth / scale, height: finalHeight / scale
         };
-        const path = pattern && geneoExportPattern(board.diagram.canvas.backgroundPattern, area, canvasOrigin);
+        const path = pattern && geneoExportPattern(board.diagram.canvas.backgroundPattern, area, canvasOrigin, board.diagram.canvas.backgroundPaint);
         if (path)
         {
             context.setTransform(scale, 0, 0, scale, -area.x * scale, -area.y * scale);

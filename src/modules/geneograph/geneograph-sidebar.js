@@ -632,7 +632,8 @@ function resolveGeneoPaintTarget(reference)
         return {
             scope, id: selectedGeneographBoard()?.id || '', property,
             subject: 'background', label: geneoPaintSubjectLabel('background'), paint: canvas.backgroundPaint,
-            supportsOpacity: false, supportsNone: false, resettable: false,
+            // Reset clears the override, so the background follows the theme again (#950).
+            supportsOpacity: false, supportsNone: false, resettable: true,
             defaultPaint: { color: geneoDefaultCanvasColor(), opacity: 100, enabled: true }
         };
     }
@@ -1171,7 +1172,7 @@ function applyGeneoPaintTargetToDom(reference, { invalidateScene = true } = {})
     }
     else
     {
-        main.querySelector('[data-geneo-canvas-viewport]')?.style.setProperty('--geneo-canvas-background', geneoPaintCssColor(target.paint));
+        geneoApplyCanvasBackgroundStyle(target.paint);
         const diagram = selectedGeneographDiagram();
         const personIds = [];
         for (const node of diagram?.nodes || [])
@@ -2151,9 +2152,7 @@ function geneoRefreshDraftPaintPresentation(draft, scene)
         if (typeof GeneoPixiRenderer !== 'undefined') GeneoPixiRenderer.markNodesDirty(scene, affected);
         scene.objectGeometryRevision = (scene.objectGeometryRevision || 0) + 1;
     }
-    if (scope === 'canvas')
-        main.querySelector('[data-geneo-canvas-viewport]')?.style.setProperty(
-            '--geneo-canvas-background', geneoPaintCssColor(diagram.canvas.backgroundPaint));
+    if (scope === 'canvas') geneoApplyCanvasBackgroundStyle(diagram.canvas.backgroundPaint);
     if (['connection', 'connection-multi', 'connection-default'].includes(scope))
     {
         const svg = scene.svg || scene.stage.querySelector('.geneo-connections');

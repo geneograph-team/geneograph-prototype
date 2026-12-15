@@ -23,6 +23,19 @@ Reset to default clears the explicit override.
 - **WHEN** a user resets an explicitly chosen color
 - **THEN** it follows the current and subsequent theme defaults
 
+#### Scenario: Reset the canvas background
+- **WHEN** a user chooses Reset beside the canvas background color, or Reset to default in its color picker
+- **THEN** only the background override is cleared, in one Undo step, and the background takes the current theme's canvas surface and follows later theme changes
+- **AND** a background color chosen explicitly, black included, stays fixed across theme changes, even when it matches a theme default
+
+### Requirement: Canvas patterns contrast with the background
+The dots and grid patterns SHALL be drawn in an ink derived from the luminance of the canvas's effective background, independently of the app theme: dark ink on light backgrounds and light ink on dark ones.
+
+#### Scenario: Change the background
+- **WHEN** the background color changes, is reset, or follows a theme switch
+- **THEN** the canvas pattern and all three pattern swatches update at once to the new background and ink, without reopening the inspector
+- **AND** PNG, SVG and PDF exports with the background pattern use the same ink, while spacing, snapping and the no-pattern choice are unchanged
+
 ### Requirement: Editable board files preserve color provenance
 Seeded boards SHALL distinguish authored from inherited colors.
 Editable board export/import SHALL preserve explicit colors and

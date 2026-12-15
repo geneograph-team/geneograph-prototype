@@ -270,6 +270,8 @@ const toolBtnPan = { dataset: { geneoTool: 'pan' }, classList: classListMock(), 
 const toolGroup = { classList: classListMock() };
 const stageEl = { classList: classListMock(), querySelector: () => null };
 const boardSpaceEl = { className: 'geneo-board-space pattern-dots', style: { setProperty() {} } };
+const backgroundStyles = [];
+const geneoApplyCanvasBackgroundStyle = paint => backgroundStyles.push(paint);
 const svgEl = {};
 let inspectorEl = { scrollTop: 22, set outerHTML(_) { inspectorEl = { scrollTop: 0, querySelector: () => null }; } };
 const searchInput = { value: 'Whisker', focus() { focusLog.push('search'); }, setSelectionRange(a, b) { focusLog.push(['range', a, b]); } };
@@ -374,6 +376,7 @@ assert.equal(selectionCalls, 1);
 
 refreshGeneographCanvasSettingRetained({ action: null });
 assert.equal(boardSpaceEl.className, 'geneo-board-space pattern-grid');
+assert.equal(backgroundStyles.length, 1, 'The background and pattern ink are refreshed with the canvas settings');
 assert.equal(stageEl.classList.contains('show-sockets'), true);
 assert.equal(scene.cardPaintCache.size, 0);
 assert.equal(scene.objectGeometryRevision, 2);

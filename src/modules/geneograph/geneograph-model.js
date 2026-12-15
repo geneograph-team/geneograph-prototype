@@ -1829,6 +1829,28 @@ function geneoDefaultCanvasColor()
     return geneoSemanticColor('--tree-canvas-surface');
 }
 
+// Dots and grid contrast with the canvas's own background, whatever the app
+// theme (#950): dark ink on light backgrounds, light ink on dark ones.
+function geneoCanvasPatternInk(paint)
+{
+    return treePaletteLabelInk(normalizeGeneoHexColor(paint?.color, geneoDefaultCanvasColor()));
+}
+
+function geneoCanvasBackgroundStyle(paint)
+{
+    return `--geneo-canvas-background:${geneoPaintCssColor(paint)};--geneo-canvas-pattern-ink:${geneoCanvasPatternInk(paint)}`;
+}
+
+// Updates the canvas and the pattern swatches in place while the background changes.
+function geneoApplyCanvasBackgroundStyle(paint)
+{
+    for (const element of document.querySelectorAll('[data-geneo-canvas-viewport], [data-geneo-canvas-background-style]'))
+    {
+        element.style.setProperty('--geneo-canvas-background', geneoPaintCssColor(paint));
+        element.style.setProperty('--geneo-canvas-pattern-ink', geneoCanvasPatternInk(paint));
+    }
+}
+
 function createEmptyGeneographDiagram({ colorPersonCardsByGender = true, personCardStyle = 'chart' } = {})
 {
     return {

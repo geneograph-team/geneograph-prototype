@@ -8,15 +8,15 @@
 }
 
 .geneo-board-space.pattern-dots {
-    background-image: radial-gradient(circle at 0 0, color-mix(in srgb, var(--gg-text) 16%, transparent) 1px, transparent 1.5px);
+    background-image: radial-gradient(circle at 0 0, color-mix(in srgb, var(--geneo-canvas-pattern-ink) 16%, transparent) 1px, transparent 1.5px);
     background-size: 20px 20px;
     background-position: 0 0;
 }
 
 .geneo-board-space.pattern-grid {
     background-image:
-        linear-gradient(color-mix(in srgb, var(--gg-text) 10%, transparent) 1px, transparent 1px),
-        linear-gradient(90deg, color-mix(in srgb, var(--gg-text) 10%, transparent) 1px, transparent 1px);
+        linear-gradient(color-mix(in srgb, var(--geneo-canvas-pattern-ink) 10%, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, color-mix(in srgb, var(--geneo-canvas-pattern-ink) 10%, transparent) 1px, transparent 1px);
     background-size: 20px 20px;
     background-position: 0 0;
 }
@@ -45,13 +45,14 @@
     width: 100%;
     height: 48px;
     border-radius: 3px;
+    background-color: var(--geneo-canvas-background);
 }
 .geneo-pattern-preview.pattern-dots {
-    background-image: radial-gradient(circle at 0 0, color-mix(in srgb, var(--gg-text) 40%, transparent) 1px, transparent 1.5px);
+    background-image: radial-gradient(circle at 0 0, color-mix(in srgb, var(--geneo-canvas-pattern-ink) 40%, transparent) 1px, transparent 1.5px);
     background-size: 10px 10px;
 }
 .geneo-pattern-preview.pattern-grid {
-    background-image: linear-gradient(color-mix(in srgb, var(--gg-text) 24%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--gg-text) 24%, transparent) 1px, transparent 1px);
+    background-image: linear-gradient(color-mix(in srgb, var(--geneo-canvas-pattern-ink) 24%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--geneo-canvas-pattern-ink) 24%, transparent) 1px, transparent 1px);
     background-size: 10px 10px;
 }
 .geneo-card-default-group { display: grid; gap: 12px; padding-block: 12px; border-top: 1px solid var(--border-default); }
