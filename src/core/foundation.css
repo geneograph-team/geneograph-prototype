@@ -1452,11 +1452,14 @@ button {
     min-width: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto minmax(74px, auto);
+    /* A taller neighbour in the row, such as the create tile, grows the cover
+       instead of padding the text below it. */
+    grid-template-rows: 1fr minmax(74px, auto);
 }
 
 .project-grid .project-cover {
     grid-column: 1 / -1;
+    align-self: stretch;
     aspect-ratio: 3 / 2;
 }
 
