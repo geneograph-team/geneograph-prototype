@@ -351,7 +351,9 @@ function renderPlaceEditorSuggestions({ open = true } = {})
             const option = { kind: 'existing', id: place.id, name: place.name };
             const index = suggestions.push(option) - 1;
             const kind = placesText(place.id === draft.placeId ? 'editor.suggestions.currentPlace' : 'editor.suggestions.existingPlace');
-            html += `<button class="place-editor-suggestion" id="placeEditorOption${index}" type="button" role="option" aria-selected="false" data-place-editor-option="${index}"><span><strong data-user-content>${escapeHtml(placeLocalizedDisplayText(place))}</strong><small>${escapeHtml(kind)}</small></span><em>${escapeHtml(placesText(placeHasCoordinates(place) ? 'status.onMap' : 'status.notOnMap'))}</em></button>`;
+            const lines = placePickerLines(place);
+            const context = [lines.context, kind].filter(Boolean).join(' · ');
+            html += `<button class="place-editor-suggestion" id="placeEditorOption${index}" type="button" role="option" aria-selected="false" data-place-editor-option="${index}"><span><strong data-user-content>${escapeHtml(lines.name)}</strong><small data-user-content>${escapeHtml(context)}</small></span><em>${escapeHtml(placesText(placeHasCoordinates(place) ? 'status.onMap' : 'status.notOnMap'))}</em></button>`;
         });
     }
     const status = key => `<div class="place-editor-suggestion-status">${escapeHtml(placesText(`editor.suggestions.${key}`, { min: PLACE_EDITOR_GEOCODER_MIN_LENGTH }))}</div>`;

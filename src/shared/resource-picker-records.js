@@ -314,7 +314,7 @@ function rpOpenPlacePicker(options = {})
             return candidates.some(name => name === normalized) ? 3 : candidates.some(name => name.startsWith(normalized)) ? 2
                 : candidates.some(name => name.includes(normalized)) ? 1 : 0;
         },
-        describe: (place, session) => ({ title: placePrimaryName(placeDisplayRecord(place)), description: placeSecondaryName(placeDisplayRecord(place)),
+        describe: (place, session) => ({ title: placePickerLines(place).name, description: placePickerLines(place).context,
             meta: session.query ? placeDisplayAlternativeNames(place).filter(name => normalizePlaceLookupText(name).includes(normalizePlaceLookupText(session.query))).join(', ') : '',
             icon: icon.mapPin }),
         create: session =>

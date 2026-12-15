@@ -137,15 +137,9 @@ function renderGeneographPlacePickerResults(
             && pickerState.choice
                 .placeId === place.id;
 
-            const display = placeDisplayRecord(place);
-            const primary =
-                placePrimaryName(display)
-            || display.name
-            || i18nT('people:common.unnamedPlace');
-
-            const context =
-                placeSecondaryName(display)
-            || geneoText('pickers.projectPlace');
+            const lines = placePickerLines(place);
+            const primary = lines.name || i18nT('people:common.unnamedPlace');
+            const context = lines.context || geneoText('pickers.projectPlace');
 
             return `
             <label
@@ -153,7 +147,7 @@ function renderGeneographPlacePickerResults(
                 rp-record geneo-place-picker-option
                 ${selected ? 'selected' : ''}
               "
-              title="${escapeHtml(display.name)}">
+              title="${escapeHtml(placeLocalizedDisplayText(place))}">
               <span class="rp-record-icon" aria-hidden="true">${icon.mapPin}</span>
               <span
                 class="rp-record-copy geneo-place-picker-option-copy">

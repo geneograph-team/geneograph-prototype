@@ -385,6 +385,14 @@ function placeDisplayRecord(place)
     return place ? { ...place, name: placeLocalizedDisplayText(place) } : place;
 }
 
+// How every place picker and suggestion list names a place (#949): the place name on
+// the first line and its region and country on the second, in the shown language.
+function placePickerLines(place)
+{
+    const display = placeDisplayRecord(place);
+    return { name: placePrimaryName(display), context: placeSecondaryName(display) };
+}
+
 function normalizePlaceAlternativeNames(values, canonicalName = '')
 {
     const canonicalKey = normalizePlaceLookupText(canonicalName);

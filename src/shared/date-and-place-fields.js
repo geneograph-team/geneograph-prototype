@@ -570,10 +570,9 @@ function placeComboboxRenderList(combo)
             return `${heading}<div class="place-combobox-option${active}" id="${list.id}Option${i}" role="option" aria-selected="${i === combo.activeIndex}" data-place-opt="${i}"><div class="place-combobox-copy"><strong data-user-content>${escapeHtml(result.primary)}</strong><span data-user-content>${escapeHtml(result.context || result.name)}</span></div></div>`;
         }
         const p = opt.place;
-        const localizedName = placeLocalizedDisplayText(p);
-        const isLocalized = localizedName !== placeDisplayText(p);
-        const primary = (isLocalized ? localizedName : placePrimaryName(p)) || i18nT('shared:placeCombobox.fallbackPlace', { defaultValue: 'Place' });
-        const secondary = isLocalized ? '' : placeSecondaryName(p);
+        const lines = placePickerLines(p);
+        const primary = lines.name || i18nT('shared:placeCombobox.fallbackPlace', { defaultValue: 'Place' });
+        const secondary = lines.context;
         return `${heading}<div class="place-combobox-option${active}" id="${list.id}Option${i}" role="option" aria-selected="${i === combo.activeIndex}" data-place-opt="${i}" data-place-id="${escapeHtml(p.id)}">
       <div class="place-combobox-copy"><strong data-user-content>${escapeHtml(primary)}</strong>${secondary ? `<span data-user-content>${escapeHtml(secondary)}</span>` : ''}</div>
     </div>`;

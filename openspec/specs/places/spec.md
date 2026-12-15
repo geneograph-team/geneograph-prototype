@@ -210,6 +210,15 @@ Map suggestions and newly saved map-selected place names SHALL prefer structured
 - **WHEN** a user saves a provider result with structured geographic components
 - **THEN** the new name uses useful nonredundant localized components without changing the returned coordinates or existing authored names
 
+### Requirement: Two-line place rows in pickers and suggestions
+
+Every list where a place is picked or suggested SHALL show the place name in bold on the first line and its region and country on a smaller second line, in the shown language, for localized and plain records alike. This covers place fields in People and Family Tree, the Places editor name suggestions, the canvas place picker and the shared record picker in Archive and Notes. Map results keep their name and returned context in the same two lines. A row MAY add its own status after the context, and a place without wider context MAY show one line or the list's own fallback.
+
+#### Scenario: Pick a localized sample place
+
+- **WHEN** a Russian interface lists Whiskerfield in a place field
+- **THEN** the row shows the translated settlement name first and the translated region and country below it
+
 ### Requirement: Recall-first automatic import matching
 
 Automatic import lookup SHALL use a single configured provider and preserve the distinction between provisional placement and verified identity.
