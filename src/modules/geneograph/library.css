@@ -523,6 +523,7 @@
 }
 
 .geneo-export-options > .geneo-check[hidden],
+.geneo-export-options > .geneo-field[hidden],
 .geneo-export-pdf-options[hidden],
 .geneo-export-pdf-options .geneo-field[hidden] {
     display: none;

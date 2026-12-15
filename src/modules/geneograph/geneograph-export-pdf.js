@@ -211,9 +211,10 @@ async function geneoPdfContinue(isWanted)
 // The whole canvas as one drawing inside a document that has no pages yet.
 // A PDF object cannot be larger than a page, so a canvas larger than the
 // largest page is drawn smaller (`formScale`) and stays a vector drawing.
-async function createGeneographPdfDrawing(pattern, isWanted = () => true)
+// `background` is canvas or white: PDF pages are never transparent.
+async function createGeneographPdfDrawing(pattern, background, isWanted = () => true)
 {
-    const [{ jsPDF, svg2pdf }, scene] = await Promise.all([window.loadPdfWriter(), buildGeneographExportSvg({ pdf: true, pattern })]);
+    const [{ jsPDF, svg2pdf }, scene] = await Promise.all([window.loadPdfWriter(), buildGeneographExportSvg({ pdf: true, pattern, background })]);
     await geneoPdfContinue(isWanted);
     const { svg, width, height, revision, title, links } = scene;
     const formScale = Math.min(1, GENEO_PDF_MAX_SIDE / Math.max(width, height));
@@ -236,7 +237,8 @@ async function createGeneographPdfDrawing(pattern, isWanted = () => true)
         await svg2pdf(svg, doc, { x: 0, y: 0, width: width * formScale, height: height * formScale });
         doc.endFormObject('canvas');
         doc.compatAPI();
-        return { doc, width, height, formScale, revision, links, pattern, ...text };
+        const paper = normalizeGeneoHexColor(geneoExportBackgroundPaint(selectedGeneographBoard(), background).color, '#FFFFFF');
+        return { doc, width, height, formScale, revision, links, pattern, background, paper, ...text };
     }
     finally
     {
@@ -245,7 +247,8 @@ async function createGeneographPdfDrawing(pattern, isWanted = () => true)
     }
 }
 
-function writeGeneographPdf({ doc, links, formScale }, layout)
+// The paper color covers each whole sheet, margins included.
+function writeGeneographPdf({ doc, links, formScale, paper }, layout)
 {
     const { page, area, margin, scale, columns, rows } = layout;
     const previousPages = doc.getNumberOfPages();
@@ -254,6 +257,8 @@ function writeGeneographPdf({ doc, links, formScale }, layout)
         for (let column = 0; column < columns; column++)
         {
             doc.addPage([page.width, page.height], page.width > page.height ? 'landscape' : 'portrait');
+            doc.setFillColor(paper);
+            doc.rect(0, 0, page.width, page.height, 'F');
             const left = margin + layout.offsetX - column * layout.stepX;
             const top = margin + layout.offsetY - row * layout.stepY;
             doc.saveGraphicsState();
@@ -270,7 +275,7 @@ function writeGeneographPdf({ doc, links, formScale }, layout)
                 const linkHeight = Math.min(margin + area.height, top + (link.y + link.height) * scale) - y;
                 if (linkWidth > 0 && linkHeight > 0) doc.link(x, y, linkWidth, linkHeight, { url: link.url });
             }
-            if (columns * rows > 1) writeGeneographPdfAssembly(doc, layout, row, column);
+            if (columns * rows > 1) writeGeneographPdfAssembly(doc, layout, row, column, paper);
         }
     }
     for (let index = 0; index < previousPages; index++) doc.deletePage(1);
@@ -279,16 +284,17 @@ function writeGeneographPdf({ doc, links, formScale }, layout)
 
 // Margin notes for putting sheets together: the sheet's place, and ticks where
 // the next sheet's edge goes.
-function writeGeneographPdfAssembly(doc, layout, row, column)
+function writeGeneographPdfAssembly(doc, layout, row, column, paper)
 {
     const { page, area, margin, columns, rows } = layout;
+    const ink = geneoPdfMarginInk(paper);
     doc.setFont(GENEO_PDF_LABEL_FONT, 'normal');
     doc.setFontSize(8);
-    doc.setTextColor(90);
+    doc.setTextColor(ink);
     doc.text(geneoText('export.pdf.sheetLabel', {
         row: row + 1, column: column + 1, page: row * columns + column + 1, pages: columns * rows
     }), margin, page.height - margin / 2 + 3);
-    doc.setDrawColor(90);
+    doc.setDrawColor(ink);
     doc.setLineWidth(0.5);
     const tick = margin / 4;
     if (column < columns - 1)
@@ -305,6 +311,12 @@ function writeGeneographPdfAssembly(doc, layout, row, column)
     }
 }
 
+// Margin notes stay readable on dark paper.
+function geneoPdfMarginInk(paper)
+{
+    return treePaletteLuminance(paper) > 0.179 ? 90 : 175;
+}
+
 // `session` belongs to one open dialog: the drawing and its picture are made
 // once and reused by every page option. Work stops between steps once it is no
 // longer wanted, and then resolves to null: the pages when `isWanted` turns
@@ -312,11 +324,13 @@ function writeGeneographPdfAssembly(doc, layout, row, column)
 // changing a page option does not start it over.
 async function renderGeneographPdfExport(options, session, isWanted = () => true)
 {
-    const drawingWanted = () => session.wantsPdfDrawing ? session.wantsPdfDrawing(options.pattern) : isWanted();
+    const { pattern, background } = options;
+    const drawingWanted = () => session.wantsPdfDrawing ? session.wantsPdfDrawing(pattern, background) : isWanted();
     try
     {
-        if (session.pdfDrawing?.pattern !== options.pattern) session.pdfDrawing = session.pdfPicture = null;
-        session.pdfDrawing ||= await createGeneographPdfDrawing(options.pattern, drawingWanted);
+        if (session.pdfDrawing?.pattern !== pattern || session.pdfDrawing?.background !== background)
+            session.pdfDrawing = session.pdfPicture = null;
+        session.pdfDrawing ||= await createGeneographPdfDrawing(pattern, background, drawingWanted);
         const drawing = session.pdfDrawing;
         const layout = geneoPdfLayout(options, drawing.width, drawing.height);
         let whole = null;
@@ -376,7 +390,7 @@ async function geneoPdfPagePicture(blob, isWanted = () => true)
     }
 }
 
-function drawGeneographPdfSheets(picture, layout, { width, height })
+function drawGeneographPdfSheets(picture, layout, { width, height, paper })
 {
     const { page, area, margin, scale, columns, rows } = layout;
     const gap = columns * rows > 1 ? Math.max(page.width, page.height) * 0.05 : 0;
@@ -395,7 +409,7 @@ function drawGeneographPdfSheets(picture, layout, { width, height })
             const x = column * (page.width + gap);
             const y = row * (page.height + gap);
             context.save();
-            context.fillStyle = '#fff';
+            context.fillStyle = paper;
             context.fillRect(x, y, page.width, page.height);
             context.beginPath();
             context.rect(x + margin, y + margin, area.width, area.height);

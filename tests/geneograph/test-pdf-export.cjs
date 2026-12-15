@@ -12,7 +12,8 @@ const ctx = vm.createContext({
     i18nFormatNumber: String,
     Blob, Response, CompressionStream, setTimeout,
     GENEO_PNG_REDUCED_DETAIL_SCALE: 0.75,
-    localStorage: { getItem: () => null, setItem() {} }
+    localStorage: { getItem: () => null, setItem() {} },
+    treePaletteLuminance: hex => parseInt(hex.slice(1, 3), 16) / 255
 });
 vm.runInContext(source('geneograph-export-fonts.js'), ctx);
 vm.runInContext(source('geneograph-export-pdf.js'), ctx);
@@ -95,7 +96,7 @@ const links = [];
 const addLink = doc.link;
 doc.link = (...args) => { links.push([doc.getCurrentPageInfo().pageNumber, ...args]); return addLink.apply(doc, args); };
 const seam = ctx.geneoPdfLayout({ mode: 'split', paper: 'a4', orientation: 'landscape' }, 4268, 1478);
-const drawing = { doc, width: 4268, height: 1478, formScale: 1,
+const drawing = { doc, width: 4268, height: 1478, formScale: 1, paper: '#FFFFFF',
     links: [{ url: 'https://example.com/', x: (seam.stepX - seam.offsetX) / seam.scale, y: 200, width: 400, height: 20 }] };
 const write = options => ctx.writeGeneographPdf(drawing, ctx.geneoPdfLayout(options, 4268, 1478));
 write({ mode: 'split', paper: 'a4', orientation: 'landscape' });
@@ -128,12 +129,33 @@ assert.equal((output.match(/\/Subtype \/Form/g) || []).length, 1, 'The canvas is
     big.endFormObject('canvas');
     big.compatAPI();
     const bigLayout = ctx.geneoPdfLayout({ mode: 'canvas' }, 20000, 5000);
-    ctx.writeGeneographPdf({ doc: big, links: [], formScale }, bigLayout);
+    ctx.writeGeneographPdf({ doc: big, links: [], formScale, paper: '#FFFFFF' }, bigLayout);
     console.warn = warn;
     assert.deepEqual(warnings, [], 'no page or drawing exceeds the PDF limit');
     const pdf = big.output();
     assert.match(pdf, /\/BBox \[0\. 0\. 14400\. 3600\.\]/, 'the drawing keeps the whole canvas');
     assert.match(pdf, /1\. 0\. 0\. 1\. 0\. 0\. cm\n\/Xo1 Do/, 'and the page draws it back at full size');
+}
+
+// The paper color covers every whole sheet, and margin notes stay readable on it (#945).
+{
+    const dark = new jsPDF({ unit: 'pt', format: 'a4', compress: false });
+    dark.addFont = () => {};
+    dark.setFont = () => dark;
+    dark.advancedAPI();
+    dark.beginFormObject(0, 0, 4268, 1478, dark.unitMatrix);
+    dark.endFormObject('canvas');
+    dark.compatAPI();
+    const layout = ctx.geneoPdfLayout({ mode: 'split', paper: 'a4', orientation: 'landscape' }, 4268, 1478);
+    ctx.writeGeneographPdf({ doc: dark, links: [], formScale: 1, paper: '#101817' }, layout);
+    const pages = dark.output().split('/Type /Page\n').slice(1);
+    assert.equal(pages.length, 6);
+    const content = dark.internal.pages.slice(1).map(page => page.join('\n'));
+    for (const page of content)
+    {
+        assert.match(page, /0\.06 0\.09 0\.09 rg\n0\. 595\.\d+ 841\.\d+ -595\.\d+ re\nf\n[^]*\/Xo1 Do/, 'the sheet is painted before the canvas');
+        assert.match(page, /0\.686 g/, 'margin notes are light on dark paper');
+    }
 }
 
 (async () =>
@@ -174,15 +196,15 @@ assert.equal((output.match(/\/Subtype \/Form/g) || []).length, 1, 'The canvas is
     assert.deepEqual([result.ok, result.messageKey, session.pdfDrawing, session.pdfPicture], [false, 'changed', null, null]);
     ctx.geneoAssertExportBoardRevision = () => {};
     const made = [];
-    ctx.createGeneographPdfDrawing = async pattern =>
+    ctx.createGeneographPdfDrawing = async (pattern, background) =>
     {
-        made.push(pattern);
-        return { ...drawing, textSize: 16, pictures: 0, revision: {}, pattern };
+        made.push([pattern, background]);
+        return { ...drawing, textSize: 16, pictures: 0, revision: {}, pattern, background };
     };
     ctx.drawGeneographPdfSheets = () => ({});
-    for (const options of [{ pattern: false }, { pattern: true }, { pattern: true, mode: 'fit' }])
-        assert.equal((await ctx.renderGeneographPdfExport({ mode: 'canvas', paper: 'a4', orientation: 'auto', ...options }, session)).ok, true);
-    assert.deepEqual(made, [false, true], 'A drawing without the pattern is not reused for one with it');
+    for (const options of [{ pattern: false }, { pattern: true }, { pattern: true, mode: 'fit' }, { pattern: true, background: 'white' }])
+        assert.equal((await ctx.renderGeneographPdfExport({ mode: 'canvas', paper: 'a4', orientation: 'auto', background: 'canvas', ...options }, session)).ok, true);
+    assert.deepEqual(made, [[false, 'canvas'], [true, 'canvas'], [true, 'white']], 'A drawing is reused only for the same pattern and background');
 
     // Work that is no longer wanted stops between steps (#943): changing a page
     // option keeps the drawing, closing the dialog or leaving PDF drops the pages.
@@ -190,7 +212,7 @@ assert.equal((output.match(/\/Subtype \/Form/g) || []).length, 1, 'The canvas is
     ctx.geneoPdfPagePicture = async () => { pictures++; return {}; };
     const stale = { pdfDrawing: null, pdfPicture: null };
     let wanted = true;
-    ctx.createGeneographPdfDrawing = async (pattern, drawingWanted) =>
+    ctx.createGeneographPdfDrawing = async (pattern, background, drawingWanted) =>
     {
         made.push(pattern);
         wanted = false;
@@ -202,7 +224,7 @@ assert.equal((output.match(/\/Subtype \/Form/g) || []).length, 1, 'The canvas is
     assert.ok(stale.pdfDrawing && stale.pdfPicture, 'the drawing and its picture are kept for the next option');
     const result2 = await ctx.renderGeneographPdfExport({ mode: 'split', paper: 'a4', orientation: 'auto', pattern: false }, stale, () => true);
     assert.equal(result2.ok, true);
-    assert.deepEqual([made.length, pictures], [3, 1], 'nothing is drawn twice');
+    assert.deepEqual([made.length, pictures], [4, 1], 'nothing is drawn twice');
     const closed = { pdfDrawing: null, pdfPicture: null, wantsPdfDrawing: () => false };
     ctx.createGeneographPdfDrawing = async () => { throw Object.assign(new Error('gone'), { kind: 'cancelled' }); };
     assert.equal(await ctx.renderGeneographPdfExport({ mode: 'canvas', pattern: false }, closed, () => false), null, 'a closed dialog gets no result and no error');

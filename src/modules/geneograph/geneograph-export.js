@@ -1323,6 +1323,24 @@ function geneoExportPattern(kind, { x, y, width, height }, origin = { left: 0, t
     });
 }
 
+// The paper an export is drawn on (#945): the canvas color as it shows on
+// screen, white, or none for a transparent PNG or SVG.
+const GENEO_EXPORT_BACKGROUNDS = Object.freeze(['canvas', 'white', 'transparent']);
+const GENEO_EXPORT_WHITE_PAINT = Object.freeze({ color: '#FFFFFF', opacity: 100, enabled: true });
+
+function geneoExportBackgroundPaint(board, background)
+{
+    return background === 'white' ? GENEO_EXPORT_WHITE_PAINT
+        : background === 'transparent' ? null : board.diagram.canvas.backgroundPaint;
+}
+
+// The pattern keeps the ink of the paper it is on; on no paper, that of the canvas.
+function geneoExportPatternPath(board, background, area, origin)
+{
+    return geneoExportPattern(board.diagram.canvas.backgroundPattern, area, origin,
+        geneoExportBackgroundPaint(board, background) || board.diagram.canvas.backgroundPaint);
+}
+
 // The two soft layers that the canvas paints under an item with a shadow.
 function geneoExportShadow(node, info)
 {
@@ -1613,7 +1631,7 @@ async function geneoSvgRenderDirectBoard({
 
 // The scene shared by the SVG and PDF exports. PDF always lays out the full cards; large
 // SVG exports use the simplified direct renderer.
-async function buildGeneographExportSvg({ pdf = false, pattern = false } = {})
+async function buildGeneographExportSvg({ pdf = false, pattern = false, background = 'canvas' } = {})
 {
     let host;
     let logoCanvas;
@@ -1629,13 +1647,13 @@ async function buildGeneographExportSvg({ pdf = false, pattern = false } = {})
             throw error;
         }
         const attribution = geneoText('export.attribution');
-        const background = geneoPaintCssColor(board.diagram.canvas.backgroundPaint);
+        const paper = geneoExportBackgroundPaint(board, background);
         const links = [];
         let x, y, width, height, brand, svg, clips;
         const paintBackground = canvasOrigin =>
         {
-            svg.append(geneoSvgElement('rect', { x, y, width, height, fill: background }));
-            const path = pattern && geneoExportPattern(board.diagram.canvas.backgroundPattern, { x, y, width, height }, canvasOrigin, board.diagram.canvas.backgroundPaint);
+            if (paper) svg.append(geneoSvgElement('rect', { x, y, width, height, fill: geneoPaintCssColor(paper) }));
+            const path = pattern && geneoExportPatternPath(board, background, { x, y, width, height }, canvasOrigin);
             if (path) svg.append(path);
         };
         await loadGeneographCardFonts();
@@ -1785,11 +1803,11 @@ async function geneoSvgShareImages(svg)
     if (defs.childElementCount) svg.prepend(defs);
 }
 
-async function renderGeneographSvgExport({ pattern = false } = {})
+async function renderGeneographSvgExport({ pattern = false, background = 'canvas' } = {})
 {
     try
     {
-        const { svg, revision, width, height } = await buildGeneographExportSvg({ pattern });
+        const { svg, revision, width, height } = await buildGeneographExportSvg({ pattern, background });
         await geneoSvgShareImages(svg);
         await geneoSvgEmbedFonts(svg);
         return {
@@ -1804,7 +1822,7 @@ async function renderGeneographSvgExport({ pattern = false } = {})
     }
 }
 
-async function renderGeneographPngExport({ pattern = false } = {})
+async function renderGeneographPngExport({ pattern = false, background = 'canvas' } = {})
 {
     let host = null;
     let capturedCanvas = null;
@@ -1824,7 +1842,7 @@ async function renderGeneographPngExport({ pattern = false } = {})
         }
         const requiredPhotos = geneoPngRequiredPhotos(board, visibleNodes);
         const preferDirectCanvas = geneoPngUsesDirectCanvas(board, visibleNodes);
-        const background = geneoPaintCssColor(board.diagram.canvas.backgroundPaint);
+        const paper = geneoExportBackgroundPaint(board, background);
         let bounds;
         let boardWidth;
         let boardHeight;
@@ -2003,15 +2021,18 @@ async function renderGeneographPngExport({ pattern = false } = {})
             x: bounds.left - GENEO_PNG_PADDING - Math.max(0, finalWidth - Math.ceil(boardWidth * scale)) / 2 / scale,
             y: bounds.top - GENEO_PNG_PADDING, width: finalWidth / scale, height: finalHeight / scale
         };
-        const path = pattern && geneoExportPattern(board.diagram.canvas.backgroundPattern, area, canvasOrigin, board.diagram.canvas.backgroundPaint);
+        const path = pattern && geneoExportPatternPath(board, background, area, canvasOrigin);
         if (path)
         {
             context.setTransform(scale, 0, 0, scale, -area.x * scale, -area.y * scale);
             geneoPngPaintSvg(context, path);
             context.setTransform(1, 0, 0, 1, 0, 0);
         }
-        context.fillStyle = background;
-        context.fillRect(0, 0, finalWidth, finalHeight);
+        if (paper)
+        {
+            context.fillStyle = geneoPaintCssColor(paper);
+            context.fillRect(0, 0, finalWidth, finalHeight);
+        }
 
         const blob = await geneoPngCanvasBlob(finalCanvas);
         geneoAssertExportBoardRevision(revision);

@@ -295,6 +295,8 @@ Every canvas export entry point SHALL open one Export canvas dialog that offers 
 - **AND** PNG, SVG and PDF SHALL draw text in Inter, and SVG SHALL embed the characters it uses
 - **AND** PNG, SVG and PDF SHALL draw item shadows as the canvas does, and empty notes without the editing hint
 - **AND** an option, off by default, SHALL add the canvas's background pattern to PNG, SVG and PDF in its canvas position
+- **AND** a Background choice SHALL draw PNG, SVG and PDF on the canvas color as it shows on screen (the default), on white, or for PNG and SVG on nothing; PDF SHALL use the canvas color for a transparent choice, which stays chosen for PNG and SVG, and the choice SHALL be kept until reload without changing the canvas or its items
+- **AND** every PNG, SVG and PDF SHALL carry the GeneoGraph attribution badge
 
 #### Scenario: Export is cancelled, fails or becomes outdated
 
@@ -318,6 +320,7 @@ PDF export SHALL draw the whole visible canvas, including formatted notes, as ve
 - **WHEN** a user chooses Split into pages
 - **THEN** the canvas SHALL be spread over pages at a readable scale without cropping, neighbouring pages SHALL repeat a strip, and each page SHALL show its row, column and number in the margin
 - **AND** the preview SHALL show every page
+- **AND** in every page mode the chosen background SHALL cover each whole sheet, margins included, and the margin notes SHALL stay readable on it
 
 #### Scenario: A PDF cannot keep everything as it is on the canvas
 

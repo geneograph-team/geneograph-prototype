@@ -404,6 +404,10 @@ async function runTest()
         };
         const pattern = { addEventListener(_type, listener) { this.change = checked => listener({ target: { checked } }); } };
         const patternOption = { querySelector: () => pattern };
+        const transparent = { hidden: false };
+        const backgroundSelect = { value: 'canvas', querySelector: () => transparent,
+            addEventListener(_type, listener) { this.change = value => { this.value = value; listener(); }; } };
+        const backgroundOption = { querySelector: () => backgroundSelect };
         const form = {
             isConnected: true, radios: [],
             querySelector(selector)
@@ -412,6 +416,7 @@ async function runTest()
                 if (selector === '[data-geneo-export-details]') return parts.details;
                 if (selector === '[data-geneo-export-pdf]') return pdfOptions;
                 if (selector === '[data-geneo-export-pattern]') return patternOption;
+                if (selector === '[data-geneo-export-background]') return backgroundOption;
                 if (selector === '[type="submit"]') return parts.submit;
                 if (selector === 'input[name="format"]:checked') return this.radios.find(input => input.checked);
             },
@@ -435,7 +440,7 @@ async function runTest()
             select.value = value;
             select.change();
         };
-        return { form, ...parts, markup, pdfOptions, patternOption, pattern, choosePdf, choose(value)
+        return { form, ...parts, markup, pdfOptions, patternOption, pattern, backgroundOption, backgroundSelect, transparent, choosePdf, choose(value)
         {
             form.radios.forEach(input => { input.checked = input.value === value; });
             form.radios.find(input => input.checked).change();
@@ -527,6 +532,39 @@ async function runTest()
     ctx.geneoCanvasPatternInk = inkContext.geneoCanvasPatternInk;
     assert.equal(ctx.geneoExportPattern('dots', patternArea, undefined, { color: '#101817' }).getAttribute('stroke'), '#ffffff');
     assert.equal(ctx.geneoExportPattern('grid', patternArea, undefined, { color: '#FFFFFF' }).getAttribute('stroke'), '#000000');
+
+    // The paper: canvas color at first, white or transparent, kept for the next
+    // export; PDF uses the canvas color for a transparent choice (#945).
+    const papers = [];
+    ctx.renderGeneographPngExport = async ({ background }) => { papers.push(['png', background]); return output('png'); };
+    ctx.renderGeneographSvgExport = async ({ background }) => { papers.push(['svg', background]); return output('svg'); };
+    const pdfPapers = [];
+    ctx.renderGeneographPdfExport = async options => { pdfPapers.push(options.background);
+        return output('pdf', { width: 0, textSize: 12, textPictures: 0, preview: new FakeElement('canvas'), layout: ctx.geneoPdfLayout(options, 400, 100) }); };
+    dialog = openDialog();
+    assert.equal(dialog.backgroundOption.hidden, true, 'The editable file has no export background');
+    dialog.choose('png');
+    await settle();
+    assert.equal(dialog.backgroundOption.hidden, false);
+    dialog.backgroundSelect.change('transparent');
+    await settle();
+    dialog.choose('svg');
+    await settle();
+    dialog.choose('pdf');
+    await settle();
+    assert.deepEqual([dialog.transparent.hidden, dialog.backgroundSelect.value], [true, 'canvas'], 'PDF shows the canvas color it uses');
+    dialog.choose('png');
+    assert.deepEqual([dialog.transparent.hidden, dialog.backgroundSelect.value], [false, 'transparent'], 'the choice is kept for pictures');
+    dialog.backgroundSelect.change('white');
+    await settle();
+    assert.deepEqual(papers, [['png', 'canvas'], ['png', 'transparent'], ['svg', 'transparent'], ['png', 'white']], 'each paper is prepared once');
+    assert.deepEqual(pdfPapers, ['canvas']);
+    dialog.form.isConnected = false;
+    dialog = openDialog();
+    assert.match(dialog.markup, /<option value="white" selected>/, 'the choice is kept for the next export');
+    dialog.backgroundSelect.change('canvas');
+    dialog.form.isConnected = false;
+    await settle();
 
     // PDF page options each prepare their own file and reuse it when chosen again.
     const pdfRenders = [];

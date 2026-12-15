@@ -11,16 +11,18 @@ const GENEO_EXPORT_FORMATS = Object.freeze({
     },
     png: {
         tag: 'PNG', icon: () => icon.image, errorCode: 'image_export_failed',
-        render: () => renderGeneographPngExport({ pattern: geneoExportBackgroundPattern }),
+        render: () => renderGeneographPngExport({ pattern: geneoExportBackgroundPattern, background: geneoExportBackgroundFor('png') }),
         completed: output => output.scale < 1 ? 'export.pngReduced' : 'export.pngStarted'
     },
     svg: {
         tag: 'SVG', icon: () => icon.shape, errorCode: 'image_export_failed',
-        render: () => renderGeneographSvgExport({ pattern: geneoExportBackgroundPattern }), completed: () => 'export.svgStarted'
+        render: () => renderGeneographSvgExport({ pattern: geneoExportBackgroundPattern, background: geneoExportBackgroundFor('svg') }),
+        completed: () => 'export.svgStarted'
     },
     pdf: {
         tag: 'PDF', icon: () => icon.file, errorCode: 'image_export_failed',
-        render: (session, isWanted) => renderGeneographPdfExport({ ...geneoPdfExportOptions, pattern: geneoExportBackgroundPattern }, session, isWanted),
+        render: (session, isWanted) => renderGeneographPdfExport({ ...geneoPdfExportOptions,
+            pattern: geneoExportBackgroundPattern, background: geneoExportBackgroundFor('pdf') }, session, isWanted),
         completed: () => 'export.pdfStarted'
     }
 });
@@ -28,6 +30,25 @@ const GENEO_EXPORT_FORMATS = Object.freeze({
 // Kept until the page reloads.
 let geneoPdfExportOptions = { mode: 'canvas', paper: 'a4', orientation: 'auto' };
 let geneoExportBackgroundPattern = false;
+let geneoExportBackground = 'canvas';
+
+// The chosen background as a format can draw it: PDF pages are never transparent.
+function geneoExportBackgroundFor(format)
+{
+    return format === 'pdf' && geneoExportBackground === 'transparent' ? 'canvas' : geneoExportBackground;
+}
+
+function renderGeneographExportBackground()
+{
+    return `<label class="geneo-field" data-geneo-export-background>
+        <span class="geneo-setting-label">${escapeHtml(geneoText('export.background.label'))}</span>
+        <span class="common-select-shell">
+            <select class="common-select" name="background">${GENEO_EXPORT_BACKGROUNDS.map(value =>
+                `<option value="${value}" ${geneoExportBackground === value ? 'selected' : ''}>${escapeHtml(geneoText(`export.background.${value}`))}</option>`).join('')}</select>
+            <span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span>
+        </span>
+    </label>`;
+}
 
 function geneoLastExportFormat()
 {
@@ -210,6 +231,7 @@ function openGeneographExportDialog()
                             ${Object.keys(GENEO_EXPORT_FORMATS).map(format =>
                                 renderGeneographExportFormat(format, format === initialFormat)).join('')}
                         </fieldset>
+                        ${renderGeneographExportBackground()}
                         <label class="geneo-check" data-geneo-export-pattern>
                             <input type="checkbox" ${geneoExportBackgroundPattern ? 'checked' : ''}>
                             <span>${escapeHtml(geneoText('inspector.backgroundPattern'))}
@@ -231,14 +253,18 @@ function openGeneographExportDialog()
     const submit = form.querySelector('[type="submit"]');
     const pdfOptions = form.querySelector('[data-geneo-export-pdf]');
     const patternOption = form.querySelector('[data-geneo-export-pattern]');
+    const backgroundOption = form.querySelector('[data-geneo-export-background]');
+    const backgroundSelect = backgroundOption.querySelector('select');
     const outputs = new Map();
     const session = {
-        wantsPdfDrawing: pattern => form.isConnected && selectedFormat() === 'pdf' && geneoExportBackgroundPattern === pattern
+        wantsPdfDrawing: (pattern, background) => form.isConnected && selectedFormat() === 'pdf'
+            && geneoExportBackgroundPattern === pattern && geneoExportBackgroundFor('pdf') === background
     };
     const selectedFormat = () => form.querySelector('input[name="format"]:checked').value;
     const outputKey = () => [
         selectedFormat(),
         selectedFormat() !== 'ggboard' && geneoExportBackgroundPattern,
+        selectedFormat() !== 'ggboard' && geneoExportBackgroundFor(selectedFormat()),
         ...(selectedFormat() === 'pdf' ? Object.values(geneoPdfExportOptions) : [])
     ].join();
     const isShown = key => form.isConnected && outputKey() === key;
@@ -261,6 +287,10 @@ function openGeneographExportDialog()
         const key = outputKey();
         pdfOptions.hidden = format !== 'pdf';
         patternOption.hidden = format === 'ggboard' || board.diagram.canvas.backgroundPattern === 'clear';
+        backgroundOption.hidden = format === 'ggboard';
+        // A transparent choice is kept for PNG and SVG while PDF shows the canvas color it uses.
+        backgroundSelect.querySelector('option[value="transparent"]').hidden = format === 'pdf';
+        backgroundSelect.value = geneoExportBackgroundFor(format);
         ['paper', 'orientation'].forEach(name =>
         {
             pdfOptions.querySelector(`[data-geneo-export-pdf-field="${name}"]`).hidden = geneoPdfExportOptions.mode === 'canvas';
@@ -302,6 +332,11 @@ function openGeneographExportDialog()
         geneoPdfExportOptions = { ...geneoPdfExportOptions, [select.name]: select.value };
         showFormat();
     }));
+    backgroundSelect.addEventListener('change', () =>
+    {
+        geneoExportBackground = backgroundSelect.value;
+        showFormat();
+    });
     patternOption.querySelector('input').addEventListener('change', event =>
     {
         geneoExportBackgroundPattern = event.target.checked;
