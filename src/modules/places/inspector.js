@@ -706,11 +706,11 @@ function rerenderPlacesInspector({
 function renderPlacesDuplicateInspector(pair)
 {
     const collapsed = state.placesInspectorCollapsed;
-    const toggle = `<button class="people-collapse-button ${collapsed
-        ? 'person-sidebar-restore-button albums-detail-restore sidebar-toggle-icon sidebar-toggle-icon-restore'
-        : 'people-sidebar-toggle-icon albums-detail-collapse'}" type="button"
-        data-places-inspector-toggle aria-label="${escapeHtml(placesText(collapsed ? 'inspector.expand' : 'inspector.collapse'))}"
-        aria-expanded="${!collapsed}">${icon.doublechevronSidebar}</button>`;
+    const toggle = collapsed
+        ? `<button class="people-collapse-button person-sidebar-restore-button albums-detail-restore sidebar-toggle-icon sidebar-toggle-icon-restore" type="button"
+        data-places-inspector-toggle aria-label="${escapeHtml(placesText('inspector.expand'))}"
+        aria-expanded="false">${icon.doublechevronSidebar}</button>`
+        : sidePanelPinButton('people-collapse-button people-sidebar-toggle-icon albums-detail-collapse');
     if (collapsed) return toggle;
     const dismissed = Boolean(placeDuplicateDismissal(pair));
     const member = place => {
@@ -800,21 +800,7 @@ function renderPlacesInspector(
         `;
     }
 
-    const collapseButton = `
-        <button
-          class="
-            people-collapse-button
-            people-sidebar-toggle-icon
-            albums-detail-collapse
-          "
-          type="button"
-          data-places-inspector-toggle
-          aria-label="${escapeHtml(placesText('inspector.collapse'))}"
-          aria-expanded="true"
-          title="${escapeHtml(placesText('inspector.collapse'))}">
-          ${icon.doublechevronSidebar}
-        </button>
-      `;
+    const collapseButton = sidePanelPinButton('people-collapse-button people-sidebar-toggle-icon albums-detail-collapse');
 
     const toolbar = `
         <div

@@ -107,5 +107,6 @@ main.addEventListener('click', e =>
 
 clearLegacyTreeDisplaySettings();
 startModuleToolbarFitting();
+startSidePanels();
 render();
 maybeOfferGeneoProductTour();

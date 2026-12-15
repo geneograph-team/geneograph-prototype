@@ -944,7 +944,7 @@ function renderPlacesInspectorAside(place, pair, owners)
 
 function renderPlacesInspectorAsideWithDiagnosticsBody(place, pair = null, owners)
 {
-    return `<aside class="places-inspector ${state.placesInspectorCollapsed ? 'collapsed' : ''}" data-places-inspector
+    return `<aside class="places-inspector ${state.placesInspectorCollapsed ? 'collapsed' : 'side-panel'}" data-places-inspector
         aria-label="${escapeHtml(placesText(pair ? 'directory.possibleDuplicate' : 'inspector.selectedPlace'))}">${pair
             ? renderPlacesDuplicateInspector(pair) : renderPlacesInspector(place, owners)}</aside>`;
 }

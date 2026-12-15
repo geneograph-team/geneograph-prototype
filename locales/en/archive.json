@@ -487,8 +487,6 @@
     "label": "Archive inspector",
     "actions": "Archive inspector actions",
     "collapsed": "Archive inspector collapsed",
-    "collapseLabel": "Collapse Archive inspector",
-    "collapse": "Collapse inspector",
     "openLabel": "Open Archive inspector",
     "open": "Open inspector",
     "noItemSelected": "No item selected",

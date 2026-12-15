@@ -348,10 +348,7 @@ function renderPeopleReviewInspector(finding, projectId)
         </aside>`;
     }
 
-    const collapseBtn = `
-        <button class="people-collapse-button people-sidebar-toggle-icon" type="button" id="collapseReviewInspector" data-review-inspector-toggle aria-label="${escapeHtml(peopleText('review.hideDetailsSidebar'))}" title="${escapeHtml(peopleText('review.hideDetailsSidebar'))}">
-          ${icon.doublechevronSidebar}
-        </button>`;
+    const collapseBtn = sidePanelPinButton('people-collapse-button people-sidebar-toggle-icon');
 
     const formatted = formatInsightFinding(finding);
     const isDismissed = Boolean(finding.dismissal);
@@ -372,7 +369,7 @@ function renderPeopleReviewInspector(finding, projectId)
     </div>`;
 
     return `
-        <aside class="app-review-inspector people-review-inspector" aria-label="${escapeHtml(peopleText('review.findingDetails'))}">
+        <aside class="app-review-inspector people-review-inspector side-panel" aria-label="${escapeHtml(peopleText('review.findingDetails'))}">
           ${toolbar}
           <div class="app-review-inspector-body">
             <div class="app-review-inspector-summary">

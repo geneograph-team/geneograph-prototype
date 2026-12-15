@@ -101,7 +101,6 @@
   "detail": {
     "label": "Photo inspector",
     "collapsedLabel": "Collapsed photo inspector",
-    "collapse": "Collapse photo inspector",
     "show": "Show photo inspector",
     "moreActions": "More photo actions",
     "openFullPreview": "Open full-size preview of {{name}}",

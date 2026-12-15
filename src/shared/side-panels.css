@@ -1,0 +1,248 @@
+/* Side panels (#911): pinned panels keep their own column; unpinned ones fold
+   to a rail and open over the page. State classes come from side-panels.js.
+   Below 901px both panels are drawers and none of this applies. */
+
+.side-panel-pin svg {
+    width: 16px;
+    height: 16px;
+}
+
+.side-panel-pin[aria-pressed="true"] {
+    color: var(--brand-green-700);
+}
+
+.side-panel-pin[aria-pressed="true"] svg path {
+    fill: currentColor;
+}
+
+.side-panel-pin-left,
+.side-panel-rail {
+    display: none;
+}
+
+@media (min-width: 901px) {
+    body.side-left-available .side-panel-pin-left {
+        position: absolute;
+        z-index: 62;
+        top: var(--side-panel-pin-top, calc(var(--space-5) - 2px));
+        left: calc(var(--sidebar-w) - var(--space-4) - 22px);
+        width: 24px;
+        height: 24px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius-xs);
+        background: transparent;
+        color: var(--text-tertiary);
+    }
+
+    .side-panel-pin-left:hover {
+        background: color-mix(in srgb, var(--gg-text) 6%, transparent);
+        color: var(--text-primary);
+    }
+
+    .side-panel-pin-left:focus-visible {
+        outline: var(--control-focus-width) solid var(--control-focus-color);
+        outline-offset: 1px;
+    }
+
+    .side-panel-pin-left .side-panel-pin-icon,
+    .side-panel-pin-left .side-panel-rail-icon {
+        display: grid;
+    }
+
+    .side-panel-pin-left svg {
+        width: 14px;
+        height: 14px;
+    }
+
+    .side-panel-pin-left .side-panel-rail-icon svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .side-panel-pin-left .side-panel-rail-icon,
+    html:not(.geneo-tour-open) body.side-left-rail:not(.side-left-peek) .side-panel-pin-left .side-panel-pin-icon {
+        display: none;
+    }
+
+    html:not(.geneo-tour-open) body.side-left-rail:not(.side-left-peek) .side-panel-pin-left .side-panel-rail-icon {
+        display: grid;
+    }
+
+    /* Navigation rail */
+    html:not(.geneo-tour-open) body.side-left-rail .workspace {
+        grid-template-columns: var(--side-rail-width) minmax(0, 1fr);
+    }
+
+    html:not(.geneo-tour-open) body.side-left-rail .workspace > .sidebar {
+        position: relative;
+        z-index: 60;
+        width: var(--side-rail-width);
+        overflow-x: hidden;
+        padding-inline: var(--space-2);
+    }
+
+    html:not(.geneo-tour-open) body.side-left-rail:not(.side-left-peek) .side-panel-pin-left {
+        top: calc(var(--space-5) - 2px);
+        left: calc((var(--side-rail-width) - 24px) / 2);
+    }
+
+    html:not(.geneo-tour-open) body.side-left-rail:not(.side-left-peek) .sidebar :is(.side-section-title, .side-nav-review-count) {
+        visibility: hidden;
+        white-space: nowrap;
+    }
+
+    html:not(.geneo-tour-open) body.side-left-rail:not(.side-left-peek) .sidebar :is(.tip-card, :has(> .side-section-title):not(:has(.side-link))) {
+        display: none;
+    }
+
+    html:not(.geneo-tour-open) body.side-left-rail:not(.side-left-peek) .sidebar .side-link {
+        position: relative;
+        justify-content: center;
+        padding: 0;
+    }
+
+    html:not(.geneo-tour-open) body.side-left-rail:not(.side-left-peek) .sidebar .side-link > span:not(.side-nav-review-count) {
+        display: none;
+    }
+
+    html:not(.geneo-tour-open) body.side-left-rail:not(.side-left-peek) .sidebar .side-link .side-nav-review-count {
+        position: absolute;
+        top: 2px;
+        right: 0;
+        margin: 0;
+        visibility: visible;
+        transform: scale(.8);
+    }
+
+    html:not(.geneo-tour-open) body.side-left-rail.side-left-peek .workspace > .sidebar {
+        width: var(--sidebar-w);
+        padding-inline: var(--space-4);
+        box-shadow: var(--shadow-soft);
+    }
+
+    /* Details rail */
+    html:not(.geneo-tour-open) body.side-right-rail:not(.mobile-details-open) :is(.tree-workspace, .people-layout, .albums-shell, .archive-shell, .places-shell, .app-review-shell):has(> .side-panel) {
+        grid-template-columns: minmax(0, 1fr) var(--side-rail-width);
+    }
+
+    html:not(.geneo-tour-open) body.side-right-rail:not(.mobile-details-open) .side-panel {
+        position: relative;
+        z-index: 55;
+        justify-self: end;
+        width: var(--inspector-width);
+        min-width: var(--inspector-width);
+        max-width: none;
+        clip-path: inset(0 0 0 calc(100% - var(--side-rail-width)));
+    }
+
+    html:not(.geneo-tour-open) body.side-right-rail.side-right-peek:not(.mobile-details-open) .side-panel {
+        clip-path: inset(0 0 0 -48px);
+        box-shadow: var(--shadow-soft);
+    }
+
+    html:not(.geneo-tour-open) body.side-right-rail:not(.side-right-peek, .mobile-details-open) .side-panel-rail:not([hidden]) {
+        position: absolute;
+        z-index: 56;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: var(--side-rail-width);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-1);
+        padding-top: var(--space-3);
+        overflow-y: auto;
+        border-left: 1px solid var(--border-default);
+        background: var(--surface-sidebar);
+    }
+}
+
+.side-rail-button,
+.side-rail-thumbnail {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-tertiary);
+}
+
+.side-rail-button svg {
+    width: 19px;
+    height: 19px;
+}
+
+.side-rail-button:hover {
+    background: color-mix(in srgb, var(--gg-text) 6%, transparent);
+    color: var(--text-primary);
+}
+
+.side-rail-button:focus-visible,
+.side-rail-thumbnail:focus-visible {
+    outline: var(--control-focus-width) solid var(--control-focus-color);
+    outline-offset: 1px;
+}
+
+.side-rail-button.is-empty {
+    opacity: .45;
+}
+
+.side-rail-button b {
+    position: absolute;
+    top: 1px;
+    right: 0;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border: 1px solid var(--border-default);
+    border-radius: 9px;
+    background: var(--surface-workspace);
+    color: var(--text-primary);
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 15px;
+    text-align: center;
+}
+
+.side-rail-thumbnail {
+    margin: var(--space-1) 0 2px;
+    overflow: hidden;
+    border-color: var(--border-default);
+    background: var(--surface-selected);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.side-rail-thumbnail img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.side-rail-separator {
+    width: 28px;
+    height: 1px;
+    flex: none;
+    margin: var(--space-1) 0;
+    background: var(--border-default);
+}
+
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+    html:not(.geneo-tour-open) body.side-left-rail .workspace > .sidebar {
+        transition: width var(--ease), box-shadow var(--ease);
+    }
+
+    html:not(.geneo-tour-open) body.side-right-rail:not(.mobile-details-open) .side-panel {
+        transition: clip-path var(--ease), box-shadow var(--ease);
+    }
+}

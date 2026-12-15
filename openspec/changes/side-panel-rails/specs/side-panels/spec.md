@@ -1,0 +1,33 @@
+## ADDED Requirements
+
+### Requirement: Side panels fold to rails
+
+Above the tablet breakpoint, the navigation sidebar and the details panel of Family Tree, People, People review, Albums, Archive and Places SHALL each be either pinned (shown at full width in the layout) or folded to a 56 px rail. A folded side SHALL open over the content without moving it. At or below the tablet breakpoint, and while the guided tour is open, the existing layouts SHALL apply.
+
+#### Scenario: Opening a folded side
+
+- **WHEN** the pointer rests on a folded rail, or keyboard focus enters it
+- **THEN** the full side SHALL open over the content after a short delay
+- **AND** it SHALL close when the pointer leaves, unless a control inside has keyboard focus, or a menu or dialog it opened is open
+- **AND** Escape SHALL close it and return focus to the rail
+- **AND** picking a destination in the navigation sidebar SHALL close it
+
+#### Scenario: Right rail content
+
+- **WHEN** the details panel is folded
+- **THEN** the rail SHALL show an open control, the selected record's photo or initials, and one control per panel section with its item count
+- **AND** activating a section control SHALL open the panel at that section, expanded
+- **AND** every rail control SHALL have an accessible name and work by keyboard and touch without hover
+
+### Requirement: Pinning and defaults
+
+Each side SHALL offer a pin control with a pressed state: on the Navigation label row for the sidebar, and in the panel header for the details panel, replacing the former collapse button. A pin choice SHALL be saved per side in browser storage. Without a saved choice, the sidebar SHALL be pinned when the center view keeps at least 760 px with both sides open, and the details panel SHALL be pinned when the center view keeps at least 760 px with the sidebar folded.
+
+#### Scenario: Unpinning the details panel
+
+- **WHEN** the user unpins the details panel in any supported module
+- **THEN** every supported module SHALL show the folded rail until the user pins it again, including after reload
+
+### Requirement: Double-click opens the folded panel
+
+Double-clicking a People list row SHALL open the folded details panel for that person. Albums cards and Archive files SHALL keep opening their viewer on double-click, and Family Tree and Places SHALL keep their own canvas and map gestures.

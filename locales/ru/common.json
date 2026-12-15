@@ -143,5 +143,12 @@
     "remove": "Удалить связь",
     "removeNamed": "Удалить связь: {{name}}",
     "removeTitle": "Удалить связь?"
+  },
+  "sidePanels": {
+    "pinNavigation": "Закрепить навигацию",
+    "unpinNavigation": "Открепить навигацию",
+    "pinDetails": "Закрепить панель сведений",
+    "unpinDetails": "Открепить панель сведений",
+    "showDetails": "Показать панель сведений"
   }
 }

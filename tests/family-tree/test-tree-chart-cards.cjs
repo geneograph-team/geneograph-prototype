@@ -76,6 +76,7 @@ vm.runInContext([
     renderer.slice(0, renderer.indexOf('function joinTreeHtml(')),
     read('src/modules/family-tree/tree-elk-model.js'),
     read('src/modules/family-tree/tree-elk-layout.js'),
+    read('src/shared/side-panels.js'),
     panel.slice(panel.indexOf('function renderFamilyTreePersonHero('), panel.indexOf('function personSidebarTreePerson(')),
     sidebar.slice(sidebar.indexOf('function bindTreePersonHeroFocus('), sidebar.indexOf('function bindPersonSidebar('))
 ].join('\n'), context);

@@ -966,6 +966,8 @@ function geneoTourDestroyOverlay({ keepInert = false } = {})
     geneoTourRuntime.positionFrame = 0;
     geneoTourRuntime.root?.remove();
     geneoTourRuntime.root = null;
+    // Side panels show pinned while the tour points into them (#911).
+    document.documentElement.classList.remove('geneo-tour-open');
     geneoTourRuntime.secondaryTarget = null;
     geneoTourRuntime.tertiaryTarget = null;
     geneoTourRuntime.quaternaryTarget = null;
@@ -1625,6 +1627,7 @@ function geneoTourRenderOverlay(target = null)
         </section>`;
     document.body.appendChild(root);
     geneoTourRuntime.root = root;
+    document.documentElement.classList.add('geneo-tour-open');
     root.addEventListener('click', event => event.stopPropagation());
     root.addEventListener('pointerdown', event => event.stopPropagation());
     geneoTourRuntime.target = target;

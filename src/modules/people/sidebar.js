@@ -903,12 +903,6 @@ function bindPersonSidebarViewControls(root, context)
                 }
             );
         });
-    root.querySelector('#collapseInspector')?.addEventListener('click', () =>
-    {
-        if (context === 'people') state.peoplePreviewCollapsed = true;
-        else state.treeInspectorCollapsed = true;
-        rerenderPersonSidebarContext(context);
-    });
     root.querySelector('#restoreInspector')?.addEventListener('click', () =>
     {
         if (context === 'people') state.peoplePreviewCollapsed = false;

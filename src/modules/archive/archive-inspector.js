@@ -261,21 +261,7 @@ function renderArchiveInspectorToolbar()
     const context =
         archiveInspectorToolbarContext();
 
-    const collapseButton = `
-        <button
-          class="
-            people-collapse-button
-            people-sidebar-toggle-icon
-            archive-inspector-collapse
-          "
-          type="button"
-          data-archive-inspector-collapse="true"
-          aria-label="${escapeHtml(archiveText('inspector.collapseLabel'))}"
-          title="${escapeHtml(archiveText('inspector.collapse'))}">
-
-          ${icon.doublechevronSidebar}
-        </button>
-      `;
+    const collapseButton = sidePanelPinButton('people-collapse-button people-sidebar-toggle-icon archive-inspector-collapse');
 
     return `
         <div
@@ -498,6 +484,7 @@ function renderArchiveInspectorShell({
         <aside
           class="
             archive-inspector
+            side-panel
             ${className}
           "
 

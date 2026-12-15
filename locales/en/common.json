@@ -135,5 +135,12 @@
     "remove": "Remove link",
     "removeNamed": "Remove link: {{name}}",
     "removeTitle": "Remove link?"
+  },
+  "sidePanels": {
+    "pinNavigation": "Pin navigation",
+    "unpinNavigation": "Unpin navigation",
+    "pinDetails": "Pin details panel",
+    "unpinDetails": "Unpin details panel",
+    "showDetails": "Show details panel"
   }
 }

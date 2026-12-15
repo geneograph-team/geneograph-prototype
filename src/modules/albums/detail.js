@@ -255,8 +255,7 @@ function formatMediaFileType(photo)
 
 function renderAlbumsPhotoToolbar(photo)
 {
-    const collapseButton = `<button class="people-collapse-button people-sidebar-toggle-icon albums-detail-collapse" type="button"
-          data-albums-detail-toggle aria-label="${escapeHtml(albumsText('detail.collapse'))}" title="${escapeHtml(albumsText('detail.collapse'))}">${icon.doublechevronSidebar}</button>`;
+    const collapseButton = sidePanelPinButton('people-collapse-button people-sidebar-toggle-icon albums-detail-collapse');
     const favouriteLabel = albumsFavouriteLabel(photo);
     return `<div class="albums-detail-toolbar">
           ${collapseButton}
@@ -592,7 +591,7 @@ function renderAlbumsDetailPaneWithDiagnosticsBody()
     const action = (id, iconHtml, key) =>
         `<button class="panel-action" type="button" id="${id}">${renderPanelButtonLabel(iconHtml, albumsText(key))}</button>`;
 
-    return `<aside class="albums-detail" aria-label="${escapeHtml(albumsText('detail.label'))}">
+    return `<aside class="albums-detail side-panel" aria-label="${escapeHtml(albumsText('detail.label'))}">
           ${renderAlbumsPhotoToolbar(photo)}
           ${renderAlbumsPhotoHero(photo)}
           ${renderAlbumsDetailSection('details', albumsText('detail.details'), renderAlbumsPhotoDetails(photo),

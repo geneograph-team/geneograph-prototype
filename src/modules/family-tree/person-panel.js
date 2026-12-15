@@ -628,18 +628,7 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
 
           <div class="tree-person-hero-top">
             <div class="tree-person-hero-leading">
-              <button
-                class="
-                  people-collapse-button
-                  people-sidebar-toggle-icon
-                  people-sidebar-toggle-collapse
-                "
-                type="button"
-                id="collapseInspector"
-                aria-label="${escapeHtml(i18nT('tree:inspector.collapseSidebar'))}">
-
-                ${icon.doublechevronSidebar}
-              </button>
+              ${sidePanelPinButton('people-collapse-button people-sidebar-toggle-icon')}
 
               ${isFocusPerson
                     ? `<button class="tree-focus-status" type="button" data-tree-hero-center="${escapeHtml(person.id)}" aria-label="${escapeHtml(focusLabel)}" title="${escapeHtml(focusLabel)}"><span class="tree-hero-focus-icon" aria-hidden="true">${icon.focus}</span><span>${escapeHtml(i18nT('tree:inspector.focused'))}</span></button>`
@@ -998,7 +987,7 @@ function renderPersonSidebar(
 
     return `
         <aside
-          class="tree-inspector family-person-pane${contextClass}"
+          class="tree-inspector family-person-pane side-panel${contextClass}"
           ${contextAttribute}
           aria-label="${escapeHtml(i18nT('tree:inspector.selectedPersonDetails'))}">
         ${renderFamilyTreePersonHero(person, { photoCount, fileCount: archiveCount, noteCount }, context)}

@@ -78,7 +78,9 @@
        bottom borders line up. Below 900px the inspector is its own panel. */
     --module-toolbar-height: 70px;
     --inspector-width: 450px;
-    --inspector-collapsed-width: 54px;
+    --inspector-collapsed-width: var(--side-rail-width);
+    /* One width for every folded side panel and rail (#911). */
+    --side-rail-width: 56px;
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;
@@ -408,6 +410,7 @@ button {
 }
 
 .workspace {
+    position: relative;
     min-height: 0;
     display: grid;
     grid-template-columns: var(--sidebar-w) 1fr;
@@ -3439,9 +3442,8 @@ button.app-chip:disabled,
     height: 18px;
 }
 
-body.mobile-details-open .tree-inspector #collapseInspector,
+body.mobile-details-open .side-panel-pin,
 body.mobile-details-open .tree-inspector #restoreInspector,
-body.mobile-details-open .people-person-sidebar #collapseInspector,
 body.mobile-details-open .people-person-sidebar #restoreInspector,
 body.mobile-details-open .albums-detail [data-albums-detail-toggle],
 body.mobile-details-open .archive-inspector [data-archive-inspector-collapse],
