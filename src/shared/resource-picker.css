@@ -44,11 +44,12 @@
 .membership-picker .album-picker-cover { width:48px; height:48px; }
 .membership-picker .album-picker-cover svg { width:24px; height:24px; }
 /* One native selection control style for album membership and every list resource picker,
-   with radio buttons where a picker takes one record
+   with radio buttons where a picker takes one record and checkboxes where it takes several
    (the photo grid uses its own overlay mark, not a checkbox). */
 :is(
     .membership-picker .album-picker-result input[type="checkbox"],
     .resource-picker .rp-record-select > input[type="checkbox"],
+    .resource-picker .rp-record > input[type="checkbox"],
     .resource-picker .rp-record > input[type="radio"]
 ) {
     appearance: auto;
@@ -68,7 +69,8 @@
 /* Preserve the existing disabled behavior across these pickers. */
 :is(
     .membership-picker .album-picker-result input[type="checkbox"],
-    .resource-picker .rp-record-select > input[type="checkbox"]
+    .resource-picker .rp-record-select > input[type="checkbox"],
+    .resource-picker .rp-record > input[type="checkbox"]
 ):disabled {
     cursor: default;
 }

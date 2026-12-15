@@ -20,6 +20,36 @@ function cleanGeneographPlacePickerName(
         );
 }
 
+// A choice's identity: the same project place, typed name or map result is
+// one choice whichever search shows it.
+function geneoPlaceChoiceKey(choice)
+{
+    if (choice?.type === 'project') return `project:${choice.placeId}`;
+    if (choice?.type === 'board') return `board:${normalizePlaceLookupText(choice.name)}`;
+    const point = normalizePlaceCoordinates(choice);
+    return `map:${normalizePlaceLookupText(choice?.name)}:${point ? `${point.lat},${point.lng}` : ''}`;
+}
+
+function geneoPlaceChoiceSelected(pickerState, choice)
+{
+    const key = geneoPlaceChoiceKey(choice);
+    return pickerState.choices.some(item => geneoPlaceChoiceKey(item) === key);
+}
+
+// Project places that already have a card on the canvas.
+function geneoBoardPlaceIds(diagram)
+{
+    return new Set((diagram?.nodes || []).filter(node => node.type === 'place' && node.placeRef?.scope === 'project' && node.placeRef.id)
+        .map(node => node.placeRef.id));
+}
+
+// A checkbox while adding several places, a radio while changing one card's place.
+function geneoPlaceChoiceInput(pickerState, attributes, { checked = false, disabled = false, label = '' } = {})
+{
+    return `<input type="${pickerState.multiple ? 'checkbox' : 'radio'}" ${pickerState.multiple ? '' : 'name="geneoPlaceChoice"'} ${attributes}
+                ${label ? `aria-label="${escapeHtml(label)}"` : ''} ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>`;
+}
+
 function geneographPlacePickerMatchScore(
     place,
     query
@@ -131,11 +161,8 @@ function renderGeneographPlacePickerResults(
     return model.matches
         .map(place =>
         {
-            const selected =
-                pickerState.choice?.type
-              === 'project'
-            && pickerState.choice
-                .placeId === place.id;
+            const onCanvas = pickerState.multiple && Boolean(pickerState.onCanvasIds?.has(place.id));
+            const selected = onCanvas || geneoPlaceChoiceSelected(pickerState, { type: 'project', placeId: place.id });
 
             const lines = placePickerLines(place);
             const primary = lines.name || i18nT('people:common.unnamedPlace');
@@ -145,27 +172,22 @@ function renderGeneographPlacePickerResults(
             <label
               class="
                 rp-record geneo-place-picker-option
-                ${selected ? 'selected' : ''}
+                ${onCanvas ? 'is-already-added' : selected ? 'selected' : ''}
               "
               title="${escapeHtml(placeLocalizedDisplayText(place))}">
               <span class="rp-record-icon" aria-hidden="true">${icon.mapPin}</span>
               <span
                 class="rp-record-copy geneo-place-picker-option-copy">
-                <strong>
-                  ${escapeHtml(primary)}
-                </strong>
+                <span class="rp-record-title">
+                  <strong>${escapeHtml(primary)}</strong>
+                  ${onCanvas ? `<span class="rp-already-added-marker">${escapeHtml(i18nT('shared:linkModals.alreadyAdded'))}</span>` : ''}
+                </span>
                 <span>
                   ${escapeHtml(context)}
                 </span>
               </span>
-              <input
-                type="radio"
-                name="geneoPlaceChoice"
-                data-geneo-place-picker-choice="project"
-                data-geneo-place-picker-id="${escapeHtml(
-                    place.id
-                )}"
-                ${selected ? 'checked' : ''}>
+              ${geneoPlaceChoiceInput(pickerState, `data-geneo-place-picker-choice="project" data-geneo-place-picker-id="${escapeHtml(place.id)}"`,
+                  { checked: selected, disabled: onCanvas, label: primary })}
             </label>
           `;
         })
@@ -182,15 +204,7 @@ function renderGeneographBoardOnlyPlaceChoice(
         return '';
     }
 
-    const selected =
-        pickerState.choice?.type
-          === 'board'
-        && normalizePlaceLookupText(
-            pickerState.choice.name
-        ) ===
-          normalizePlaceLookupText(
-              model.boardOnlyCandidate
-          );
+    const selected = geneoPlaceChoiceSelected(pickerState, { type: 'board', name: model.boardOnlyCandidate });
 
     return `
         <label
@@ -211,14 +225,8 @@ function renderGeneographBoardOnlyPlaceChoice(
               ${escapeHtml(geneoText('pickers.notAddedToPlaces'))}
             </span>
           </span>
-          <input
-            type="radio"
-            name="geneoPlaceChoice"
-            data-geneo-place-picker-choice="board"
-            data-geneo-board-place-name="${escapeHtml(
-                model.boardOnlyCandidate
-            )}"
-            ${selected ? 'checked' : ''}>
+          ${geneoPlaceChoiceInput(pickerState, `data-geneo-place-picker-choice="board" data-geneo-board-place-name="${escapeHtml(model.boardOnlyCandidate)}"`,
+              { checked: selected, label: `${geneoText('pickers.useOnThisBoardOnly')}: ${model.boardOnlyCandidate}` })}
         </label>
       `;
 }
@@ -228,8 +236,10 @@ function geneographPlacePickerPrimaryLabel(
     editing
 )
 {
+    const count = pickerState.choices.length;
+    if (pickerState.multiple && count > 1) return geneoText('placePicker.addPlaces', { count });
     if (
-        pickerState.choice?.type
+        pickerState.choices[0]?.type
           === 'board'
     )
     {
@@ -309,7 +319,7 @@ function renderGeneographPlacePickerModal({
 
             <div class="modal-body rp-content geneo-place-picker-body">
 
-              <div class="geneo-place-picker-options" id="geneoPlacePickerOptions" role="radiogroup" aria-labelledby="geneoPlaceModalTitle" data-geneo-place-picker-options>
+              <div class="geneo-place-picker-options" id="geneoPlacePickerOptions" role="${pickerState.multiple ? 'group' : 'radiogroup'}" aria-labelledby="geneoPlaceModalTitle" data-geneo-place-picker-options>
               <section
                 class="geneo-place-picker-results-section"
                 aria-labelledby="geneoPlacePickerResultsTitle"
@@ -378,7 +388,7 @@ function renderGeneographPlacePickerModal({
                   class="button primary"
                   type="submit"
                   data-geneo-place-picker-submit
-                  ${pickerState.choice ? '' : 'disabled'}>
+                  ${pickerState.choices.length ? '' : 'disabled'}>
                   ${escapeHtml(
                       geneographPlacePickerPrimaryLabel(
                           pickerState,
@@ -430,18 +440,20 @@ function openGeneographPlacePickerMarkup(placeModal)
             )
             : '';
 
+    // Adding takes several places at once (#941); changing a card's place takes one.
     const pickerState = {
         query:
           initialBoardName,
-
-        choice:
+        multiple: !editing,
+        onCanvasIds: editing ? null : geneoBoardPlaceIds(board.diagram),
+        choices:
           resolved?.linked
-              ? {
+              ? [{
                   type: 'project',
                   placeId:
                   resolved.place.id
-              }
-              : null
+              }]
+              : []
     };
 
     if (
@@ -452,10 +464,10 @@ function openGeneographPlacePickerMarkup(placeModal)
         ).exactPlace
     )
     {
-        pickerState.choice = {
+        pickerState.choices = [{
             type: 'board',
             name: initialBoardName
-        };
+        }];
     }
 
     const initialModel =
@@ -534,6 +546,20 @@ function openGeneographPlacePickerMarkup(placeModal)
     });
 }
 
+// The choice an option stands for, or null when it no longer has one.
+function geneoPlaceChoiceFromInput(input, mapSearch)
+{
+    const type = input.dataset.geneoPlacePickerChoice;
+    if (type === 'project') return input.dataset.geneoPlacePickerId ? { type, placeId: input.dataset.geneoPlacePickerId } : null;
+    if (type === 'board')
+    {
+        const name = cleanGeneographPlacePickerName(input.dataset.geneoBoardPlaceName);
+        return name ? { type, name } : null;
+    }
+    const result = type === 'map' ? mapSearch.mapResults[Number(input.dataset.geneoPlaceMapIndex)] : null;
+    return result ? { type: 'map', name: result.name, coordinates: result.coordinates } : null;
+}
+
 function createGeneographPlacePickerChoices(placeModal)
 {
     const {
@@ -559,27 +585,18 @@ function createGeneographPlacePickerChoices(placeModal)
         searchInput.removeAttribute('aria-describedby');
     };
 
-    const choiceIsSelected = input =>
-    {
-        const choice = pickerState.choice;
-        const type = input.dataset.geneoPlacePickerChoice;
-        if (choice?.type !== type) return false;
-        if (type === 'project') return choice.placeId === input.dataset.geneoPlacePickerId;
-        if (type === 'board')
-            return normalizePlaceLookupText(choice.name) === normalizePlaceLookupText(input.dataset.geneoBoardPlaceName);
-        return choice.result === mapSearch.mapResults[Number(input.dataset.geneoPlaceMapIndex)];
-    };
+    const choiceIsSelected = input => input.disabled || geneoPlaceChoiceSelected(pickerState, geneoPlaceChoiceFromInput(input, mapSearch));
 
     const updateChoiceUi = () =>
     {
         form.querySelectorAll('[data-geneo-place-picker-choice]').forEach(input =>
         {
             input.checked = choiceIsSelected(input);
-            input.closest('.rp-record').classList.toggle('selected', input.checked);
+            input.closest('.rp-record').classList.toggle('selected', input.checked && !input.disabled);
         });
 
         primaryButton.disabled =
-            !pickerState.choice;
+            !pickerState.choices.length;
 
         primaryButton.textContent =
             geneographPlacePickerPrimaryLabel(
@@ -587,16 +604,17 @@ function createGeneographPlacePickerChoices(placeModal)
                 editing
             );
 
-        const choice = pickerState.choice;
-        const place = choice?.type === 'project' ? getPlace(choice.placeId) : null;
-        const name = choice?.type === 'project' && place ? placePrimaryName(placeDisplayRecord(place)) || placeLocalizedDisplayText(place)
-            : choice?.name;
+        const names = pickerState.choices.map(choice =>
+        {
+            const place = choice.type === 'project' ? getPlace(choice.placeId) : null;
+            return place ? placePickerLines(place).name || placeLocalizedDisplayText(place) : choice.name;
+        }).filter(Boolean);
         if (selectionSummary)
         {
-            selectionSummary.textContent = name
-                ? `${geneoText('pickers.selectedPlace')}: ${name}`
-                : geneoText('pickers.noPlaceSelected');
-            selectionSummary.title = name || '';
+            selectionSummary.textContent = !names.length ? geneoText('pickers.noPlaceSelected')
+                : names.length === 1 ? `${geneoText('pickers.selectedPlace')}: ${names[0]}`
+                    : `${i18nT('shared:picker.selectedButton', { count: names.length })}: ${names.join(', ')}`;
+            selectionSummary.title = names.join(', ');
         }
     };
 
@@ -683,7 +701,7 @@ function createGeneographPlacePickerSearch(placeModal)
                 ? `<div class="place-combobox-status">${escapeHtml(geneoText('pickers.mapSearchIsUnavailableYouCan'))} <button type="button" data-geneo-place-map-retry>${escapeHtml(geneoText('pickers.retry'))}</button></div>`
                 : mapSearch.mapState === 'empty'
                     ? `<div class="place-combobox-status">${escapeHtml(geneoText('pickers.noMatchingMapResultsYouCan'))}</div>`
-                    : mapSearch.mapResults.map((result, index) => `<label class="rp-record geneo-place-picker-option" title="${escapeHtml(result.name)}"><span class="rp-record-icon" aria-hidden="true">${icon.mapPin}</span><span class="rp-record-copy geneo-place-picker-option-copy"><strong>${escapeHtml(result.primary)}</strong><span>${escapeHtml(result.context || result.name)}</span></span><input type="radio" name="geneoPlaceChoice" data-geneo-place-picker-choice="map" data-geneo-place-map-index="${index}"></label>`).join('');
+                    : mapSearch.mapResults.map((result, index) => `<label class="rp-record geneo-place-picker-option" title="${escapeHtml(result.name)}"><span class="rp-record-icon" aria-hidden="true">${icon.mapPin}</span><span class="rp-record-copy geneo-place-picker-option-copy"><strong>${escapeHtml(result.primary)}</strong><span>${escapeHtml(result.context || result.name)}</span></span>${geneoPlaceChoiceInput(pickerState, `data-geneo-place-picker-choice="map" data-geneo-place-map-index="${index}"`, { label: result.primary })}</label>`).join('');
         mapHost.insertAdjacentHTML('beforeend', geneographGeocoder.attributionHtml());
         renderStatus(geneographPlacePickerViewModel(board.projectId, pickerState));
         updateChoiceUi();
@@ -771,9 +789,9 @@ function bindGeneographPlacePickerSearch(placeModal)
             /*
           * Typing changes the candidate but does not implicitly
           * select either a Project place or a board-only place.
+          * Places picked for adding stay picked across searches.
           */
-            pickerState.choice =
-                null;
+            if (!pickerState.multiple) pickerState.choices = [];
 
             clearError();
             refreshResults();
@@ -841,66 +859,23 @@ function bindGeneographPlacePickerClicks(placeModal)
             const choiceInput = event.target;
             if (!choiceInput.matches('[data-geneo-place-picker-choice]')) return;
 
-            const choiceType =
-                choiceInput.dataset
-                    .geneoPlacePickerChoice;
-
-            if (
-                choiceType === 'project'
-            )
+            const choice = geneoPlaceChoiceFromInput(choiceInput, mapSearch);
+            if (!choice) return;
+            if (choice.type === 'project')
             {
-                const place =
-                    getPlace(
-                        choiceInput.dataset
-                            .geneoPlacePickerId
-                    );
-
-                if (
-                    !place
-              || place.projectId
-                !== board.projectId
-                )
+                const place = getPlace(choice.placeId);
+                if (!place || place.projectId !== board.projectId)
                 {
-                    pickerState.choice = null;
+                    pickerState.choices = pickerState.choices.filter(item => geneoPlaceChoiceKey(item) !== geneoPlaceChoiceKey(choice));
                     refreshResults();
                     scheduleMapSearch();
                     errorElement.textContent = geneoText('pickers.thisPlaceIsNoLongerAvailable');
                     searchInput.setAttribute('aria-describedby', 'geneoPlacePickerError');
                     return;
                 }
-
-                pickerState.choice = {
-                    type: 'project',
-                    placeId: place.id
-                };
             }
-            else if (
-                choiceType === 'board'
-            )
-            {
-                const name =
-                    cleanGeneographPlacePickerName(
-                        choiceInput.dataset
-                            .geneoBoardPlaceName
-                    );
-
-                if (!name) return;
-
-                pickerState.choice = {
-                    type: 'board',
-                    name
-                };
-            }
-            else if (choiceType === 'map')
-            {
-                const result = mapSearch.mapResults[Number(choiceInput.dataset.geneoPlaceMapIndex)];
-                if (!result) return;
-                pickerState.choice = { type: 'map', result, name: result.name, coordinates: result.coordinates };
-            }
-            else
-            {
-                return;
-            }
+            const others = pickerState.choices.filter(item => geneoPlaceChoiceKey(item) !== geneoPlaceChoiceKey(choice));
+            pickerState.choices = !pickerState.multiple ? [choice] : choiceInput.checked ? [...others, choice] : others;
 
             clearError();
 
@@ -927,19 +902,21 @@ function submitGeneographPlacePicker(placeModal, event)
     } = placeModal;
 
     event.preventDefault();
+    if (pickerState.multiple) return submitGeneographPlacePickerAdditions(placeModal);
+    const choice = pickerState.choices[0];
 
     let nextRef = null;
     let createdPlace = null;
     let staleProjectPlace = false;
 
     if (
-        pickerState.choice?.type
+        choice?.type
       === 'project'
     )
     {
         const projectPlace =
             getPlace(
-                pickerState.choice
+                choice
                     .placeId
             );
 
@@ -955,13 +932,13 @@ function submitGeneographPlacePicker(placeModal, event)
         else staleProjectPlace = true;
     }
     else if (
-        pickerState.choice?.type
+        choice?.type
       === 'board'
     )
     {
         const boardOnlyName =
             cleanGeneographPlacePickerName(
-                pickerState.choice.name
+                choice.name
             );
 
         if (boardOnlyName)
@@ -972,13 +949,13 @@ function submitGeneographPlacePicker(placeModal, event)
         }
     }
 
-    else if (pickerState.choice?.type === 'map')
+    else if (choice?.type === 'map')
     {
         const resolvedPlace = resolvePlaceInputValue(
-            pickerState.choice.name,
+            choice.name,
             '',
             '',
-            { projectId: board.projectId, coordinates: pickerState.choice.coordinates }
+            { projectId: board.projectId, coordinates: choice.coordinates }
         );
         const place = getPlace(resolvedPlace.placeId);
         if (resolvedPlace.created) createdPlace = place;
@@ -997,7 +974,7 @@ function submitGeneographPlacePicker(placeModal, event)
         }
         if (staleProjectPlace)
         {
-            pickerState.choice = null;
+            pickerState.choices = [];
             refreshResults();
             scheduleMapSearch();
         }
@@ -1062,8 +1039,82 @@ function submitGeneographPlacePicker(placeModal, event)
             ?.focus({ preventScroll: true });
     });
 
-    geneoToast(!editing ? 'placePicker.added'
-        : resolveGeneographPlace(target).differences.length ? 'placePicker.linkedKeepsData' : 'placePicker.updated');
+    geneoToast(resolveGeneographPlace(target).differences.length ? 'placePicker.linkedKeepsData' : 'placePicker.updated');
+}
+
+// Adds every picked place as its own card, in one undo step, laid out around the
+// view like other batch additions. A project place gets one card: places already on
+// the canvas and map results that resolve to a picked place are skipped.
+function submitGeneographPlacePickerAdditions(placeModal)
+{
+    const { board, pickerState, searchInput, errorElement, refreshResults, scheduleMapSearch } = placeModal;
+    const diagram = board.diagram;
+    const placed = geneoBoardPlaceIds(diagram);
+    const created = [];
+    const refs = [];
+    let stale = false;
+    for (const choice of pickerState.choices)
+    {
+        if (choice.type === 'board')
+        {
+            const name = cleanGeneographPlacePickerName(choice.name);
+            if (name) refs.push({ scope: 'board', ...geneoPlaceDetails({ name }) });
+            continue;
+        }
+        let place = null;
+        if (choice.type === 'project') place = getPlace(choice.placeId);
+        else
+        {
+            const resolved = resolvePlaceInputValue(choice.name, '', '', { projectId: board.projectId, coordinates: choice.coordinates });
+            place = getPlace(resolved.placeId);
+            if (resolved.created && place) created.push(place);
+        }
+        if (!place || place.projectId !== board.projectId)
+        {
+            stale = true;
+            break;
+        }
+        if (placed.has(place.id)) continue;
+        placed.add(place.id);
+        refs.push(geneoPlaceRefForLink(null, place));
+    }
+    const dropCreated = () => created.forEach(place =>
+    {
+        const index = sampleData.places.indexOf(place);
+        if (index >= 0) sampleData.places.splice(index, 1);
+    });
+    if (stale || selectedGeneographBoard() !== board)
+    {
+        dropCreated();
+        pickerState.choices = pickerState.choices.filter(choice => choice.type !== 'project' || getPlace(choice.placeId)?.projectId === board.projectId);
+        refreshResults();
+        scheduleMapSearch();
+        errorElement.textContent = geneoText('pickers.thisPlaceIsNoLongerAvailable');
+        searchInput.setAttribute('aria-invalid', 'true');
+        searchInput.setAttribute('aria-describedby', 'geneoPlacePickerError');
+        return;
+    }
+    if (!refs.length)
+    {
+        closeModal();
+        return;
+    }
+    geneoPushHistory();
+    const defaults = geneoNodeDefaults('place');
+    const layout = geneoImageBatchLayout(refs.map(() => ({ size: { width: defaults.width, height: defaults.height } })), diagram);
+    const added = refs.map((ref, index) => createGeneographPlaceNode(ref, layout[index].position)).filter(Boolean);
+    if (!added.length)
+    {
+        dropCreated();
+        geneoHistoryRuntime.undo.pop();
+        return;
+    }
+    setGeneographNodeSelection(added.map(node => node.id), added.at(-1).id);
+    touchGeneographBoard();
+    closeModal();
+    renderGeneographEditorPreserveScroll();
+    requestAnimationFrame(() => main.querySelector(`[data-geneo-node="${CSS.escape(added.at(-1).id)}"]`)?.focus({ preventScroll: true }));
+    geneoToast('placePicker.placesAdded', { count: added.length });
 }
 
 function bindGeneographPlacePickerSubmit(placeModal)

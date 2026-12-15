@@ -2537,12 +2537,13 @@ function createGeneographShapeFromRect(rect, { useDefaultSize = false } = {})
     return shape;
 }
 
-function createGeneographPlaceNode(placeRef)
+// position places one of several new cards; without it the card goes to the next free spot.
+function createGeneographPlaceNode(placeRef, at = null)
 {
     const diagram = selectedGeneographDiagram();
     const defaults = geneoNodeDefaults('place');
     if (!diagram || !placeRef) return null;
-    const position = snapGeneographPoint(nextGeneoObjectPosition(defaults.width, defaults.height));
+    const position = snapGeneographPoint(at || nextGeneoObjectPosition(defaults.width, defaults.height));
     const node = {
         id: createRuntimeId('geneo-node'),
         type: 'place',

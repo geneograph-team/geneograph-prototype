@@ -328,6 +328,15 @@ PDF export SHALL draw the whole visible canvas, including formatted notes, as ve
 - **THEN** the dialog SHALL say so: respectively suggesting Split into pages, stating the reduced scale, or stating that this text is placed as a picture
 - **AND** a canvas larger than the largest PDF page SHALL still be drawn whole, as vectors, in every page mode, without warnings from the PDF writer
 
+### Requirement: Add several places at once
+
+The canvas Add place picker SHALL take several choices with checkboxes, like Existing note: project places, map results and a typed canvas-only name, kept selected across searches, with the selected count and names in the footer and an Add N places action. A project place already on the canvas SHALL show as already added and cannot be picked again, and a map result that resolves to a picked or present project place adds no second card. Adding SHALL make one card per choice in one Undo step, laid out around the view, and select them; Cancel adds nothing and removes no place. Changing or linking one card's place SHALL keep a single choice with radio buttons.
+
+#### Scenario: Pick places across searches
+
+- **WHEN** a user checks two project places, searches again, checks a third and adds them
+- **THEN** three place cards appear and one Undo removes them all
+
 ### Requirement: Places on the canvas keep their own details
 
 A place card SHALL keep its own name, alternative names, point and approximate radius, whether canvas-only or linked to a project place. A link SHALL NOT copy data in either direction; only a sync the user reviewed and applied SHALL change the other record.

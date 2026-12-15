@@ -224,7 +224,55 @@ function testReviewRows()
     assert.match(rendered[1][2], /52\.5.*1\.25/);
 }
 
+// Add place takes several choices (#941): one card each in one Undo step, no second
+// card for a place already on the canvas, and a failed choice leaves nothing behind.
+function testAddSeveralPlaces()
+{
+    const { context, board, undo, toasts, add, place } = createContext();
+    const picker = read('modules/geneograph/geneograph-place-picker.js');
+    vm.runInContext(section(picker, 'cleanGeneographPlacePickerName', 'geneographPlacePickerMatchScore'), context);
+    vm.runInContext(section(picker, 'submitGeneographPlacePickerAdditions', 'bindGeneographPlacePickerSubmit'), context);
+    let created = 0;
+    Object.assign(context, {
+        geneoNodeDefaults: () => ({ width: 180, height: 60 }),
+        geneoImageBatchLayout: items => items.map((item, index) => ({ position: { x: index * 200, y: 0 } })),
+        createGeneographPlaceNode: (ref, at) => Object.assign(add(ref), at),
+        setGeneographNodeSelection() {}, closeModal() {}, requestAnimationFrame() {}, main: { querySelector: () => null },
+        CSS: { escape: value => value }, geneoHistoryRuntime: { undo },
+        resolvePlaceInputValue: (name, a, b, options) =>
+        {
+            const found = context.sampleData.places.find(item => item.name === name && item.projectId === options.projectId);
+            if (found) return { placeId: found.id, created: false };
+            const record = { id: `new${++created}`, projectId: options.projectId, name, alternativeNames: [], coordinates: options.coordinates };
+            context.sampleData.places.push(record);
+            return { placeId: record.id, created: true };
+        }
+    });
+    add(plain(context.geneoProjectPlaceRef(place('q'))));
+    const modal = choices => ({ board, pickerState: { multiple: true, choices }, searchInput: { setAttribute() {} },
+        errorElement: { textContent: '' }, refreshResults() {}, scheduleMapSearch() {} });
+    const pick = modal([{ type: 'project', placeId: 'p' }, { type: 'project', placeId: 'q' }, { type: 'board', name: ' Tabby  Hollow ' },
+        { type: 'map', name: 'Old Town, Norfolk', coordinates: { lat: 52.5, lng: 1.25 } },
+        { type: 'map', name: 'Mapton, Norfolk', coordinates: { lat: 52, lng: 1 } }]);
+    context.submitGeneographPlacePickerAdditions(pick);
+    assert.deepEqual(board.diagram.nodes.slice(1).map(node => [node.placeRef.scope, node.placeRef.id || node.placeRef.name, node.x]),
+        [['project', 'p', 0], ['board', 'Tabby Hollow', 200], ['project', 'new1', 400]],
+        'One card per new place, none for a place already present or a map result that is a picked place');
+    assert.equal(undo.length, 1, 'One Undo step');
+    assert.deepEqual(toasts, ['placePicker.placesAdded']);
+
+    const nodes = board.diagram.nodes.length;
+    const stale = modal([{ type: 'map', name: 'Lostville', coordinates: { lat: 51, lng: 1 } }, { type: 'project', placeId: 'x' }]);
+    context.submitGeneographPlacePickerAdditions(stale);
+    assert.equal(board.diagram.nodes.length, nodes, 'A place of another project adds nothing');
+    assert.equal(context.sampleData.places.some(item => item.name === 'Lostville'), false, 'A place made for the failed addition is removed');
+    assert.equal(stale.errorElement.textContent, 'pickers.thisPlaceIsNoLongerAvailable');
+    assert.equal(undo.length, 1);
+    assert.equal(context.geneoPlaceChoiceKey({ type: 'board', name: 'Tabby Hollow' }), context.geneoPlaceChoiceKey({ type: 'board', name: 'tabby hollow' }));
+}
+
 testLocalEditsStayLocal();
+testAddSeveralPlaces();
 testReadForm();
 testSyncBothDirections();
 testLinks();
