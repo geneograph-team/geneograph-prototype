@@ -4,7 +4,8 @@
 
 Define the shared rules that compare two person records, or a typed draft and
 a record, to decide whether they may be the same person. Add person possible
-matches apply these rules with their own policy; they never change records.
+matches and Review Center potential duplicates apply these rules with their
+own policy; they never change records.
 
 ## Requirements
 
@@ -92,3 +93,33 @@ conflict, because living status is often missing or out of date.
 #### Scenario: Different gender
 - **WHEN** a male and a female record are compared
 - **THEN** they SHALL NOT be treated as the same person
+
+### Requirement: Potential duplicate people in Review Center
+Review Center SHALL report two saved people as potential duplicates only when
+their given names and surnames each match exactly or nearly and something
+besides the name corroborates. A date or gender conflict SHALL exclude the
+pair; a different living status SHALL NOT.
+
+#### Scenario: Corroboration
+- **WHEN** two people's names match
+- **THEN** a same-day or compatible birth or death date, or a shared recorded
+  parent, SHALL be enough; otherwise a shared partner and a shared place, or
+  exact names and one of those, SHALL be required
+
+#### Scenario: One surname missing
+- **WHEN** one of the two people has no surname
+- **THEN** the pair SHALL be reported only when the given name is exact and
+  the births agree
+
+#### Scenario: Parent and child
+- **WHEN** the two people are recorded as parent and child
+- **THEN** they SHALL be reported only when their births agree
+
+#### Scenario: Same year, different days
+- **WHEN** two people with similar names were born on 16 Feb 1862 and 15 Aug
+  1862, with nothing else in common
+- **THEN** Review Center SHALL NOT report them
+
+#### Scenario: Same birth date
+- **WHEN** Mary Smith and Mary Smyth were both born on 3 Mar 1850
+- **THEN** Review Center SHALL report them as potential duplicates

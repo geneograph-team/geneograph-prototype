@@ -107,13 +107,6 @@ const INSIGHTS_COALESCE_DELAY_MS = 120;
 const INSIGHTS_DUPLICATE_SURNAME_PARTITION_THRESHOLD = 60;
 const INSIGHTS_DUPLICATE_BUCKET_CAP = 80;
 
-const INSIGHTS_CYRILLIC = Object.freeze({
-    а: 'a', б: 'b', в: 'v', г: 'g', ґ: 'g', д: 'd', е: 'e', ё: 'yo', є: 'ye', ж: 'zh',
-    з: 'z', и: 'i', і: 'i', ї: 'yi', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o',
-    п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch',
-    ш: 'sh', щ: 'sh', ь: '', ы: 'y', ъ: '', э: 'e', ю: 'yu', я: 'ya'
-});
-
 let insightsRuntime = {
     projectId: '',
     generation: -1,
@@ -418,102 +411,14 @@ function insightParentChildType(family, parentId, childId)
     return family?.parentChildTypes?.[key] || 'Unknown parentage';
 }
 
-// ---------- Duplicate Normalization & Scoring Helpers ----------
+// ---------- Duplicate Name Keys ----------
 
-function insightNormToken(value)
-{
-    return String(value ?? '').normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
-}
-
-function insightLatinToken(value)
-{
-    return insightNormToken(value).replace(/[а-яёіїєґ]/g, ch => INSIGHTS_CYRILLIC[ch] ?? ch);
-}
-
-function insightMeaningfulName(value)
-{
-    const clean = insightNormToken(value);
-    return clean.length >= 2 && !['unknown', 'unnamed', 'неизвестно', 'неизвестный', 'неизвестная', 'unknown father', 'unknown mother'].includes(clean);
-}
-
-function insightEditDistance(left, right, maxDist)
-{
-    if (Math.abs(left.length - right.length) > maxDist) return maxDist + 1;
-    let row = Array.from({ length: right.length + 1 }, (_, i) => i);
-    for (let i = 1; i <= left.length; i += 1)
-    {
-        const next = [i];
-        let smallest = i;
-        for (let j = 1; j <= right.length; j += 1)
-        {
-            const cost = left[i - 1] === right[j - 1] ? 0 : 1;
-            const value = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + cost);
-            next[j] = value;
-            smallest = Math.min(smallest, value);
-        }
-        if (smallest > maxDist) return maxDist + 1;
-        row = next;
-    }
-    return row[right.length];
-}
-
-function insightNamePairSimilarity(leftList, rightList)
-{
-    let best = 0;
-    for (const rawA of leftList)
-    {
-        if (!insightMeaningfulName(rawA)) continue;
-        const aNorm = insightLatinToken(rawA);
-        for (const rawB of rightList)
-        {
-            if (!insightMeaningfulName(rawB)) continue;
-            const bNorm = insightLatinToken(rawB);
-            if (aNorm === bNorm) return 3;
-            const minLen = Math.min(aNorm.length, bNorm.length);
-            const limit = minLen >= 6 ? 2 : minLen >= 4 ? 1 : 0;
-            if (limit > 0 && Math.max(aNorm.length, bNorm.length) <= 48
-                && insightEditDistance(aNorm, bNorm, limit) <= limit)
-                best = Math.max(best, 2);
-        }
-    }
-    return best;
-}
-
+// Names compare through the shared identity rules (PersonIdentity); the
+// buckets below only group people whose surname or initial is the same.
 function insightPersonNameTokens(person)
 {
-    const n = person?.names || {};
-    const aliases = String(person?.profile?.alternativeNames || '')
-        .split(/[;|\n]+/)
-        .map(part => insightNormToken(part).split(/[\s,()]+/).filter(insightMeaningfulName))
-        .filter(parts => parts.length);
-    const first = [n.first, ...aliases.map(parts => parts[0])].filter(insightMeaningfulName);
-    const surnames = [
-        n.last,
-        n.maiden,
-        ...aliases.filter(parts => parts.length >= 2).map(parts => parts.at(-1))
-    ].filter(insightMeaningfulName);
-    return { first, surnames };
-}
-
-function insightDatesCompatibleForDuplicate(leftInterval, rightInterval)
-{
-    if (!leftInterval || !rightInterval) return { status: 'missing' };
-    // Non-overlapping by > 5 years (approx 1826 days) -> hard conflict
-    if (Number.isFinite(leftInterval.maxJdn) && Number.isFinite(rightInterval.minJdn))
-    {
-        const gapAfterLeft = rightInterval.minJdn - leftInterval.maxJdn;
-        if (gapAfterLeft > 1826) return { status: 'conflict' };
-    }
-    if (Number.isFinite(rightInterval.maxJdn) && Number.isFinite(leftInterval.minJdn))
-    {
-        const gapAfterRight = leftInterval.minJdn - rightInterval.maxJdn;
-        if (gapAfterRight > 1826) return { status: 'conflict' };
-    }
-    const overlap = Math.min(leftInterval.maxJdn, rightInterval.maxJdn) >= Math.max(leftInterval.minJdn, rightInterval.minJdn);
-    const yearsClose = leftInterval.exactYear && rightInterval.exactYear
-        && Math.abs(leftInterval.exactYear - rightInterval.exactYear) <= 2;
-    if (overlap || yearsClose) return { status: 'match', strong: true };
-    return { status: 'weak' };
+    const sets = PersonIdentity.nameSets(person);
+    return { first: sets.first, surnames: sets.surname, sets };
 }
 
 // ---------- Presentation-Time Localization & Formatting ----------
@@ -1223,55 +1128,11 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
 
 function evaluateDuplicatePair(projectId, personA, personB, ctx)
 {
-    const gA = String(personA.gender || '').toLowerCase();
-    const gB = String(personB.gender || '').toLowerCase();
-    if (gA && gB && gA !== 'unknown' && gB !== 'unknown' && gA !== gB) return null;
-
     const intA = ctx.intervalsById.get(personA.id) || {};
     const intB = ctx.intervalsById.get(personB.id) || {};
-    const birthCheck = insightDatesCompatibleForDuplicate(intA.birth, intB.birth);
-    const deathCheck = insightDatesCompatibleForDuplicate(intA.death, intB.death);
-    if (birthCheck.status === 'conflict' || deathCheck.status === 'conflict') return null;
-
     const pairKeyRaw = personA.id < personB.id ? `${personA.id}|${personB.id}` : `${personB.id}|${personA.id}`;
-    if (ctx.directParentChildPairs.has(pairKeyRaw) && birthCheck.status !== 'match') return null;
-
-    const tokA = ctx.nameTokensById.get(personA.id) || { first: [], surnames: [] };
-    const tokB = ctx.nameTokensById.get(personB.id) || { first: [], surnames: [] };
-    const givenSim = insightNamePairSimilarity(tokA.first, tokB.first);
-    if (givenSim < 2) return null;
-
-    const surnameSim = insightNamePairSimilarity(tokA.surnames, tokB.surnames);
-    const oneMissingSurname = tokA.surnames.length === 0 || tokB.surnames.length === 0;
-    if (surnameSim < 2 && !(oneMissingSurname && givenSim === 3)) return null;
-    if (surnameSim < 2 && birthCheck.status !== 'match') return null;
-
-    // Require at least one independent corroborating signal (never name alone).
-    const evidenceTemplates = [];
-    let strongSignals = 0;
-    let supportingSignals = 0;
-
-    if (givenSim === 3 && surnameSim === 3)
-        evidenceTemplates.push({ key: 'exactNameMatch', params: {} });
-    else
-        evidenceTemplates.push({ key: 'similarSpelling', params: {} });
-
-    if (birthCheck.status === 'match')
-    {
-        strongSignals += 1;
-        evidenceTemplates.push({
-            key: 'birthDatesCompatible',
-            params: { left: intA.birth.display, right: intB.birth.display }
-        });
-    }
-    if (deathCheck.status === 'match')
-    {
-        strongSignals += 1;
-        evidenceTemplates.push({
-            key: 'deathDatesCompatible',
-            params: { left: intA.death.display, right: intB.death.display }
-        });
-    }
+    const tokA = ctx.nameTokensById.get(personA.id) || insightPersonNameTokens(personA);
+    const tokB = ctx.nameTokensById.get(personB.id) || insightPersonNameTokens(personB);
 
     const parentsA = ctx.parentsByChild.get(personA.id);
     const parentsB = ctx.parentsByChild.get(personB.id);
@@ -1280,16 +1141,6 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
     {
         for (const pId of parentsA) if (parentsB.has(pId)) sharedParentIds.push(pId);
     }
-    if (sharedParentIds.length)
-    {
-        strongSignals += 1;
-        const pName = insightPersonLabel(ctx.peopleById.get(sharedParentIds[0]));
-        evidenceTemplates.push({
-            key: 'sharedRecordedParent',
-            params: { name: pName, personId: sharedParentIds[0] }
-        });
-    }
-
     const partnersA = ctx.partnersByPerson.get(personA.id);
     const partnersB = ctx.partnersByPerson.get(personB.id);
     const sharedPartnerIds = [];
@@ -1297,52 +1148,74 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
     {
         for (const pId of partnersA) if (partnersB.has(pId)) sharedPartnerIds.push(pId);
     }
+
+    // Name, date, place and gender rules are shared with Add person and the
+    // board review; a pair needs corroboration besides the name.
+    const verdict = PersonIdentity.duplicateVerdict(personA, personB, {
+        places: ctx.placesById,
+        sharedParent: sharedParentIds.length > 0,
+        sharedPartner: sharedPartnerIds.length > 0,
+        parentAndChild: ctx.directParentChildPairs.has(pairKeyRaw),
+        leftSets: tokA.sets,
+        rightSets: tokB.sets
+    });
+    if (!verdict) return null;
+
+    const evidenceTemplates = [{ key: verdict.exactNames ? 'exactNameMatch' : 'similarSpelling', params: {} }];
+    if (verdict.birth)
+    {
+        evidenceTemplates.push({
+            key: 'birthDatesCompatible',
+            params: { left: intA.birth?.display || '', right: intB.birth?.display || '' }
+        });
+    }
+    if (verdict.death)
+    {
+        evidenceTemplates.push({
+            key: 'deathDatesCompatible',
+            params: { left: intA.death?.display || '', right: intB.death?.display || '' }
+        });
+    }
+    if (sharedParentIds.length)
+    {
+        const pName = insightPersonLabel(ctx.peopleById.get(sharedParentIds[0]));
+        evidenceTemplates.push({
+            key: 'sharedRecordedParent',
+            params: { name: pName, personId: sharedParentIds[0] }
+        });
+    }
     if (sharedPartnerIds.length)
     {
-        supportingSignals += 1;
         const pName = insightPersonLabel(ctx.peopleById.get(sharedPartnerIds[0]));
         evidenceTemplates.push({
             key: 'sharedPartner',
             params: { name: pName, personId: sharedPartnerIds[0] }
         });
     }
-
-    const birthPlaceA = insightNormalizedPlaceKey(personA.birth, ctx.placesById);
-    const birthPlaceB = insightNormalizedPlaceKey(personB.birth, ctx.placesById);
-    const deathPlaceA = insightNormalizedPlaceKey(personA.death, ctx.placesById);
-    const deathPlaceB = insightNormalizedPlaceKey(personB.death, ctx.placesById);
-    const sharedBirthPlace = birthPlaceA && birthPlaceA === birthPlaceB;
-    const sharedDeathPlace = deathPlaceA && deathPlaceA === deathPlaceB;
-    if (sharedBirthPlace)
+    if (verdict.birthPlace)
     {
-        supportingSignals += 1;
         evidenceTemplates.push({
             key: 'matchingBirthplace',
             params: {
-                place: birthPlaceA,
+                place: insightNormalizedPlaceKey(personA.birth, ctx.placesById),
                 placeOwnerId: personA.id,
                 placeFieldPath: 'birth.placeText',
                 placeId: personA.birth?.placeId || ''
             }
         });
     }
-    else if (sharedDeathPlace)
+    else if (verdict.deathPlace)
     {
-        supportingSignals += 1;
         evidenceTemplates.push({
             key: 'matchingDeathPlace',
             params: {
-                place: deathPlaceA,
+                place: insightNormalizedPlaceKey(personA.death, ctx.placesById),
                 placeOwnerId: personA.id,
                 placeFieldPath: 'death.placeText',
                 placeId: personA.death?.placeId || ''
             }
         });
     }
-
-    const qualified = strongSignals >= 1 || (supportingSignals >= 2 && givenSim >= 2 && surnameSim >= 2)
-        || (supportingSignals >= 1 && givenSim === 3 && surnameSim === 3);
-    if (!qualified) return null;
 
     const sortedIds = personA.id < personB.id ? [personA.id, personB.id] : [personB.id, personA.id];
     const left = ctx.peopleById.get(sortedIds[0]);
@@ -1638,7 +1511,7 @@ function insightsCollectBucketNeighbors(seedIds, surnameBuckets, yearFirstBucket
         for (const id of rawSet)
         {
             const first = nameTokensById.get(id)?.first?.[0];
-            const init = first ? insightLatinToken(first).slice(0, 1) : '_';
+            const init = first ? PersonIdentity.nameKey(first).slice(0, 1) : '_';
             let list = sub.get(init);
             if (!list) { list = []; sub.set(init, list); }
             if (list.length < INSIGHTS_DUPLICATE_BUCKET_CAP) list.push(id);
@@ -1666,7 +1539,7 @@ function insightsCollectBucketNeighbors(seedIds, surnameBuckets, yearFirstBucket
                 {
                     const sub = surnameSubBucket(sk, rawSet);
                     const first = nameTokensById.get(sid)?.first?.[0];
-                    const init = first ? insightLatinToken(first).slice(0, 1) : '_';
+                    const init = first ? PersonIdentity.nameKey(first).slice(0, 1) : '_';
                     for (const id of (sub.get(init) || [])) target.add(id);
                 }
             }
@@ -1708,7 +1581,7 @@ function finalizeFullDuplicateCandidatePairs(job)
         for (const id of set)
         {
             const first = job.nameTokensById.get(id)?.first?.[0];
-            const init = first ? insightLatinToken(first).slice(0, 1) : '_';
+            const init = first ? PersonIdentity.nameKey(first).slice(0, 1) : '_';
             let list = sub.get(init);
             if (!list) { list = []; sub.set(init, list); }
             if (list.length < INSIGHTS_DUPLICATE_BUCKET_CAP) list.push(id);
@@ -2006,11 +1879,11 @@ function stepInsightsJob(job, budgetMs = INSIGHTS_SLICE_BUDGET_MS)
             const person = job.indexPeople[job.bucketCursor++];
             const tokens = insightPersonNameTokens(person);
             job.nameTokensById.set(person.id, tokens);
-            const firstInit = tokens.first.length ? insightLatinToken(tokens.first[0]).slice(0, 1) : '';
+            const firstInit = tokens.first.length ? PersonIdentity.nameKey(tokens.first[0]).slice(0, 1) : '';
             const seenSurnames = new Set();
             for (const surname of tokens.surnames)
             {
-                const key = insightLatinToken(surname);
+                const key = PersonIdentity.nameKey(surname);
                 if (!key || seenSurnames.has(key)) continue;
                 seenSurnames.add(key);
                 insightsAddBucketEntry(job.surnameBuckets, key, person.id);

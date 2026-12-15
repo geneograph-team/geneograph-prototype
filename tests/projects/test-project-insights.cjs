@@ -105,6 +105,7 @@ function createInsightsContext()
     for (const file of [
         'shared/genealogy-dates.js',
         'shared/person-name-helpers.js',
+        'shared/person-identity.js',
         'core/project-read-model.js',
         'shared/relationships.js',
         'shared/parentage-rules.js',
