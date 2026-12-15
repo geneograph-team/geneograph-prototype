@@ -19,6 +19,12 @@ Above the tablet breakpoint, the navigation sidebar and the details panel of Fam
 - **AND** activating a section control SHALL open the panel at that section, expanded
 - **AND** every rail control SHALL have an accessible name and work by keyboard and touch without hover
 
+#### Scenario: Quick actions on the rail
+
+- **WHEN** the details panel is folded and its header offers edit or favourite actions for the selected record
+- **THEN** the rail SHALL show those actions with the same icon, accessible name and pressed state
+- **AND** activating one SHALL run the panel's own action without opening the panel, and the rail SHALL reflect the new state
+
 ### Requirement: Pinning and defaults
 
 Each side SHALL offer a pin control with a pressed state: on the Navigation label row for the sidebar, and in the panel header for the details panel, replacing the former collapse button. A pin choice SHALL be saved per side in browser storage. Without a saved choice, the sidebar SHALL be pinned when the center view keeps at least 760 px with both sides open, and the details panel SHALL be pinned when the center view keeps at least 760 px with the sidebar folded.

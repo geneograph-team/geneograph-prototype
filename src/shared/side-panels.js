@@ -124,9 +124,14 @@ function applySidePanelState()
     {
         const side = button.dataset.sidePanelPin;
         const label = sidePanelLabel(side, sidePanelRuntime.pinned[side]);
-        button.setAttribute('aria-pressed', String(sidePanelRuntime.pinned[side]));
-        button.setAttribute('aria-label', label);
-        button.title = label;
+        // Only write changes: the workspace observer watches these attributes.
+        if (button.getAttribute('aria-pressed') !== String(sidePanelRuntime.pinned[side]))
+            button.setAttribute('aria-pressed', String(sidePanelRuntime.pinned[side]));
+        if (button.getAttribute('aria-label') !== label)
+        {
+            button.setAttribute('aria-label', label);
+            button.title = label;
+        }
     }
     placeSidePanelLeftPin();
     renderSidePanelRail();
@@ -244,8 +249,11 @@ function renderSidePanelRail()
     }
     const sections = sidePanelSections(panel);
     const thumbnail = sidePanelThumbnail(panel);
+    const actions = sidePanelQuickActions(panel);
     const show = i18nT('common:sidePanels.showDetails');
-    const signature = [show, Boolean(thumbnail), ...sections.map(section => `${section.id}|${section.title}|${section.meta}`)].join('\n');
+    const signature = [show, Boolean(thumbnail),
+        ...actions.map(action => `${action.label}|${action.pressed}|${action.favourite}|${action.icon}`),
+        ...sections.map(section => `${section.id}|${section.title}|${section.meta}`)].join('\n');
     rail.hidden = false;
     if (signature !== sidePanelRuntime.railSignature)
     {
@@ -253,6 +261,8 @@ function renderSidePanelRail()
         rail.innerHTML = `
             <button class="side-rail-button" type="button" data-side-rail-open aria-label="${escapeHtml(show)}" title="${escapeHtml(show)}">${icon.inspector}</button>
             ${thumbnail ? `<button class="side-rail-thumbnail" type="button" data-side-rail-open aria-label="${escapeHtml(show)}" title="${escapeHtml(show)}"></button>` : ''}
+            ${actions.length ? '<span class="side-rail-separator" aria-hidden="true"></span>' : ''}
+            ${actions.map((action, index) => renderSideRailAction(action, `data-side-rail-action-proxy="${index}"`)).join('')}
             ${sections.length ? '<span class="side-rail-separator" aria-hidden="true"></span>' : ''}
             ${sections.map((section, index) =>
             {
@@ -273,6 +283,29 @@ function renderSidePanelRail()
         thumbnailButton.replaceChildren(image);
     }
     else if (thumbnailButton.textContent !== thumbnail.initials) thumbnailButton.textContent = thumbnail.initials;
+}
+
+// Quick actions are the panel's own header buttons marked data-side-rail-action
+// (edit, favourite). The rail mirrors their icon, label and pressed state and
+// clicks the original, so each module keeps a single handler.
+function sidePanelQuickActions(panel)
+{
+    return [...panel.querySelectorAll('[data-side-rail-action]')]
+        .filter(button => !button.disabled)
+        .map(button => ({
+            button,
+            label: button.getAttribute('aria-label') || button.textContent.trim(),
+            pressed: button.getAttribute('aria-pressed'),
+            favourite: button.classList.contains('favourite-toggle'),
+            icon: button.querySelector('svg')?.outerHTML ?? ''
+        }));
+}
+
+function renderSideRailAction(action, attributes)
+{
+    const pressed = action.pressed === null ? '' : ` aria-pressed="${escapeHtml(action.pressed)}"`;
+    const classes = `${action.favourite ? ' favourite-toggle' : ''}${action.pressed === 'true' ? ' active' : ''}`;
+    return `<button class="side-rail-button side-rail-action${classes}" type="button" ${attributes}${pressed} aria-label="${escapeHtml(action.label)}" title="${escapeHtml(action.label)}">${action.icon}</button>`;
 }
 
 // Open the details peek on a section, expanding the section first if needed.
@@ -330,6 +363,12 @@ function startSidePanels()
             setSidePanelPinned(side, !sidePanelRuntime.pinned[side]);
             return;
         }
+        const proxy = event.target.closest('[data-side-rail-action-proxy]');
+        if (proxy)
+        {
+            sidePanelQuickActions(sidePanelDetails() ?? document.createElement('div'))[Number(proxy.dataset.sideRailActionProxy)]?.button.click();
+            return;
+        }
         const section = event.target.closest('[data-side-rail-section]');
         if (section)
         {
@@ -361,9 +400,9 @@ function startSidePanels()
         const entering = !sidePanelRuntime.hover[side];
         sidePanelRuntime.hover[side] = true;
         if (!sidePanelIsRail(side) || sidePanelRuntime.peek === side) return;
-        // Section icons on the details rail open the panel on click, at their
-        // section, so hovering them only shows their names.
-        if (event.target.closest('[data-side-rail-section]'))
+        // Section and quick action icons on the details rail act on click, so
+        // hovering them only shows their names.
+        if (event.target.closest('[data-side-rail-section], [data-side-rail-action-proxy]'))
         {
             clearTimeout(sidePanelRuntime.openTimer);
             return;
@@ -407,7 +446,9 @@ function startSidePanels()
         (side === 'left' ? sidePanelRuntime.leftPin : sidePanelRuntime.rail.querySelector('button'))?.focus({ preventScroll: true });
     }, true);
 
-    new MutationObserver(queueSidePanelSync).observe(workspace, { childList: true, subtree: true });
+    // Attribute changes catch favourites and labels that modules update in place.
+    new MutationObserver(queueSidePanelSync).observe(workspace,
+        { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'aria-label'] });
     window.addEventListener('resize', queueSidePanelSync);
     sidebar.addEventListener('scroll', queueSidePanelSync, { passive: true });
     applySidePanelState();

@@ -833,6 +833,7 @@ function renderPlacesInspector(
                   data-places-inspector-edit="${
                         escapeHtml(place.id)
                     }"
+                  data-side-rail-action
                   aria-label="${escapeHtml(placesText('inspector.editPlace'))}"
                   title="${escapeHtml(placesText('inspector.editPlace'))}">
                   ${icon.edit}

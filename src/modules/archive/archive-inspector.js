@@ -138,7 +138,7 @@ function renderArchiveInspectorEditButton(context)
     }[context?.type];
     if (!edit) return '';
     const label = escapeHtml(archiveText(edit[1]));
-    return `<button class="archive-inspector-action" type="button" ${edit[0]} aria-label="${label}" title="${label}">${icon.edit}</button>`;
+    return `<button class="archive-inspector-action" type="button" ${edit[0]} data-side-rail-action aria-label="${label}" title="${label}">${icon.edit}</button>`;
 }
 
 // Direct header actions run the same item actions as the More menu: Open
@@ -241,6 +241,7 @@ function renderArchiveInspectorFavouriteButton(
           "
           type="button"
           ${dataAttribute}
+          data-side-rail-action
           aria-label="${escapeHtml(
                 actionLabel
             )}"

@@ -916,7 +916,7 @@ function renderPersonSidebar(
     }
 
     const actionsContent = `<div class="panel-actions">
-        <button class="button primary" type="button" id="quickEdit">
+        <button class="button primary" type="button" id="quickEdit" data-side-rail-action>
           ${renderPanelButtonLabel(icon.edit, i18nT('tree:inspector.quickEdit'))}
         </button>
         <button class="button secondary" type="button" id="familyMoreActions" aria-haspopup="menu" aria-expanded="false">

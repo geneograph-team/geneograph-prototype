@@ -264,9 +264,9 @@ function renderAlbumsPhotoToolbar(photo)
             aria-label="${escapeHtml(albumsText('selection.addToAlbum'))}" title="${escapeHtml(albumsText('selection.addToAlbum'))}">${icon.folder}</button>
           <button class="albums-detail-action" type="button" data-albums-header-action="canvas"
             aria-label="${escapeHtml(albumsText('selection.addToCanvas'))}" title="${escapeHtml(albumsText('selection.addToCanvas'))}">${icon.whiteboard}</button>
-          <button class="albums-detail-action favourite-toggle ${photo.favorite ? 'active' : ''}" type="button" data-photo-fav="${escapeHtml(photo.id)}"
+          <button class="albums-detail-action favourite-toggle ${photo.favorite ? 'active' : ''}" type="button" data-photo-fav="${escapeHtml(photo.id)}" data-side-rail-action
             aria-label="${escapeHtml(favouriteLabel)}" aria-pressed="${photo.favorite}" title="${escapeHtml(favouriteLabel)}">${icon.star}</button>
-          <button class="albums-detail-action" type="button" id="albumsRenamePhoto"
+          <button class="albums-detail-action" type="button" id="albumsRenamePhoto" data-side-rail-action
             aria-label="${escapeHtml(albumsText('detail.editPhoto'))}" title="${escapeHtml(albumsText('detail.editPhoto'))}">${icon.edit}</button>
           <button class="albums-detail-action" type="button" id="albumsInspectorMore"
             aria-label="${escapeHtml(albumsText('detail.moreActions'))}" title="${escapeHtml(albumsText('detail.moreActions'))}" aria-haspopup="menu">${icon.more}</button>

@@ -192,6 +192,10 @@
     outline-offset: 1px;
 }
 
+.side-rail-action.favourite-toggle.active {
+    color: var(--gg-status-favorite-accent);
+}
+
 .side-rail-button.is-empty {
     opacity: .45;
 }
