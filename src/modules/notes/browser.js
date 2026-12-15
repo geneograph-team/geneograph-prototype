@@ -1652,18 +1652,28 @@ function renderNotesRightPanel(
         return `
           <aside
             class="notes-right-rail"
-            aria-label="${escapeHtml(notesText('editor.collapsedLabel'))}"
->
+            aria-label="${escapeHtml(notesText('editor.collapsedLabel'))}">
             <button
-              class="notes-editor-restore"
+              class="side-rail-button"
               type="button"
               id="notesToggleRight"
               aria-expanded="false"
               aria-controls="notesRightPane"
               aria-label="${escapeHtml(notesText('editor.show'))}"
               title="${escapeHtml(notesText('editor.show'))}">
-              ${icon.doublechevronSidebar}
+              ${icon.inspector}
             </button>
+            ${note.person ? '' : `
+            <span class="side-rail-separator" aria-hidden="true"></span>
+            <button
+              class="side-rail-button side-rail-action favourite-toggle ${note.favorite ? 'active' : ''}"
+              type="button"
+              id="notesRailFavorite"
+              aria-pressed="${note.favorite}"
+              aria-label="${escapeHtml(notesText(note.favorite ? 'actions.unfavorite' : 'actions.favorite'))}"
+              title="${escapeHtml(notesText(note.favorite ? 'actions.unfavorite' : 'actions.favorite'))}">
+              ${icon.star}
+            </button>`}
           </aside>
         `;
     }

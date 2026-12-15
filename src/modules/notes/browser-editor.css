@@ -284,8 +284,7 @@
 .notes-row-menu:focus-visible,
 .notes-row-open:focus-visible,
 .notes-editor-back:focus-visible,
-.notes-editor-collapse:focus-visible,
-.notes-editor-restore:focus-visible {
+.notes-editor-collapse:focus-visible {
     outline: 2px solid var(--brand-green-300);
     outline-offset: 2px;
 }
@@ -467,38 +466,13 @@
 .notes-right-rail {
     height: 100%;
     min-width: 0;
-    padding: var(--space-3) 8px;
+    padding-top: var(--space-3);
     border-left: 1px solid var(--border-default);
     background: var(--surface-sidebar);
     display: flex;
-    align-items: flex-start;
-    justify-content: center;
-}
-
-.notes-editor-restore {
-    flex: none;
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    display: grid;
-    place-items: center;
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-tertiary);
-}
-
-.notes-editor-restore:hover {
-    background: color-mix(in srgb, var(--gg-text) 5%, transparent);
-    color: var(--text-primary);
-    border-color: var(--border-default);
-}
-
-.notes-editor-restore svg {
-    width: 18px;
-    height: 18px;
-    display: block;
-    transform: rotate(180deg);
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
 }
 
 .notes-editor-card {

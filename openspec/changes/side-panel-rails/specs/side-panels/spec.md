@@ -34,6 +34,10 @@ Each side SHALL offer a pin control with a pressed state: on the Navigation labe
 - **WHEN** the user unpins the details panel in any supported module
 - **THEN** every supported module SHALL show the folded rail until the user pins it again, including after reload
 
+### Requirement: Notes editor rail
+
+When the Notes editor is closed with a note selected, its rail SHALL use the shared rail width, surface and buttons: an open button that reopens the editor and, for an ordinary note, a favourite toggle with the note's pressed state. The Notes editor SHALL NOT open on hover.
+
 ### Requirement: Double-click opens the folded panel
 
 Double-clicking a People list row SHALL open the folded details panel for that person. Albums cards and Archive files SHALL keep opening their viewer on double-click, and Family Tree and Places SHALL keep their own canvas and map gestures.

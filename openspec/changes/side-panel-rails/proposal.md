@@ -10,7 +10,8 @@ On laptop widths the navigation sidebar and a module's details panel together ta
 - **Pin replaces ».** The panel's collapse button becomes a pin. The existing "no selection" collapsed states stay as they are.
 - **Defaults from the starting width.** Without a saved choice, the left side is pinned when the center keeps at least 760 px with both panels open, and the right side is pinned when the center keeps 760 px with the left side folded. A pin or unpin is saved per side in browser storage.
 - **Double-click.** Double-clicking a People row opens the folded details panel. Albums cards and Archive files keep their existing double-click viewer; Family Tree and Places keep their canvas and map gestures.
-- **Unchanged.** Tablet and phone layouts, Geneograph and Notes, and the guided tour, which always shows the full sidebar.
+- **Notes.** The Notes editor keeps its own open and close, because it is a writing surface, but its closed state uses the same 56 px rail: the open button and, for an ordinary note, its star.
+- **Unchanged.** Tablet and phone layouts, Geneograph, and the guided tour, which always shows the full sidebar.
 
 ## Impact
 

@@ -1497,6 +1497,17 @@ function handleNotesListClick(event)
 
 function bindNotesSplitPaneControls()
 {
+    // The collapsed editor rail's star toggles the selected note like the editor's own.
+    main.querySelector('#notesRailFavorite')?.addEventListener('click', () =>
+    {
+        const note = selectedNote();
+        if (!note) return;
+        note.favorite = !note.favorite;
+        touchNote(note, { recordActivity: false });
+        renderNotesPreservingInteraction();
+        showToast(notesText(note.favorite ? 'toasts.favoriteAdded' : 'toasts.favoriteRemoved'));
+    });
+
     main
         .querySelector(
             '#notesBackToBrowser'
