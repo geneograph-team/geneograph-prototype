@@ -269,11 +269,19 @@ function geneoReviewFactEmpty(value)
     return value === '' || value === null;
 }
 
-function geneoReviewFactText(person, key)
+// Display text only: an unchanged sample name segment shows its translation,
+// through the board person's or the Tree person's own provenance (#937).
+// Comparison and transfer keep reading the stored values.
+function geneoReviewFactText(person, key, side = 'tree')
 {
     const value = geneoReviewFact(person, key);
     if (value === undefined) return geneoReviewDisplay('Unavailable');
     if (geneoReviewFactEmpty(value)) return geneoReviewDisplay('Empty');
+    if (key.startsWith('names.'))
+    {
+        const segment = key.slice(6);
+        return (side === 'board' ? geneoPersonLocalizedNames(person)[segment] : peopleDisplayPersonSegment(person, segment)) || String(value);
+    }
     if (value?.state === 'unknown' || value?.dateType === 'Unknown') return geneoReviewDisplay('Unknown');
     if (key.endsWith('.date')) return formatGenealogyDateLabel(person[key.split('.')[0]]) || geneoReviewDisplay('Empty');
     if (key.endsWith('.place')) return geneoPersonPlaceLabel(person[key.split('.')[0]], person, key.split('.')[0]) || geneoReviewDisplay('Empty');
@@ -292,7 +300,7 @@ function geneoReviewFactEquals(key, left, right)
 function geneoTreeImportFields(boardPerson, treePerson)
 {
     return GENEO_REVIEW_FACTS.filter(([key]) => !geneoReviewFactEquals(key, geneoReviewFact(boardPerson, key), geneoReviewFact(treePerson, key)))
-        .map(([key, label]) => [key, label, geneoReviewFactText(boardPerson, key), geneoReviewFactText(treePerson, key)]);
+        .map(([key, label]) => [key, label, geneoReviewFactText(boardPerson, key, 'board'), geneoReviewFactText(treePerson, key)]);
 }
 
 function geneoReviewSetFact(target, key, value)
@@ -1461,7 +1469,7 @@ function mapGeneoTreePreviewPeople(previewBuild)
             geneoReviewSetFact(source === 'board' ? tree : target, key, value);
             if (source === 'board') touchedPeople.add(treeId);
             operation(person.id, 'fact', GENEO_REVIEW_FACTS.find(([field]) => field === key)[1],
-                { key, source, clear: geneoReviewFactEmpty(value), value: geneoReviewFactText(from, key), destination: source === 'board' ? 'In Family Tree' : 'On board' });
+                { key, source, clear: geneoReviewFactEmpty(value), value: geneoReviewFactText(from, key, source), destination: source === 'board' ? 'In Family Tree' : 'On board' });
         }
         boardPerson.syncState = geneoTreeImportFields(boardPerson, tree).length ? 'modified' : 'linked';
         boardPerson.names = normalizeGeneographPersonNames(boardPerson);

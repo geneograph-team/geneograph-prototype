@@ -628,24 +628,17 @@ function openTreeParentalFamilies(anchor, runtime)
     (picker.querySelector('[aria-current="true"]') || buttons[0])?.focus({ preventScroll: true });
 }
 
-// Only unmodified seeded sample names are eligible for sample-catalog translation.
 const treeSampleNameFields = ['prefix', 'first', 'middle', 'last', 'maiden', 'suffix'];
 
-function treePersonHasSampleNames(person)
-{
-    return typeof isUnchangedBuiltInSampleField === 'function'
-        && isUnchangedBuiltInSampleField('person', person, 'names', person?.projectId);
-}
-
 // Display names for a Tree read-model person, from the same card segments as
-// treePersonCardNames. Sample segments follow the language through their
-// owning record (a derived spouse surname follows the spouse's provenance);
-// authored segments stay verbatim.
+// treePersonCardNames. Each unchanged sample segment follows the language
+// through its owning record (a derived spouse surname follows the spouse's
+// provenance), as in the person panel; edited segments stay verbatim (#937).
 function treePersonDisplayNames(person)
 {
     const localize = typeof state !== 'undefined' && Boolean(state?.language) && !i18nIsFallbackLanguage()
         && typeof localizedBuiltInSampleField === 'function';
-    const segment = (owner, key) => localize && treePersonHasSampleNames(owner)
+    const segment = (owner, key) => localize && owner
         ? peopleDisplayPersonSegment(owner, key) : owner?.names?.[key];
     const segments = treeCardNameSegments(person, { segment, spouseSurnameOwner: person.spouseSurnameOwner || null });
     const text = treeCardNameText(person, segments);

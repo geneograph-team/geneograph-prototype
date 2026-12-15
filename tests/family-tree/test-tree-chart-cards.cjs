@@ -27,6 +27,9 @@ const sample = { id: 'sample', projectId: 'p1', gender: 'female', names: { first
 const sampleHusband = { id: 'sample-husband', projectId: 'p1', gender: 'male', names: { first: 'Archibald', last: 'Whiskerfield' } };
 const sampleWithAffix = { id: 'sample-affix', projectId: 'p1', gender: 'female', names: { prefix: 'Lady', first: 'Edith', last: 'Whiskerfield', maiden: 'Purrington', suffix: 'II' } };
 const translations = { Lady: 'Леди', Edith: 'Эдит', Whiskerfield: 'Вискерфильд', Purrington: 'Пуррингтон', II: 'II' };
+// Seeded name segments by record id: a segment translates only while it is unchanged.
+const seededNames = new Map([sample, sampleHusband, sampleWithAffix].map(record => [record.id, { ...record.names }])
+    .concat([['sample-spouse-less', { first: 'Edith', last: '', maiden: 'Purrington' }]]));
 const context = vm.createContext({
     assert, styles, renderer, performance, sample, sampleHusband, sampleWithAffix, panelStyles, focusLocalization, sidebar,
     renderEditablePersonAvatar: () => '<span>Avatar</span>',
@@ -54,7 +57,8 @@ const context = vm.createContext({
         if (kind === 'person' && fieldPath.startsWith('names.'))
         {
             const raw = rec?.names?.[fieldPath.slice(6)] || '';
-            return context.state.language === 'ru' ? (translations[raw] || raw) : raw;
+            const unchanged = raw && seededNames.get(rec?.id)?.[fieldPath.slice(6)] === raw;
+            return context.state.language === 'ru' && unchanged ? (translations[raw] || raw) : raw;
         }
         return rec?.names?.[fieldPath] || '';
     },
@@ -384,6 +388,11 @@ vm.runInContext(`
     };
     assert.equal(treePersonDisplayNames(authoredWifeCard).displayName, 'Mary Вискерфильд (Jones)');
     assert.equal(treePersonDisplayNames(authoredWifeCard).chartName, 'Mary Вискерфильд');
+    // Editing one segment of a sample person keeps the others translated (#937).
+    const editedFirst = { ...sampleProjected, names: { ...sample.names, first: 'Оливер 1' } };
+    const editedNames = treePersonDisplayNames({ ...editedFirst, ...treePersonCardNames(editedFirst), first: 'Оливер 1' });
+    assert.equal(editedNames.displayName, 'Оливер 1 Вискерфильд (Пуррингтон)');
+    assert.equal(editedNames.chartName, 'Оливер 1 Вискерфильд');
     state.language = 'en';
     assert.equal(treePersonDisplayNames(authoredWifeCard).displayName, 'Mary Whiskerfield (Jones)');
     state.language = 'ru';

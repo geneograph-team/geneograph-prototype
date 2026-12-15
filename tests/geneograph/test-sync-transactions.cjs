@@ -268,6 +268,26 @@ assert.equal(geneoDetachedPersonCopy(editedCopy).names.first, 'Rupi', 'Own edits
 state.language = 'en';
 assert.equal(geneoPersonDisplayName({ ...geneoDetachedPersonCopy(barnabyCopy), treePersonId: null }, linkedBoard), 'Barnaby Whiskerfield');
 assert.equal(serialize(barnabyCopy), barnabyBefore, 'The original is unchanged');
+// Sync review rows show each unchanged sample segment translated on both sides,
+// while comparison and transfer keep the stored values (#937).
+state.language = 'ru';
+const ruBarnabyNames = geneoPersonDisplayNames(barnabyCopy, linkedBoard);
+const barnabyEdited = { ...structuredClone(barnabyTree), names: { ...barnabyTree.names, first: 'Барни', last: 'Smith' } };
+const reviewRows = Object.fromEntries(geneoTreeImportFields(barnabyCopy, barnabyEdited).map(([key, , board, tree]) => [key, [board, tree]]));
+assert.deepEqual(Object.keys(reviewRows), ['names.first', 'names.last'], 'Only stored differences are listed');
+assert.deepEqual(reviewRows['names.first'], [ruBarnabyNames.first, 'Барни']);
+assert.deepEqual(reviewRows['names.last'], [ruBarnabyNames.last, 'Smith']);
+assert.notEqual(ruBarnabyNames.last, 'Whiskerfield');
+barnabyTree.names.first = 'Барни';
+assert.equal(geneoReviewFactText(barnabyTree, 'names.last'), ruBarnabyNames.last,
+    'An unchanged Tree segment stays translated after another segment is edited');
+assert.equal(geneoReviewFactText(barnabyTree, 'names.first'), 'Барни');
+barnabyTree.names.first = 'Barnaby';
+assert.equal(geneoReviewFact(barnabyCopy, 'names.last'), 'Whiskerfield', 'The value to transfer stays stored');
+assert.equal(serialize(barnabyCopy), barnabyBefore, 'Viewing the review does not store translations');
+state.language = 'en';
+assert.equal(geneoTreeImportFields(barnabyCopy, barnabyEdited).find(([key]) => key === 'names.last')[2], 'Whiskerfield');
+
 const ownPhoto = { ...barnabyCopy, photoId: 'missing-photo', photoAssetId: 'board-asset' };
 assert.equal(geneoDetachedPersonCopy(ownPhoto).photoAssetId, 'board-asset', 'A board portrait stays as it was');
 

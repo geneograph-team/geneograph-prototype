@@ -77,6 +77,12 @@ Built-in sample values SHALL be localized only when the trusted sample project, 
 - **WHEN** the user changes that field and saves
 - **THEN** the new text is stored as authored content and is no longer localized
 
+#### Scenario: Edit one name segment
+
+- **WHEN** one name segment of a sample person is changed, by editing or by Geneograph sync
+- **THEN** the other unchanged segments stay localized everywhere the name is shown, including Family Tree cards, the toolbar person picker and the person panel
+- **AND** the Geneograph sync review shows each unchanged sample segment localized on both sides, while comparison and transfer use the stored values and viewing never stores a translation
+
 #### Scenario: Matching text outside the sample
 
 - **WHEN** an authored or imported record contains text equal to a sample value
