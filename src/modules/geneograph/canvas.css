@@ -2238,7 +2238,6 @@
     background: var(--gg-panel);
     box-shadow: 0 0 0 1px var(--gg-panel);
     cursor: crosshair;
-    scale: var(--geneo-socket-scale, 1);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -2259,7 +2258,7 @@
 .geneo-port:hover,
 .geneo-port:focus-visible,
 .geneo-port.active {
-    scale: calc(var(--geneo-socket-scale, 1) * 1.22);
+    scale: 1.22;
     background: var(--gg-hover);
     outline: 2px solid var(--gg-accent-heritage-green-outline);
     outline-offset: 1px;

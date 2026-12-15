@@ -468,7 +468,7 @@ An automatic visual line between two top sockets or two bottom sockets SHALL lea
 - **THEN** it SHALL pass around the nearer card's side
 
 ### Requirement: Available connection points
-With the Connect tool, sockets and the points in the middle of partner lines SHALL show on every card large enough on screen to hold them, whether or not "Always show connection points" is on. Once a line is started, only the points it can end on SHALL stay, following the rules that decide whether the connection is created. Showing them never changes lines or records.
+With the Connect tool, sockets and the points in the middle of partner lines SHALL show on every card, whether or not "Always show connection points" is on. Every socket SHALL look and respond like the sockets of a selected card, whether the card is selected, shown by the Connect tool, shown by "Always show connection points" or pointed at. Once a line is started, only the points it can end on SHALL stay, following the rules that decide whether the connection is created. Showing them never changes lines or records.
 
 #### Scenario: Before a line is started
 - **WHEN** the Connect tool is on and no line is started
@@ -484,9 +484,18 @@ With the Connect tool, sockets and the points in the middle of partner lines SHA
 - **WHEN** the pointer reaches an available point
 - **THEN** it SHALL stand out and a click SHALL use it without selecting or moving its card
 
-#### Scenario: Zooming out and finishing
-- **WHEN** the canvas is zoomed out
-- **THEN** points SHALL keep their size on screen until their card is too small for them
+#### Scenario: Pointing at a card
+- **WHEN** "Always show connection points" is off and the pointer is over a card with the Select or Pan tool
+- **THEN** that card's sockets SHALL show, and pointing at one SHALL make it stand out
+- **AND** a click on a socket SHALL start a line from it without selecting or moving its card
+
+#### Scenario: Always show connection points
+- **WHEN** "Always show connection points" is on
+- **THEN** every card's sockets SHALL show, stand out when pointed at, and start a line when clicked
+
+#### Scenario: Zooming and finishing
+- **WHEN** the canvas is zoomed in or out
+- **THEN** sockets and family points SHALL scale with the canvas, the same size as on a selected card
 - **AND** finishing or cancelling the line SHALL return to the neutral style or, when the tool closes, clear the points
 
 #### Scenario: Large canvases

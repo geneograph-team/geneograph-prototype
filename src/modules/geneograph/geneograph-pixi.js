@@ -2465,11 +2465,13 @@ var GeneoPixiRenderer = (function (global)
     {
         const { shared } = st;
         const drawingFn = getDrawingWorldPointsFn();
-        // Cards are painted here, so their sockets are too, for the Connect tool and the
-        // stage's show-sockets class; HTML sockets exist only on cards being worked on.
+        // Cards are painted here, so their sockets are too: on every card for the Connect
+        // tool and the stage's show-sockets class, otherwise on the card under the pointer.
+        // HTML sockets exist only on cards being worked on.
         const targetsKey = typeof geneoConnectionTargetsKey === 'function' ? geneoConnectionTargetsKey() : null;
-        const sockets = targetsKey !== null || Boolean(scene.stage?.classList.contains('show-sockets'));
-        if (sockets && st.socketRunsRef !== cardRuns)
+        const allSockets = targetsKey !== null || Boolean(scene.stage?.classList.contains('show-sockets'));
+        const hoverSockets = allSockets ? null : scene.socketHoverCard || null;
+        if ((allSockets || hoverSockets) && st.socketRunsRef !== cardRuns)
         {
             st.socketRunsRef = cardRuns;
             st.socketRunsRevision = (st.socketRunsRevision || 0) + 1;
@@ -2479,8 +2481,9 @@ var GeneoPixiRenderer = (function (global)
             [...selectedNodes].join(','),
             scene.objectGeometryRevision || 0,
             Math.round(camera.k * 100),
-            sockets ? st.socketRunsRevision : '',
-            targetsKey
+            allSockets || hoverSockets ? st.socketRunsRevision : '',
+            targetsKey,
+            hoverSockets || ''
         ].join('|');
         if (st.selectionKey === selKey)
         {
@@ -2539,15 +2542,16 @@ var GeneoPixiRenderer = (function (global)
                 }
             }
         }
-        if (sockets) drawSockets(g, scene, cardRuns, camera.k, targetsKey !== null);
+        if (allSockets || hoverSockets) drawSockets(g, scene, cardRuns, hoverSockets, targetsKey !== null);
     }
 
-    // Matches the 14px .geneo-port: a panel-colored dot with a 2px green ring. While a
+    // Draws the 14px .geneo-port in canvas units, so painted sockets scale with the canvas
+    // like the sockets of a selected card: a panel-colored dot with a 2px green ring and a
+    // 1px panel halo. Only one card's sockets are drawn when onlyNode is given. While a
     // connection is drawn, only the points it can end on show: filled green for a family
     // connection, a gray ring for a visual line.
-    function drawSockets(g, scene, cardRuns, zoom, connecting)
+    function drawSockets(g, scene, cardRuns, onlyNode, connecting)
     {
-        const invScale = 1 / Math.max(0.03, zoom);
         const style = getComputedStyle(scene.stage);
         const ring = parseCssColor(style.getPropertyValue('--gg-accent-heritage-green-outline').trim() || '#2b7a58');
         const fill = parseCssColor(style.getPropertyValue('--gg-panel').trim() || '#ffffff');
@@ -2556,21 +2560,24 @@ var GeneoPixiRenderer = (function (global)
         const points = { open: [], visual: [], family: [] };
         for (const run of cardRuns)
         {
-            for (const { node } of run.entries)
+            for (const { key, node } of run.entries)
             {
-                if (node.type === 'drawing' || !geneoSocketsFit(node, zoom)) continue;
-                const { x, y, width, height } = node;
-                for (const [port, cx, cy] of [['top', x + width / 2, y], ['right', x + width, y + height / 2],
-                    ['bottom', x + width / 2, y + height], ['left', x, y + height / 2]])
-                    points[connecting ? geneoConnectionTargetKind({ nodeId: node.id, port }) : 'open']?.push([cx, cy]);
+                if (node.type === 'drawing' || onlyNode && key !== onlyNode) continue;
+                for (const port of ['top', 'right', 'bottom', 'left'])
+                {
+                    const { x, y } = geneoCanvasPointForNode(node, port);
+                    points[connecting ? geneoConnectionTargetKind({ nodeId: node.id, port }) : 'open']?.push([x, y]);
+                }
             }
         }
         for (const [kind, [inside, outline]] of Object.entries(looks))
         {
             if (!points[kind].length) continue;
-            for (const [cx, cy] of points[kind]) g.circle(cx, cy, 6 * invScale);
+            for (const [cx, cy] of points[kind]) g.circle(cx, cy, 8);
+            g.fill({ color: fill.color, alpha: fill.alpha });
+            for (const [cx, cy] of points[kind]) g.circle(cx, cy, 6);
             g.fill({ color: inside.color, alpha: inside.alpha });
-            g.stroke({ color: outline.color, alpha: outline.alpha, width: 2 * invScale });
+            g.stroke({ color: outline.color, alpha: outline.alpha, width: 2 });
         }
     }
 

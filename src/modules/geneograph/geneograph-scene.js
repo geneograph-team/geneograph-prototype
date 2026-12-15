@@ -1749,19 +1749,30 @@ function geneoCanvasEdgeAt(scene, event)
         && geneoPickCanvasEdge(scene, point, state.geneoZoom / 100, above) || null;
 }
 
-// The painted socket that the Connect tool reaches at this point. Cards kept as page
-// elements have socket buttons of their own.
+// Whether painted cards show their sockets: all of them with the Connect tool or
+// "Always show connection points", otherwise only the card under the pointer.
+function geneoAllSocketsShown(scene)
+{
+    return geneoEffectiveCanvasTool() === 'connect' || Boolean(scene.diagram?.canvas?.alwaysShowSockets);
+}
+
+// The painted socket that the pointer reaches at this point, on a card that shows its
+// sockets. Cards kept as page elements have socket buttons of their own.
 function geneoConnectSocketAt(scene, event)
 {
-    if (geneoSceneCurrent() !== scene || geneoEffectiveCanvasTool() !== 'connect' || !scene.stage.contains(event.target)
+    if (geneoSceneCurrent() !== scene) return null;
+    const all = geneoAllSocketsShown(scene);
+    if (!all && (!scene.socketHoverCard || !['select', 'pan'].includes(geneoEffectiveCanvasTool()))) return null;
+    // Holding Ctrl to select leaves sockets alone, as it does the socket buttons.
+    if (scene.stage.classList.contains('temporary-select-tool') || !scene.stage.contains(event.target)
         || event.target.closest('[data-geneo-waypoint], [data-geneo-family-junction], [data-geneo-port-node]')) return null;
-    const zoom = Math.max(.03, state.geneoZoom / 100);
     const point = geneoPointerToCanvas(event);
-    const reach = 9 / zoom;
+    // The reach of a .geneo-port, in canvas units like the socket itself.
+    const reach = 7;
     let best = null;
     for (const { key, node } of scene.nodes.query(sceneRect(point.x - reach, point.y - reach, reach * 2, reach * 2)))
     {
-        if (!scene.canvasCards?.has(key) || node.type === 'drawing' || !geneoSocketsFit(node, zoom)) continue;
+        if (!scene.canvasCards?.has(key) || node.type === 'drawing' || !all && key !== scene.socketHoverCard) continue;
         for (const port of ['top', 'right', 'bottom', 'left'])
         {
             const socket = geneoCanvasPointForNode(node, port);
@@ -1770,6 +1781,22 @@ function geneoConnectSocketAt(scene, event)
         }
     }
     return best?.reference || null;
+}
+
+// The painted card whose sockets show while the pointer is over it, as a page card's
+// sockets do on hover. Nothing when every card already shows them.
+function geneoSocketHoverCardAt(scene, event, socket)
+{
+    if (!event || geneoAllSocketsShown(scene) || !['select', 'pan'].includes(geneoEffectiveCanvasTool())
+        || !scene.stage.contains(event.target)) return null;
+    if (socket) return socket.nodeId;
+    const nativeCard = event.target.closest('article[data-geneo-node]');
+    const nativeNode = scene.nodeById.get(nativeCard?.dataset.geneoNode);
+    const point = geneoPointerToCanvas(event);
+    const hit = nativeNode
+        ? geneoPickCanvasCard(scene, point, geneoObjectPaintOrder(nativeNode), scene.cardOrder.get(nativeNode.id))
+        : geneoPickCanvasCard(scene, point, event.target.closest('.geneo-connections') ? 15 : -Infinity);
+    return hit && hit.key !== nativeNode?.id && hit.node.type !== 'drawing' ? hit.key : null;
 }
 
 // Where the Connect tool attaches to the line under the pointer, native or painted.
@@ -1790,6 +1817,13 @@ function geneoHoverCanvasEdge(scene, event = null)
 {
     const hovering = event && event.pointerType !== 'touch' && !event.buttons && !geneoPointerState;
     const socket = hovering ? geneoConnectSocketAt(scene, event) : null;
+    const socketCard = hovering ? geneoSocketHoverCardAt(scene, event, socket) : null;
+    if ((scene.socketHoverCard || null) !== socketCard)
+    {
+        scene.socketHoverCard = socketCard;
+        scene.selectionOnly = true;
+        scene.frame.request();
+    }
     if (socket && scene.pointerCard !== socket.nodeId)
     {
         // The card's own socket buttons take over the highlight, the hint and the click.
@@ -2757,7 +2791,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
             scene.lastEdgesPlanKey = edgesPlanKey;
         }
 
-        geneoSyncConnectionTargets(scene, canvas.k);
+        geneoSyncConnectionTargets(scene);
 
         // Newly admitted rich content already has the styles the texture must preserve.
         if (richCandidates && !zooming)
@@ -2836,13 +2870,11 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
 
 // Shows which sockets and family points kept as page elements can take the connection.
 // The renderer paints the other cards' sockets from the same answer.
-function geneoSyncConnectionTargets(scene, zoom)
+function geneoSyncConnectionTargets(scene)
 {
     const active = typeof geneoConnectionTargetsKey === 'function' && geneoConnectionTargetsKey() !== null;
     if (!active && !scene.connectionTargetsShown) return;
     scene.connectionTargetsShown = active;
-    // Zoomed out, points keep their size on screen while their card has room for them.
-    const scaleFor = node => active && node && geneoSocketsFit(node, zoom) ? Math.max(1, 1 / Math.max(.03, zoom)) : 1;
     const mark = (element, reference) =>
     {
         if (active) element.dataset.geneoTarget = geneoConnectionTargetKind(reference);
@@ -2850,27 +2882,17 @@ function geneoSyncConnectionTargets(scene, zoom)
     };
     for (const [nodeId, card] of scene.cards)
     {
-        const ports = card.querySelectorAll('.geneo-port');
-        if (!ports.length) continue;
-        card.style.setProperty('--geneo-socket-scale', scaleFor(scene.nodeById.get(nodeId)));
-        for (const port of ports)
+        for (const port of card.querySelectorAll('.geneo-port'))
         {
             mark(port, { nodeId, port: port.dataset.geneoPort });
             port.classList.toggle('active', port.dataset.geneoTarget === 'source');
         }
     }
-    for (const [key, group] of scene.paths)
+    for (const group of scene.paths.values())
     {
         const junction = group.querySelector('.geneo-family-junction');
         if (!junction) continue;
-        junction.setAttribute('r', 7 * scaleFor(scene.nodeById.get(scene.edgeEntries.get(key)?.connection?.source?.nodeId)));
         mark(junction, { familyId: junction.dataset.geneoFamilyJunction, port: 'bottom' });
     }
-}
-
-// Whether a card is large enough on screen to show its four sockets apart.
-function geneoSocketsFit(node, zoom)
-{
-    return Math.min(node.width, node.height) * Math.max(.03, zoom) >= 36;
 }
 
