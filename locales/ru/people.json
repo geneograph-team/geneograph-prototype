@@ -626,7 +626,7 @@
     "namesAgree": "Имена совпадают",
     "datesCompatible": "Даты совместимы",
     "placesAgree": "Места совпадают",
-    "connectSelected": "Добавить родство",
+    "connectSelected": "Связать выбранного",
     "openSelected": "Открыть выбранного",
     "matchPreview": {
       "show": "Предпросмотр: {{name}}",

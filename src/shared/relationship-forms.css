@@ -1890,8 +1890,8 @@ body.mobile-person-details-open .relative-popover-body {
     padding: var(--space-2);
 }
 
-/* The photo, name and dates select the person; the preview button sits on the name
-   row as a sibling, so the dates keep the full width below it. */
+/* The photo, name and dates select the person; the preview button is a sibling,
+   centred on the right of the item, and the name and dates stop short of it. */
 .add-person-match {
     position: relative;
 }
@@ -1906,7 +1906,7 @@ body.mobile-person-details-open .relative-popover-body {
     grid-template-columns: 44px minmax(0, 1fr);
     column-gap: var(--space-3);
     align-items: center;
-    padding: var(--space-3);
+    padding: var(--space-3) calc(var(--space-2) + 28px + var(--space-2)) var(--space-3) var(--space-3);
     text-align: left;
     font: inherit;
     cursor: pointer;
@@ -1922,7 +1922,6 @@ body.mobile-person-details-open .relative-popover-body {
 }
 
 .add-person-match-select strong {
-    padding-right: 32px;
     overflow: hidden;
     color: var(--text-primary);
     line-height: 28px;
@@ -1931,6 +1930,9 @@ body.mobile-person-details-open .relative-popover-body {
 }
 
 .add-person-match-dates {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 13px;
     line-height: 1.45;
 }
@@ -1953,8 +1955,9 @@ body.mobile-person-details-open .relative-popover-body {
 
 .add-person-match-preview {
     position: absolute;
-    top: calc(var(--space-3) + 1px);
+    top: 50%;
     right: var(--space-2);
+    transform: translateY(-50%);
     width: 28px;
     height: 28px;
 }
