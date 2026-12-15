@@ -102,10 +102,20 @@ function testReadForm()
     assert.equal(readForm({ latitude: '95' }).field, 'latitude');
     assert.equal(readForm({ latitude: '', longitude: '' }).field, 'latitude', 'A radius needs a point');
     assert.equal(readForm({ radius: 'far' }).field, 'radius');
-    const edited = readForm({ latitude: '10', longitude: '20', radius: '', alternativeNames: 'Олдтаун\nNew' }).details;
+    assert.equal(readForm({ radius: '' }).field, 'radius', 'An approximate area needs a radius');
+    const edited = readForm({ latitude: '10', longitude: '20', mode: 'exact', alternativeNames: 'Олдтаун\nNew' }).details;
     assert.deepEqual(plain(edited), { name: 'Old Town, Norfolk', alternativeNames: ['Oldtown', 'New'],
-        coordinates: { lat: 10, lng: 20 }, approximateRadiusMeters: null });
-    assert.equal(readForm({ latitude: '', longitude: '', radius: '' }).details.coordinates, null);
+        coordinates: { lat: 10, lng: 20 }, approximateRadiusMeters: null }, 'An exact point saves no radius, whatever the hidden field holds');
+    assert.equal(readForm({ mode: 'exact' }).details.approximateRadiusMeters, null, 'Switching to an exact point alone clears the radius');
+    assert.equal(readForm({ latitude: '', longitude: '', mode: 'exact' }).details.coordinates, null);
+
+    const exact = { ...stored, approximateRadiusMeters: null };
+    const exactValues = { ...values, ...plain(context.geneoPlaceLocationText(exact)) };
+    assert.equal(exactValues.mode, 'exact', 'A place without a radius opens as an exact point');
+    const readExact = changes => context.geneoReadPlaceForm({ ...exactValues, ...changes }, shown, exact);
+    assert.deepEqual(plain(readExact({ radius: '7' }).details), exact, 'A radius typed in exact mode is ignored');
+    assert.equal(readExact({ mode: 'approximate' }).field, 'radius');
+    assert.equal(readExact({ mode: 'approximate', radius: '1,5' }).details.approximateRadiusMeters, 1500);
 }
 
 function testSyncBothDirections()

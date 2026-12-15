@@ -114,17 +114,21 @@ function saveGeneographPlaceDetails(nodeId, details)
     return true;
 }
 
+// The location as the form shows it: an exact point, or an approximate area
+// with a radius in kilometres, like the Places editor (#939).
 function geneoPlaceLocationText(details)
 {
+    const approximate = details.approximateRadiusMeters !== null;
     return {
         ...placeEditorCoordinateText(details.coordinates),
-        radius: details.approximateRadiusMeters === null ? ''
-            : String(Number((details.approximateRadiusMeters / 1000).toFixed(3)))
+        mode: approximate ? 'approximate' : 'exact',
+        radius: approximate ? String(Number((details.approximateRadiusMeters / 1000).toFixed(3))) : ''
     };
 }
 
 // Reads the edit form. Text left as it was shown keeps the stored value, so a
 // translated sample name or a rounded coordinate is not saved as an edit.
+// An exact point saves no radius; an approximate area needs a point and a radius.
 function geneoReadPlaceForm(values, shown, stored)
 {
     const name = values.name === shown.name ? { valid: true, value: stored.name } : validatePlaceEditorName(values.name);
@@ -135,14 +139,16 @@ function geneoReadPlaceForm(values, shown, stored)
         return index < 0 ? line : stored.alternativeNames[index];
     });
     const shownLocation = geneoPlaceLocationText(stored);
-    if (['latitude', 'longitude', 'radius'].every(field => values[field].trim() === shownLocation[field]))
+    const approximate = values.mode === 'approximate';
+    if (['latitude', 'longitude'].every(field => values[field].trim() === shownLocation[field])
+        && values.mode === shownLocation.mode && (!approximate || values.radius.trim() === shownLocation.radius))
         return { details: { ...stored, name: name.value, alternativeNames } };
     const position = readPlaceEditorCoordinateState(values.latitude, values.longitude);
     if (!position.valid) return { field: 'latitude', message: position.message };
     let approximateRadiusMeters = null;
-    if (values.radius.trim())
+    if (approximate)
     {
-        if (!position.hasCoordinates) return { field: 'latitude', message: placesText('editor.validation.both') };
+        if (!position.hasCoordinates) return { field: 'latitude', message: placesText('editor.validation.centerRequired') };
         const radius = readPlaceEditorRadiusState(values.radius);
         if (!radius.valid) return { field: 'radius', message: radius.message };
         approximateRadiusMeters = radius.meters;
@@ -186,9 +192,21 @@ function openGeneographPlaceDetailsModal(nodeId)
               <div class="geneo-place-details-location">
                 ${input('latitude', px('editor.latitude'), location.latitude, decimal)}
                 ${input('longitude', px('editor.longitude'), location.longitude, decimal)}
-                ${input('radius', px('directory.radiusKm'), location.radius, decimal)}
               </div>
               <p class="geneo-selection-help">${tx('locationHelp')}</p>
+              <fieldset class="place-location-mode" data-geneo-place-mode>
+                <legend>${px('directory.positionAccuracy')}</legend>
+                <div class="place-location-mode-options">
+                  ${['exact', 'approximate'].map(mode => `<label><input type="radio" name="mode" value="${mode}" ${location.mode === mode ? 'checked' : ''}>
+                    ${px(mode === 'exact' ? 'directory.exactPoint' : 'directory.approximateArea')}</label>`).join('')}
+                </div>
+              </fieldset>
+              <div class="place-approximate-radius" data-geneo-place-radius>
+                <label for="geneoPlace-radius">${px('directory.radiusKm')}</label>
+                <input id="geneoPlace-radius" name="radius" type="text" autocomplete="off" value="${escapeHtml(location.radius)}"
+                  placeholder="2.5" aria-describedby="geneoPlaceRadiusHelp geneoPlaceError" ${decimal}>
+                <p id="geneoPlaceRadiusHelp">${px('inspector.theCircleMarksAPossible')}</p>
+              </div>
               <p class="geneo-place-details-error" id="geneoPlaceError" role="alert"></p>
             </div>
             <div class="modal-footer">
@@ -200,11 +218,29 @@ function openGeneographPlaceDetailsModal(nodeId)
     const form = modalBackdrop.querySelector('[data-geneo-place-details-form]');
     if (!form) return;
     const field = name => form.elements.namedItem(name);
+    // As in the Places editor: accuracy is offered once there is a position,
+    // and the radius only for an approximate area.
+    const syncLocationMode = () =>
+    {
+        const approximate = field('mode').value === 'approximate';
+        form.querySelector('[data-geneo-place-mode]').hidden = !approximate
+            && !field('latitude').value.trim() && !field('longitude').value.trim();
+        form.querySelector('[data-geneo-place-radius]').hidden = !approximate;
+        field('radius').disabled = !approximate;
+    };
+    form.addEventListener('input', event => { if (['latitude', 'longitude'].includes(event.target.name)) syncLocationMode(); });
+    form.addEventListener('change', event =>
+    {
+        if (event.target.name !== 'mode') return;
+        syncLocationMode();
+        if (event.target.value === 'approximate' && !field('radius').value.trim()) field('radius').focus();
+    });
+    syncLocationMode();
     form.addEventListener('submit', event =>
     {
         event.preventDefault();
         const result = geneoReadPlaceForm(Object.fromEntries(
-            ['name', 'alternativeNames', 'latitude', 'longitude', 'radius'].map(name => [name, field(name).value])), shown, stored);
+            ['name', 'alternativeNames', 'latitude', 'longitude', 'mode', 'radius'].map(name => [name, field(name).value])), shown, stored);
         form.querySelectorAll('[aria-invalid]').forEach(element => element.removeAttribute('aria-invalid'));
         form.querySelector('#geneoPlaceError').textContent = result.message || '';
         if (!result.details)

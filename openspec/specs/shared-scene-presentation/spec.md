@@ -328,7 +328,12 @@ A place card SHALL keep its own name, alternative names, point and approximate r
 #### Scenario: Edit a place on the canvas
 - **WHEN** a user saves Edit place for a canvas-only or linked card with a valid name and location
 - **THEN** only the card changes, in one Undo step, and a linked place in Places is not changed
-- **AND** an empty name, an invalid point or a radius without a point is refused with a message at the field
+- **AND** an empty name, an invalid point, or an approximate area without a point or a valid radius is refused with a message at the field
+
+#### Scenario: Exact point or approximate area
+- **WHEN** a user opens Edit place on the canvas
+- **THEN** the location offers the same Exact point and Approximate area choice as the Places editor, with the radius field in kilometres shown only for an approximate area
+- **AND** a card with a radius opens as an approximate area, and saving an exact point stores no radius
 
 #### Scenario: A linked card differs from its place
 - **WHEN** the card or the place is edited so that their details differ

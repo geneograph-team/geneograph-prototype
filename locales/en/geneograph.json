@@ -1346,7 +1346,7 @@
     "name": "Place name",
     "linkedDescription": "Changes stay on this canvas. The linked place in Places does not change until you sync it.",
     "boardOnlyDescription": "This place exists only on this canvas.",
-    "locationHelp": "Use decimal degrees. Leave the radius empty for an exact point.",
+    "locationHelp": "Use decimal degrees.",
     "saved": "Place updated on the canvas."
   },
   "recordSync": {
