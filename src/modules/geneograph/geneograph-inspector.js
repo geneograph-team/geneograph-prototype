@@ -1241,7 +1241,7 @@ function renderGeneoConnectionTypeRow(connections)
     return `<div class="geneo-connection-type-row"><span class="geneo-connection-type-label">${visual ? icon.link : icon.tree}<span>${escapeHtml(geneoText(label))}</span></span>
       ${action ? `<span class="geneo-connection-convert">${button}
         <button class="geneo-setting-info" type="button" aria-label="${escapeHtml(geneoText('inspector.moreAbout', { setting: action }))}"
-          aria-describedby="geneoConnectionTypeHelp">${icon.help}</button>
+          aria-describedby="geneoConnectionTypeHelp">${icon.info}</button>
         <span class="geneo-setting-tooltip" id="geneoConnectionTypeHelp" role="tooltip">${escapeHtml(geneoText(visual ? 'makeFamily.help' : 'makeVisual.help'))}</span></span>` : ''}</div>`;
 }
 
