@@ -3058,3 +3058,9 @@ body.mobile-details-open:has(.geneo-inspector) #modalBackdrop.modal-backdrop.ope
 .geneo-place-details-error:empty {
     display: none;
 }
+
+/* Accuracy and radius share the Places editor's classes, whose display rules
+   would otherwise show them while hidden. */
+.geneo-place-details-modal [hidden] {
+    display: none;
+}
