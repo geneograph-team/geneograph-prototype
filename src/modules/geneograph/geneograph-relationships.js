@@ -656,6 +656,24 @@ function cutGeneographSelection()
     return true;
 }
 
+// A copied person no longer has the Tree link or the sample record that gave
+// the card its translated names, places and Tree portrait, so the copy keeps
+// what the original showed (#934). The original is unchanged.
+function geneoDetachedPersonCopy(person)
+{
+    const copy = structuredClone(person);
+    copy.names = geneoPersonLocalizedNames(person);
+    for (const key of ['birth', 'death'])
+        if (copy[key]?.placeText && !copy[key].placeId) copy[key].placeText = geneoPersonPlaceLabel(person[key], person, key);
+    const avatar = geneoPersonAvatarModel(person);
+    if (!avatar.hasBoardPhoto && avatar.primaryPhotoId)
+    {
+        copy.photoId = avatar.primaryPhotoId;
+        copy.photoCrop = structuredClone(avatar.primaryPhotoCrop || null);
+    }
+    return copy;
+}
+
 function pasteGeneographObjects(snapshot = geneoObjectClipboard, { duplicate = false } = {})
 {
     const diagram = selectedGeneographDiagram();
@@ -696,7 +714,7 @@ function pasteGeneographObjects(snapshot = geneoObjectClipboard, { duplicate = f
         {
             const id = createRuntimeId('geneo-person');
             personMap.set(person.id, id);
-            diagram.people.push({ ...structuredClone(person), id, treePersonId: null, syncState: 'local' });
+            diagram.people.push({ ...geneoDetachedPersonCopy(person), id, treePersonId: null, syncState: 'local' });
         });
     }
     const pastedNodes = snapshot.nodes.map((node, index) => ({

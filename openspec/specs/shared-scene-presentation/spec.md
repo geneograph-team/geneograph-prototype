@@ -358,6 +358,14 @@ A place card SHALL keep its own name, alternative names, point and approximate r
 - **THEN** each place card keeps its details, and its link only where the project place still has the same short name
 - **AND** a file saved without card details takes them from the linked place, or keeps the saved name on a canvas-only card
 
+### Requirement: Copied people keep what their cards showed
+
+Copying or duplicating person cards SHALL create canvas-only people that keep the names, free-text places and portrait the original cards showed, including translated sample names and a portrait that came from a linked Family Tree person. The copies SHALL keep their own edits, appearance and board photos, SHALL NOT link to the Tree people, and SHALL leave the originals unchanged.
+
+#### Scenario: Copy a linked sample person in Russian
+- **WHEN** a user copies and pastes, or duplicates, a card linked to a sample Tree person while the interface is in Russian
+- **THEN** the canvas-only copy shows the same Russian name and the same portrait, and keeps them after switching language, reopening or exporting the canvas
+
 ### Requirement: Place card content scales together
 
 A place card SHALL draw its icon, gap and name at one size that follows the chosen font size, vertically centered, on the canvas and in exports. Its icon SHALL be hideable in the item settings.

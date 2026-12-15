@@ -1952,8 +1952,16 @@ function clearGeneoBoardPlaceholderRole(person)
 // geneoPersonCanonicalName.
 function geneoPersonDisplayNames(person, board = selectedGeneographBoard())
 {
+    if (geneoBoardUnnamedFatherPlaceholder(person))
+        return { ...normalizeGeneographPersonNames(person || {}), first: geneoText('person.unknownFather') };
+    return geneoPersonLocalizedNames(person, board);
+}
+
+// Each recorded name segment as the card shows it: the sample translation
+// while the segment is unchanged, otherwise the stored value.
+function geneoPersonLocalizedNames(person, board = selectedGeneographBoard())
+{
     const names = normalizeGeneographPersonNames(person || {});
-    if (geneoBoardUnnamedFatherPlaceholder(person)) return { ...names, first: geneoText('person.unknownFather') };
     const treePerson = geneoLinkedSampleTreePerson(person, board);
     for (const segment of Object.keys(names))
     {

@@ -33,7 +33,7 @@ const files = [
     'assets/boards/whiskerfield-tree-research', 'seed/seed-boards', 'core/validation',
     ...relationshipFiles.files('relationship-editor'), 'modules/people/controls', 'modules/publish/drafts-model',
     'core/project-read-model', 'shared/project-read-providers', 'modules/geneograph/geneograph-tree-review-model',
-    'modules/geneograph/geneograph-tree-import', 'modules/geneograph/geneograph-relationships'
+    'modules/geneograph/geneograph-tree-import', 'modules/geneograph/geneograph-relationships', 'modules/geneograph/geneograph-canvas-render'
 ];
 const sourceDirectory = path.join(__dirname, '../../src');
 const indexHtml = fs.readFileSync(path.join(sourceDirectory, 'index.html'), 'utf8');
@@ -250,6 +250,26 @@ assert.equal(geneoPersonDisplayNames(editedCopy, linkedBoard).last, geneoPersonD
 assert.equal(geneoPersonDisplayName({ ...rupertCopy, treePersonId: '' }, linkedBoard), 'Rupert Purrington');
 state.language = 'en';
 assert.equal(geneoPersonDisplayName(rupertCopy, linkedBoard), 'Rupert Purrington');
+
+// Copying detaches the person, so the copy keeps the shown names and Tree portrait (#934).
+state.selectedGeneoBoardId = linkedBoard.id;
+const barnabyCopy = createGeneographLinkedBoardPerson(getPerson('barnaby'), 'p1');
+const barnabyTree = getPerson('barnaby');
+assert.ok(barnabyTree.primaryPhotoId, 'The sample Tree person has a portrait');
+const barnabyBefore = serialize(barnabyCopy);
+state.language = 'ru';
+const ruBarnaby = geneoPersonDisplayName(barnabyCopy, linkedBoard);
+assert.notEqual(ruBarnaby, 'Barnaby Whiskerfield');
+const ruPaste = geneoDetachedPersonCopy(barnabyCopy);
+assert.equal(geneoPersonDisplayName({ ...ruPaste, treePersonId: null }, linkedBoard), ruBarnaby);
+assert.equal(ruPaste.photoId, barnabyTree.primaryPhotoId);
+assert.equal(serialize(ruPaste.photoCrop), serialize(barnabyTree.primaryPhotoCrop || null));
+assert.equal(geneoDetachedPersonCopy(editedCopy).names.first, 'Rupi', 'Own edits are kept');
+state.language = 'en';
+assert.equal(geneoPersonDisplayName({ ...geneoDetachedPersonCopy(barnabyCopy), treePersonId: null }, linkedBoard), 'Barnaby Whiskerfield');
+assert.equal(serialize(barnabyCopy), barnabyBefore, 'The original is unchanged');
+const ownPhoto = { ...barnabyCopy, photoId: 'missing-photo', photoAssetId: 'board-asset' };
+assert.equal(geneoDetachedPersonCopy(ownPhoto).photoAssetId, 'board-asset', 'A board portrait stays as it was');
 
 // A parent-child line records a type for each parent. The biological check reads the same
 // per-parent types, and Sync reviews the change without touching Family Tree.
