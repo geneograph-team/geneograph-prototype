@@ -4,8 +4,8 @@
 
 Define the shared rules that compare two person records, or a typed draft and
 a record, to decide whether they may be the same person. Add person possible
-matches and Review Center potential duplicates apply these rules with their
-own policy; they never change records.
+matches, Review Center potential duplicates and the board → Family Tree
+review apply these rules with their own policy; they never change records.
 
 ## Requirements
 

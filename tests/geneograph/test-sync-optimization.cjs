@@ -29,7 +29,7 @@ function makeContext(extra = {})
 
 const files = [
     'seed/sample-data', 'seed/seed-genealogy', 'shared/genealogy-dates', 'modules/places/place-record-helpers',
-    'shared/person-name-helpers', 'shared/media-and-album-model', 'shared/relationships', 'shared/parentage-rules', 'modules/family-tree/relationships', 'shared/tree-seed-model',
+    'shared/person-name-helpers', 'shared/person-identity', 'shared/media-and-album-model', 'shared/relationships', 'shared/parentage-rules', 'modules/family-tree/relationships', 'shared/tree-seed-model',
     'modules/people/person-form-fields', 'modules/people/person-editor', 'shared/date-and-place-fields',
     'modules/archive/archive-sources', 'seed/seed-archive-records', 'seed/seed-notes-records', 'seed/seed-geneograph-collections',
     'shared/file-formats', 'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',

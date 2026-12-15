@@ -168,6 +168,7 @@ const GENEO_REVIEW_TEXT_KEYS = Object.freeze({
     'Locate existing': 'locateExisting',
     'Create a new person': 'createANewPerson',
     'Choose a Tree record or create a new person': 'chooseATreeRecordOrCreate',
+    '{count} people match: choose one or create a new person': 'peopleMatchChooseOrCreate',
     'Review in the original record': 'reviewInTheOriginalRecord',
     'Family relationships': 'familyRelationships',
     'Mother': 'mother',
@@ -413,12 +414,21 @@ function geneoReviewMatchNames(read)
         for (const person of projectPeopleIndex(read).eligible)
         {
             order.set(person, order.size);
-            append(display, connectPersonName(person).toLocaleLowerCase(), person);
-            const given = person.names?.first?.trim().toLocaleLowerCase();
-            if (given) append(first, given, person);
+            append(display, PersonIdentity.nameKey(connectPersonName(person)), person);
+            const shown = geneoReviewShownNames(person);
+            for (const given of new Set([person.names?.first, shown.first].map(PersonIdentity.nameKey)))
+                if (given) append(first, given, person);
         }
         return { display, first, births: new Map(), order };
     }, [state.language]);
+}
+
+// The name as shown in the current language, which differs from the saved
+// one for translated sample people.
+function geneoReviewShownNames(person)
+{
+    if (typeof peopleDisplayPersonSegment !== 'function') return {};
+    return { first: peopleDisplayPersonSegment(person, 'first'), last: peopleDisplayPersonSegment(person, 'last') };
 }
 
 function geneoTreeImportMatches(person, projectId, draft = geneoTreeImportDraft, { evaluateEligibility = true, eligibleOnly = false } = {})
@@ -430,7 +440,7 @@ function geneoTreeImportMatches(person, projectId, draft = geneoTreeImportDraft,
 function geneoTreeImportMatchesWithDiagnosticsBody(person, projectId, draft = geneoTreeImportDraft, { evaluateEligibility = true, eligibleOnly = false } = {})
 {
     const names = normalizeGeneographPersonNames(person);
-    const name = geneoPersonCanonicalName(person).toLocaleLowerCase();
+    const name = geneoPersonCanonicalName(person);
     const graph = draft ? (draft.matchGraph ||= geneoReviewGraph(draft.diagram)) : new Map();
     const read = acquireProjectReadModel(projectId);
     const people = projectPeopleIndex(read);
@@ -451,7 +461,8 @@ function geneoTreeImportMatchesWithDiagnosticsBody(person, projectId, draft = ge
     if (index)
     {
         // Eligibility requires an exact display name or a matching given name.
-        const shortlist = new Set([...(index.display.get(name) || []), ...(index.first.get(names.first.trim().toLocaleLowerCase()) || [])]);
+        const shortlist = new Set([...(index.display.get(PersonIdentity.nameKey(name)) || []),
+            ...(index.first.get(PersonIdentity.nameKey(names.first)) || [])]);
         // Preserve the original candidate order for equal scores and display names.
         candidates = shortlist.size > 1 ? [...shortlist].sort((a, b) => (index.order.get(a) ?? 0) - (index.order.get(b) ?? 0)) : [...shortlist];
     }
@@ -460,28 +471,26 @@ function geneoTreeImportMatchesWithDiagnosticsBody(person, projectId, draft = ge
     return candidates.map(candidate =>
     {
         const displayName = connectPersonName(candidate);
-        const compatibleName = Boolean(names.first || names.last) && (displayName.toLocaleLowerCase() === name
-            || Boolean(names.first && names.last && candidate.names?.first?.toLocaleLowerCase() === names.first.toLocaleLowerCase()
-                && candidate.names?.last?.toLocaleLowerCase() === names.last.toLocaleLowerCase()));
-        const givenNameAgrees = Boolean(names.first) && names.first.trim().toLocaleLowerCase() === candidate.names?.first?.trim().toLocaleLowerCase();
+        // Exact names only (accents and ё folded), saved or as shown.
+        const link = PersonIdentity.linkNames({ ...names, display: name }, candidate,
+            { ...geneoReviewShownNames(candidate), display: displayName });
+        const compatibleName = link.compatible;
+        const givenNameAgrees = link.given;
         if (eligibleOnly && !compatibleName && (!givenNameAgrees || !birth.first?.year)) return null;
-        const statusConflict = evaluateEligibility && (
-            person.gender !== 'unknown' && candidate.gender !== 'unknown' && person.gender !== candidate.gender
-            || person.livingStatus !== 'Unknown' && candidate.livingStatus !== 'Unknown' && person.livingStatus !== candidate.livingStatus);
+        // A different living status blocks only an automatic link.
+        const statusConflict = evaluateEligibility && (PersonIdentity.genderConflict(person.gender, candidate.gender)
+            || PersonIdentity.livingMismatch(person.livingStatus, candidate.livingStatus));
         if (eligibleOnly && statusConflict) return null;
         if (index && !index.births.has(candidate)) index.births.set(candidate, geneoReviewFact(candidate, 'birth.date'));
         const otherBirth = index ? index.births.get(candidate) : geneoReviewFact(candidate, 'birth.date');
-        const recordedBirth = !geneoReviewFactEmpty(birth) && !geneoReviewFactEmpty(otherBirth);
-        const birthAgrees = recordedBirth && Boolean(birth.first?.year && otherBirth.first?.year) && genealogyDatesCompatible(birth, otherBirth);
+        const birthGrade = PersonIdentity.compareDates(birth, otherBirth).grade;
+        const birthAgrees = Boolean(birth.first?.year && otherBirth.first?.year) && PersonIdentity.agrees(birthGrade);
         if (eligibleOnly && !compatibleName && !birthAgrees) return null;
-        const birthConflict = () => recordedBirth && !genealogyDatesCompatible(birth, otherBirth);
-        const deathConflict = () =>
-        {
-            const death = geneoReviewFact(person, 'death.date');
-            if (geneoReviewFactEmpty(death)) return false;
-            const otherDeath = geneoReviewFact(candidate, 'death.date');
-            return !geneoReviewFactEmpty(otherDeath) && !genealogyDatesCompatible(death, otherDeath);
-        };
+        // Dates that cannot be the same day block an automatic link.
+        const disagree = grade => grade !== 'unknown' && !PersonIdentity.agrees(grade);
+        const birthConflict = () => disagree(birthGrade);
+        const deathConflict = () => disagree(PersonIdentity.compareDates(geneoReviewFact(person, 'death.date'),
+            geneoReviewFact(candidate, 'death.date')).grade);
         const vitalConflict = evaluateEligibility && (statusConflict || birthConflict() || deathConflict());
         if (eligibleOnly && vitalConflict) return null;
         const context = [];

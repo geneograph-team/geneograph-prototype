@@ -45,13 +45,20 @@ function geneoReviewRelativeTarget(draft, relation, personId, automaticMatch = i
     const choice = draft.choices.get(personId);
     if (choice && !['skip', 'unlink'].includes(choice)) return choice;
     if (choice === 'unlink') return '';
-    return automaticMatch(personId)?.person.id || 'create';
+    const match = automaticMatch(personId);
+    // Equally good people: nobody is chosen until the user picks one.
+    if (match?.tied) return '';
+    return match?.person.id || 'create';
 }
 
+// The best Family Tree person for a board relative, or { tied } when two or
+// more people share the top ranking.
 function geneoReviewAutomaticMatch(draft, personId)
 {
     const person = geneoReviewPersonById(draft, personId);
-    return geneoTreeImportMatches(person, draft.projectId, draft, { eligibleOnly: true })[0];
+    const matches = geneoTreeImportMatches(person, draft.projectId, draft, { eligibleOnly: true });
+    const tied = matches.filter(match => match.score === matches[0]?.score).length;
+    return tied > 1 ? { tied } : matches[0];
 }
 
 function geneoReviewRelativeTreeCell(draft, relation, personId, canTransfer, addLabel, automaticMatch)
@@ -81,7 +88,10 @@ function geneoReviewRelativeTreeCell(draft, relation, personId, canTransfer, add
             return `<div class="gr-empty-destination"><button type="button" class="gr-empty-record gr-empty-transfer" data-gr-stage-relative data-gr-relation="${escapeHtml(relation.id)}" data-source="board" ${canTransfer ? '' : 'disabled'}>${icon.plus}<span>${escapeHtml(geneoReviewDisplay(addLabel))}</span></button>${searchButton}</div>`;
         return `<div class="gr-projected-record">${recordHeader(geneoReviewIdentity(person, true))}</div>`;
     }
-    return `${recordHeader(`<span class="gr-muted">${escapeHtml(geneoReviewDisplay('Choose a Tree record or create a new person'))}</span>`)}
+    const tied = choice === '' && automaticMatch(personId)?.tied;
+    const prompt = tied ? geneoReviewDisplay('{count} people match: choose one or create a new person', { count: tied })
+        : geneoReviewDisplay('Choose a Tree record or create a new person');
+    return `${recordHeader(`<span class="gr-muted">${escapeHtml(prompt)}</span>`)}
         <div class="gr-record-actions"><button type="button" class="gr-text" data-gr-relative-create ${attrs}>${escapeHtml(geneoReviewDisplay('Create a new person'))}</button></div>
         `;
 }

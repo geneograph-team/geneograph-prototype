@@ -30,7 +30,8 @@ const context = vm.createContext({
     normalizeGenealogyDateInput: ({ year }) => ({ state: year ? 'known' : 'empty', first: { year } }),
     genealogyDatesCompatible: (a, b) => a.first.year === b.first.year
 });
-for (const file of ['core/project-read-model.js', 'shared/project-read-providers.js', 'modules/geneograph/geneograph-tree-review-model.js'])
+for (const file of ['shared/person-identity.js', 'core/project-read-model.js', 'shared/project-read-providers.js',
+    'modules/geneograph/geneograph-tree-review-model.js', 'modules/geneograph/geneograph-tree-review-relatives.js'])
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8'), context, { filename: file });
 
 context.setProjectReadModelActive(project.id);
@@ -52,4 +53,26 @@ assert.notEqual(index(), before);
 assert.deepEqual(shortlist(), ['exact']);
 assert.deepEqual(shortlist(), full());
 assert.ok(ids(match(input, { evaluateEligibility: false })).includes('other'), 'Manual selection searches the full project');
+
+// Exact names fold accents and ё; Cyrillic and Latin spellings do not link.
+people.push(person('zoe', 'Zoë', 'Фёдорова', 1880, { gender: 'female' }), person('opal', 'Opal', 'Velvetpaw', 1880));
+context.invalidateProjectReadModel(project.id, ['people']);
+assert.deepEqual(ids(match(person('draft', 'Zoe', 'Федорова', 1880), { eligibleOnly: true })), ['zoe']);
+assert.deepEqual(ids(match(person('draft', 'Опал', 'Велветпоу', 1880), { eligibleOnly: true })), []);
+// A different gender or living status blocks an automatic link.
+assert.deepEqual(ids(match(person('draft', 'Zoe', 'Федорова', 1880, { gender: 'male' }), { eligibleOnly: true })), []);
+assert.deepEqual(ids(match(person('draft', 'Zoe', 'Федорова', 1880, { livingStatus: 'Living' }), { eligibleOnly: true })), ['zoe']);
+people.find(item => item.id === 'zoe').livingStatus = 'Deceased';
+context.invalidateProjectReadModel(project.id, ['people']);
+assert.deepEqual(ids(match(person('draft', 'Zoe', 'Федорова', 1880, { livingStatus: 'Living' }), { eligibleOnly: true })), []);
+
+// Two equally good people: the review links neither and asks.
+const draft = { projectId: project.id, people: [input], matchGraph: new Map(), choices: new Map(), relativeTargets: new Map() };
+context.geneoReviewPersonById = (review, id) => review.people.find(item => item.id === id);
+const relation = { id: 'relation' };
+assert.equal(context.geneoReviewRelativeTarget(draft, relation, 'draft'), 'exact');
+people.push(person('exact-twin', 'Ada', 'Ross', 1900));
+context.invalidateProjectReadModel(project.id, ['people']);
+assert.equal(context.geneoReviewAutomaticMatch(draft, 'draft').tied, 2);
+assert.equal(context.geneoReviewRelativeTarget(draft, relation, 'draft'), '');
 console.log('Sync automatic match ordering, project eligibility, date conflicts and index invalidation passed.');

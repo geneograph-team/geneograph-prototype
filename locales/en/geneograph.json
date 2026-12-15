@@ -1141,6 +1141,8 @@
     "locateExisting": "Locate existing",
     "createANewPerson": "Create a new person",
     "chooseATreeRecordOrCreate": "Choose a Tree record or create a new person",
+    "peopleMatchChooseOrCreate_one": "{{count}} person matches: choose them or create a new person",
+    "peopleMatchChooseOrCreate_other": "{{count}} people match: choose one or create a new person",
     "reviewInTheOriginalRecord": "Review in the original record",
     "familyRelationships": "Family relationships",
     "mother": "Mother",

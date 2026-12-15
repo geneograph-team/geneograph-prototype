@@ -51,6 +51,30 @@ The sync dialogue SHALL stage only the selected fields for existing relationship
 - **WHEN** a user stages a relationship field transfer and applies it
 - **THEN** only that field changes on the destination and unrelated relationship attributes and events are preserved.
 
+### Requirement: Automatic Family Tree person suggestions
+For a board relative not yet linked, Sync SHALL suggest a Family Tree person
+only on an exact name under the [shared identity rules](../person-identity-matching/spec.md):
+the full display name, the first and last name, or the first name with a
+compatible birth date. A gender conflict, a different living status, or a
+birth or death date that cannot be the same day SHALL block the suggestion.
+People with more matching relatives SHALL rank first.
+
+#### Scenario: Exact names
+- **WHEN** names are compared for a suggestion
+- **THEN** the saved name and the name shown in the current language SHALL
+  count, with accents and ё folded, but not alternative names
+
+#### Scenario: Two equally good people
+- **WHEN** two Family Tree people called Mary Smith rank equally for a board
+  relative Mary Smith
+- **THEN** Sync SHALL suggest neither, SHALL say that two people match, and
+  SHALL let the user choose one or create a new person
+
+#### Scenario: Names in two scripts
+- **WHEN** the board relative is Опал Велветпоу and the Family Tree person is
+  Opal Velvetpaw with a saved Latin name
+- **THEN** Sync SHALL NOT suggest that person automatically
+
 ### Requirement: Relative placement for newly admitted board cards
 
 Sync SHALL plan and validate relative placement at Apply time using current review choices and board anchors.
