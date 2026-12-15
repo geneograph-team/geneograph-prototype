@@ -1037,7 +1037,7 @@ function bindGeneographPersonAndPlaceActions(root)
             }
         );
     root.querySelector('[data-geneo-edit-place]')?.addEventListener('click', event => openGeneographPlaceDetailsModal(event.currentTarget.dataset.geneoEditPlace));
-    root.querySelector('[data-geneo-change-place]')?.addEventListener('click', event => openGeneographPlaceModal(event.currentTarget.dataset.geneoChangePlace));
+    root.querySelectorAll('[data-geneo-change-place]').forEach(button => button.addEventListener('click', event => openGeneographPlaceModal(event.currentTarget.dataset.geneoChangePlace)));
     root.querySelector('[data-geneo-sync-place]')?.addEventListener('click', event => openGeneographPlaceSyncModal(event.currentTarget.dataset.geneoSyncPlace));
     root.querySelector('[data-geneo-place-board-only]')?.addEventListener('click', event => makeGeneographPlaceBoardOnly(event.currentTarget.dataset.geneoPlaceBoardOnly));
     root.querySelector('[data-geneo-open-place]')?.addEventListener('click', event => openGeneographPlaceInPlaces(event.currentTarget.dataset.geneoOpenPlace));

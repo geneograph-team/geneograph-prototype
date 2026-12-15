@@ -444,7 +444,9 @@
     "reviewBeforeLinking": "Review this person and their family before linking.",
     "treeLink": "Family Tree link",
     "syncWithTree": "Sync with Family Tree",
+    "syncWithTreeHint": "Review this person and their family against the tree",
     "repairTreeLink": "Repair Tree link",
+    "repairTreeLinkHint": "Match this person and their family in the tree again",
     "boardUploadMissing": "Canvas upload missing. Replace the image to restore this layer.",
     "projectPhotoMissing": "Project photo missing. Replace the image to restore this layer.",
     "archiveImageMissing": "Archive image missing. Replace the image to restore this layer.",
@@ -493,7 +495,8 @@
     "saveAsNoteHint": "Save as note to keep this text in Notes",
     "placeActions": "Place actions",
     "imageActions": "Image actions",
-    "linkPlace": "Link to a place"
+    "linkPlace": "Link to a place",
+    "linkPlaceHint": "Link to a place in Places to keep it in sync"
   },
   "pickers": {
     "projectPlace": "Project place",

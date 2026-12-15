@@ -157,17 +157,8 @@ function renderGeneographNoteLinkSection(node)
             ]
         }) + (geneoNoteDifferences(node, note).length
             ? renderGeneographSyncRow(`data-geneo-sync-note="${id}"`, geneoText('noteSync.differs')) : '')
-        : `
-            <div class="relation-row geneo-tree-link-row">
-              <button class="relation-row-main" type="button" data-geneo-save-note="${id}" aria-label="${escapeHtml(geneoText('inspector.saveAsNote'))}">
-                <span class="geneo-tree-link-warning-icon" aria-hidden="true">${icon.note}</span>
-                <span class="relation-row-copy">
-                  <strong>${escapeHtml(geneoText('inspector.boardOnly'))}</strong>
-                  <span>${escapeHtml(geneoText('inspector.saveAsNoteHint'))}</span>
-                </span>
-                <span class="geneo-tree-link-cta-arrow" aria-hidden="true">${icon.chevron}</span>
-              </button>
-            </div>`;
+        : renderGeneographStatusRow({ attribute: `data-geneo-save-note="${id}"`, tone: 'unlinked', iconHtml: icon.note,
+            title: geneoText('inspector.boardOnly'), hint: geneoText('inspector.saveAsNoteHint'), label: geneoText('inspector.saveAsNote') });
     return renderGeneographInspectorSection({ context: 'sticky', id: 'noteLink', title: geneoText('inspector.noteLink'), content });
 }
 

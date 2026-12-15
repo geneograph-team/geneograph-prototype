@@ -1714,48 +1714,20 @@ function renderGeneographPersonTreeLinkSection(
                 </div>
               `;
             })()
-            : person?.treePersonId ? `<div class="relation-row geneo-tree-link-row is-warning"><button class="relation-row-main" type="button" data-geneo-link-person><span class="geneo-tree-link-warning-icon" aria-hidden="true">${icon.warning}</span><span class="relation-row-copy"><strong>${escapeHtml(geneoText('inspector.linkNeedsAttention'))}</strong><span>${escapeHtml(geneoText('inspector.treePersonUnavailable'))}</span></span></button></div>` : `
-            <div
-              class="
-                relation-row
-                geneo-tree-link-row
-              ">
-              <button
-                class="relation-row-main"
-                type="button"
-                data-geneo-link-person
-                aria-label="${escapeHtml(geneoText('inspector.linkToTree'))}">
-
-                <span
-                  class="geneo-tree-link-warning-icon"
-                  aria-hidden="true">
-                  ${icon.people}
-                </span>
-
-                <span class="relation-row-copy">
-                  <strong>
-                    ${escapeHtml(geneoText('inspector.boardOnly'))}
-                  </strong>
-
-                  <span>
-                    ${escapeHtml(geneoText('inspector.reviewBeforeLinking'))}
-                  </span>
-                </span>
-
-                <span
-                  class="geneo-tree-link-cta-arrow"
-                  aria-hidden="true">
-                  ${icon.chevron}
-                </span>
-              </button>
-            </div>
-          `;
+            : person?.treePersonId
+                ? renderGeneographStatusRow({ attribute: 'data-geneo-link-person', tone: 'unavailable', iconHtml: icon.warning,
+                    title: geneoText('inspector.linkNeedsAttention'), hint: geneoText('inspector.treePersonUnavailable') })
+                : renderGeneographStatusRow({ attribute: 'data-geneo-link-person', tone: 'unlinked', iconHtml: icon.people,
+                    title: geneoText('inspector.boardOnly'), hint: geneoText('inspector.reviewBeforeLinking'), label: geneoText('inspector.linkToTree') });
 
     return renderGeneographInspectorSection({
         context: 'person',
         id: 'familyTreeLink',
         title: geneoText('inspector.treeLink'),
-        content: `${content}${validLink || person?.treePersonId ? `<button class="button secondary geneo-import-action" type="button" data-geneo-import-family>${validLink ? geneoText('inspector.syncWithTree') : geneoText('inspector.repairTreeLink')}</button>` : ''}`
+        // Sync stays open while linked, even when no fact differs: it also reviews relationships.
+        content: content + (validLink || person?.treePersonId ? renderGeneographStatusRow({ attribute: 'data-geneo-import-family',
+            iconHtml: icon.swap, title: geneoText(validLink ? 'inspector.syncWithTree' : 'inspector.repairTreeLink'),
+            hint: geneoText(validLink ? 'inspector.syncWithTreeHint' : 'inspector.repairTreeLinkHint') }) : '')
     });
 }
 
@@ -1985,7 +1957,7 @@ function renderGeneographRecordLinkRow({ iconHtml = '', leadingHtml = '', title,
     return `
         <div class="relation-row geneo-tree-link-row ${warning ? 'is-warning' : ''}">
           <div class="relation-row-main geneo-tree-link-person-main">
-            ${leadingHtml || `<span class="${warning ? 'geneo-tree-link-warning-icon' : 'geneo-record-link-icon'}" aria-hidden="true">${iconHtml}</span>`}
+            ${leadingHtml || `<span class="geneo-status-icon ${warning ? 'is-unavailable' : 'is-normal'}" aria-hidden="true">${iconHtml}</span>`}
             <span class="relation-row-copy">
               <strong title="${escapeHtml(title)}" data-user-content>${escapeHtml(title)}</strong>
               ${lines.map(line => `<span title="${escapeHtml(line)}">${escapeHtml(line)}</span>`).join('')}
@@ -1998,20 +1970,30 @@ function renderGeneographRecordLinkRow({ iconHtml = '', leadingHtml = '', title,
         </div>`;
 }
 
-// The row that opens the sync review of a place or note that differs from its record.
-function renderGeneographSyncRow(attribute, title)
+// The one row that shows how a canvas person, place or note stands against its
+// project record and opens the next step (#940): an icon, a title, a short hint
+// and a chevron. Tones: normal (linked, nothing known to differ), divergent
+// (linked, data differs), unavailable (the linked record is gone) and unlinked
+// (canvas only).
+function renderGeneographStatusRow({ attribute, iconHtml, title, hint, tone = 'normal', label = '' })
 {
     return `
-        <div class="relation-row geneo-tree-link-row">
-          <button class="relation-row-main" type="button" ${attribute}>
-            <span class="geneo-tree-link-warning-icon" aria-hidden="true">${icon.swap}</span>
+        <div class="relation-row geneo-tree-link-row ${tone === 'unavailable' ? 'is-warning' : ''}">
+          <button class="relation-row-main" type="button" ${attribute}${label ? ` aria-label="${escapeHtml(label)}"` : ''}>
+            <span class="geneo-status-icon is-${tone}" aria-hidden="true">${iconHtml}</span>
             <span class="relation-row-copy">
               <strong>${escapeHtml(title)}</strong>
-              <span>${escapeHtml(geneoText('recordSync.reviewHint'))}</span>
+              <span>${escapeHtml(hint)}</span>
             </span>
             <span class="geneo-tree-link-cta-arrow" aria-hidden="true">${icon.chevron}</span>
           </button>
         </div>`;
+}
+
+// The status row of a place or note whose canvas copy differs from its record.
+function renderGeneographSyncRow(attribute, title)
+{
+    return renderGeneographStatusRow({ attribute, iconHtml: icon.swap, title, hint: geneoText('recordSync.reviewHint'), tone: 'divergent' });
 }
 
 function renderGeneographPlaceInspectorContent(
@@ -2042,7 +2024,9 @@ function renderGeneographPlaceInspectorContent(
             ] : [])
         ]
     }) + (resolved.differences.length
-        ? renderGeneographSyncRow(`data-geneo-sync-place="${id}"`, geneoText('placeSync.differs')) : '');
+        ? renderGeneographSyncRow(`data-geneo-sync-place="${id}"`, geneoText('placeSync.differs'))
+        : resolved.linked ? '' : renderGeneographStatusRow({ attribute: `data-geneo-change-place="${id}"`, tone: 'unlinked',
+            iconHtml: icon.mapPin, title: geneoText('inspector.boardOnly'), hint: geneoText('inspector.linkPlaceHint') }));
 
     return renderGeneographInspectorSection({
         context: 'place',

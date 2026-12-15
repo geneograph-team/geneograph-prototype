@@ -419,27 +419,10 @@ html.geneo-panels-hidden .geneo-editor-main {
         var(--gg-status-warning-container);
 }
 
-.geneo-tree-link-warning-icon {
-    width: 34px;
-    height: 34px;
-    flex: 0 0 34px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-
-    background:
-        var(--gg-status-warning-subtle-container);
-
-    color: var(--gg-status-warning-accent);
-}
-
-.geneo-tree-link-warning-icon svg {
-    width: 18px;
-    height: 18px;
-    display: block;
-}
-
-.geneo-record-link-icon {
+/* The status icon of a link or sync row (#940): green when linked and nothing is
+   known to differ, amber when the data differs or the record is gone, muted for
+   canvas-only items. */
+.geneo-status-icon {
     width: 34px;
     height: 34px;
     flex: 0 0 34px;
@@ -450,7 +433,20 @@ html.geneo-panels-hidden .geneo-editor-main {
     color: var(--brand-green-300);
 }
 
-.geneo-record-link-icon svg {
+.geneo-status-icon.is-divergent,
+.geneo-status-icon.is-unavailable {
+    background:
+        var(--gg-status-warning-subtle-container);
+
+    color: var(--gg-status-warning-accent);
+}
+
+.geneo-status-icon.is-unlinked {
+    background: var(--surface-hover);
+    color: var(--text-secondary);
+}
+
+.geneo-status-icon svg {
     width: 18px;
     height: 18px;
     display: block;

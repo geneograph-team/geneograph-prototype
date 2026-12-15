@@ -365,6 +365,15 @@ A place card SHALL keep its own name, alternative names, point and approximate r
 - **THEN** each place card keeps its details, and its link only where the project place still has the same short name
 - **AND** a file saved without card details takes them from the linked place, or keeps the saved name on a canvas-only card
 
+### Requirement: One status row for linked people, places and notes
+
+The inspector SHALL show how a canvas person, place or note stands against its project record with one compact row: an icon, a title, a short hint and a chevron that opens the next step. Its tones are normal (linked, nothing known to differ; Sync with Family Tree stays available for a linked person, since it also reviews relationships), divergent (an amber icon for a place or note that differs from its record), unavailable (an amber row for a person whose tree person is gone, with Repair Tree link below it) and unlinked (a muted icon on a canvas-only person, place or sticky, opening Link to Family Tree, Link to a place or Save as note). The rows keep the existing actions and never sync on their own.
+
+#### Scenario: A canvas-only place
+
+- **WHEN** a canvas-only place is selected
+- **THEN** below its details a Canvas only row opens Link to a place
+
 ### Requirement: Copied people keep what their cards showed
 
 Copying or duplicating person cards SHALL create canvas-only people that keep the names, free-text places and portrait the original cards showed, including translated sample names and a portrait that came from a linked Family Tree person. The copies SHALL keep their own edits, appearance and board photos, SHALL NOT link to the Tree people, and SHALL leave the originals unchanged.
