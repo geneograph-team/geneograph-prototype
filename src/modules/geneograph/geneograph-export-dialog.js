@@ -14,14 +14,14 @@ const GENEO_EXPORT_FORMATS = Object.freeze({
         render: () => renderGeneographPngExport({ pattern: geneoExportBackgroundPattern }),
         completed: output => output.scale < 1 ? 'export.pngReduced' : 'export.pngStarted'
     },
+    svg: {
+        tag: 'SVG', icon: () => icon.shape, errorCode: 'image_export_failed',
+        render: () => renderGeneographSvgExport({ pattern: geneoExportBackgroundPattern }), completed: () => 'export.svgStarted'
+    },
     pdf: {
         tag: 'PDF', icon: () => icon.file, errorCode: 'image_export_failed',
         render: session => renderGeneographPdfExport({ ...geneoPdfExportOptions, pattern: geneoExportBackgroundPattern }, session),
         completed: () => 'export.pdfStarted'
-    },
-    svg: {
-        tag: 'SVG', icon: () => icon.shape, errorCode: 'image_export_failed',
-        render: () => renderGeneographSvgExport({ pattern: geneoExportBackgroundPattern }), completed: () => 'export.svgStarted'
     }
 });
 

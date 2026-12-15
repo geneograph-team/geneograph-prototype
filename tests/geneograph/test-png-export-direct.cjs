@@ -449,7 +449,7 @@ async function runTest()
     ctx.renderGeneographBoardFileExport = async () => { renders.push('ggboard'); return output('ggboard', { width: 0 }); };
 
     let dialog = openDialog();
-    assert.deepEqual(dialog.form.radios.map(input => input.value), ['ggboard', 'png', 'pdf', 'svg']);
+    assert.deepEqual(dialog.form.radios.map(input => input.value), ['ggboard', 'png', 'svg', 'pdf']);
     assert.equal(dialog.form.querySelector('input[name="format"]:checked').value, 'png', 'PNG is the first-time format');
     assert.equal(dialog.submit.disabled, true, 'Export waits for the prepared file');
     await settle();

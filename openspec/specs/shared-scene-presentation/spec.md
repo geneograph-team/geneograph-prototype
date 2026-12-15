@@ -282,7 +282,7 @@ A sticky SHALL be able to link to a project note of the same project. The sticky
 
 ### Requirement: One dialog exports a canvas
 
-Every canvas export entry point SHALL open one Export canvas dialog that offers the editable `.ggboard` file, PNG, PDF and SVG as a labelled single choice with a non-color selection indicator and a format-specific export action. It SHALL open on the last exported format, or PNG when there is none.
+Every canvas export entry point SHALL open one Export canvas dialog that offers the editable `.ggboard` file, PNG, SVG and PDF, in that order, as a labelled single choice with a non-color selection indicator and a format-specific export action. It SHALL open on the last exported format, or PNG when there is none.
 
 #### Scenario: A user previews and exports a format
 
