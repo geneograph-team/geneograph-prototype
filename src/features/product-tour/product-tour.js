@@ -527,14 +527,11 @@ function geneoTourPrepare(index)
         else if (state.geneoView !== 'board' || state.selectedGeneoBoardId !== 'gb1'
             || !main.querySelector('.geneo-editor'))
         {
-            state.geneoInspectorCollapsed = false;
             openGeneographBoard('gb1');
         }
         else
         {
-            const needsRender = state.geneoInspectorCollapsed
-                || state.selectedGeneoNodeId || state.selectedGeneoConnectionId;
-            state.geneoInspectorCollapsed = false;
+            const needsRender = state.selectedGeneoNodeId || state.selectedGeneoConnectionId;
             if (state.selectedGeneoNodeId || state.selectedGeneoConnectionId)
                 selectGeneographCanvas();
             if (needsRender) renderGeneographEditorPreserveScroll({

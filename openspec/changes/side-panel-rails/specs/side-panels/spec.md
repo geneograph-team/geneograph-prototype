@@ -2,7 +2,7 @@
 
 ### Requirement: Side panels fold to rails
 
-Above the tablet breakpoint, the navigation sidebar and the details panel of Family Tree, People, People review, Albums, Archive and Places SHALL each be either pinned (shown at full width in the layout) or folded to a 56 px rail. A folded side SHALL open over the content without moving it. The Projects views (project library and project overview) SHALL always show the full navigation sidebar without a pin. At or below the tablet breakpoint, and while the guided tour is open, the existing layouts SHALL apply.
+Above the tablet breakpoint, the navigation sidebar and the details panel of Family Tree, People, People review, Albums, Archive, Places and Geneograph SHALL each be either pinned (shown at full width in the layout) or folded to a 56 px rail. A folded side SHALL open over the content without moving it. The Projects views (project library and project overview) SHALL always show the full navigation sidebar without a pin. At or below the tablet breakpoint, and while the guided tour is open, the existing layouts SHALL apply.
 
 #### Scenario: Opening a folded side
 
@@ -11,6 +11,12 @@ Above the tablet breakpoint, the navigation sidebar and the details panel of Fam
 - **AND** it SHALL close when the pointer leaves, unless a control inside has keyboard focus, or a menu or dialog it opened is open
 - **AND** Escape SHALL close it and return focus to the rail
 - **AND** picking a destination in the navigation sidebar SHALL close it
+
+#### Scenario: Geneograph inspector
+
+- **WHEN** the Geneograph inspector is folded
+- **THEN** its rail and its hover peek SHALL start below the board toolbar
+- **AND** tool settings and messages SHALL keep clear of the rail instead of the full inspector width
 
 #### Scenario: Right rail content
 

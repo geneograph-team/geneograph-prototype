@@ -87,11 +87,6 @@ function expandMobileDetailTarget()
         state.placesInspectorCollapsed = false;
         renderPlaces();
     }
-    else if (state.activeModule === 'Geneograph' && state.geneoInspectorCollapsed)
-    {
-        state.geneoInspectorCollapsed = false;
-        renderGeneographEditorPreserveScroll();
-    }
 }
 
 function closeMobileSurface(restoreFocus = true)

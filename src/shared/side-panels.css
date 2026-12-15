@@ -124,7 +124,7 @@
     }
 
     /* Details rail */
-    html:not(.geneo-tour-open) body.side-right-rail:not(.mobile-details-open) :is(.tree-workspace, .people-layout, .albums-shell, .archive-shell, .places-shell, .app-review-shell):has(> .side-panel) {
+    html:not(.geneo-tour-open) body.side-right-rail:not(.mobile-details-open) :is(.tree-workspace, .people-layout, .albums-shell, .archive-shell, .places-shell, .app-review-shell, .geneo-editor-main):has(> .side-panel) {
         grid-template-columns: minmax(0, 1fr) var(--side-rail-width);
     }
 
@@ -158,6 +158,14 @@
         overflow-y: auto;
         border-left: 1px solid var(--border-default);
         background: var(--surface-sidebar);
+    }
+}
+
+/* Between the tablet and laptop widths the Geneograph inspector already
+   floats over the canvas, so its rail keeps that position. */
+@media (min-width: 901px) and (max-width: 1180px) {
+    html:not(.geneo-tour-open) body.side-right-rail:not(.mobile-details-open) .geneo-editor-main > .side-panel {
+        position: absolute;
     }
 }
 

@@ -12,17 +12,7 @@ function renderGeneographInspectorHeader(
 
     return `
         <div class="geneo-inspector-header">
-          <button
-            class="
-              people-collapse-button
-              people-sidebar-toggle-icon
-            "
-            type="button"
-            data-geneo-inspector-toggle
-            aria-label="${escapeHtml(geneoText('inspector.collapse'))}"
-            aria-expanded="true">
-            ${icon.doublechevronSidebar}
-          </button>
+          ${sidePanelPinButton('people-collapse-button people-sidebar-toggle-icon')}
 
           <div
             class="
@@ -60,10 +50,10 @@ function renderGeneographInspectorHeader(
           </div>
           ${node ? `<div class="geneo-inspector-header-actions">
             <button type="button" data-geneo-header-rename aria-label="${escapeHtml(`${geneoText('inspector.renameLayer')}: ${title}`)}" title="${escapeHtml(geneoText('inspector.renameLayer'))}">${icon.edit}</button>
-            ${entityType === 'node' ? `<button type="button" data-geneo-header-lock aria-label="${escapeHtml(`${node.locked ? geneoText('inspector.unlockLayer') : geneoText('inspector.lockLayer')}: ${title}`)}" title="${escapeHtml(node.locked ? geneoText('inspector.unlockLayer') : geneoText('inspector.lockLayer'))}" aria-pressed="${node.locked ? 'true' : 'false'}">${node.locked ? icon.lock : icon.unlock}</button>` : ''}
-            <button type="button" data-geneo-header-visible aria-label="${escapeHtml(`${node.visible ? geneoText('inspector.hideLayer') : geneoText('inspector.showLayer')}: ${title}`)}" title="${escapeHtml(node.visible ? geneoText('inspector.hideLayer') : geneoText('inspector.showLayer'))}" aria-pressed="${node.visible ? 'true' : 'false'}">${node.visible ? icon.eye : icon.eyeOff}</button>
+            ${entityType === 'node' ? `<button type="button" data-geneo-header-lock data-side-rail-action aria-label="${escapeHtml(`${node.locked ? geneoText('inspector.unlockLayer') : geneoText('inspector.lockLayer')}: ${title}`)}" title="${escapeHtml(node.locked ? geneoText('inspector.unlockLayer') : geneoText('inspector.lockLayer'))}" aria-pressed="${node.locked ? 'true' : 'false'}">${node.locked ? icon.lock : icon.unlock}</button>` : ''}
+            <button type="button" data-geneo-header-visible data-side-rail-action aria-label="${escapeHtml(`${node.visible ? geneoText('inspector.hideLayer') : geneoText('inspector.showLayer')}: ${title}`)}" title="${escapeHtml(node.visible ? geneoText('inspector.hideLayer') : geneoText('inspector.showLayer'))}" aria-pressed="${node.visible ? 'true' : 'false'}">${node.visible ? icon.eye : icon.eyeOff}</button>
           </div>` : entityType === 'board' ? `<div class="geneo-inspector-header-actions">
-            <button type="button" data-geneo-settings aria-label="${escapeHtml(geneoText('inspector.editBoard'))}" title="${escapeHtml(geneoText('inspector.editBoard'))}">${icon.edit}</button>
+            <button type="button" data-geneo-settings data-side-rail-action aria-label="${escapeHtml(geneoText('inspector.editBoard'))}" title="${escapeHtml(geneoText('inspector.editBoard'))}">${icon.edit}</button>
           </div>` : extraActions}
         </div>
       `;
@@ -849,27 +839,6 @@ function renderGeneoCardDefaultAppearance()
 
 function renderGeneographInspector()
 {
-    if (state.geneoInspectorCollapsed)
-    {
-        return `
-          <aside class="geneo-inspector collapsed">
-            <button
-              class="
-                people-collapse-button
-                person-sidebar-restore-button
-                sidebar-toggle-icon
-                sidebar-toggle-icon-restore
-              "
-              type="button"
-              data-geneo-inspector-toggle
-              aria-label="${escapeHtml(geneoText('inspector.open'))}"
-              aria-expanded="false">
-              ${icon.doublechevronSidebar}
-            </button>
-          </aside>
-        `;
-    }
-
     const selectedNodes =
         selectedGeneographNodes();
 
@@ -981,7 +950,7 @@ function renderGeneographInspector()
       `;
 
     return `
-        <aside class="geneo-inspector">
+        <aside class="geneo-inspector side-panel">
           <div class="geneo-inspector-body">
             ${renderGeneographInspectorHeader(
                 geneoBoardDisplayTitle(board),
@@ -1524,7 +1493,7 @@ function renderGeneographMultiSelectionInspector(
       </div>`;
 
     return `
-        <aside class="geneo-inspector">
+        <aside class="geneo-inspector side-panel">
           <div class="geneo-inspector-body">
             ${renderGeneographInspectorHeader(
                 geneoText('inspector.countItemsSelected', { count: labels.length }),
@@ -2292,7 +2261,7 @@ function renderGeneographNodeInspector(
       `;
 
     return `
-        <aside class="geneo-inspector">
+        <aside class="geneo-inspector side-panel">
           <div class="geneo-inspector-body">
             ${renderGeneographInspectorHeader(
                 geneoNodeTitle(node),
@@ -2514,7 +2483,7 @@ function renderGeneographConnectionInspector(
       `;
 
     return `
-        <aside class="geneo-inspector" data-geneo-inspector-connection="${escapeHtml(connection.id)}" tabindex="0">
+        <aside class="geneo-inspector side-panel" data-geneo-inspector-connection="${escapeHtml(connection.id)}" tabindex="0">
           <div class="geneo-inspector-body">
             ${renderGeneographInspectorHeader(
                 geneoConnectionLabel(

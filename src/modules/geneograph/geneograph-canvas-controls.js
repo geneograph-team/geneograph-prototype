@@ -394,7 +394,9 @@ function placeGeneographToolPanel(panel, anchor)
     const canvas = editor?.querySelector('.geneo-canvas-viewport');
     if (!panel || !anchor || !canvas || window.innerWidth <= BREAKPOINTS.tablet) return;
     const origin = editor.getBoundingClientRect().left;
-    const inspector = editor.querySelector('.geneo-inspector')?.getBoundingClientRect();
+    // A folded inspector only takes its rail's width from the canvas.
+    const inspector = (document.body.classList.contains('side-right-rail') ? sidePanelRuntime.rail
+        : editor.querySelector('.geneo-inspector'))?.getBoundingClientRect();
     const right = Math.min(canvas.getBoundingClientRect().right, inspector?.width ? inspector.left : Infinity) - origin;
     const left = anchor.getBoundingClientRect().left - origin;
     panel.style.left = `${Math.max(12, Math.min(left, right - panel.offsetWidth - 12))}px`;

@@ -6,20 +6,10 @@
     overflow-y: auto;
 }
 
-.geneo-inspector.collapsed {
-    width: var(--inspector-collapsed-width);
-    min-width: var(--inspector-collapsed-width);
-    overflow: hidden;
-    display: grid;
-    place-items: start center;
-    padding-top: var(--space-4);
-}
-
 /* Below laptop width the inspector floats over the canvas instead of
    taking a column from it, so the board keeps most of the width. */
 @media (max-width: 1180px) {
-    .geneo-editor-main,
-    .geneo-editor-main.inspector-collapsed {
+    .geneo-editor-main {
         grid-template-columns: minmax(0, 1fr);
     }
 
@@ -32,12 +22,6 @@
         width: min(var(--inspector-width), 90vw);
         min-width: 0;
         box-shadow: -14px 0 36px color-mix(in srgb, var(--gg-scrim) 35%, transparent);
-    }
-
-    .geneo-editor-main > .geneo-inspector.collapsed {
-        width: var(--inspector-collapsed-width);
-        min-width: var(--inspector-collapsed-width);
-        box-shadow: none;
     }
 }
 
@@ -64,8 +48,8 @@ html.geneo-panels-hidden .geneo-editor-main {
         --geneo-toast-right: var(--inspector-width);
     }
 
-    body:has(.geneo-editor-main.inspector-collapsed) {
-        --geneo-toast-right: var(--inspector-collapsed-width);
+    body.side-right-rail:has(.geneo-editor-main) {
+        --geneo-toast-right: var(--side-rail-width);
     }
 
     html.geneo-panels-hidden body:has(.geneo-editor-main) {

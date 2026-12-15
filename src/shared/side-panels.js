@@ -28,7 +28,20 @@ const SIDE_PANEL_SECTION_ICONS = Object.freeze({
     albums: 'folder',
     people: 'people',
     names: 'text',
-    events: 'calendar'
+    events: 'calendar',
+    // Geneograph inspector sections, keyed without their context prefix.
+    appearance: 'palette',
+    cardAppearance: 'palette',
+    card: 'profile',
+    personCards: 'profile',
+    connectionDefaults: 'link',
+    relationship: 'kinship',
+    content: 'text',
+    arrange: 'alignCenterHorizontal',
+    selection: 'cursorSelect',
+    familyTreeLink: 'tree',
+    noteLink: 'note',
+    imageSource: 'image'
 });
 
 const sidePanelRuntime = {
@@ -255,6 +268,9 @@ function renderSidePanelRail()
         ...actions.map(action => `${action.label}|${action.pressed}|${action.favourite}|${action.icon}`),
         ...sections.map(section => `${section.id}|${section.title}|${section.meta}`)].join('\n');
     rail.hidden = false;
+    // The rail starts where the panel starts, below a module toolbar such as Geneograph's.
+    const top = `${Math.max(0, Math.round(panel.getBoundingClientRect().top - workspace.getBoundingClientRect().top))}px`;
+    if (rail.style.top !== top) rail.style.top = top;
     if (signature !== sidePanelRuntime.railSignature)
     {
         sidePanelRuntime.railSignature = signature;
@@ -268,7 +284,7 @@ function renderSidePanelRail()
             {
                 const label = section.meta ? `${section.title}: ${section.meta}` : section.title;
                 const badge = section.count && section.count !== '0' ? `<b aria-hidden="true">${escapeHtml(section.count)}</b>` : '';
-                return `<button class="side-rail-button${section.count === '0' ? ' is-empty' : ''}" type="button" data-side-rail-section="${index}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${icon[SIDE_PANEL_SECTION_ICONS[section.id]] ?? icon.info}${badge}</button>`;
+                return `<button class="side-rail-button${section.count === '0' ? ' is-empty' : ''}" type="button" data-side-rail-section="${index}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${icon[SIDE_PANEL_SECTION_ICONS[section.id.split(':').pop()]] ?? icon.info}${badge}</button>`;
             }).join('')}`;
     }
     const thumbnailButton = rail.querySelector('.side-rail-thumbnail');

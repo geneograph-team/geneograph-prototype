@@ -50,46 +50,6 @@ const ctxPanel = geneoMoveAlignmentContextWithDiagnosticsBody({ nodes: [{ id: 'i
 assert.deepEqual(ctxPanel.targets.map(t => t.id), ['other'], 'panel descendants and parent panels excluded');
 `)(assert);
 
-// B1: In-place toggleGeneographInspector toggles state/classes/DOM without triggering full boardRender.
-new Function('assert', section(editorViewSrc, 'toggleGeneographInspector', 'refreshGeneographRouteInspector') + `
-let fullRenders = 0;
-let bound = 0;
-let sceneRequests = 0;
-let focusCount = 0;
-let popoverClosed = 0;
-const classSet = new Set();
-const toggleBtn = { closest: sel => sel === '[data-geneo-inspector-toggle]' ? toggleBtn : null, focus: () => { focusCount++; } };
-const inspectorEl = {
-    _html: '',
-    set outerHTML(v) { this._html = v; nextEl = { querySelector: sel => sel === '[data-geneo-inspector-toggle]' ? toggleBtn : null }; }
-};
-let nextEl = null;
-const editorMain = {
-    classList: { toggle: (cls, force) => { if (force) classSet.add(cls); else classSet.delete(cls); } },
-    querySelector: sel => sel === '.geneo-inspector' ? (nextEl || inspectorEl) : null
-};
-const main = { querySelector: sel => sel === '.geneo-editor-main' ? editorMain : null };
-const document = { activeElement: toggleBtn };
-const state = { geneoInspectorCollapsed: false };
-const geneoPaintRuntime = { popover: {} };
-const closeGeneoPaintPopover = () => { popoverClosed++; };
-const selectedGeneographBoard = () => ({ id: 'b1', diagram: {} });
-const renderGeneographEditorPreserveScroll = () => { fullRenders++; };
-const renderGeneographInspector = () => '<aside class="geneo-inspector collapsed"></aside>';
-const bindGeneographEditor = () => { bound++; };
-const placeGeneographToolPanels = () => {};
-const geneoRequestSceneVisibility = () => { sceneRequests++; };
-const appPerf = { geneoAction: (name, fn) => { assert.equal(name, 'inspectorToggle'); return fn(); } };
-toggleGeneographInspector();
-assert.equal(state.geneoInspectorCollapsed, true);
-assert.equal(classSet.has('inspector-collapsed'), true);
-assert.equal(fullRenders, 0, 'in-place inspector toggle must not trigger full boardRender');
-assert.equal(bound, 1);
-assert.equal(sceneRequests, 1);
-assert.equal(popoverClosed, 1);
-assert.equal(focusCount, 1);
-`)(assert);
-
 // B2: Multi-node move-group stays on retained fast-commit path inside bounds and falls back outside bounds.
 new Function('assert', section(pointerSrc, 'endGeneographObjectDragBody', 'commitGeneoInlineEdit') + `
 let fullRenders = 0;
@@ -360,7 +320,7 @@ const document = {
     activeElement: null,
     createElement: () => ({ content: {}, set innerHTML(_) { this.content.firstElementChild = { hasAttribute: () => false, setAttribute() {}, insertAdjacentHTML() {}, replaceWith() {} }; } })
 };
-const state = { geneoTool: 'select', geneoZoom: 100, language: 'en', geneoInspectorCollapsed: false };
+const state = { geneoTool: 'select', geneoZoom: 100, language: 'en' };
 const geneoHistoryRuntime = { undo: [{}], redo: [] };
 const geneoCanvasRuntime = { bounds: { left: 0, top: 0, right: 1000, bottom: 1000 } };
 const geneoPaintRuntime = { popover: null };
@@ -500,7 +460,6 @@ const state = {
     activeModule: 'Geneograph',
     geneoView: 'board',
     geneoItemFilter: { status: 'all' },
-    geneoInspectorCollapsed: true,
     geneoInlineEditNodeId: null,
     selectedGeneoNodeId: null,
     selectedGeneoConnectionId: 'c-new',
@@ -509,8 +468,10 @@ const state = {
 const board = { id: 'b1', diagram: { nodes: [], connections: [{ id: 'c-new' }] } };
 const sidebarEl = { scrollTop: 0 };
 const sidebar = { querySelector: sel => sel === '.geneo-sidebar' ? sidebarEl : null, querySelectorAll: () => [] };
-const inspector = { scrollTop: 0 };
+const inspector = { scrollTop: 0, set outerHTML(_v) {} };
 const stage = { querySelector: () => null, querySelectorAll: () => [] };
+const renderGeneographInspector = () => '<aside class="geneo-inspector side-panel"></aside>';
+const bindGeneographEditor = () => {};
 const editorMain = { querySelector: sel => sel === '.geneo-sidebar' ? sidebar : sel === '.geneo-inspector' ? inspector : sel === '[data-geneo-stage]' ? stage : null };
 const main = { querySelector: sel => sel === '.geneo-editor-main' ? editorMain : sel === '[data-geneo-stage]' ? stage : sel === '.geneo-inspector' ? inspector : null };
 const document = { activeElement: null };
@@ -604,4 +565,4 @@ geneoSetNodeField(panel, 'title', 'New title');
 assert.deepEqual([panel.name, panel.title], ['', 'New title']);
 `)(assert);
 
-console.log('Geneograph editor responsiveness: inspectorToggle, multi-node fast commit, midpoint alignment, nativeOnly cache, wheel zoom, marquee/selection, #542 retained helpers and layerSearch passed.');
+console.log('Geneograph editor responsiveness: multi-node fast commit, midpoint alignment, nativeOnly cache, wheel zoom, marquee/selection, #542 retained helpers and layerSearch passed.');

@@ -500,10 +500,6 @@
     grid-template-columns: minmax(0, 1fr) var(--inspector-width);
 }
 
-.geneo-editor-main.inspector-collapsed {
-    grid-template-columns: minmax(0, 1fr) var(--inspector-collapsed-width);
-}
-
 .geneo-canvas-viewport {
     position: relative;
     min-width: 0;

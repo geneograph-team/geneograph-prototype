@@ -9,6 +9,7 @@
 - [x] 1.7 Projects views (library and overview) always keep the full sidebar, without a pin
 - [x] 1.8 Rail quick actions mirror the panel's edit and favourite buttons (person, photo, Archive file, folder and source, place)
 - [x] 1.9 Closed Notes editor uses the shared rail look with open and star
+- [x] 1.10 Geneograph inspector uses the shared pin, rail and hover peek below its toolbar; its own collapse state and strings removed
 
 ## 2. Strings and checks
 

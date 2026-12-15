@@ -414,7 +414,7 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
         ${renderGeneoConnectionToolPanel()}
         ${renderGeneoCreationToolPanel('drawing')}
         ${renderGeneoCreationToolPanel('shape')}
-        <div class="geneo-editor-main ${state.geneoInspectorCollapsed ? 'inspector-collapsed' : ''}"><div class="geneo-canvas-viewport" data-geneo-canvas-viewport style="--geneo-canvas-background:${escapeHtml(geneoPaintCssColor(diagram.canvas.backgroundPaint))}"><div class="geneo-canvas-wrap" data-geneo-canvas-wrap><div class="geneo-board-space pattern-${escapeHtml(diagram.canvas.backgroundPattern)}" style="width:${bounds.width * zoom}px;height:${bounds.height * zoom}px;background-size:${GENEO_GRID_SIZE * zoom * gridStep}px ${GENEO_GRID_SIZE * zoom * gridStep}px;background-position:${gridOriginX}px ${gridOriginY}px"><div class="${stageClasses}" data-geneo-stage style="width:${bounds.width}px;height:${bounds.height}px;transform:scale(${zoom})">
+        <div class="geneo-editor-main"><div class="geneo-canvas-viewport" data-geneo-canvas-viewport style="--geneo-canvas-background:${escapeHtml(geneoPaintCssColor(diagram.canvas.backgroundPaint))}"><div class="geneo-canvas-wrap" data-geneo-canvas-wrap><div class="geneo-board-space pattern-${escapeHtml(diagram.canvas.backgroundPattern)}" style="width:${bounds.width * zoom}px;height:${bounds.height * zoom}px;background-size:${GENEO_GRID_SIZE * zoom * gridStep}px ${GENEO_GRID_SIZE * zoom * gridStep}px;background-position:${gridOriginX}px ${gridOriginY}px"><div class="${stageClasses}" data-geneo-stage style="width:${bounds.width}px;height:${bounds.height}px;transform:scale(${zoom})">
           ${renderGeneographConnectors()}<div class="geneo-panel-draft" data-geneo-panel-draft hidden><span data-geneo-panel-draft-size></span></div><div class="geneo-selection-marquee" data-geneo-marquee hidden></div><div class="geneo-alignment-guides" aria-hidden="true"><div class="geneo-alignment-guide vertical" data-geneo-align-x hidden></div><div class="geneo-alignment-guide horizontal" data-geneo-align-y hidden></div></div>
           </div></div></div><div class="geneo-zoom-overlay canvas-zoom"><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="out" aria-label="${escapeHtml(geneoText('editor.zoomOut'))}" title="${escapeHtml(geneoText('editor.zoomOut'))}">${icon.zoomOut}</button><span class="geneo-zoom-value zoom-value">${geneoDisplayZoom()}%</span><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="in" aria-label="${escapeHtml(geneoText('editor.zoomIn'))}" title="${escapeHtml(geneoText('editor.zoomIn'))}">${icon.zoomIn}</button><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="fit" aria-label="${escapeHtml(geneoText('editor.fitBoard'))}" title="${escapeHtml(geneoText('editor.fitBoard'))}">${icon.fitView}</button><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="center" aria-label="${escapeHtml(geneoText('editor.centerBoard'))}" title="${escapeHtml(geneoText('editor.centerBoard'))}">${icon.home}</button><button class="geneo-zoom-button zoom-button" type="button" data-geneo-focus ${geneoSelectionFocusCenter(diagram) ? '' : 'disabled'} aria-label="${escapeHtml(geneoText('sidebar.locateOnCanvas'))}" title="${escapeHtml(geneoText('sidebar.locateOnCanvas'))}">${icon.mapCenter}</button>${renderGeneographPanelsButton()}<button class="geneo-zoom-button zoom-button" type="button" data-geneo-fullscreen aria-label="${escapeHtml(geneoText(isGeneographFullscreenActive() ? 'editor.exitFullScreen' : 'editor.enterFullScreen'))}" title="${escapeHtml(geneoText(isGeneographFullscreenActive() ? 'editor.exitFullScreen' : 'editor.enterFullScreen'))}" aria-pressed="${isGeneographFullscreenActive() ? 'true' : 'false'}">${isGeneographFullscreenActive() ? icon.fullscreenExit : icon.expand}</button></div></div>${renderGeneographInspector()}</div>
           </section>`;
@@ -501,7 +501,7 @@ function refreshGeneographSelection(action, { force = false } = {})
         const measure = (stageName, fn) => typeof appPerf === 'undefined' || !appPerf.geneoMeasure
             ? fn() : appPerf.geneoMeasure(stageName, fn);
         const focused = document.activeElement;
-        const inspectorScroll = !state.geneoInspectorCollapsed ? inspector.scrollTop : 0;
+        const inspectorScroll = inspector.scrollTop;
         const sidebarEl = sidebar.querySelector('.geneo-sidebar');
         const sidebarScroll = sidebarEl?.scrollTop || 0;
         closeGeneographObjectContextMenu();
@@ -563,18 +563,15 @@ function refreshGeneographSelection(action, { force = false } = {})
                 if (needConnections) geneoConnectionDisclosureSelection.set(board.id, new Set(connections));
             }
         });
-        if (!state.geneoInspectorCollapsed)
+        const markup = measure('markup', () => renderGeneographInspector());
+        const next = measure('dom', () =>
         {
-            const markup = measure('markup', () => renderGeneographInspector());
-            const next = measure('dom', () =>
-            {
-                inspector.outerHTML = markup;
-                return main.querySelector('.geneo-inspector');
-            });
-            measure('binding', () => bindGeneographEditor(next));
-            if (inspectorScroll) next.scrollTop = inspectorScroll;
-            if (focused === inspector && next.hasAttribute('tabindex')) next.focus({ preventScroll: true });
-        }
+            inspector.outerHTML = markup;
+            return main.querySelector('.geneo-inspector');
+        });
+        measure('binding', () => bindGeneographEditor(next));
+        if (inspectorScroll) next.scrollTop = inspectorScroll;
+        if (focused === inspector && next.hasAttribute('tabindex')) next.focus({ preventScroll: true });
         if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
         rememberGeneographSelection(stage, board.diagram);
         if (typeof updateGeneographFocusButton === 'function') updateGeneographFocusButton();
@@ -584,41 +581,6 @@ function refreshGeneographSelection(action, { force = false } = {})
     };
     if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return refresh();
     return appPerf.geneoAction(action, refresh);
-}
-
-function toggleGeneographInspector()
-{
-    const toggle = () =>
-    {
-        const board = selectedGeneographBoard();
-        const editorMain = main.querySelector('.geneo-editor-main');
-        const inspector = editorMain?.querySelector('.geneo-inspector');
-        if (!board || !editorMain || !inspector)
-        {
-            state.geneoInspectorCollapsed = !state.geneoInspectorCollapsed;
-            renderGeneographEditorPreserveScroll({ action: 'inspectorToggle' });
-            return;
-        }
-        const focused = document.activeElement;
-        const focusToggle = Boolean(focused?.closest?.('[data-geneo-inspector-toggle]'));
-        if (typeof geneoPaintRuntime !== 'undefined' && geneoPaintRuntime.popover && typeof closeGeneoPaintPopover === 'function')
-            closeGeneoPaintPopover({ restoreFocus: false });
-        state.geneoInspectorCollapsed = !state.geneoInspectorCollapsed;
-        editorMain.classList.toggle('inspector-collapsed', state.geneoInspectorCollapsed);
-        inspector.outerHTML = renderGeneographInspector();
-        const next = editorMain.querySelector('.geneo-inspector');
-        if (next)
-        {
-            bindGeneographEditor(next);
-        }
-        if (focusToggle) next?.querySelector('[data-geneo-inspector-toggle]')?.focus({ preventScroll: true });
-        placeGeneographToolPanels();
-        if (typeof geneoRequestSceneVisibility === 'function') geneoRequestSceneVisibility();
-        if (typeof geneoImageCropRuntime !== 'undefined' && geneoImageCropRuntime && typeof geneoPositionImageCropToolbar === 'function')
-            requestAnimationFrame(geneoPositionImageCropToolbar);
-    };
-    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return toggle();
-    return appPerf.geneoAction('inspectorToggle', toggle);
 }
 
 function refreshGeneographRouteInspector(connectionId)
@@ -792,7 +754,7 @@ function updateGeneographUndoRedoDisabled()
 function refreshGeneographInspectorOnly(editorMain = main.querySelector('.geneo-editor-main'))
 {
     const inspector = editorMain?.querySelector('.geneo-inspector');
-    if (!inspector || state.geneoInspectorCollapsed) return;
+    if (!inspector) return;
     if (typeof geneoPaintRuntime !== 'undefined' && geneoPaintRuntime.popover && typeof closeGeneoPaintPopover === 'function')
         closeGeneoPaintPopover({ restoreFocus: false });
     const measure = (stageName, fn) => typeof appPerf === 'undefined' || !appPerf.geneoMeasure
