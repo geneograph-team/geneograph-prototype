@@ -401,6 +401,8 @@ function drawGeneographPdfSheets(picture, layout, { width, height, paper })
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(total.width * ratio));
     canvas.height = Math.max(1, Math.round(total.height * ratio));
+    // The preview's real size: pages at 96 dpi.
+    canvas.dataset.realScale = String(96 / 72 / ratio);
     const context = canvas.getContext('2d');
     context.imageSmoothingQuality = 'high';
     context.scale(ratio, ratio);

@@ -1245,8 +1245,20 @@
       "transparent": "Transparent"
     },
     "patternHelp": "Include the canvas dots or grid.",
+    "groups": {
+      "picture": "Picture",
+      "title": "Title",
+      "frame": "Frame"
+    },
+    "zoom": {
+      "out": "Zoom out",
+      "in": "Zoom in",
+      "fit": "Fit",
+      "actual": "Actual size",
+      "help": "Preview. Scroll or press plus and minus to zoom, drag to move."
+    },
     "frame": {
-      "label": "Frame",
+      "style": "Frame style",
       "kinds": {
         "none": "None",
         "line": "Thin line",

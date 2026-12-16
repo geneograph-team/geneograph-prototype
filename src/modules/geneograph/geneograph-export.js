@@ -482,7 +482,7 @@ function geneoExportDecorationLayout(width, height, scale, decoration)
 
 // The title and frame as drawing elements, placed from (`x`, `y`), the image's
 // top left. PNG paints the same elements, so every format shows the same frame.
-function geneoExportDecoration(layout, paper, x = 0, y = 0)
+function geneoExportDecoration(layout, paper, x = 0, y = 0, prefix = 'geneo-export-frame')
 {
     const defs = [];
     const elements = [];
@@ -521,7 +521,7 @@ function geneoExportDecoration(layout, paper, x = 0, y = 0)
         ];
         for (const [side, corners, [x1, y1, x2, y2], tone, opacity] of sides)
         {
-            const id = `geneo-export-frame-${side}`;
+            const id = `${prefix}-${side}`;
             const gradient = geneoSvgElement('linearGradient', {
                 id, gradientUnits: 'userSpaceOnUse', x1: x + x1, y1: y + y1, x2: x + x2, y2: y + y2
             });

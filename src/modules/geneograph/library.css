@@ -303,10 +303,10 @@
         var(--text-tertiary);
 }
 
-/* Export canvas (#866): the prepared file on the left, formats on the right. */
+/* Export canvas (#866): the prepared file beside the formats, every setting below both. */
 .modal.geneo-export-modal {
     display: flex;
-    width: min(100%, 980px);
+    width: min(100%, 1080px);
     overflow: hidden;
 }
 
@@ -320,32 +320,130 @@
 .geneo-export-modal .modal-body {
     display: grid;
     flex: 1 1 auto;
-    grid-template-columns: minmax(0, 1fr) 340px;
+    align-content: start;
     gap: var(--space-5);
     min-height: 0;
     overflow-y: auto;
 }
 
-.geneo-export-preview {
+.geneo-export-top {
     display: grid;
-    place-items: center;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: var(--space-5);
+    align-items: start;
+}
+
+.geneo-export-preview {
+    position: relative;
     min-width: 0;
     height: 420px;
-    padding: var(--space-4);
+    overflow: hidden;
     border: 1px solid var(--border-default);
     border-radius: var(--radius-md);
     background: var(--surface-workspace);
+    touch-action: none;
 }
 
-.geneo-export-preview canvas {
+.geneo-export-preview:focus-visible {
+    outline: var(--control-focus-width) solid var(--control-focus-color);
+    outline-offset: 2px;
+}
+
+.geneo-export-preview.is-movable {
+    cursor: grab;
+}
+
+.geneo-export-preview.is-movable:active {
+    cursor: grabbing;
+}
+
+.geneo-export-preview-stage {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: var(--space-4);
+}
+
+.geneo-export-preview-stage.is-picture {
+    inset: auto;
     display: block;
-    max-width: 100%;
-    max-height: 386px;
-    outline: 1px solid var(--border-default);
+    padding: 0;
 }
 
-.geneo-export-preview canvas.is-pages {
+.geneo-export-preview-stage canvas,
+.geneo-export-preview-stage img {
+    display: block;
+    max-width: none;
+    outline: 1px solid var(--border-default);
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.geneo-export-preview-stage .is-pages {
     outline: 0;
+}
+
+.geneo-export-zoom {
+    position: absolute;
+    right: var(--space-3);
+    bottom: var(--space-3);
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    background: var(--surface-card);
+    box-shadow: var(--shadow-soft);
+}
+
+.geneo-export-zoom[hidden] {
+    display: none;
+}
+
+.geneo-export-zoom button {
+    display: grid;
+    place-items: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.geneo-export-zoom button:hover:not(:disabled) {
+    background: var(--surface-card-hover);
+}
+
+.geneo-export-zoom button:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+.geneo-export-zoom button:focus-visible {
+    outline: var(--control-focus-width) solid var(--control-focus-color);
+    outline-offset: 1px;
+}
+
+.geneo-export-zoom button svg {
+    width: 18px;
+    height: 18px;
+}
+
+.geneo-export-zoom output {
+    min-width: 48px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    text-align: center;
 }
 
 .geneo-export-modal .button.primary:disabled {
@@ -382,12 +480,48 @@
     width: 100%;
 }
 
-.geneo-export-result,
-.geneo-export-options {
+.geneo-export-result {
     display: grid;
     align-content: start;
     gap: var(--space-4);
     min-width: 0;
+}
+
+.geneo-export-settings {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--border-default);
+}
+
+.geneo-export-group {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.geneo-export-group-title {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.geneo-export-frame-swatch {
+    display: block;
+    width: 128px;
+    height: 128px;
+    overflow: hidden;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+}
+
+.geneo-export-frame-swatch svg {
+    display: block;
 }
 
 .geneo-export-formats {
@@ -516,7 +650,6 @@
     height: 12px;
 }
 
-.geneo-export-decoration,
 .geneo-export-title-fields {
     display: grid;
     gap: var(--space-3);
@@ -528,9 +661,8 @@
     gap: var(--space-3);
 }
 
-.geneo-export-options > .geneo-check[hidden],
-.geneo-export-options > .geneo-field[hidden],
-.geneo-export-decoration[hidden],
+.geneo-export-group > [hidden],
+.geneo-export-settings[hidden],
 .geneo-export-title-fields[hidden],
 .geneo-export-pdf-options[hidden],
 .geneo-export-pdf-options .geneo-field[hidden] {
@@ -573,17 +705,13 @@
 }
 
 @media (max-width: 900px) {
-    .geneo-export-modal .modal-body {
+    .geneo-export-top,
+    .geneo-export-settings {
         grid-template-columns: minmax(0, 1fr);
-        align-content: start;
     }
 
     .geneo-export-preview {
-        height: 260px;
-    }
-
-    .geneo-export-preview canvas {
-        max-height: 226px;
+        height: 300px;
     }
 }
 

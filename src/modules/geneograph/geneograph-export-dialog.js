@@ -123,39 +123,240 @@ function renderGeneographExportFormat(format, checked)
     </label>`;
 }
 
-function renderGeneographExportDecorationOptions(board)
+function renderGeneographExportSelect(name, values, selected, label)
 {
-    const title = geneoExportTitleChoice(board);
-    const select = (name, values, selected, label) => `<span class="common-select-shell">
+    return `<span class="common-select-shell">
             <select class="common-select" name="${name}">${values.map(value =>
                 `<option value="${value}" ${selected === value ? 'selected' : ''}>${escapeHtml(label(value))}</option>`).join('')}</select>
             <span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span>
         </span>`;
-    return `<div class="geneo-export-decoration" data-geneo-export-decoration>
-        <label class="geneo-field">
-            <span class="geneo-setting-label">${escapeHtml(geneoText('export.frame.label'))}</span>
-            ${select('frame', GENEO_EXPORT_FRAMES, geneoExportFrame, value => geneoText(`export.frame.kinds.${value}`))}
-        </label>
-        <label class="geneo-check">
-            <input type="checkbox" name="titleOn" ${title.on ? 'checked' : ''}>
-            <span>${escapeHtml(geneoText('export.heading.add'))}</span>
-        </label>
-        <div class="geneo-export-title-fields" data-geneo-export-title ${title.on ? '' : 'hidden'}>
-            <label class="geneo-field">
-                <span class="geneo-setting-label">${escapeHtml(geneoText('export.heading.text'))}</span>
-                <input class="geneo-input" type="text" name="titleText" maxlength="120" value="${escapeHtml(title.text)}" data-user-content>
+}
+
+// Every setting sits under the preview and formats, in three groups: the
+// picture (with the PDF pages), its title and its frame.
+function renderGeneographExportSettings(board, pdfHidden)
+{
+    const title = geneoExportTitleChoice(board);
+    const group = (name, content) => `<section class="geneo-export-group" aria-labelledby="geneoExportGroup-${name}">
+            <h3 class="geneo-export-group-title" id="geneoExportGroup-${name}">${escapeHtml(geneoText(`export.groups.${name}`))}</h3>
+            ${content}
+        </section>`;
+    return `<div class="geneo-export-settings" data-geneo-export-decoration>
+        ${group('picture', `${renderGeneographExportBackground()}
+            <label class="geneo-check" data-geneo-export-pattern>
+                <input type="checkbox" ${geneoExportBackgroundPattern ? 'checked' : ''}>
+                <span>${escapeHtml(geneoText('inspector.backgroundPattern'))}
+                    <small class="geneo-check-help">${escapeHtml(geneoText('export.patternHelp'))}</small>
+                </span>
             </label>
-            <label class="geneo-field">
-                <span class="geneo-setting-label">${escapeHtml(geneoText('export.heading.description'))}</span>
-                <input class="geneo-input" type="text" name="titleDescription" maxlength="200" value="${escapeHtml(title.description)}"
-                    placeholder="${escapeHtml(geneoText('export.heading.optional'))}" data-user-content>
+            ${renderGeneographPdfOptions(pdfHidden)}`)}
+        ${group('title', `<label class="geneo-check">
+                <input type="checkbox" name="titleOn" ${title.on ? 'checked' : ''}>
+                <span>${escapeHtml(geneoText('export.heading.add'))}</span>
             </label>
-            <label class="geneo-field">
-                <span class="geneo-setting-label">${escapeHtml(geneoText('export.heading.align'))}</span>
-                ${select('titleAlign', GENEO_EXPORT_TITLE_ALIGNS, title.align, value => geneoText(`export.heading.aligns.${value}`))}
+            <div class="geneo-export-title-fields" data-geneo-export-title ${title.on ? '' : 'hidden'}>
+                <label class="geneo-field">
+                    <span class="geneo-setting-label">${escapeHtml(geneoText('export.heading.text'))}</span>
+                    <input class="geneo-input" type="text" name="titleText" maxlength="120" value="${escapeHtml(title.text)}" data-user-content>
+                </label>
+                <label class="geneo-field">
+                    <span class="geneo-setting-label">${escapeHtml(geneoText('export.heading.description'))}</span>
+                    <input class="geneo-input" type="text" name="titleDescription" maxlength="200" value="${escapeHtml(title.description)}"
+                        placeholder="${escapeHtml(geneoText('export.heading.optional'))}" data-user-content>
+                </label>
+                <label class="geneo-field">
+                    <span class="geneo-setting-label">${escapeHtml(geneoText('export.heading.align'))}</span>
+                    ${renderGeneographExportSelect('titleAlign', GENEO_EXPORT_TITLE_ALIGNS, title.align,
+                        value => geneoText(`export.heading.aligns.${value}`))}
+                </label>
+            </div>`)}
+        ${group('frame', `<label class="geneo-field">
+                <span class="geneo-setting-label">${escapeHtml(geneoText('export.frame.style'))}</span>
+                ${renderGeneographExportSelect('frame', GENEO_EXPORT_FRAMES, geneoExportFrame, value => geneoText(`export.frame.kinds.${value}`))}
             </label>
-        </div>
+            <span class="geneo-export-frame-swatch" data-geneo-export-swatch aria-hidden="true"></span>`)}
     </div>`;
+}
+
+// A close look at the chosen frame's top left corner, drawn by the export itself.
+function drawGeneographExportFrameSwatch(host, frame)
+{
+    const size = 240;
+    const edge = frame === 'none' ? 0 : 26;
+    const svg = geneoSvgElement('svg', { viewBox: '0 0 96 96', width: '100%', height: '100%' });
+    const { defs, elements } = geneoExportDecoration({
+        frame, edge, title: null, side: 0, band: 0, width: size, height: size,
+        pictureWidth: size - edge * 2, pictureHeight: size - edge * 2, left: edge, top: edge
+    }, GENEO_EXPORT_WHITE_PAINT, 0, 0, 'geneo-export-swatch');
+    const gradients = geneoSvgElement('defs');
+    gradients.append(...defs);
+    svg.append(gradients, geneoSvgElement('rect', { width: size, height: size, fill: '#FFFFFF' }), ...elements);
+    host.replaceChildren(svg);
+}
+
+// The preview zooms and moves. 100% is the file's real size: image pixels for
+// PNG and SVG, the page at 96 dpi for PDF. Past the preview's own detail, PNG
+// and SVG show the file itself so it stays sharp. A new picture starts at Fit.
+function geneoExportPreviewViewer(frame, stage)
+{
+    const zoomOut = frame.querySelector('[data-geneo-export-zoom="out"]');
+    const zoomIn = frame.querySelector('[data-geneo-export-zoom="in"]');
+    const level = frame.querySelector('[data-geneo-export-zoom-level]');
+    const tools = frame.querySelector('[data-geneo-export-zoom-tools]');
+    const view = { picture: null, element: null, real: 1, blob: null, zoom: null, x: 0, y: 0, sharp: false };
+    const inset = 16;
+    const fit = () => Math.min((frame.clientWidth - inset * 2) / view.picture.width,
+        (frame.clientHeight - inset * 2) / view.picture.height, view.real);
+    const current = () => view.zoom ?? fit();
+    const limits = () => [Math.min(fit(), view.real), view.real * 4];
+    const place = () =>
+    {
+        if (!view.picture) return;
+        const zoom = current();
+        const width = view.picture.width * zoom;
+        const height = view.picture.height * zoom;
+        const clamp = (offset, size, room) => size <= room ? (room - size) / 2 : Math.min(0, Math.max(room - size, offset));
+        view.x = clamp(view.x, width, frame.clientWidth);
+        view.y = clamp(view.y, height, frame.clientHeight);
+        stage.style.left = `${view.x}px`;
+        stage.style.top = `${view.y}px`;
+        view.element.style.width = `${width}px`;
+        view.element.style.height = `${height}px`;
+        const [low, high] = limits();
+        level.textContent = `${i18nFormatNumber(Math.round(zoom / view.real * 100))}%`;
+        zoomOut.disabled = zoom <= low + 1e-6;
+        zoomIn.disabled = zoom >= high - 1e-6;
+        frame.classList.toggle('is-movable', width > frame.clientWidth || height > frame.clientHeight);
+        if (zoom > 1 && view.blob && !view.sharp) sharpen();
+    };
+    const zoomTo = (zoom, x = frame.clientWidth / 2, y = frame.clientHeight / 2) =>
+    {
+        if (!view.picture) return;
+        const [low, high] = limits();
+        const before = current();
+        const next = Math.min(high, Math.max(low, zoom));
+        view.x = x - (x - view.x) * next / before;
+        view.y = y - (y - view.y) * next / before;
+        view.zoom = next;
+        place();
+    };
+    const sharpen = async () =>
+    {
+        view.sharp = true;
+        const picture = view.picture;
+        const url = URL.createObjectURL(view.blob);
+        const image = new Image();
+        image.alt = picture.getAttribute('aria-label') || '';
+        image.src = url;
+        try { await image.decode(); }
+        catch (_error) { return; }
+        finally { URL.revokeObjectURL(url); }
+        if (view.picture !== picture) return;
+        view.element = image;
+        stage.replaceChildren(image);
+        place();
+    };
+    const step = factor => zoomTo(current() * factor);
+    zoomOut.addEventListener('click', () => step(1 / 1.5));
+    zoomIn.addEventListener('click', () => step(1.5));
+    frame.querySelector('[data-geneo-export-zoom="fit"]').addEventListener('click', () => { view.zoom = null; place(); });
+    frame.querySelector('[data-geneo-export-zoom="actual"]').addEventListener('click', () => zoomTo(view.real));
+    frame.addEventListener('dblclick', event =>
+    {
+        if (!view.picture || event.target.closest('[data-geneo-export-zoom-tools]')) return;
+        const box = frame.getBoundingClientRect();
+        if (view.zoom == null) zoomTo(view.real, event.clientX - box.left, event.clientY - box.top);
+        else { view.zoom = null; place(); }
+    });
+    frame.addEventListener('wheel', event =>
+    {
+        if (!view.picture) return;
+        event.preventDefault();
+        const box = frame.getBoundingClientRect();
+        zoomTo(current() * Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.002)), event.clientX - box.left, event.clientY - box.top);
+    }, { passive: false });
+    // One pointer moves the picture, two pinch it.
+    const pointers = new Map();
+    let gesture = null;
+    const startGesture = () =>
+    {
+        const [first, second] = [...pointers.values()];
+        gesture = { x: view.x, y: view.y, zoom: current(), first: { ...first },
+            spread: second ? Math.hypot(second.x - first.x, second.y - first.y) : 0 };
+    };
+    frame.addEventListener('pointerdown', event =>
+    {
+        if (!view.picture || event.button > 0 || event.target.closest('[data-geneo-export-zoom-tools]')) return;
+        frame.setPointerCapture(event.pointerId);
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        startGesture();
+    });
+    frame.addEventListener('pointermove', event =>
+    {
+        if (!pointers.has(event.pointerId)) return;
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        const [first, second] = [...pointers.values()];
+        if (second && gesture.spread)
+        {
+            const box = frame.getBoundingClientRect();
+            zoomTo(gesture.zoom * Math.hypot(second.x - first.x, second.y - first.y) / gesture.spread,
+                (first.x + second.x) / 2 - box.left, (first.y + second.y) / 2 - box.top);
+            return;
+        }
+        if (view.zoom == null) view.zoom = current();
+        view.x = gesture.x + first.x - gesture.first.x;
+        view.y = gesture.y + first.y - gesture.first.y;
+        place();
+    });
+    const release = event =>
+    {
+        if (!pointers.delete(event.pointerId)) return;
+        if (pointers.size) startGesture();
+    };
+    frame.addEventListener('pointerup', release);
+    frame.addEventListener('pointercancel', release);
+    frame.addEventListener('keydown', event =>
+    {
+        if (!view.picture || event.target !== frame) return;
+        const pan = { ArrowLeft: [48, 0], ArrowRight: [-48, 0], ArrowUp: [0, 48], ArrowDown: [0, -48] }[event.key];
+        if (event.key === '+' || event.key === '=') step(1.5);
+        else if (event.key === '-') step(1 / 1.5);
+        else if (event.key === '0') { view.zoom = null; place(); }
+        else if (pan && view.zoom != null)
+        {
+            view.x += pan[0];
+            view.y += pan[1];
+            place();
+        }
+        else return;
+        event.preventDefault();
+    });
+    const resize = new ResizeObserver(() =>
+    {
+        if (!frame.isConnected) resize.disconnect();
+        else place();
+    });
+    resize.observe(frame);
+    return {
+        show(picture, blob)
+        {
+            Object.assign(view, { picture, element: picture, real: Number(picture.dataset.realScale) || 1, blob, zoom: null, sharp: false });
+            stage.classList.add('is-picture');
+            stage.replaceChildren(picture);
+            tools.hidden = false;
+            frame.tabIndex = 0;
+            place();
+        },
+        clear()
+        {
+            Object.assign(view, { picture: null, element: null, blob: null });
+            stage.classList.remove('is-picture');
+            stage.style.left = stage.style.top = '';
+            tools.hidden = true;
+            frame.removeAttribute('tabindex');
+            frame.classList.remove('is-movable');
+        }
+    };
 }
 
 function renderGeneographPdfOptions(hidden)
@@ -195,6 +396,7 @@ async function geneoExportPreviewCanvas({ blob, width, height })
         await image.decode();
         const scale = Math.min(1, GENEO_EXPORT_PREVIEW_MAX_SIDE / Math.max(width, height));
         const canvas = document.createElement('canvas');
+        canvas.dataset.realScale = String(1 / scale);
         canvas.width = Math.max(1, Math.round(width * scale));
         canvas.height = Math.max(1, Math.round(height * scale));
         const context = canvas.getContext('2d');
@@ -280,25 +482,30 @@ function openGeneographExportDialog()
                     <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
                 </div>
                 <div class="modal-body">
-                    <div class="geneo-export-result">
-                        <div class="geneo-export-preview" data-geneo-export-preview></div>
-                        <div class="geneo-export-details" data-geneo-export-details role="status"></div>
-                    </div>
-                    <div class="geneo-export-options">
+                    <div class="geneo-export-top">
+                        <div class="geneo-export-result">
+                            <div class="geneo-export-preview" data-geneo-export-preview-frame aria-label="${escapeHtml(geneoText('export.zoom.help'))}">
+                                <div class="geneo-export-preview-stage" data-geneo-export-preview></div>
+                                <div class="geneo-export-zoom" data-geneo-export-zoom-tools hidden>
+                                    <button type="button" data-geneo-export-zoom="out" aria-label="${escapeHtml(geneoText('export.zoom.out'))}"
+                                        title="${escapeHtml(geneoText('export.zoom.out'))}">${icon.zoomOut}</button>
+                                    <output data-geneo-export-zoom-level aria-live="polite"></output>
+                                    <button type="button" data-geneo-export-zoom="in" aria-label="${escapeHtml(geneoText('export.zoom.in'))}"
+                                        title="${escapeHtml(geneoText('export.zoom.in'))}">${icon.zoomIn}</button>
+                                    <button type="button" data-geneo-export-zoom="fit" aria-label="${escapeHtml(geneoText('export.zoom.fit'))}"
+                                        title="${escapeHtml(geneoText('export.zoom.fit'))}">${icon.fitView}</button>
+                                    <button type="button" class="geneo-export-zoom-actual" data-geneo-export-zoom="actual"
+                                        title="${escapeHtml(geneoText('export.zoom.actual'))}">100%</button>
+                                </div>
+                            </div>
+                            <div class="geneo-export-details" data-geneo-export-details role="status"></div>
+                        </div>
                         <fieldset class="geneo-export-formats" aria-label="${escapeHtml(geneoText('export.format'))}">
                             ${Object.keys(GENEO_EXPORT_FORMATS).map(format =>
                                 renderGeneographExportFormat(format, format === initialFormat)).join('')}
                         </fieldset>
-                        ${renderGeneographExportBackground()}
-                        <label class="geneo-check" data-geneo-export-pattern>
-                            <input type="checkbox" ${geneoExportBackgroundPattern ? 'checked' : ''}>
-                            <span>${escapeHtml(geneoText('inspector.backgroundPattern'))}
-                                <small class="geneo-check-help">${escapeHtml(geneoText('export.patternHelp'))}</small>
-                            </span>
-                        </label>
-                        ${renderGeneographExportDecorationOptions(board)}
-                        ${renderGeneographPdfOptions(initialFormat !== 'pdf')}
                     </div>
+                    ${renderGeneographExportSettings(board, initialFormat !== 'pdf')}
                 </div>
                 <div class="modal-footer">
                     <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
@@ -316,6 +523,8 @@ function openGeneographExportDialog()
     const backgroundSelect = backgroundOption.querySelector('select');
     const decorationOptions = form.querySelector('[data-geneo-export-decoration]');
     const titleFields = form.querySelector('[data-geneo-export-title]');
+    const swatch = form.querySelector('[data-geneo-export-swatch]');
+    const viewer = geneoExportPreviewViewer(form.querySelector('[data-geneo-export-preview-frame]'), preview);
     const title = geneoExportTitleChoice(board);
     const outputs = new Map();
     const session = {
@@ -335,6 +544,7 @@ function openGeneographExportDialog()
     const showError = (format, { message, messageKey, expected }) =>
     {
         details.replaceChildren();
+        viewer.clear();
         preview.innerHTML = `<div class="geneo-export-message" role="alert"><p>${escapeHtml(message)}</p>${messageKey === 'export.errors.empty' ? ''
             : `<button class="button secondary" type="button">${escapeHtml(geneoText('export.tryAgain'))}</button>`}</div>`;
         preview.querySelector('button')?.addEventListener('click', () =>
@@ -361,6 +571,7 @@ function openGeneographExportDialog()
         });
         submit.disabled = true;
         submit.textContent = geneoText('export.exportAs', { format: GENEO_EXPORT_FORMATS[format].tag });
+        viewer.clear();
         preview.innerHTML = `<p class="geneo-export-message">${escapeHtml(geneoText('export.preparing'))}</p>`;
         details.replaceChildren();
         if (!outputs.has(key))
@@ -382,7 +593,7 @@ function openGeneographExportDialog()
             output.preview.classList.toggle('is-pages', format === 'pdf');
             output.preview.setAttribute('role', 'img');
             output.preview.setAttribute('aria-label', geneoText('export.previewLabel', { format: GENEO_EXPORT_FORMATS[format].tag }));
-            preview.replaceChildren(output.preview);
+            viewer.show(output.preview, format === 'pdf' ? null : output.blob);
         }
         else preview.innerHTML = format === 'ggboard' ? renderGeneographBoardFileSummary(board)
             : `<p class="geneo-export-message">${escapeHtml(geneoText('export.previewFailed'))}</p>`;
@@ -406,9 +617,11 @@ function openGeneographExportDialog()
         geneoExportBackgroundPattern = event.target.checked;
         showFormat();
     });
+    drawGeneographExportFrameSwatch(swatch, geneoExportFrame);
     decorationOptions.querySelector('[name="frame"]').addEventListener('change', event =>
     {
         geneoExportFrame = event.target.value;
+        drawGeneographExportFrameSwatch(swatch, geneoExportFrame);
         showFormat();
     });
     decorationOptions.querySelector('[name="titleOn"]').addEventListener('change', event =>

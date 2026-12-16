@@ -290,6 +290,8 @@ Every canvas export entry point SHALL open one Export canvas dialog that offers 
 
 - **WHEN** a user chooses a format
 - **THEN** the dialog SHALL prepare that file, show it (a picture for PNG and SVG, the pages on paper for PDF, a contents summary for the editable file) with its file size and, for images, its locale-formatted pixel dimensions, and Export SHALL download that same file
+- **AND** the preview and the formats SHALL sit side by side, with every setting below both in Picture (background, pattern and PDF pages), Title and Frame groups; the editable file shows none
+- **AND** the preview SHALL zoom with buttons, Fit, 100%, the wheel, pinch and the keyboard, and move by dragging, starting at Fit for each new file; 100% SHALL be the real size, image pixels for PNG and SVG and the page at 96 dpi for PDF, and PNG and SVG SHALL show the file itself when zoomed past the preview's detail
 - **AND** PNG SHALL choose a safe bounded resolution automatically and recommend SVG when a large canvas requires significant downscaling
 - **AND** SVG SHALL keep standalone vector geometry and text, including formatted notes, with each raster photo embedded once
 - **AND** PNG, SVG and PDF SHALL draw text in Inter, and SVG SHALL embed the characters it uses
@@ -301,7 +303,7 @@ Every canvas export entry point SHALL open one Export canvas dialog that offers 
 #### Scenario: A user frames and titles an export
 
 - **WHEN** a user chooses a frame or adds a title for PNG, SVG or PDF
-- **THEN** the frame SHALL be None by default, or a thin line, double line, corner marks, or a black, gold, silver, oak or walnut moulding drawn as vector bands with mitred corners, about 1.2% of the picture's longer side and at least 12 pixels
+- **THEN** the frame SHALL be chosen from a Frame style list with a close swatch of the chosen frame's corner: None by default, or a thin line, double line, corner marks, or a black, gold, silver, oak or walnut moulding drawn as vector bands with mitred corners, about 1.2% of the picture's longer side and at least 12 pixels
 - **AND** the title SHALL be off by default; turned on, it SHALL show the canvas name centred above the canvas, with an editable title, an optional description and left, center or right alignment, kept per canvas until reload
 - **AND** the frame and title SHALL sit around the canvas and badge without covering an item, and a long title SHALL widen the picture
 - **AND** a transparent export SHALL keep its frame while the canvas area stays transparent, and a split PDF SHALL print each page's piece of the frame

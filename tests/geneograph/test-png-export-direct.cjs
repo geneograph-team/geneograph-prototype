@@ -34,6 +34,7 @@ async function runTest()
         this.classList = { toggle() {} };
         this.tagName = tagName;
         this.style = {};
+        this.dataset = {};
         this.children = [];
         this.width = 0;
         this.height = 0;
@@ -389,6 +390,7 @@ async function runTest()
     ctx.state.language = 'en';
     ctx.setTimeout = callback => setImmediate(callback);
     ctx.clearTimeout = clearImmediate;
+    ctx.ResizeObserver = class { observe() {} disconnect() {} };
     vm.runInContext(pdfSrc, ctx);
     vm.runInContext(dialogSrc, ctx);
     ctx.geneoExportPreviewCanvas = async () => new FakeElement('canvas');
@@ -396,9 +398,15 @@ async function runTest()
     const openDialog = () =>
     {
         let markup = '';
-        const part = () => ({ innerHTML: '', children: [], disabled: false, textContent: '',
+        const part = () => ({ innerHTML: '', children: [], disabled: false, textContent: '', style: {},
+            classList: { add() {}, remove() {}, toggle() {} },
             replaceChildren(...children) { this.children = children; this.innerHTML = ''; },
             querySelector: () => null });
+        const stub = () => ({ hidden: false, disabled: false, textContent: '', style: {}, clientWidth: 400, clientHeight: 300,
+            classList: { add() {}, remove() {}, toggle() {} }, addEventListener() {}, removeAttribute() {},
+            replaceChildren(...children) { this.children = children; }, querySelector: () => stub() });
+        const previewFrame = stub();
+        const swatch = stub();
         const parts = { preview: part(), details: part(), submit: part() };
         const selects = ['mode', 'paper', 'orientation'].map(name => ({
             name, addEventListener(_type, listener) { this.change = listener; }
@@ -431,6 +439,8 @@ async function runTest()
                 if (selector === '[data-geneo-export-background]') return backgroundOption;
                 if (selector === '[data-geneo-export-decoration]') return decorationOptions;
                 if (selector === '[data-geneo-export-title]') return titleFields;
+                if (selector === '[data-geneo-export-preview-frame]') return previewFrame;
+                if (selector === '[data-geneo-export-swatch]') return swatch;
                 if (selector === '[type="submit"]') return parts.submit;
                 if (selector === 'input[name="format"]:checked') return this.radios.find(input => input.checked);
             },
@@ -455,7 +465,7 @@ async function runTest()
             select.change();
         };
         const decorate = (name, value) => decorationFields[`[name="${name}"]`].set(value);
-        return { form, ...parts, markup, decorate, titleFields, decorationOptions, pdfOptions, patternOption, pattern, backgroundOption, backgroundSelect, transparent, choosePdf, choose(value)
+        return { form, ...parts, markup, swatch, decorate, titleFields, decorationOptions, pdfOptions, patternOption, pattern, backgroundOption, backgroundSelect, transparent, choosePdf, choose(value)
         {
             form.radios.forEach(input => { input.checked = input.value === value; });
             form.radios.find(input => input.checked).change();
@@ -534,8 +544,10 @@ async function runTest()
     dialog.choose('png');
     await settle();
     assert.equal(dialog.decorationOptions.hidden, false);
+    assert.equal(dialog.swatch.children[0].tagName, 'svg', 'The frame list shows a swatch of the chosen frame');
     dialog.decorate('frame', 'gold');
     await settle();
+    assert.ok(JSON.stringify(dialog.swatch.children[0].children.map(child => child.tagName)).includes('polygon'), 'A moulding swatch shows its rails');
     dialog.decorate('titleOn', true);
     await settle();
     assert.equal(dialog.titleFields.hidden, false);
