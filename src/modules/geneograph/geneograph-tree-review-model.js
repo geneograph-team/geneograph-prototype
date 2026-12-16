@@ -524,6 +524,15 @@ function geneoReviewFamilyParents(family)
     return [familyPartnerAId(family), familyPartnerBId(family)].filter(Boolean);
 }
 
+// Whether Sync will add this canvas parent link to the Family Tree: chosen, or
+// automatic because the child is being created there.
+function geneoReviewAddsParentLink(draft, relation)
+{
+    if (!relation) return false;
+    return draft.relationChoices.get(relation.id) === 'board'
+        || geneoReviewAutomaticParentLink(draft, relation) && relation.ids.some(id => draft.choices.get(id) === 'create');
+}
+
 function geneoReviewAutomaticParentLink(draft, relation, personId)
 {
     if (relation.origin === 'tree' || relation.type !== 'child') return false;
@@ -1688,7 +1697,14 @@ function stageGeneoTreePreviewRelations(previewBuild)
             continue;
         }
         const source = draftFamiliesById.get(relation.familyId);
-        const parentIds = relation.type === 'child' ? ids.slice(0, -1) : ids;
+        // A child drawn under a couple belongs to the couple's family, so each
+        // parent's link looks for (or makes) one family with both parents. The
+        // other parent counts only when their link is also being added.
+        const boardParents = relation.type === 'child' && source
+            ? source.partnerIds.filter(id => id === relation.ids[0] || result.mapping.get(id) && geneoReviewAddsParentLink(draft,
+                result.relations.find(item => item.id === `${source.id}:child:${relation.ids.at(-1)}:parent:${id}`)))
+            : relation.ids.slice(0, -1);
+        const parentIds = relation.type === 'child' ? boardParents.map(id => result.mapping.get(id)) : ids;
         const complete = ids.every(Boolean);
         const candidatePool = relation.type === 'sibling' || !complete ? [] : personFamiliesMatched(parentIds, ids.at(-1));
         const sameParents = family => geneoReviewEqual(geneoReviewFamilyParents(family).sort(), [...parentIds].sort());
@@ -1724,6 +1740,13 @@ function stageGeneoTreePreviewRelations(previewBuild)
             ambiguousFamily = candidates.length > 1 && !target;
         }
         const connectionExists = target && (relation.type !== 'child' || (target.childIds || []).includes(ids.at(-1)));
+        // The other parent's link already put the child in this couple's family.
+        if (connectionExists && relation.type === 'child' && boardParents.length > 1 && touchedFamilies.has(target.id)
+            && !(liveRecord('families', target.id)?.childIds || []).includes(ids.at(-1)))
+        {
+            result.statuses.set(relation.id, 'Not connected in Tree');
+            continue;
+        }
         const storedTreeFamily = target && liveRecord('families', target.id);
         if (complete && source && connectionExists && storedTreeFamily)
         {
@@ -1841,7 +1864,7 @@ function stageGeneoTreePreviewRelations(previewBuild)
         {
             if (!target)
             {
-                const key = relation.type === 'child' ? JSON.stringify([source.id, relation.ids[0]]) : source.id;
+                const key = relation.type === 'child' && boardParents.length === 1 ? JSON.stringify([source.id, relation.ids[0]]) : source.id;
                 const id = draft.familyIds.get(key);
                 target = projectedFamiliesById.get(id);
                 if (!target)
@@ -1871,7 +1894,7 @@ function stageGeneoTreePreviewRelations(previewBuild)
                 const child = source.children.find(item => item.personId === relation.ids.at(-1));
                 parentIds.forEach((parentId, index) =>
                 {
-                    const type = draft.transferTypes?.get(relation.id) || draft.parentTypes.get(relation.id) || geneoReviewParentType(source, child, relation.ids[index]);
+                    const type = draft.transferTypes?.get(relation.id) || draft.parentTypes.get(relation.id) || geneoReviewParentType(source, child, boardParents[index]);
                     if (!type) fail('The recorded parentage type is unavailable.', relation.ids.at(-1), relation.id);
                     else target.parentChildTypes[`${parentId}|${childId}`] = type;
                 });
