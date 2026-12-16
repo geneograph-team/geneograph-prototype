@@ -446,7 +446,9 @@ function geneoDetailsCardDescriptor(node, person, paint, diagram, settings, info
     const center = y + height / 2;
     const headerTop = Math.max(y + pad, center - totalContentHeight / 2);
     const avatarX = right ? x + width - pad - photoSize : x + pad;
-    const avatarY = headerTop + Math.max(0, (headerHeight - photoSize) / 2);
+    // Header rows that do not fit are dropped below, so the photo is kept inside the card
+    // rather than centered on rows that are not drawn (#953).
+    const avatarY = Math.min(headerTop + Math.max(0, (headerHeight - photoSize) / 2), y + height - pad - photoSize);
     const headerTextTop = headerTop + Math.max(0, (headerHeight - headerTextHeight) / 2);
     let positionedHeader = positionBlock(headerRows, headerTextTop, headerLeft, headerWidth, headerAlign);
     const maxBottom = y + height - pad + 1;

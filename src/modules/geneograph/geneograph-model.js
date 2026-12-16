@@ -1457,10 +1457,19 @@ function geneoPersonCardMinimumSize(
             node,
             diagram
         );
+    const settings = geneoPersonCardEffectiveSettings(node, diagram);
+    // A card with a photo beside the name stops shrinking where the photo and its padding
+    // still fit, so the photo never sticks out of the card (#953). Compact photos fill the
+    // card's height and portrait photos shrink with it, so they need no more room.
+    const photo = settings.fields.photo && ['details', 'chart'].includes(settings.style)
+        ? Math.min(geneoPersonCardPhotoBaseSize(settings), Math.max(0, Number(width) - 145))
+        : 0;
+    const padding = typeof SCENE_CHART_CARD_GEOMETRY !== 'undefined' ? SCENE_CHART_CARD_GEOMETRY.padding : 14;
 
     return {
         width: geometry.minWidth,
-        height: geometry.minHeight
+        height: Math.min(geometry.maxHeight,
+            Math.max(geometry.minHeight, Math.ceil(photo + padding * 2)))
     };
 }
 
@@ -1492,7 +1501,7 @@ function ensureGeneographPersonCardSize(
         geneoNumber(
             node.height,
             geometry.height,
-            geometry.minHeight,
+            geneoPersonCardMinimumSize(node, node.width, diagram).height,
             geometry.maxHeight
         );
 }
@@ -1615,7 +1624,7 @@ function syncGeneographAutoPersonCardHeights(candidates, onGeometryChanged = nul
             const contentHeight = geneoNumber(
                 naturalHeight,
                 node.height,
-                geometry.minHeight,
+                geneoPersonCardMinimumSize(node, node.width, diagram).height,
                 geometry.maxHeight
             );
             const nextHeight = diagram.canvas.snapToGrid
