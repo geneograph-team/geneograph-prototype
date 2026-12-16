@@ -254,7 +254,7 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
 function gedcomHasAttachmentWarnings(report)
 {
     return (report?.attachments || []).some(item =>
-        !['Imported', 'Consolidated portrait crop', 'Imported fallback portrait'].includes(item.status));
+        !['imported', 'consolidatedPortrait', 'fallbackPortrait'].includes(item.status));
 }
 
 function gedcomImportCleanNotice(report)
@@ -264,31 +264,11 @@ function gedcomImportCleanNotice(report)
         : '';
 }
 
-// Attachment statuses are canonical English values used by the import logic; they
-// display through projects:gedcom.attachments.statuses.*.
-const GEDCOM_ATTACHMENT_STATUS_KEYS = Object.freeze({
-    'Ready to import': 'readyToImport',
-    'Imported': 'imported',
-    'Imported with some links skipped': 'importedPartially',
-    'Imported fallback portrait': 'fallbackPortrait',
-    'Consolidated portrait crop': 'consolidatedPortrait',
-    'No supported record to link': 'noSupportedRecord',
-    'Linked photo could not be downloaded': 'downloadFailed',
-    'Unsafe file path': 'unsafePath',
-    'File not found': 'notFound',
-    'File not selected': 'notSelected',
-    'More than one file matches': 'ambiguous',
-    'Unsupported file type': 'unsupportedType',
-    'File could not be read': 'unreadable',
-    [GEDCOM_ATTACHMENT_FILE_LIMIT]: 'fileLimit',
-    [GEDCOM_ATTACHMENT_COUNT_LIMIT]: 'countLimit',
-    [GEDCOM_ATTACHMENT_TOTAL_LIMIT]: 'totalLimit'
-});
-
+// Attachment statuses are projects:gedcom.attachments.statuses keys, set by the
+// import logic and turned into words only here.
 function gedcomAttachmentStatusText(status)
 {
-    const key = GEDCOM_ATTACHMENT_STATUS_KEYS[status];
-    return key ? gedcomText(`attachments.statuses.${key}`) : String(status || '');
+    return gedcomText('attachments.statuses.' + status);
 }
 
 function gedcomImportWarnings(report, { phase = 'final', hasOnlineProgress = false } = {})
@@ -318,11 +298,11 @@ function gedcomAttachmentSummary(report, committed = false, { hideSummaryLine = 
 {
     const { attachments: entries, attachmentCount, distinctFilesFound } = report;
     if (!entries.length) return '';
-    const found = entries.filter(item => item.found || item.status === 'Consolidated portrait crop').length;
-    const incomplete = entries.filter(item => !['Imported', 'Consolidated portrait crop', 'Imported fallback portrait'].includes(item.status));
+    const found = entries.filter(item => item.found || item.status === 'consolidatedPortrait').length;
+    const incomplete = entries.filter(item => !['imported', 'consolidatedPortrait', 'fallbackPortrait'].includes(item.status));
     const progress = gedcomText(found === distinctFilesFound ? 'attachments.filesFound' : 'attachments.referencesMatched',
         { found, total: entries.length });
-    const consolidated = entries.filter(item => item.status === 'Consolidated portrait crop').length;
+    const consolidated = entries.filter(item => item.status === 'consolidatedPortrait').length;
     const summaryParts = [progress];
     if (attachmentCount > 0) summaryParts.push(gedcomText(committed ? 'attachments.imported' : 'attachments.readyToImport', { count: attachmentCount }));
     if (consolidated > 0) summaryParts.push(gedcomText('attachments.portraitsMatched', { count: consolidated }));

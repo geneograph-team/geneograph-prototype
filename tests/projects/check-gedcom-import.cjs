@@ -299,10 +299,10 @@ assert.ok(classifiedHtml.includes('Unsupported or incomplete text formatting sim
 assert.ok(classifiedHtml.includes('Unsafe or active imported content omitted (1)'));
 assert.ok(!classifiedHtml.includes('Imported text formatting simplified or unsafe content omitted'));
 const attachmentReview = {attachments:[
-    { name:'original.jpg', found:true, status:'Imported' },
-    { name:'crop.jpg', found:false, status:'Consolidated portrait crop' },
-    { name:'fallback.jpg', found:true, status:'Imported fallback portrait' },
-    { name:'missing.jpg', found:false, status:'File not found' }
+    { name:'original.jpg', found:true, status:'imported' },
+    { name:'crop.jpg', found:false, status:'consolidatedPortrait' },
+    { name:'fallback.jpg', found:true, status:'fallbackPortrait' },
+    { name:'missing.jpg', found:false, status:'notFound' }
 ], attachmentCount:2, distinctFilesFound:2};
 const attachmentHtml = context.gedcomAttachmentSummary(attachmentReview, true);
 assert.ok(attachmentHtml.includes('3 of 4 file references matched'));
@@ -834,7 +834,7 @@ function mhPhotoDraft(input, missing = [])
     const matches = new Map([...refs].filter(([key]) => !missing.includes(key)).map(([key, ref]) =>
     {
         const file = { name: key, size: 1, type: 'image/jpeg' };
-        return [key, { ...ref, file, found: true, status: 'Ready to import',
+        return [key, { ...ref, file, found: true, status: 'readyToImport',
             photo: { filename: key, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg',
                 width: key === mhOriginal ? 1000 : 200, height: key === mhOriginal ? 400 : 200, sizeBytes: 1 } }];
     }));
@@ -852,11 +852,11 @@ assert.deepEqual(JSON.parse(JSON.stringify(mhPhoto.personRegions[mhPersonA.id]))
 assert.deepEqual(JSON.parse(JSON.stringify(mhPhoto.personRegions[mhPersonB.id])), { x: .5, y: .25, width: .2, height: .5 });
 assert.equal(mhPersonA.primaryPhotoId, mhPhoto.id);
 assert.equal(mhPersonB.primaryPhotoId, mhPhoto.id);
-assert.equal(mhPhotoMapped.attachmentReport.filter(entry => entry.status === 'Consolidated portrait crop').length, 2);
+assert.equal(mhPhotoMapped.attachmentReport.filter(entry => entry.status === 'consolidatedPortrait').length, 2);
 const mhMissing = mhPhotoDraft(mhPhotoInput, [mhOriginal]);
 assert.deepEqual(Array.from(mhMissing.errors), []);
 assert.equal(mhMissing.records.media.length, 2);
-assert.equal(mhMissing.attachmentReport.filter(entry => entry.status === 'Imported fallback portrait').length, 2);
+assert.equal(mhMissing.attachmentReport.filter(entry => entry.status === 'fallbackPortrait').length, 2);
 const mhInvalid = mhPhotoDraft(parse(file(mhPhotoRows(mhOriginal, mhCutoutA, mhCutoutB, '100 20 300 500'))));
 assert.deepEqual(Array.from(mhInvalid.errors), []);
 assert.equal(mhInvalid.records.media.length, 2);
@@ -910,7 +910,7 @@ const collectionInput = parse(file([
 const collectionRefs = context.gedcomAttachmentReferences(collectionInput);
 const collectionFile = { name: 'portrait.jpg', size: 1, type: 'image/jpeg' };
 const collectionMatches = new Map([...collectionRefs].map(([key, ref]) => [key, {
-    ...ref, file: collectionFile, status: 'Ready to import', found: true,
+    ...ref, file: collectionFile, status: 'readyToImport', found: true,
     photo: { filename: 'portrait.jpg', src: 'data:image/jpeg;base64,AA==',
         mimeType: 'image/jpeg', width: 100, height: 100, sizeBytes: 1 }
 }]));
@@ -1034,12 +1034,12 @@ async function verifyAttachments()
         selected('report.txt', 'documents/report.txt'), selected('ambiguous.txt', 'one/ambiguous.txt'),
         selected('ambiguous.txt', 'two/ambiguous.txt'), selected('bad.exe', 'bad.exe'), unreadable, huge];
     const matches = await context.matchGedcomAttachments(references, folder, () => true);
-    assert.equal(matches.get('ambiguous.txt').status, 'More than one file matches');
-    assert.equal(matches.get('../unsafe.txt').status, 'Unsafe file path');
-    assert.equal(matches.get('notes.csv').status, 'File not found');
-    assert.equal(matches.get('bad.exe').status, 'Unsupported file type');
-    assert.equal(matches.get('unreadable.txt').status, 'File could not be read');
-    assert.match(matches.get('huge.txt').status, /exceeds 20 MB/);
+    assert.equal(matches.get('ambiguous.txt').status, 'ambiguous');
+    assert.equal(matches.get('../unsafe.txt').status, 'unsafePath');
+    assert.equal(matches.get('notes.csv').status, 'notFound');
+    assert.equal(matches.get('bad.exe').status, 'unsupportedType');
+    assert.equal(matches.get('unreadable.txt').status, 'unreadable');
+    assert.equal(matches.get('huge.txt').status, 'fileLimit');
     assert.equal((await context.matchGedcomAttachments(references, folder, () => false)).size, 0);
     const draft = context.mapGedcomImport(source, project, matches, references);
     assert.deepEqual(Array.from(draft.errors), []);
@@ -1051,7 +1051,7 @@ async function verifyAttachments()
     assert.equal(document.linkedPersonIds[0], draft.records.people[0].id);
     assert.equal(document.linkedEventIds[0], draft.records.events.find(event => event.type === 'death').id);
     assert.equal(await draft.attachmentAssets.get(document.id).text(), 'Readable');
-    assert.equal(draft.attachmentReport.filter(entry => entry.status === 'Imported').length, 2);
+    assert.equal(draft.attachmentReport.filter(entry => entry.status === 'imported').length, 2);
     const report = context.gedcomImportReport(draft);
     assert.equal(report.attachmentCount, 2);
     assertImportedCollections(draft);
@@ -1097,7 +1097,7 @@ async function verifyOnlinePhotos()
     };
     const matches = await context.downloadGedcomPhotos(refs, new Map(), new AbortController().signal, () => {});
     assert.deepEqual(requested, [url, missing]);
-    assert.equal(matches.get(missing).status, 'Linked photo could not be downloaded');
+    assert.equal(matches.get(missing).status, 'downloadFailed');
     const draft = context.mapGedcomImport(input, project, matches, refs);
     assert.deepEqual(Array.from(draft.errors), []);
     assert.equal(draft.records.media.length, 1);
@@ -1536,7 +1536,7 @@ async function verifyCancellableOnlinePhotos()
         const partial = await context.downloadGedcomPhotos(refs, new Map(), stopController.signal, s => progress.push(s));
         assert.deepEqual(requested, [first, second]);
         assert.equal(partial.size, 1);
-        assert.equal(partial.get(first).status, 'Ready to import');
+        assert.equal(partial.get(first).status, 'readyToImport');
         assert.equal(partial.has(second), false);
         assert.equal(partial.has(third), false);
         assert.deepEqual(JSON.parse(JSON.stringify(progress.at(-1))), {
@@ -1563,8 +1563,8 @@ async function verifyCancellableOnlinePhotos()
         const resumed = await context.downloadGedcomPhotos(refs, new Map(), new AbortController().signal, () => {}, partial);
         assert.deepEqual(requested, [second, third]);
         assert.equal(resumed.get(first).file, partial.get(first).file);
-        assert.equal(resumed.get(second).status, 'Linked photo could not be downloaded');
-        assert.equal(resumed.get(third).status, 'Ready to import');
+        assert.equal(resumed.get(second).status, 'downloadFailed');
+        assert.equal(resumed.get(third).status, 'readyToImport');
         assert.deepEqual(JSON.parse(JSON.stringify(context.gedcomPhotoDownloadSummary(refs, resumed))), {
             processed: 3, total: 3, ready: 2, consolidated: 0, failed: 1, remaining: 0
         });
@@ -1675,24 +1675,24 @@ async function verifyCancellableOnlinePhotos()
         // 8. Aggregate local + online attachment count limit is respected.
         const localReserved = new Map();
         for (let i = 0; i < 499; i++)
-            localReserved.set('local-' + i + '.jpg', { status: 'Ready to import', file: { size: 1 } });
+            localReserved.set('local-' + i + '.jpg', { status: 'readyToImport', file: { size: 1 } });
         context.fetch = async () => new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/jpeg' } });
         const limitMatches = await context.downloadGedcomPhotos(refs, localReserved, new AbortController().signal, () => {});
-        assert.equal(limitMatches.get(first).status, 'Ready to import');
-        assert.match(limitMatches.get(second).status, /500-file limit/);
-        assert.match(limitMatches.get(third).status, /500-file limit/);
+        assert.equal(limitMatches.get(first).status, 'readyToImport');
+        assert.equal(limitMatches.get(second).status, 'countLimit');
+        assert.equal(limitMatches.get(third).status, 'countLimit');
 
         const sharedFile = { size: 20 * 1024 * 1024 };
         const byteReserved = new Map([
-            ['local-a', { status: 'Ready to import', file: sharedFile }],
-            ['local-alias', { status: 'Ready to import', file: sharedFile }],
+            ['local-a', { status: 'readyToImport', file: sharedFile }],
+            ['local-alias', { status: 'readyToImport', file: sharedFile }],
             ...Array.from({ length: 9 }, (_, i) => [
-                'local-' + i, { status: 'Ready to import', file: { size: sharedFile.size - (i === 0 ? 1 : 0) } }
+                'local-' + i, { status: 'readyToImport', file: { size: sharedFile.size - (i === 0 ? 1 : 0) } }
             ])
         ]);
         const byteMatches = await context.downloadGedcomPhotos(refs, byteReserved, new AbortController().signal, () => {});
-        assert.equal(byteMatches.get(first).status, 'Ready to import', 'Exactly 200 MiB is accepted');
-        assert.match(byteMatches.get(second).status, /200 MB in total/, 'One additional byte exceeds the import budget');
+        assert.equal(byteMatches.get(first).status, 'readyToImport', 'Exactly 200 MiB is accepted');
+        assert.equal(byteMatches.get(second).status, 'totalLimit', 'One additional byte exceeds the import budget');
     }
     finally
     {
@@ -1747,7 +1747,7 @@ async function verifyImportReportOutcomes()
         '0 @I1@ INDI', '1 OBJE', '2 FILE ' + mhUrlA,
         '0 @I2@ INDI', '1 OBJE', '2 FILE ' + mhUrlB]));
     const mhRefs = context.gedcomAttachmentReferences(mhInput, true);
-    const partialMap = new Map([[mhUrlA, { ...mhRefs.get(mhUrlA), found: true, status: 'Ready to import',
+    const partialMap = new Map([[mhUrlA, { ...mhRefs.get(mhUrlA), found: true, status: 'readyToImport',
         file: new File([new Uint8Array([1])], 'one.jpg', { type: 'image/jpeg' }),
         photo: { filename: 'one.jpg', src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg', width: 100, height: 100, sizeBytes: 1 } }]]);
     const partialStaged = new Map([[mhUrlA, mhRefs.get(mhUrlA)]]);
@@ -1780,7 +1780,7 @@ async function verifyImportReportOutcomes()
     assert.equal(context.gedcomImportWarnings(cleanReport, { phase: 'preview' }), '');
     assert.equal(context.gedcomImportWarnings(cleanReport, { phase: 'final' }), '');
     assert.equal(context.gedcomImportCleanNotice(cleanReport), 'Imported without warnings.');
-    const attachmentWarnReport = { ...cleanReport, attachments: [{ name: 'missing.jpg', found: false, status: 'File not found' }] };
+    const attachmentWarnReport = { ...cleanReport, attachments: [{ name: 'missing.jpg', found: false, status: 'notFound' }] };
     assert.equal(context.gedcomImportWarnings(attachmentWarnReport, { phase: 'final' }), '');
     assert.equal(context.gedcomImportCleanNotice(attachmentWarnReport), '');
 
@@ -1796,8 +1796,7 @@ async function verifyImportReportOutcomes()
         // Outcome titles, statuses and error details render from the catalog.
         assert.equal(context.gedcomText('outcomes.skipped', { items: context.gedcomCountPhrase(2, 'conflictingSurnames') }),
             'Пропущено: 2 противоречивые фамилии');
-        assert.equal(context.gedcomAttachmentStatusText('File not found'), 'Файл не найден');
-        assert.equal(context.gedcomAttachmentStatusText('Custom status'), 'Custom status');
+        assert.equal(context.gedcomAttachmentStatusText('notFound'), 'Файл не найден');
         assert.equal(vm.runInContext("gedcomImportErrorDetail(new GedcomImportError('Malformed GEDCOM line.', 7))", context),
             'Некорректная строка GEDCOM. (строка 7)');
     }
@@ -1819,7 +1818,7 @@ async function verifyImplicitPortrait()
     const makeMatches = () => new Map([...refs].map(([key, reference]) =>
     {
         const side = key === 'portrait.jpg' ? 32 : 96;
-        return [key, { ...reference, found: true, status: 'Ready to import',
+        return [key, { ...reference, found: true, status: 'readyToImport',
             file: { name: key, size: 1, side },
             photo: { filename: key, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg',
                 width: side, height: side, sizeBytes: 1 } }];
@@ -1872,7 +1871,7 @@ async function verifyImplicitPortrait()
         const phases = [];
         const matches = makeMatches();
         await context.gedcomVerifyImplicitPortraits(refs, matches, () => true, { onPhase: phase => phases.push(phase) });
-        assert.equal(matches.get('portrait.jpg').status, 'Consolidated portrait crop');
+        assert.equal(matches.get('portrait.jpg').status, 'consolidatedPortrait');
         assert.ok(matches.get('portrait.jpg').fallback?.file);
         assert.deepEqual(phases, ['Verifying portrait matches…']);
         const mapped = context.mapGedcomImport(parsed, project, matches, refs);
@@ -1885,7 +1884,7 @@ async function verifyImplicitPortrait()
         wrong = true;
         const fallback = makeMatches();
         await context.gedcomVerifyImplicitPortraits(refs, fallback, () => true);
-        assert.equal(fallback.get('portrait.jpg').status, 'Ready to import');
+        assert.equal(fallback.get('portrait.jpg').status, 'readyToImport');
         assert.equal(context.mapGedcomImport(parsed, project, fallback, refs).records.media.length, 2);
         wrong = false;
 
@@ -1909,14 +1908,14 @@ async function verifyImplicitPortrait()
         }
         await context.gedcomVerifyImplicitPortraits(recoveryRefs, recoveredMatches, () => true);
         const verified = recoveredMatches.get('portrait.jpg');
-        assert.equal(verified.status, 'Consolidated portrait crop');
+        assert.equal(verified.status, 'consolidatedPortrait');
         assert.equal(verified.verifiedPortrait.recoveredPosition, '30 30 70 70');
         assert.equal(context.gedcomAttachmentUsage(recoveredMatches).count, 2, 'Fallback bytes remain reserved');
         const recoveredDraft = context.mapGedcomImport(recoveryParsed, project, recoveredMatches, recoveryRefs);
         assert.deepEqual(Array.from(recoveredDraft.errors), []);
         assert.equal(recoveredDraft.records.media.length, 1);
         assert.equal(recoveredDraft.records.media[0].personRegions[recoveredDraft.records.people[0].id].x, 30 / 80);
-        const recoveryReport = recoveredDraft.attachmentReport.find(item => item.status === 'Consolidated portrait crop');
+        const recoveryReport = recoveredDraft.attachmentReport.find(item => item.status === 'consolidatedPortrait');
         assert.equal(recoveryReport.positionRecovery.recorded, '40 40 90 90');
         assert.equal(recoveryReport.positionRecovery.verified, '30 30 70 70');
 
@@ -1933,14 +1932,14 @@ async function verifyImplicitPortrait()
         const batchMatches = new Map([...batchRefs].map(([key, ref]) =>
         {
             const side = key.startsWith('crop-') ? 40 : 120;
-            return [key, { ...ref, found: true, status: 'Ready to import',
+            return [key, { ...ref, found: true, status: 'readyToImport',
                 file: { name: key, size: 1, side },
                 photo: { filename: key, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg',
                     width: side, height: side, sizeBytes: 1 } }];
         }));
         await context.gedcomVerifyImplicitPortraits(batchRefs, batchMatches, () => true);
         for (let i = 1; i <= 40; i++)
-            assert.equal(batchMatches.get(`crop-${i}.jpg`).status, 'Consolidated portrait crop');
+            assert.equal(batchMatches.get(`crop-${i}.jpg`).status, 'consolidatedPortrait');
 
         // 3. Shared group original for two people + unrelated photo intact.
         const sharedParsed = parse(file([
@@ -1958,14 +1957,14 @@ async function verifyImplicitPortrait()
         {
             const width = key === 'group.jpg' ? 120 : 40;
             const height = key === 'group.jpg' ? 80 : 40;
-            return [key, { ...ref, found: true, status: 'Ready to import',
+            return [key, { ...ref, found: true, status: 'readyToImport',
                 file: { name: key, size: 1, width, height },
                 photo: { filename: key, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg',
                     width, height, sizeBytes: 1 } }];
         }));
         await context.gedcomVerifyImplicitPortraits(sharedRefs, sharedMatches, () => true);
-        assert.equal(sharedMatches.get('a-crop.jpg').status, 'Consolidated portrait crop');
-        assert.equal(sharedMatches.get('b-crop.jpg').status, 'Consolidated portrait crop');
+        assert.equal(sharedMatches.get('a-crop.jpg').status, 'consolidatedPortrait');
+        assert.equal(sharedMatches.get('b-crop.jpg').status, 'consolidatedPortrait');
         const sharedMapped = context.mapGedcomImport(sharedParsed, project, sharedMatches, sharedRefs);
         assert.equal(sharedMapped.records.media.length, 2); // group.jpg + solo.jpg
         const groupMedia = sharedMapped.records.media.find(m => m.filename === 'group.jpg');
@@ -1988,18 +1987,18 @@ async function verifyImplicitPortrait()
         ]));
         const multiRefs = context.gedcomAttachmentReferences(multiParsed);
         const makeMulti = (badMode = 'wrong') => new Map([...multiRefs].map(([key, ref]) =>
-            [key, { ...ref, found: true, status: 'Ready to import',
+            [key, { ...ref, found: true, status: 'readyToImport',
                 file: { name: key, size: 1, side: 80, mode: key === 'cand-bad.jpg' ? badMode : 'match' },
                 photo: { filename: key, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg',
                     width: 80, height: 80, sizeBytes: 1 } }]));
         const multiGood = makeMulti('wrong');
         await context.gedcomVerifyImplicitPortraits(multiRefs, multiGood, () => true);
-        assert.equal(multiGood.get('c1.jpg').status, 'Consolidated portrait crop');
+        assert.equal(multiGood.get('c1.jpg').status, 'consolidatedPortrait');
         assert.equal(multiGood.get('c1.jpg').verifiedPortrait.parentKey, 'cand-good.jpg');
 
         const multiAmbiguous = makeMulti('near');
         await context.gedcomVerifyImplicitPortraits(multiRefs, multiAmbiguous, () => true);
-        assert.equal(multiAmbiguous.get('c1.jpg').status, 'Ready to import');
+        assert.equal(multiAmbiguous.get('c1.jpg').status, 'readyToImport');
 
         // 5. Pixel cap (>25 MP rejected, 4032x3024 accepted), unstaged vs decode-failed sibling,
         // non-MyHeritage & explicit conflict unchanged.
@@ -2009,7 +2008,7 @@ async function verifyImplicitPortrait()
         phoneMatches.get('original.jpg').photo.width = 4032;
         phoneMatches.get('original.jpg').photo.height = 3024;
         await context.gedcomVerifyImplicitPortraits(refs, phoneMatches, () => true);
-        assert.equal(phoneMatches.get('portrait.jpg').status, 'Consolidated portrait crop');
+        assert.equal(phoneMatches.get('portrait.jpg').status, 'consolidatedPortrait');
 
         const hugeMatches = makeMatches();
         hugeMatches.get('original.jpg').file.width = 5001;
@@ -2017,7 +2016,7 @@ async function verifyImplicitPortrait()
         hugeMatches.get('original.jpg').photo.width = 5001;
         hugeMatches.get('original.jpg').photo.height = 5000;
         await context.gedcomVerifyImplicitPortraits(refs, hugeMatches, () => true);
-        assert.equal(hugeMatches.get('portrait.jpg').status, 'Ready to import');
+        assert.equal(hugeMatches.get('portrait.jpg').status, 'readyToImport');
 
         const sibParsed = parse(file([
             '1 SOUR MYHERITAGE',
@@ -2028,20 +2027,20 @@ async function verifyImplicitPortrait()
         ]));
         const sibRefs = context.gedcomAttachmentReferences(sibParsed);
         const sibUnstaged = new Map(['crop.jpg', 'orig-a.jpg'].map(key => [key, {
-            ...sibRefs.get(key), found: true, status: 'Ready to import',
+            ...sibRefs.get(key), found: true, status: 'readyToImport',
             file: { name: key, size: 1, side: 80 },
             photo: { filename: key, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg', width: 80, height: 80, sizeBytes: 1 }
         }]));
         await context.gedcomVerifyImplicitPortraits(sibRefs, sibUnstaged, () => true);
-        assert.equal(sibUnstaged.get('crop.jpg').status, 'Consolidated portrait crop');
+        assert.equal(sibUnstaged.get('crop.jpg').status, 'consolidatedPortrait');
 
         const sibDecodeFail = new Map(['crop.jpg', 'orig-a.jpg', 'orig-b.jpg'].map(key => [key, {
-            ...sibRefs.get(key), found: true, status: 'Ready to import',
+            ...sibRefs.get(key), found: true, status: 'readyToImport',
             file: { name: key, size: 1, side: 80, mismatchDimensions: key === 'orig-b.jpg' },
             photo: { filename: key, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg', width: 80, height: 80, sizeBytes: 1 }
         }]));
         await context.gedcomVerifyImplicitPortraits(sibRefs, sibDecodeFail, () => true);
-        assert.equal(sibDecodeFail.get('crop.jpg').status, 'Ready to import');
+        assert.equal(sibDecodeFail.get('crop.jpg').status, 'readyToImport');
 
         const otherParsed = parse(file([
             '1 SOUR OTHER_APP',
@@ -2052,7 +2051,7 @@ async function verifyImplicitPortrait()
         const otherRefs = context.gedcomAttachmentReferences(otherParsed);
         const otherMatches = makeMatches();
         await context.gedcomVerifyImplicitPortraits(otherRefs, otherMatches, () => true);
-        assert.equal(otherMatches.get('portrait.jpg').status, 'Ready to import');
+        assert.equal(otherMatches.get('portrait.jpg').status, 'readyToImport');
 
         // 5b. Invalid/out-of-range _POSITION, low-detail crop, and event-linked attachment retain fallback.
         const badPosParsed = parse(file([
@@ -2064,12 +2063,12 @@ async function verifyImplicitPortrait()
         const badPosRefs = context.gedcomAttachmentReferences(badPosParsed);
         const badPosMatches = makeMatches();
         await context.gedcomVerifyImplicitPortraits(badPosRefs, badPosMatches, () => true);
-        assert.equal(badPosMatches.get('portrait.jpg').status, 'Ready to import');
+        assert.equal(badPosMatches.get('portrait.jpg').status, 'readyToImport');
 
         pixelMode = 'flat';
         const flatMatches = makeMatches();
         await context.gedcomVerifyImplicitPortraits(refs, flatMatches, () => true);
-        assert.equal(flatMatches.get('portrait.jpg').status, 'Ready to import');
+        assert.equal(flatMatches.get('portrait.jpg').status, 'readyToImport');
         pixelMode = 'match';
 
         const evtParsed = parse(file([
@@ -2081,7 +2080,7 @@ async function verifyImplicitPortrait()
         const evtRefs = context.gedcomAttachmentReferences(evtParsed);
         const evtMatches = makeMatches();
         await context.gedcomVerifyImplicitPortraits(evtRefs, evtMatches, () => true);
-        assert.equal(evtMatches.get('portrait.jpg').status, 'Ready to import');
+        assert.equal(evtMatches.get('portrait.jpg').status, 'readyToImport');
 
         const explicitConflictParsed = parse(file([
             '1 SOUR MYHERITAGE',
@@ -2092,7 +2091,7 @@ async function verifyImplicitPortrait()
         const expRefs = context.gedcomAttachmentReferences(explicitConflictParsed);
         const expMatches = makeMatches();
         await context.gedcomVerifyImplicitPortraits(expRefs, expMatches, () => true);
-        assert.equal(expMatches.get('portrait.jpg').status, 'Ready to import');
+        assert.equal(expMatches.get('portrait.jpg').status, 'readyToImport');
 
         // 6. Stop/resume/retry: cache unchanged negative checks, consolidate when original appears,
         // and preserve fallback portrait if verified original ceases to be usable.
@@ -2124,21 +2123,21 @@ async function verifyImplicitPortrait()
                 : new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } });
             decodeCalls = 0;
             const run1 = await context.downloadGedcomPhotos(onlineRefs, new Map(), new AbortController().signal, () => {});
-            assert.equal(run1.get(cropUrl).status, 'Ready to import');
-            assert.equal(run1.get(wrongOrigUrl).status, 'Ready to import');
-            assert.equal(run1.get(origUrl).status, 'Linked photo could not be downloaded');
+            assert.equal(run1.get(cropUrl).status, 'readyToImport');
+            assert.equal(run1.get(wrongOrigUrl).status, 'readyToImport');
+            assert.equal(run1.get(origUrl).status, 'downloadFailed');
             assert.equal(decodeCalls, 3);
 
             // Retry with still-missing second original must skip redundant decoding of checked negative crop.
             decodeCalls = 0;
             const run2 = await context.downloadGedcomPhotos(onlineRefs, new Map(), new AbortController().signal, () => {}, run1);
             assert.equal(decodeCalls, 0);
-            assert.equal(run2.get(cropUrl).status, 'Ready to import');
+            assert.equal(run2.get(cropUrl).status, 'readyToImport');
 
             // Retry once matching original becomes available consolidates crop.
             origAvailable = true;
             const run3 = await context.downloadGedcomPhotos(onlineRefs, new Map(), new AbortController().signal, () => {}, run2);
-            assert.equal(run3.get(cropUrl).status, 'Consolidated portrait crop');
+            assert.equal(run3.get(cropUrl).status, 'consolidatedPortrait');
             assert.equal(run3.get(cropUrl).verifiedPortrait.parentKey, origUrl);
             assert.ok(run3.get(cropUrl).fallback?.file);
 
@@ -2147,11 +2146,11 @@ async function verifyImplicitPortrait()
             const brokenOrig = new Map(run3);
             brokenOrig.delete(origUrl);
             const resumedFallback = await context.downloadGedcomPhotos(onlineRefs, new Map(), new AbortController().signal, () => {}, brokenOrig);
-            assert.equal(resumedFallback.get(cropUrl).status, 'Ready to import');
+            assert.equal(resumedFallback.get(cropUrl).status, 'readyToImport');
 
             const mappedFallback = context.mapGedcomImport(onlineParsed, project, brokenOrig, onlineRefs);
             assert.equal(mappedFallback.records.media.length, 2);
-            assert.equal(mappedFallback.attachmentReport.find(item => item.name === 'crop.jpg').status, 'Imported fallback portrait');
+            assert.equal(mappedFallback.attachmentReport.find(item => item.name === 'crop.jpg').status, 'fallbackPortrait');
         }
         finally
         {
@@ -2434,7 +2433,7 @@ function verifyUmbrella575Fixes()
         {
             const fileObj = { name: key, size: 1, type: 'image/jpeg' };
             return [key, {
-                ...ref, file: fileObj, found: true, status: 'Ready to import',
+                ...ref, file: fileObj, found: true, status: 'readyToImport',
                 photo: {
                     filename: key, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg',
                     width: widths[key]?.width ?? (key === ftbOrig ? 600 : 200),

@@ -1166,7 +1166,7 @@ function* gedcomMapAttachments(map)
         yield;
         const match = matches.get(key);
         const entry = { name: reference.value, extension: match?.extension || /\.([a-z0-9]{1,12})$/i.exec(reference.value)?.[1],
-            found: match?.found ?? false, status: match?.status || 'File not selected' };
+            found: match?.found ?? false, status: match?.status || 'notSelected' };
         attachmentReport.push(entry);
         const plan = consolidations.get(key) || (myHeritage ? match?.verifiedPortrait : null);
         const original = gedcomConsolidatedPhoto(plan, matches, readyFiles);
@@ -1177,12 +1177,12 @@ function* gedcomMapAttachments(map)
             consolidated.push({ key, reference, match: original, entry, consolidated: true, plan });
             continue;
         }
-        const effectiveMatch = match?.status === 'Ready to import' ? match
+        const effectiveMatch = match?.status === 'readyToImport' ? match
             : (myHeritage && match?.verifiedPortrait && match.fallback?.file && match.fallback?.photo
-                ? { ...match, ...match.fallback, status: 'Ready to import' }
+                ? { ...match, ...match.fallback, status: 'readyToImport' }
                 : null);
         if (!effectiveMatch) continue;
-        if (entry.status === 'Consolidated portrait crop') entry.status = 'Imported fallback portrait';
+        if (entry.status === 'consolidatedPortrait') entry.status = 'fallbackPortrait';
         const group = byFile.get(effectiveMatch.file) || [];
         group.push({ key, reference, match: effectiveMatch, entry });
         byFile.set(effectiveMatch.file, group);
@@ -1203,7 +1203,7 @@ function* gedcomMapAttachments(map)
         const supportedLinks = links.filter(supported);
         if (!supportedLinks.length)
         {
-            for (const { entry } of group) entry.status = 'No supported record to link';
+            for (const { entry } of group) entry.status = 'noSupportedRecord';
             continue;
         }
         const personIds = [...new Set(supportedLinks.map(link => personFor(link)?.id).filter(Boolean))];
@@ -1292,12 +1292,12 @@ function* gedcomMapAttachments(map)
         for (const item of group)
         {
             const { reference, entry } = item;
-            entry.status = reference.links.every(supported) ? 'Imported' : reference.links.some(supported)
-                ? 'Imported with some links skipped' : 'No supported record to link';
-            if (photo && !eventIds.length && item.consolidated) entry.status = 'Consolidated portrait crop';
-            else if (photo && !eventIds.length && entry.status === 'Imported'
+            entry.status = reference.links.every(supported) ? 'imported' : reference.links.some(supported)
+                ? 'importedPartially' : 'noSupportedRecord';
+            if (photo && !eventIds.length && item.consolidated) entry.status = 'consolidatedPortrait';
+            else if (photo && !eventIds.length && entry.status === 'imported'
                 && (gedcomIsCutout(reference) || gedcomImplicitPortraitOwner(reference)))
-                entry.status = 'Imported fallback portrait';
+                entry.status = 'fallbackPortrait';
         }
     }
 
@@ -1491,7 +1491,7 @@ function* gedcomFinishMap(map)
     for (const entry of attachmentReport)
     {
         const isOnlineEntry = /^https?:\/\//i.test(entry.name);
-        if (entry.status.startsWith('Imported') || entry.status === 'Consolidated portrait crop') onlinePhotos.delete(entry.name);
+        if (['imported', 'importedPartially', 'fallbackPortrait', 'consolidatedPortrait'].includes(entry.status)) onlinePhotos.delete(entry.name);
         else if (isOnlineEntry) onlineFailedCount++;
         if (entry.name.startsWith('https://sites-cf.mhcache.com/'))
             entry.name = new URL(entry.name).pathname.split('/').at(-1) || gedcomText('defaults.photo');

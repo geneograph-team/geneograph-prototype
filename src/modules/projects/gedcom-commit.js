@@ -30,8 +30,6 @@ function commitGedcomImportWithDiagnosticsBody(draft, report = gedcomImportRepor
             targetType: 'project',
             labelSnapshot: draft.project.name,
             meta: { peopleCount: draft.records.people.length },
-            title: 'GEDCOM imported',
-            detail: 'View GEDCOM import report',
             occurredAt: new Date().toISOString(),
             provenance: 'session'
         }]

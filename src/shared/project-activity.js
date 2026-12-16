@@ -35,18 +35,19 @@ const PROJECT_ACTIVITY_CATEGORY_META = Object.freeze({
     'board-collection': Object.freeze({ module: 'Geneograph', tone: 'boards', iconKey: 'whiteboard' })
 });
 
-// Interface keys (projects:activity.*) for categories and for generated labels stored
-// on activity events as labelSnapshotKey; the stored English values stay canonical.
+// Interface keys (projects:activity.*) for categories. Generated labels are stored on
+// activity events as labelSnapshotKey (a projects:activity.labels key); the stored
+// English snapshot stays canonical and is never used to look up a translation.
 const PROJECT_ACTIVITY_CATEGORY_KEYS = Object.freeze({
     project: 'project', person: 'person', photo: 'photo', album: 'album',
     'archive-file': 'archiveFile', 'archive-folder': 'archiveFolder', source: 'source',
     note: 'note', 'note-collection': 'noteCollection', place: 'place',
     board: 'board', 'board-collection': 'boardCollection'
 });
-const PROJECT_ACTIVITY_LABEL_KEYS = Object.freeze({
-    'Unknown father': 'unknownFather',
-    'Unknown': 'unknownPerson',
-    'Untitled note': 'untitledNote'
+const PROJECT_ACTIVITY_GENERATED_NAMES = Object.freeze({
+    unknownFather: 'Unknown father',
+    unknownPerson: 'Unknown',
+    untitledNote: 'Untitled note'
 });
 
 // Capture the authored sample project labels before session edits.
@@ -101,8 +102,8 @@ function projectActivityPersonLabelInfo(person)
         .some(key => String(names[key] || '').trim());
     if (!authored)
     {
-        const labelKey = person.meta?.placeholderRole === 'father' ? 'Unknown father' : 'Unknown';
-        return { name: labelKey, labelKey };
+        const labelKey = person.meta?.placeholderRole === 'father' ? 'unknownFather' : 'unknownPerson';
+        return { name: PROJECT_ACTIVITY_GENERATED_NAMES[labelKey], labelKey };
     }
     const name = typeof formatPersonFullName === 'function'
         ? formatPersonFullName(person) : [names.first, names.middle, names.last].filter(Boolean).join(' ').trim();
@@ -117,8 +118,7 @@ function projectActivityCategoryLabel(category, count)
 
 function projectActivityGeneratedLabel(labelKey)
 {
-    const key = PROJECT_ACTIVITY_LABEL_KEYS[labelKey];
-    return key ? i18nT(`projects:activity.labels.${key}`) : String(labelKey || '');
+    return i18nT('projects:activity.labels.' + labelKey);
 }
 
 // Sample catalog field that names each activity target kind.
@@ -217,7 +217,7 @@ function resolveActivityLiveRecord(projectId, targetType, targetId)
     {
         const note = byProject(sampleData.notes);
         return note ? { available: true, name: note.title || 'Untitled note',
-            labelKey: note.title ? '' : 'Untitled note',
+            labelKey: note.title ? '' : 'untitledNote',
             displayName: projectActivityOwnerDisplay(note.title, () => noteDisplayTitle(note)) } : { available: false, name: '' };
     }
     if (targetType === 'note-collection')
@@ -305,8 +305,8 @@ function recordProjectActivity(input)
     const resolved = targetId ? resolveActivityLiveRecord(projectId, targetType || category, targetId) : { available: false, name: '' };
     const snapshot = String(label || resolved.name || '').trim();
     const snapshotKey = labelKey || ((!label || label === resolved.name) ? resolved.labelKey : '');
-    const generatedLabel = ['Unknown father', 'Unknown', 'Untitled note'].includes(snapshotKey)
-        && snapshot === snapshotKey;
+    const generatedLabel = Object.hasOwn(PROJECT_ACTIVITY_GENERATED_NAMES, snapshotKey)
+        && snapshot === PROJECT_ACTIVITY_GENERATED_NAMES[snapshotKey];
     const seq = ++projectActivitySequence;
     const event = {
         id: `act-${seq}-${Math.random().toString(36).slice(2, 7)}`,

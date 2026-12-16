@@ -217,8 +217,8 @@ function gedcomConsolidatedPhoto(plan, matches, readyFiles = null)
     const original = plan && matches.get(plan.parentKey);
     const uniqueFile = readyFiles ? readyFiles.get(original?.file)?.size === 1
         : ![...matches.values()].some(match => match !== original
-            && match.file === original.file && match.status === 'Ready to import');
-    return original?.status === 'Ready to import' && original.photo
+            && match.file === original.file && match.status === 'readyToImport');
+    return original?.status === 'readyToImport' && original.photo
         && (!plan.originalFile || original.file === plan.originalFile)
         && original.links?.every(link => gedcomDirectPhotoPerson(link))
         // Another path resolving to the same File may have incompatible
@@ -256,7 +256,7 @@ function gedcomReadyFilesMap(matches)
     const readyFiles = new Map();
     for (const match of matches.values())
     {
-        if (match?.status !== 'Ready to import' || !match.file) continue;
+        if (match?.status !== 'readyToImport' || !match.file) continue;
         let bucket = readyFiles.get(match.file);
         if (!bucket)
         {
@@ -270,7 +270,7 @@ function gedcomReadyFilesMap(matches)
 
 function gedcomAddReadyFile(readyFiles, entry)
 {
-    if (entry?.status !== 'Ready to import' || !entry.file) return;
+    if (entry?.status !== 'readyToImport' || !entry.file) return;
     let bucket = readyFiles.get(entry.file);
     if (!bucket)
     {
@@ -503,7 +503,7 @@ async function gedcomVerifyImplicitPortraits(references, matches, current, { onP
     {
         const owner = gedcomImplicitPortraitOwner(reference);
         const crop = matches.get(key);
-        if (!owner || crop?.status !== 'Ready to import' || !crop.photo || !crop.file
+        if (!owner || crop?.status !== 'readyToImport' || !crop.photo || !crop.file
             || readyFiles.get(crop.file)?.size !== 1) continue;
         const cropId = gedcomPhotoField(reference.links[0], '_PHOTO_RIN');
         const normCropId = cropId ? gedcomNormalizedMyHeritagePhotoId(cropId) : '';
@@ -644,7 +644,7 @@ async function gedcomVerifyImplicitPortraits(references, matches, current, { onP
                 {
                     readyFiles.get(crop.file)?.delete(crop);
                     matches.set(key, { ...reference, found: crop.found, extension: crop.extension,
-                        status: 'Consolidated portrait crop', verifiedPortrait: scores[0].plan,
+                        status: 'consolidatedPortrait', verifiedPortrait: scores[0].plan,
                         fallback: { found: crop.found, file: crop.file, photo: crop.photo, extension: crop.extension } });
                     onProgress?.();
                 }
@@ -675,14 +675,11 @@ function gedcomPhotoReferenceOrder(references)
 
 const GEDCOM_ATTACHMENT_LIMIT = 500;
 const GEDCOM_ATTACHMENT_BYTES = 200 * 1024 * 1024;
-const GEDCOM_ATTACHMENT_TOTAL_LIMIT = 'Attachments exceed 200 MB in total. Remove some files or import without them.';
-const GEDCOM_ATTACHMENT_COUNT_LIMIT = 'Attachments exceed the 500-file limit. Remove some files or import without them.';
-const GEDCOM_ATTACHMENT_FILE_LIMIT = 'This attachment exceeds 20 MB. Use a smaller file or import without it.';
 
 function gedcomAttachmentUsage(matches)
 {
     const files = new Set([...matches.values()].flatMap(item =>
-        item.status === 'Ready to import' && item.file ? [item.file]
+        item.status === 'readyToImport' && item.file ? [item.file]
             : item.verifiedPortrait && item.fallback?.file ? [item.fallback.file] : []));
     return { files, count: files.size, bytes: [...files].reduce((total, file) => total + file.size, 0) };
 }
@@ -723,12 +720,12 @@ async function matchGedcomAttachments(references, folderFiles, current, reserved
         matches.set(key, entry);
         if (gedcomConsolidatedPhoto(consolidations.get(key), matches, readyFiles))
         {
-            entry.status = 'Consolidated portrait crop';
+            entry.status = 'consolidatedPortrait';
             continue;
         }
-        if (!path) entry.status = 'Unsafe file path';
-        else if (!candidates.length) entry.status = 'File not found';
-        else if (!file) entry.status = 'More than one file matches';
+        if (!path) entry.status = 'unsafePath';
+        else if (!candidates.length) entry.status = 'notFound';
+        else if (!file) entry.status = 'ambiguous';
         else if (loaded.has(file)) Object.assign(entry, loaded.get(file));
         else
         {
@@ -736,14 +733,14 @@ async function matchGedcomAttachments(references, folderFiles, current, reserved
             try
             {
                 if (!archiveImageExtensions.has(format) && !archiveDocumentExtensions.has(format))
-                    entry.status = 'Unsupported file type';
-                else if (!file.size) entry.status = 'File could not be read';
+                    entry.status = 'unsupportedType';
+                else if (!file.size) entry.status = 'unreadable';
                 else if (file.size > (archiveImageExtensions.has(format) ? PHOTO_UPLOAD_MAX_BYTES : archiveDocumentMaxBytes))
-                    entry.status = GEDCOM_ATTACHMENT_FILE_LIMIT;
+                    entry.status = 'fileLimit';
                 else if (!files.has(file) && importedCount >= GEDCOM_ATTACHMENT_LIMIT)
-                    entry.status = GEDCOM_ATTACHMENT_COUNT_LIMIT;
+                    entry.status = 'countLimit';
                 else if (!files.has(file) && bytes + file.size > GEDCOM_ATTACHMENT_BYTES)
-                    entry.status = GEDCOM_ATTACHMENT_TOTAL_LIMIT;
+                    entry.status = 'totalLimit';
                 else
                 {
                     if (archiveImageExtensions.has(format))
@@ -760,7 +757,7 @@ async function matchGedcomAttachments(references, folderFiles, current, reserved
                         entry.blob = blob;
                     }
                     if (!current()) break;
-                    entry.status = 'Ready to import';
+                    entry.status = 'readyToImport';
                     if (!files.has(file))
                     {
                         files.add(file);
@@ -769,7 +766,7 @@ async function matchGedcomAttachments(references, folderFiles, current, reserved
                     }
                 }
             }
-            catch { entry.status = 'File could not be read'; }
+            catch { entry.status = 'unreadable'; }
             loaded.set(file, { status: entry.status, photo: entry.photo, blob: entry.blob });
         }
         gedcomAddReadyFile(readyFiles, entry);
@@ -787,8 +784,8 @@ function gedcomPhotoDownloadSummary(references, matches)
     {
         const entry = matches?.get(key);
         if (!entry) continue;
-        if (entry.status === 'Ready to import') ready++;
-        else if (entry.status === 'Consolidated portrait crop') consolidated++;
+        if (entry.status === 'readyToImport') ready++;
+        else if (entry.status === 'consolidatedPortrait') consolidated++;
         else failed++;
     }
     const processed = ready + consolidated + failed;
@@ -840,11 +837,11 @@ async function downloadGedcomPhotos(references, localMatches, signal, onProgress
         const prior = existingMatches?.get(key);
         // Retain and reserve fallback bytes as well as ready assets. Recheck a
         // previously verified crop against the current staged candidate set.
-        const staged = prior?.status === 'Ready to import' ? prior : prior?.verifiedPortrait ? prior.fallback : null;
+        const staged = prior?.status === 'readyToImport' ? prior : prior?.verifiedPortrait ? prior.fallback : null;
         if (!staged?.file || !staged.photo) continue;
         if (!files.has(staged.file) && (count >= GEDCOM_ATTACHMENT_LIMIT || bytes + staged.file.size > GEDCOM_ATTACHMENT_BYTES)) continue;
         const retained = { ...reference, found: Boolean(staged.found), file: staged.file, photo: staged.photo,
-            extension: staged.extension, status: 'Ready to import',
+            extension: staged.extension, status: 'readyToImport',
             implicitCheckedSignature: prior.implicitCheckedSignature };
         matches.set(key, retained);
         gedcomAddReadyFile(readyFiles, retained);
@@ -867,9 +864,9 @@ async function downloadGedcomPhotos(references, localMatches, signal, onProgress
             {
                 const retainedFile = retained.file;
                 readyFiles.get(retainedFile)?.delete(retained);
-                matches.set(key, { ...reference, found: false, status: 'Consolidated portrait crop' });
+                matches.set(key, { ...reference, found: false, status: 'consolidatedPortrait' });
                 if (retainedFile && ![...matches.values(), ...localMatches.values()]
-                    .some(item => item.status === 'Ready to import' && item.file === retainedFile))
+                    .some(item => item.status === 'readyToImport' && item.file === retainedFile))
                 {
                     count = Math.max(0, count - 1);
                     bytes = Math.max(0, bytes - retainedFile.size);
@@ -881,18 +878,18 @@ async function downloadGedcomPhotos(references, localMatches, signal, onProgress
         }
         if (gedcomConsolidatedPhoto(consolidations.get(key), matches, readyFiles))
         {
-            matches.set(key, { ...reference, found: false, status: 'Consolidated portrait crop' });
+            matches.set(key, { ...reference, found: false, status: 'consolidatedPortrait' });
             reportProgress();
             continue;
         }
-        const entry = { ...reference, found: false, status: 'Linked photo could not be downloaded' };
+        const entry = { ...reference, found: false, status: 'downloadFailed' };
         let committed = false;
         try
         {
             const maxBytes = Math.min(PHOTO_UPLOAD_MAX_BYTES, GEDCOM_ATTACHMENT_BYTES - bytes);
             if (count >= GEDCOM_ATTACHMENT_LIMIT || maxBytes <= 0)
             {
-                entry.status = count >= GEDCOM_ATTACHMENT_LIMIT ? GEDCOM_ATTACHMENT_COUNT_LIMIT : GEDCOM_ATTACHMENT_TOTAL_LIMIT;
+                entry.status = count >= GEDCOM_ATTACHMENT_LIMIT ? 'countLimit' : 'totalLimit';
                 matches.set(key, entry);
                 committed = true;
                 continue;
@@ -916,7 +913,7 @@ async function downloadGedcomPhotos(references, localMatches, signal, onProgress
             {
                 if (!extension)
                 {
-                    entry.status = 'Unsupported file type';
+                    entry.status = 'unsupportedType';
                     matches.set(key, entry);
                     committed = true;
                     continue;
@@ -936,7 +933,7 @@ async function downloadGedcomPhotos(references, localMatches, signal, onProgress
                 if (size > maxBytes)
                 {
                     entry.status = maxBytes === PHOTO_UPLOAD_MAX_BYTES
-                        ? GEDCOM_ATTACHMENT_FILE_LIMIT : GEDCOM_ATTACHMENT_TOTAL_LIMIT;
+                        ? 'fileLimit' : 'totalLimit';
                     matches.set(key, entry);
                     committed = true;
                     continue;
@@ -950,7 +947,7 @@ async function downloadGedcomPhotos(references, localMatches, signal, onProgress
                 entry.photo = photo;
                 entry.file = file;
                 entry.extension = extension;
-                entry.status = 'Ready to import';
+                entry.status = 'readyToImport';
                 gedcomAddReadyFile(readyFiles, entry);
                 files.add(file);
                 bytes += file.size;

@@ -181,7 +181,7 @@ function touchNote(
             targetId: note.id,
             targetType: 'note',
             label: note.title || 'Untitled note',
-            labelKey: note.title ? '' : 'Untitled note'
+            labelKey: note.title ? '' : 'untitledNote'
         });
     }
     if (notify) markPrototypeSessionEdited(note.projectId, domains, { placeReferences });
@@ -1036,7 +1036,7 @@ function duplicateCentralNote(
             targetId: copy.id,
             targetType: 'note',
             label: copy.title || 'Untitled note',
-            labelKey: copy.title ? '' : 'Untitled note'
+            labelKey: copy.title ? '' : 'untitledNote'
         });
     }
     if (batch) return copy;

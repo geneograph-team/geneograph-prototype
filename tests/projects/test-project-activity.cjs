@@ -509,8 +509,8 @@ function createActivityTestContext(language = 'en')
             }
     assert.equal(context.i18nT('projects:activity.labels.untitledItem'), 'Без названия');
     assert.equal(context.i18nT('projects:activity.deleted'), 'Удалено');
-    assert.equal(context.projectActivityGeneratedLabel('Unknown father'), 'Неизвестный отец');
-    assert.equal(context.projectActivityGeneratedLabel('Untitled note'), 'Заметка без названия');
+    assert.equal(context.projectActivityGeneratedLabel('unknownFather'), 'Неизвестный отец');
+    assert.equal(context.projectActivityGeneratedLabel('untitledNote'), 'Заметка без названия');
     assert.match(context.renderActivityRows(), /В проекте пока нет действий/);
     assert.match(context.renderStartupRecentActivityCard(), /В проекте пока нет действий/);
 
@@ -556,9 +556,9 @@ function createActivityTestContext(language = 'en')
     context.sampleData.notes = context.sampleData.notes.filter(note => note.id !== 'untitled');
     context.sampleData.people = context.sampleData.people.filter(person => person.id !== 'placeholder');
     context.recordProjectActivity({ projectId: 'p1', category: 'note', action: 'deleted', targetId: 'untitled',
-        label: 'Untitled note', labelKey: 'Untitled note' });
+        label: 'Untitled note', labelKey: 'untitledNote' });
     context.recordProjectActivity({ projectId: 'p1', category: 'person', action: 'deleted', targetId: 'placeholder',
-        label: 'Unknown father', labelKey: 'Unknown father' });
+        label: 'Unknown father', labelKey: 'unknownFather' });
     context.recordProjectActivity({ projectId: 'p1', category: 'note', action: 'deleted', targetId: 'authored',
         label: 'Untitled note' });
     context.state.language = 'ru';

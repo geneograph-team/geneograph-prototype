@@ -1015,7 +1015,7 @@ function setNoteEntityLinks(
                     targetId: note.id,
                     targetType: 'note',
                     label: note.title || 'Untitled note',
-                    labelKey: note.title ? '' : 'Untitled note'
+                    labelKey: note.title ? '' : 'untitledNote'
                 });
             }
             markPrototypeSessionEdited(note.projectId, domains, { placeReferences });
@@ -1583,7 +1583,7 @@ function setNoteCollections(
                 targetId: note.id,
                 targetType: 'note',
                 label: note.title || 'Untitled note',
-                labelKey: note.title ? '' : 'Untitled note'
+                labelKey: note.title ? '' : 'untitledNote'
             });
         }
         markPrototypeSessionEdited(note.projectId, ['notes'], { placeReferences: false });
