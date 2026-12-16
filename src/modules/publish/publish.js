@@ -155,7 +155,7 @@ function renderPublishPreviewThumb(draft)
     {
         return `<div class="publish-card-preview biography"><div class="portrait"></div><div class="bio-lines"><span></span><span></span><span></span></div></div>`;
     }
-    return `<div class="publish-card-preview report"><div class="report-title">WHO WAS DAISY MILKPAW'S FATHER?</div><div class="report-layout"><span class="portrait"></span><span class="line l1"></span><span class="line l2"></span><span class="line l3"></span><span class="line l4"></span></div></div>`;
+    return `<div class="publish-card-preview report"><div class="report-title" data-user-content>${escapeHtml(draft.title.toUpperCase())}</div><div class="report-layout"><span class="portrait"></span><span class="line l1"></span><span class="line l2"></span><span class="line l3"></span><span class="line l4"></span></div></div>`;
 }
 
 function renderPublishEmpty()

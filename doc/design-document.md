@@ -258,7 +258,7 @@ The hosted Places map uses OpenFreeMap Liberty in light mode and `src/assets/map
 
 ## 10. Publish and other unfinished capabilities
 
-`src/modules/publish/publish.js` contains a publication wizard and previews, but Publish is disabled in the active module navigation. Its export and draft confirmation paths are simulated; no real report, book, chart, GEDCOM, or GEDZip artifact is generated there. Do not list Publish as a working top-level module or mistake Geneograph PNG export for a general Publish pipeline.
+`src/modules/publish/publish.js` contains a publication wizard and previews, but Publish is a disabled placeholder: it is not in the active module navigation, and `src/index.html` loads only its sample drafts (`drafts-model.js`), not `publish.js` or `publish.css` (see `core/runtime-config.js` to turn it on). Its export and draft confirmation paths are simulated; no real report, book, chart, GEDCOM, or GEDZip artifact is generated there. Do not list Publish as a working top-level module or mistake Geneograph PNG export for a general Publish pipeline.
 
 Other important boundaries:
 

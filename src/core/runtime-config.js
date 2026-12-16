@@ -1,4 +1,7 @@
-const modules = ['Family Tree', 'People', 'Geneograph', 'Albums', 'Archive', 'Notes', 'Places']; ///Publish module is temp disabled, add 'Publish' to turn it on when needed
+// Publish is a placeholder for a future module and is off. To turn it on, add
+// 'Publish' here and load modules/publish/publish.css and publish.js in
+// src/index.html again; its sample drafts (drafts-model.js) always load.
+const modules = ['Family Tree', 'People', 'Geneograph', 'Albums', 'Archive', 'Notes', 'Places'];
 
 // Viewport widths where layouts change, in CSS px: each name means "this wide and
 // below"; "above" is `> BREAKPOINTS.x` here and `min-width: x + 1px` in CSS.
