@@ -729,7 +729,8 @@ function geneoDetachedPersonCopy(person)
     if (!avatar.hasBoardPhoto && avatar.primaryPhotoId)
     {
         copy.photoId = avatar.primaryPhotoId;
-        copy.photoCrop = structuredClone(avatar.primaryPhotoCrop || null);
+        copy.photoRegion = avatar.photoRegion;
+        copy.photoCrop = avatar.photoRegion ? null : structuredClone(avatar.primaryPhotoCrop || null);
     }
     return copy;
 }

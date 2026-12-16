@@ -160,7 +160,7 @@ function geneoReviewRelations(draft, person, plan)
         const addKey = onTree ? 'sync.addToCanvas' : 'sync.addToTree';
         const add = (attribute, enabled) => `<button type="button" class="button secondary gr-add" ${attribute} ${enabled ? '' : 'disabled'}>${icon.plus}${escapeHtml(geneoText(addKey))}</button>`;
         const action = choice
-            ? `<span class="gr-added">${icon.check}${escapeHtml(geneoText('sync.willBeAdded'))}</span><button type="button" class="gr-text" data-gr-relation="${escapeHtml(relation.id)}" data-source="none">${escapeHtml(geneoReviewDisplay('Undo'))}</button>`
+            ? `<span class="gr-added">${icon.check}${escapeHtml(geneoText(onTree ? 'sync.willAddToCanvas' : 'sync.willAddToTree'))}</span><button type="button" class="gr-text" data-gr-relation="${escapeHtml(relation.id)}" data-source="none">${escapeHtml(geneoReviewDisplay('Undo'))}</button>`
             : needsSetup && !setupOpen ? add(`data-gr-relation-setup="${escapeHtml(relation.id)}"`, onTree || ready)
                 : add(`data-gr-relation="${escapeHtml(relation.id)}" data-source="${onTree ? 'tree' : 'board'}"`, canAdd);
         const sub = [geneoReviewDisplay(role), dates, geneoText(onTree ? 'sync.onlyInTree' : 'sync.onlyOnCanvas')].filter(Boolean).join(' · ');

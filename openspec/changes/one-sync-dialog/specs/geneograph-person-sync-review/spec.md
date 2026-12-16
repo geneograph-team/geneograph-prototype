@@ -46,13 +46,19 @@ One Sync dialog SHALL review the people, place cards and note stickies of a canv
 
 - **WHEN** a user opens a place card or a sticky in the dialog
 - **THEN** only the differing fields are listed, each as two cards labelled Canvas and Places or Notes, with no card chosen
-- **AND** choosing a card marks it and keeps its value in both places, Quick sync chooses one side for every field of the object, and an unlinked card offers Link to a place or Save as note
+- **AND** choosing a card keeps its value, Quick sync offers Update canvas and Update Places or Update Notes for every field of the object, and an unlinked card offers Link to a place or Save as note
 
 #### Scenario: Review a person
 
 - **WHEN** a user opens a linked person
-- **THEN** each differing detail shows a Canvas card and a Family Tree card, and each relative found on only one side shows Add to canvas or Add to Family Tree, which turns into Will be added with Undo
+- **THEN** each differing detail shows a Canvas card and a Family Tree card, and each relative found on only one side shows Add to canvas or Add to Family Tree, which turns into Will be added to canvas or Will be added to Family Tree with Undo
 - **AND** a relative whose type or shared parents cannot be inferred shows those choices only after Add is pressed, and Change link, Move link and Unlink sit in the person's menu
+
+#### Scenario: See what a choice changes
+
+- **WHEN** a user chooses a value or a Quick sync side
+- **THEN** the kept card shows a check, the other card turns amber with Will change or Will be cleared and shows its old value struck through before the new one, and an arrow between them points at the side that changes
+- **AND** a line under Quick sync counts the changes to each side and the differences still open, and the footer counts all changes by the place that changes
 
 #### Scenario: Review an unlinked person
 
@@ -63,17 +69,17 @@ One Sync dialog SHALL review the people, place cards and note stickies of a canv
 
 ### Requirement: Sync several objects at once
 
-Select multiple SHALL show tick boxes on the objects to review. With two or more objects ticked, Quick sync SHALL offer Keep canvas and Keep project and list what will change. The chosen side SHALL fill only the fields of the ticked objects that have no choice yet, and SHALL include a relationship between two linked people when its type is clear. Unlinked objects and choices that need a decision SHALL never be filled.
+Select multiple SHALL show tick boxes on the objects to review. With two or more objects ticked, Quick sync SHALL offer Update project and Update canvas and list, for each change, the place that changes with its old and new value. The chosen side SHALL fill only the fields of the ticked objects that have no choice yet, and SHALL include a relationship between two linked people when its type is clear. Unlinked objects and choices that need a decision SHALL never be filled.
 
 #### Scenario: Keep the canvas for several objects
 
-- **WHEN** a user ticks several objects and chooses Keep canvas
+- **WHEN** a user ticks several objects and chooses Update project
 - **THEN** every differing field without a choice takes the canvas value, fields chosen one by one keep their choice, and the footer shows how many objects are selected
 - **AND** Apply stays unavailable until a side is chosen, and one Apply writes every object in one Undo step
 
 #### Scenario: Change the side
 
-- **WHEN** a user switches from Keep canvas to Keep project, or unticks an object
+- **WHEN** a user switches from Update project to Update canvas, or unticks an object
 - **THEN** only the choices the bulk side filled change or are cleared
 
 #### Scenario: Objects that need a person's decision

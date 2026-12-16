@@ -184,16 +184,36 @@ function geneoReviewDuplicate(draft, personId, treeId)
 // One field that differs: the canvas value and the project value as two cards.
 // Choosing a card keeps that value in both places: 'board' keeps the canvas
 // value and copies it to the project, 'tree' keeps the project value.
+// What a place will hold after Apply: the old value struck through, then the new one.
+function geneoReviewOutcome(before, after)
+{
+    const empty = geneoReviewDisplay('Empty');
+    return `${before === empty ? `<span class="gr-old">${escapeHtml(before)}</span>` : `<s class="gr-old">${escapeHtml(before)}</s>`}
+        <span class="gr-to" aria-hidden="true">${icon.arrow}</span><strong class="gr-pick-value">${escapeHtml(after)}</strong>`;
+}
+
+// The arrow between the two sides, pointing at the one that changes.
+function geneoReviewDirection(source)
+{
+    return `<span class="gr-direction ${source ? `is-${source === 'board' ? 'to-project' : 'to-canvas'}` : ''}" aria-hidden="true">${source ? icon.arrow : ''}</span>`;
+}
+
+// One differing value: the side that is kept, and what happens to the other one.
 function geneoReviewComparisonRow(label, boardText, treeText, source, attributes, options = {})
 {
-    const card = (direction, value, caption, svg) =>
+    const empty = geneoReviewDisplay('Empty');
+    const card = (direction, value, incoming, caption, svg) =>
     {
         const chosen = source === direction;
-        const description = `${label}: ${geneoText(direction === 'board' ? 'sync.useCanvasValue' : 'sync.useProjectValue', { value })}`;
-        return `<button type="button" class="gr-pick ${chosen ? 'is-selected' : ''}" ${attributes} data-source="${direction}" aria-pressed="${chosen}" aria-label="${escapeHtml(description)}" ${options[direction + 'Blocked'] ? 'disabled' : ''}>
-            <span class="gr-pick-caption"><span aria-hidden="true">${svg}</span>${escapeHtml(caption)}</span><strong class="gr-pick-value">${escapeHtml(value)}</strong>${chosen ? `<span class="gr-pick-check" aria-hidden="true">${icon.check}</span>` : ''}</button>`;
+        const changes = Boolean(source) && !chosen;
+        const badge = changes ? geneoText(incoming === empty ? 'sync.willClear' : 'sync.willChange') : '';
+        const description = [`${label}: ${geneoText(direction === 'board' ? 'sync.useCanvasValue' : 'sync.useProjectValue', { value })}`,
+            changes ? geneoText('sync.changesTo', { value: incoming }) : ''].filter(Boolean).join('. ');
+        return `<button type="button" class="gr-pick ${chosen ? 'is-selected' : ''} ${changes ? 'is-changing' : ''}" ${attributes} data-source="${direction}" aria-pressed="${chosen}" aria-label="${escapeHtml(description)}" ${options[direction + 'Blocked'] ? 'disabled' : ''}>
+            <span class="gr-pick-caption"><span aria-hidden="true">${svg}</span>${escapeHtml(caption)}${changes ? `<span class="gr-badge">${escapeHtml(badge)}</span>` : ''}</span>
+            <span class="gr-pick-body">${changes ? geneoReviewOutcome(value, incoming) : `<strong class="gr-pick-value">${escapeHtml(value)}</strong>`}</span>${chosen ? `<span class="gr-pick-check" aria-hidden="true">${icon.check}</span>` : ''}</button>`;
     };
-    return `<div class="gr-fact" role="group" aria-label="${escapeHtml(label)}"><h4>${escapeHtml(label)}</h4><div class="gr-picks">${card('board', boardText, geneoText('sync.canvas'), icon.whiteboard)}${card('tree', treeText, options.projectLabel || geneoReviewDisplay('Family Tree'), options.projectIcon || icon.tree)}</div></div>`;
+    return `<div class="gr-fact" role="group" aria-label="${escapeHtml(label)}"><h4>${escapeHtml(label)}</h4><div class="gr-picks">${card('board', boardText, treeText, geneoText('sync.canvas'), icon.whiteboard)}${geneoReviewDirection(source)}${card('tree', treeText, boardText, options.projectLabel || geneoReviewDisplay('Family Tree'), options.projectIcon || icon.tree)}</div></div>`;
 }
 
 // A section of fields with the one hint the cards need.
@@ -211,13 +231,18 @@ function geneoReviewFactRows(draft, person, tree)
         geneoReviewComparisonRow(geneoReviewDisplay(label), boardValue, treeValue, decisions?.get(key), `data-gr-fact="${key}"`)).join(''));
 }
 
-// Quick sync: one side for the whole object, or for every selected object.
-// `side` is the side every field already takes, so its button shows pressed.
-function geneoReviewQuickBar({ scope, side, attribute, projectLabel, projectIcon })
+// Quick sync names the side it changes. The line below it says what the choices
+// made so far do to each side, and how many differences are still open.
+function geneoReviewQuickBar({ scope, side, attribute, projectLabel, updateLabel, projectIcon, choices })
 {
-    const button = (value, label, svg) => `<button type="button" class="gr-quick-side" ${attribute}="${value}" aria-pressed="${side === value}"><span aria-hidden="true">${svg}</span>${escapeHtml(label)}</button>`;
+    const button = (value, label, from, to) => `<button type="button" class="gr-quick-side" ${attribute}="${value}" aria-pressed="${side === value}"><span class="gr-quick-path" aria-hidden="true">${from}${icon.arrow}${to}</span>${escapeHtml(label)}</button>`;
+    const count = value => choices.filter(choice => choice === value).length;
+    const [toProject, toCanvas] = [count('board'), count('tree')];
+    const open = choices.length - toProject - toCanvas;
+    const result = (label, svg, changes) => `<span class="gr-result ${changes ? 'is-changing' : ''}"><span aria-hidden="true">${svg}</span>${escapeHtml(label)}: <strong>${escapeHtml(changes ? geneoText('sync.changes', { count: changes }) : geneoText('sync.noChanges'))}</strong></span>`;
     return `<div class="gr-quick" role="group" aria-label="${escapeHtml(geneoText('sync.quickSync'))}"><p><strong>${escapeHtml(geneoText('sync.quickSync'))}</strong> · ${escapeHtml(scope)}</p>
-        ${button('board', geneoText('sync.keepCanvas'), icon.whiteboard)}${button('tree', projectLabel, projectIcon)}</div>`;
+        ${button('board', updateLabel, icon.whiteboard, projectIcon)}${button('tree', geneoText('sync.updateCanvas'), projectIcon, icon.whiteboard)}
+        <div class="gr-results" role="status">${result(geneoText('sync.canvas'), icon.whiteboard, toCanvas)}${result(projectLabel, projectIcon, toProject)}${open ? `<span class="gr-result">${escapeHtml(geneoText('sync.stillOpen', { count: open }))}</span>` : ''}</div></div>`;
 }
 
 // The side every differing field of one object takes, or '' while they differ or wait.
@@ -413,9 +438,13 @@ function geneoReviewPersonDetail(draft, plan)
         const relationKeys = (plan.index?.relationsByPerson?.get(person.id) || []).flatMap(relation =>
             (plan.relationshipFields.get(relation.id) || []).filter(field => !field.boardBlocked || !field.treeBlocked)
                 .map(field => draft.relationshipFields.get(relation.id)?.get(field.key)));
-        if (geneoReviewPersonDifferenceCount(draft, person, plan))
-            quick = geneoReviewQuickBar({ scope: geneoText('sync.quickScope.person'), side: geneoReviewObjectSide([...fieldKeys, ...relationKeys]),
-                attribute: 'data-gr-quick', projectLabel: geneoText('sync.keepTree'), projectIcon: icon.tree });
+        const addKeys = (plan.index?.relationsByPerson?.get(person.id) || []).filter(relation => !plan.relationshipFields.has(relation.id)
+            && plan.statuses.get(relation.id) !== 'Same relationship' && !geneoReviewAutomaticParentLink(draft, relation, person.id))
+            .map(relation => draft.relationChoices.get(relation.id));
+        const choices = [...fieldKeys, ...relationKeys, ...addKeys];
+        if (choices.length)
+            quick = geneoReviewQuickBar({ scope: geneoText('sync.quickScope.person'), side: geneoReviewObjectSide(fieldKeys.length + relationKeys.length ? [...fieldKeys, ...relationKeys] : addKeys),
+                attribute: 'data-gr-quick', projectLabel: geneoReviewDisplay('Family Tree'), updateLabel: geneoText('sync.updateTree'), projectIcon: icon.tree, choices });
     }
     return `<div class="gr-detail"><button type="button" class="gr-text gr-back-list" data-gr-list>${escapeHtml(geneoReviewDisplay('Back to people'))}</button>
         ${quick}
@@ -429,6 +458,21 @@ function geneoReviewPersonDetail(draft, plan)
         ${!tree && !move && !['create', 'unlink'].includes(choice) ? geneoReviewFindCard(draft, person, canCreate) : ''}
         ${facts}${relationships}
         ${tree && !move && !facts && !relationships ? `<p class="gr-review-empty">${escapeHtml(geneoReviewDisplay('No differences for this person.'))}</p>` : ''}</div>`;
+}
+
+// How many changes Apply makes on each side, named by the place that changes.
+function geneoReviewChangeCounts(draft, plan)
+{
+    const records = new Map(geneoSyncRecords(draft).map(item => [item.id, item]));
+    const counts = new Map();
+    for (const operation of plan.operations)
+    {
+        const project = operation.type === 'identity' ? operation.label === 'Create in Tree' : operation.source === 'board';
+        const label = !project ? geneoText('sync.canvas')
+            : operation.type === 'recordField' ? geneoSyncProjectLabel(records.get(operation.recordId)) : geneoReviewDisplay('Family Tree');
+        counts.set(label, (counts.get(label) || 0) + 1);
+    }
+    return [...counts];
 }
 
 function geneoReviewSummary(draft, plan)
@@ -566,9 +610,18 @@ function geneoReviewBulkDetail(draft, plan)
     const side = draft.bulkSide;
     const records = new Map(geneoSyncRecords(draft).map(item => [item.id, item]));
     const names = [];
-    const line = (name, label, value, source) => source
-        ? `<li class="is-set"><span class="gr-change-mark" aria-hidden="true">${icon.check}</span><span class="gr-change-name">${escapeHtml(name)}</span><span>${escapeHtml(label)}: <strong>${escapeHtml(value)}</strong></span></li>`
-        : `<li class="is-open"><span class="gr-change-mark" aria-hidden="true"></span><span class="gr-change-name">${escapeHtml(name)}</span><span>${escapeHtml(label)} · ${escapeHtml(geneoText('sync.needsLook'))}</span></li>`;
+    const chosen = [];
+    const listed = new Set();
+    // Each line names the side that changes, then its old and new value.
+    const line = (name, label, source, outcome, projectLabel = geneoReviewDisplay('Family Tree'), projectIcon = icon.tree) =>
+    {
+        chosen.push(source);
+        const target = source === 'board' ? [projectLabel, projectIcon] : [geneoText('sync.canvas'), icon.whiteboard];
+        return `<li class="${source ? 'is-set' : 'is-open'}"><span class="gr-change-name">${escapeHtml(name)}</span><span>${escapeHtml(label)}</span>
+            <span class="gr-change-target">${source ? `<span aria-hidden="true">${target[1]}</span>${escapeHtml(target[0])}` : ''}</span>
+            <span class="gr-change-value">${source ? outcome : escapeHtml(geneoText('sync.needsLook'))}</span></li>`;
+    };
+    const outcome = (source, canvas, project) => source === 'board' ? geneoReviewOutcome(project, canvas) : geneoReviewOutcome(canvas, project);
     const lines = [...draft.ticked].flatMap(key =>
     {
         const id = key.slice(key.indexOf(':') + 1);
@@ -582,7 +635,7 @@ function geneoReviewBulkDetail(draft, plan)
             {
                 const [canvas, project] = geneoSyncRecordValues(item, field);
                 const source = choices?.get(field);
-                return line(item.name, geneoSyncRecordFieldLabel(item, field), source === 'board' ? canvas : project, source);
+                return line(item.name, geneoSyncRecordFieldLabel(item, field), source, outcome(source, canvas, project), geneoSyncProjectLabel(item), item.type === 'place' ? icon.mapPin : icon.note);
             });
         }
         const person = draft.people.find(item => item.id === id);
@@ -593,25 +646,28 @@ function geneoReviewBulkDetail(draft, plan)
         const facts = tree ? geneoTreeImportFields(person, tree).map(([field, label, canvas, project]) =>
         {
             const source = draft.fields.get(id)?.get(field);
-            return line(name, geneoReviewDisplay(label), source === 'board' ? canvas : project, source);
+            return line(name, geneoReviewDisplay(label), source, outcome(source, canvas, project));
         }) : [];
         const relations = (plan.index?.relationsByPerson?.get(id) || []).filter(relation => plan.statuses.get(relation.id) !== 'Same relationship'
             && !geneoReviewAutomaticParentLink(draft, relation, id)).flatMap(relation =>
         {
+            // Two ticked relatives share a relationship: it changes once, so it is listed once.
+            if (listed.has(relation.id)) return [];
+            listed.add(relation.id);
             const others = geneoReviewRelationSubjects(relation, id).map(other => geneoPersonDisplayName(geneoReviewPersonById(draft, other))).join(', ');
             const fields = plan.relationshipFields.get(relation.id);
             if (fields) return fields.filter(field => !field.boardBlocked || !field.treeBlocked).map(field =>
             {
                 const source = draft.relationshipFields.get(relation.id)?.get(field.key);
-                return line(name, [others, field.displayLabel || geneoReviewDisplay(field.label)].filter(Boolean).join(' · '), source === 'board' ? field.boardText : field.treeText, source);
+                return line(name, [others, field.displayLabel || geneoReviewDisplay(field.label)].filter(Boolean).join(' · '), source, outcome(source, field.boardText, field.treeText));
             });
             const source = draft.relationChoices.get(relation.id);
-            return [line(name, others, geneoText(relation.origin === 'tree' ? 'sync.addToCanvas' : 'sync.addToTree'), source)];
+            return [line(name, others, source, `<strong>${escapeHtml(geneoText('sync.willBeAdded'))}</strong>`)];
         });
         return [...facts, ...relations];
     });
     return `<div class="gr-detail gr-bulk">${geneoReviewQuickBar({ scope: geneoText('sync.quickScope.selected', { count: draft.ticked.size }), side,
-        attribute: 'data-gr-bulk', projectLabel: geneoText('sync.keepProject'), projectIcon: icon.tree })}
+        attribute: 'data-gr-bulk', projectLabel: geneoText('sync.project'), updateLabel: geneoText('sync.updateProject'), projectIcon: icon.tree, choices: chosen })}
         <header class="gr-head"><div class="gr-head-name"><h3>${escapeHtml(geneoText('sync.selectedTitle', { count: draft.ticked.size }))}</h3><p>${escapeHtml(names.join(', '))}</p></div></header>
         <section class="gr-section"><h3>${escapeHtml(geneoText('sync.whatWillChange'))}</h3><ul class="gr-change-list">${lines.join('')}</ul></section></div>`;
 }
@@ -820,8 +876,7 @@ function geneoTreeImportRenderBody(reusePlan, region = 'all')
     reviewError.hidden = !affected || affected.personId === draft.activePersonId;
     reviewError.dataset.grLocateError = affected?.personId || '';
     modal.querySelector('[data-gr-refresh]').hidden = !plan.errors.some(error => error.code === 'A reviewed record changed. Refresh the review to keep your choices and compare the latest values.');
-    const counts = [['Create in Tree', 'create'], ['Link existing', 'link'], ['Unlink from Family Tree', 'unlink'], ['boardPerson', 'cards'], ['relationship', 'connections'], ['relationshipField', 'relationshipFields'], ['fact', 'facts'], ['recordField', 'recordFields']]
-        .map(([type, key]) => { const count = plan.operations.filter(operation => operation.type === type || operation.label === type).length; return count ? geneoText(`review.counts.${key}`, { count }) : ''; }).filter(Boolean);
+    const counts = geneoReviewChangeCounts(draft, plan).map(([label, count]) => `${label}: ${geneoText('sync.changes', { count })}`);
     modal.querySelector('[data-gr-summary]').textContent = counts.join(' · ') || geneoReviewDisplay('No changes selected');
     modal.querySelector('[data-gr-summary]').setAttribute('aria-expanded', Boolean(draft.summaryOpen));
     const next = modal.querySelector('[data-gr-next]');

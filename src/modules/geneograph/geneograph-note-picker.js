@@ -358,14 +358,15 @@ function renderGeneographNoteSyncField(label, attributes, left, right, source, o
     {
         const chosen = source === direction(side);
         const replaced = source && !chosen;
-        return `<button type="button" class="geneo-note-sync-heading gr-pick ${sideClass[side]} ${chosen ? 'is-selected' : ''} ${replaced ? 'is-destination' : ''}" ${attributes} data-source="${direction(side)}" aria-pressed="${chosen}"
+        return `<button type="button" class="geneo-note-sync-heading gr-pick ${sideClass[side]} ${chosen ? 'is-selected' : ''} ${replaced ? 'is-changing' : ''}" ${attributes} data-source="${direction(side)}" aria-pressed="${chosen}"
             aria-label="${escapeHtml(`${label}: ${geneoText(side ? 'sync.useProjectValue' : 'sync.useCanvasValue', { value: name })}`)}">
-            <span class="gr-pick-caption"><span aria-hidden="true">${svg}</span>${escapeHtml(name)}</span>${replaced ? `<span class="geneo-note-sync-replaced">${escapeHtml(geneoText('noteSync.replaced'))}</span>` : ''}${chosen ? `<span class="gr-pick-check" aria-hidden="true">${icon.check}</span>` : ''}</button>`;
+            <span class="gr-pick-caption"><span aria-hidden="true">${svg}</span>${escapeHtml(name)}${replaced ? `<span class="gr-badge">${escapeHtml(geneoText('noteSync.replaced'))}</span>` : ''}</span>${chosen ? `<span class="gr-pick-check" aria-hidden="true">${icon.check}</span>` : ''}</button>`;
     };
     return `<section class="gr-fact geneo-note-sync-field" aria-label="${escapeHtml(label)}"><h4>${escapeHtml(label)}</h4>
-        <div class="geneo-note-sync-diff">
+        <div class="geneo-note-sync-diff ${source ? source === 'board' ? 'is-to-project' : 'is-to-canvas' : ''}">
           ${heading(0, geneoText('sync.canvas'), icon.whiteboard)}
-          ${heading(1, geneoText('noteSync.inNotes'), icon.note)}
+          ${geneoReviewDirection(source)}
+          ${heading(1, geneoText('sync.types.note'), icon.note)}
           ${visible.map(row => cell(row, 0) + cell(row, 1)).join('')}
           <div class="geneo-note-sync-end is-canvas"></div><div class="geneo-note-sync-end is-notes"></div>
         </div></section>`;
