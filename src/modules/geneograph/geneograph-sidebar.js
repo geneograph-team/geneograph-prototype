@@ -1,9 +1,16 @@
+// Board items match a search as people do: every word of it, in any order, somewhere
+// in the same item's fields, ignoring case and accents (#963).
+function geneoLayerSearchMatches(tokens, fields)
+{
+    return personSearchMatches(tokens, normalizePersonSearch(fields.filter(Boolean).join(' ')));
+}
+
 function renderGeneographEditorSidebar(board, { listOnly = false } = {})
 {
     const focusedKey = geneoLayerRowKey(document.activeElement);
     const diagram = board.diagram;
-    const query = state.geneoLayerSearch.trim().toLowerCase();
     const tokens = personSearchTokens(state.geneoLayerSearch);
+    const query = tokens.length > 0;
     const peopleById = new Map(diagram.people.map(person => [person.id, person]));
     const nodesById = new Map(diagram.nodes.map(node => [node.id, node]));
     const childrenByParent = new Map();
@@ -21,13 +28,14 @@ function renderGeneographEditorSidebar(board, { listOnly = false } = {})
         && (!query || (node.type === 'person'
             ? personSearchMatches(tokens, personSearchHaystack(peopleById.get(node.personId),
                 [geneoNodeTitle(node), node.type, geneoNodeTypeLabel(node.type), node.visible === false ? geneoText('sidebar.hidden') : '']))
-            : `${geneoNodeTitle(node)} ${node.type} ${geneoNodeTypeLabel(node.type)} ${node.visible === false ? geneoText('sidebar.hidden') : ''}`.toLowerCase().includes(query)));
+            : geneoLayerSearchMatches(tokens, [geneoNodeTitle(node), node.type, geneoNodeTypeLabel(node.type),
+                node.visible === false ? geneoText('sidebar.hidden') : ''])));
     const connections = diagram.connections.filter(connection =>
     {
         if (!geneoItemFilterMatches(connection.kind, geneoConnectionEffectiveVisible(connection), selectedConnectionIds.has(connection.id))) return false;
         if (!query) return true;
-        const names = `${geneoConnectionLabel(connection)} ${geneoDefaultConnectionLabel(connection)} ${geneoConnectionKindLabel(connection)} ${connection.kind} ${connection.visible === false ? geneoText('sidebar.hidden') : ''}`;
-        return names.toLowerCase().includes(query);
+        return geneoLayerSearchMatches(tokens, [geneoConnectionLabel(connection), geneoDefaultConnectionLabel(connection),
+            geneoConnectionKindLabel(connection), connection.kind, connection.visible === false ? geneoText('sidebar.hidden') : '']);
     });
     const filter = state.geneoItemFilter || { types: [], status: 'all' };
     const filterActive = filter.types.length || filter.status !== 'all';
