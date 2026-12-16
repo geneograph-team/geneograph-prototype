@@ -24,9 +24,80 @@ function mediaPreviewInlineWithinBudget(source, maximumBytes)
     return bytes <= maximumBytes;
 }
 
+// The encoded previews, least recently used first, bounded by policy.entries
+// and policy.bytes. canEvict(key) is false while a preview near the viewport
+// still shows the entry; onRelease(key) runs before an entry is dropped.
+function createMediaPreviewCache(policy, canEvict, onRelease)
+{
+    const entries = new Map();
+    let encodedBytes = 0;
+
+    function touch(key)
+    {
+        const entry = entries.get(key);
+        if (!entry) return;
+        entries.delete(key);
+        entries.set(key, entry);
+    }
+
+    function set(key, entry)
+    {
+        entries.set(key, entry);
+        encodedBytes += entry.bytes;
+    }
+
+    function release(key)
+    {
+        const entry = entries.get(key);
+        if (!entry) return false;
+        onRelease(key);
+        entries.delete(key);
+        if (entry.url) URL.revokeObjectURL(entry.url);
+        encodedBytes -= entry.bytes;
+        return true;
+    }
+
+    // Whether enough bytes and an entry could be reclaimed for a derivative of
+    // this size, without evicting anything yet.
+    function canFit(bytes)
+    {
+        if (bytes > policy.bytes) return false;
+        let count = entries.size;
+        let total = encodedBytes + bytes;
+        if (count < policy.entries && total <= policy.bytes) return true;
+        for (const [key, entry] of entries)
+        {
+            if (!canEvict(key)) continue;
+            count--;
+            total -= entry.bytes;
+            if (count < policy.entries && total <= policy.bytes) return true;
+        }
+        return false;
+    }
+
+    // Evicts least recently used entries until a derivative of this size fits.
+    function makeRoom(bytes, evicted)
+    {
+        if (bytes > policy.bytes) return false;
+        while (entries.size >= policy.entries || encodedBytes + bytes > policy.bytes)
+        {
+            const key = [...entries.keys()].find(canEvict);
+            if (key === undefined) return false;
+            release(key);
+            evicted?.(key);
+        }
+        return true;
+    }
+
+    return { entries, touch, set, release, canFit, makeRoom, get bytes() { return encodedBytes; } };
+}
+
 function createMediaPreviewRuntime(policy)
 {
-    const cache = new Map();
+    const store = createMediaPreviewCache(policy,
+        key => [...(leases.get(key) || [])].every(offscreen),
+        key => { for (const element of leases.get(key) || []) detach(element); });
+    const cache = store.entries;
     const queue = new Map();
     const warmQueue = new Map();
     const targets = new Map();
@@ -39,7 +110,6 @@ function createMediaPreviewRuntime(policy)
     let project = null;
     let scopeLocation = null;
     let revision = -1;
-    let encodedBytes = 0;
     const sourceKeys = new WeakMap();
     let nextSource = 0;
 
@@ -53,7 +123,7 @@ function createMediaPreviewRuntime(policy)
     function metrics(layout)
     {
         policy.metric(layout, 'thumbnailEntries', cache.size);
-        policy.metric(layout, 'thumbnailEncodedBytes', encodedBytes);
+        policy.metric(layout, 'thumbnailEncodedBytes', store.bytes);
         policy.metric(layout, 'pendingJobs', queue.size);
         policy.metric(layout, 'runningJobs', Number(Boolean(runningJob)));
         policy.metric(layout, 'mountedPreviews', mounted.size);
@@ -77,26 +147,15 @@ function createMediaPreviewRuntime(policy)
         return true;
     }
 
+    // Explicit invalidation can retire a leased entry; the cache detaches its users first.
     function release(key, layout)
     {
-        const entry = cache.get(key);
-        if (!entry) return;
-        // Explicit invalidation can retire a leased entry; detach all its users first.
-        for (const element of leases.get(key) || []) detach(element);
-        cache.delete(key);
-        if (entry.url) URL.revokeObjectURL(entry.url);
-        encodedBytes -= entry.bytes;
-        policy.metric(layout, 'thumbnailCacheEvictions', 1);
+        if (store.release(key)) policy.metric(layout, 'thumbnailCacheEvictions', 1);
     }
 
     function touch(target)
     {
-        const cached = cache.get(target.key);
-        if (cached)
-        {
-            cache.delete(target.key);
-            cache.set(target.key, cached);
-        }
+        store.touch(target.key);
         const attachment = mounted.get(target.element);
         if (attachment)
         {
@@ -138,19 +197,7 @@ function createMediaPreviewRuntime(policy)
     // and an entry can be reclaimed before reopening its source.
     function canFit(bytes)
     {
-        if (bytes > policy.bytes) return false;
-        let entries = cache.size;
-        let total = encodedBytes + bytes;
-        if (entries < policy.entries && total <= policy.bytes) return true;
-        for (const [key, entry] of cache)
-        {
-            const holders = leases.get(key);
-            if (holders && [...holders].some(element => !offscreen(element))) continue;
-            entries--;
-            total -= entry.bytes;
-            if (entries < policy.entries && total <= policy.bytes) return true;
-        }
-        return false;
+        return store.canFit(bytes);
     }
 
     function waitForCacheRoom(target)
@@ -160,19 +207,10 @@ function createMediaPreviewRuntime(policy)
         return true;
     }
 
+    // LRU across cached and buffered elements. Near-viewport leases stay protected.
     function makeRoom(bytes, layout)
     {
-        if (bytes > policy.bytes) return false;
-        while (cache.size >= policy.entries
-            || encodedBytes + bytes > policy.bytes)
-        {
-            // LRU across cached and buffered elements. Near-viewport leases stay protected.
-            const key = [...cache.keys()].find(key =>
-                [...(leases.get(key) || [])].every(offscreen));
-            if (key === undefined) return false;
-            release(key, layout);
-        }
-        return true;
+        return store.makeRoom(bytes, () => policy.metric(layout, 'thumbnailCacheEvictions', 1));
     }
 
     // Warm derivatives never wait behind an original-image load/decode/encode.
@@ -436,7 +474,7 @@ function createMediaPreviewRuntime(policy)
             release(target.key, target.layout);
             // A broken derived URL stays a fallback until its source changes.
             if (makeRoom(0, target.layout))
-                cache.set(target.key, { file: target.file, source: target.source,
+                store.set(target.key, { file: target.file, source: target.source,
                     sizeBytes: target.sizeBytes, url: '', bytes: 0 });
             wakeBlocked();
             metrics(target.layout);
@@ -566,9 +604,8 @@ function createMediaPreviewRuntime(policy)
                 target.blocked = true;
                 return;
             }
-            cache.set(key, { file, source, sizeBytes: file.sizeBytes,
+            store.set(key, { file, source, sizeBytes: file.sizeBytes,
                 url: URL.createObjectURL(blob), bytes: blob.size });
-            encodedBytes += blob.size;
             outcome = 'completed';
             show(target, cache.get(key).url, policy.valid(observation));
         }
@@ -581,7 +618,7 @@ function createMediaPreviewRuntime(policy)
             {
                 policy.unavailable?.(target.element);
                 if (makeRoom(0, metricLayout))
-                    cache.set(key, { file, source, sizeBytes: file.sizeBytes, url: '', bytes: 0 });
+                    store.set(key, { file, source, sizeBytes: file.sizeBytes, url: '', bytes: 0 });
             }
         }
         finally
@@ -607,6 +644,6 @@ function createMediaPreviewRuntime(policy)
     }
 
     return { lifecycle, prune, track, forget, prioritize, unmount, run, release, cache, targets, mounted, leases,
-        get bytes() { return encodedBytes; }, get observer() { return observer; },
+        get bytes() { return store.bytes; }, get observer() { return observer; },
         get viewportObserver() { return viewportObserver; }, get job() { return runningJob; } };
 }
