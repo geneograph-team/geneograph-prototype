@@ -289,9 +289,10 @@ Every canvas export entry point SHALL open one Export canvas dialog that offers 
 #### Scenario: A user previews and exports a format
 
 - **WHEN** a user chooses a format
-- **THEN** the dialog SHALL prepare that file, show it (a picture for PNG and SVG, the pages on paper for PDF, a contents summary for the editable file) with its file size and, for images, its locale-formatted pixel dimensions, and Export SHALL download that same file
-- **AND** the preview SHALL fill the dialog's height beside a settings panel holding the format, then Pages (PDF only), Background, Frame and Title; the format SHALL be chosen from a dropdown that shows each format as its long card, and the editable file shows no other setting
-- **AND** the preview SHALL zoom with buttons, Fit, 100%, the wheel, pinch and the keyboard, and move by dragging, starting at Fit for each new file; 100% SHALL be the real size, image pixels for PNG and SVG and the page at 96 dpi for PDF, and PNG and SVG SHALL show the file itself when zoomed past the preview's detail
+- **THEN** the dialog SHALL prepare that file, show it (a picture for PNG and SVG, the pages on paper for PDF, a picture of the canvas for the editable file, whose contents the settings panel lists) with its file size and, for images, its locale-formatted pixel dimensions, and Export SHALL download that same file
+- **AND** the preview SHALL fill the dialog's height beside a settings panel holding the format, then Pages (PDF only), Background, Frame and Title; the format SHALL be chosen from a dropdown that shows each format as its long card, and the editable file shows no other setting; every dropdown SHALL share the select field's look, and the file's facts SHALL stay in view below the settings
+- **AND** while the next file is prepared the last picture and its facts of the same format SHALL stay, dimmed, a file already prepared SHALL show at once, and a control SHALL redraw only when what it shows changes
+- **AND** the preview SHALL zoom with buttons, Fit, 100%, the wheel, pinch and the keyboard, and move by dragging, starting at Fit for each format and keeping the zoom and place when a setting changes; 100% SHALL be the real size, image pixels for PNG and SVG and the page at 96 dpi for PDF, and PNG and SVG SHALL show the file itself when zoomed past the preview's detail
 - **AND** PNG SHALL choose a safe bounded resolution automatically and recommend SVG when a large canvas requires significant downscaling
 - **AND** SVG SHALL keep standalone vector geometry and text, including formatted notes, with each raster photo embedded once
 - **AND** PNG, SVG and PDF SHALL draw text in Inter, and SVG SHALL embed the characters it uses

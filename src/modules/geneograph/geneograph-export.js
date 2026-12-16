@@ -5,6 +5,12 @@ const GENEO_PNG_ADAPTIVE_PROFILE = Object.freeze({
     maxSide: 12288,
     maxPixels: 33554432
 });
+// The editable canvas's preview: the canvas at up to its own size, kept small.
+const GENEO_PNG_PREVIEW_PROFILE = Object.freeze({
+    maxScale: 1,
+    maxSide: 4096,
+    maxPixels: 8388608
+});
 const GENEO_PNG_REDUCED_DETAIL_SCALE = 0.75;
 const GENEO_PNG_DIRECT_NODE_THRESHOLD = 250;
 const GENEO_PNG_DIRECT_EDGE_THRESHOLD = 500;
@@ -2015,7 +2021,13 @@ async function renderGeneographSvgExport({ pattern = false, background = 'canvas
     }
 }
 
-async function renderGeneographPngExport({ pattern = false, background = 'canvas', decoration = null } = {})
+// A picture of the canvas as it is, for the editable file's preview.
+function renderGeneographCanvasPicture()
+{
+    return renderGeneographPngExport({ pattern: true, profile: GENEO_PNG_PREVIEW_PROFILE });
+}
+
+async function renderGeneographPngExport({ pattern = false, background = 'canvas', decoration = null, profile = GENEO_PNG_ADAPTIVE_PROFILE } = {})
 {
     let host = null;
     let capturedCanvas = null;
@@ -2055,7 +2067,7 @@ async function renderGeneographPngExport({ pattern = false, background = 'canvas
             {
                 throw new Error('Invalid board bounds.');
             }
-            scale = geneoPngOutputScale(boardWidth, boardHeight, undefined, decoration);
+            scale = geneoPngOutputScale(boardWidth, boardHeight, profile, decoration);
             dimensions = geneoPngDimensions(boardWidth, boardHeight, scale, decoration);
             if (!Number.isSafeInteger(dimensions.width) || !Number.isSafeInteger(dimensions.height))
                 throw new Error('PNG dimensions cannot be represented.');
@@ -2102,7 +2114,7 @@ async function renderGeneographPngExport({ pattern = false, background = 'canvas
             {
                 throw new Error('Invalid board bounds.');
             }
-            scale = geneoPngOutputScale(boardWidth, boardHeight, undefined, decoration);
+            scale = geneoPngOutputScale(boardWidth, boardHeight, profile, decoration);
             dimensions = geneoPngDimensions(boardWidth, boardHeight, scale, decoration);
             if (!Number.isSafeInteger(dimensions.width) || !Number.isSafeInteger(dimensions.height))
                 throw new Error('PNG dimensions cannot be represented.');

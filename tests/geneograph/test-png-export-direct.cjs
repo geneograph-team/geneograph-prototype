@@ -398,19 +398,19 @@ async function runTest()
     const openDialog = () =>
     {
         let markup = '';
-        const part = () => ({ innerHTML: '', children: [], disabled: false, textContent: '', style: {},
+        const part = () => ({ innerHTML: '', children: [], disabled: false, textContent: '', style: {}, dataset: {},
             classList: { add() {}, remove() {}, toggle() {} },
             replaceChildren(...children) { this.children = children; this.innerHTML = ''; },
             querySelector: () => null });
         const stub = () => ({ hidden: false, disabled: false, textContent: '', style: {}, clientWidth: 400, clientHeight: 300,
-            classList: { add() {}, remove() {}, toggle() {} }, addEventListener() {}, removeAttribute() {},
+            classList: { add() {}, remove() {}, toggle() {} }, addEventListener() {}, removeAttribute() {}, setAttribute() {},
             replaceChildren(...children) { this.children = children; }, querySelector: () => stub() });
         const previewFrame = stub();
         // A picker: its menu's change picks, its button shows the current choice.
         const picker = () =>
         {
             const listeners = {};
-            const current = { innerHTML: '', firstChild: stub(), lastChild: { textContent: '' } };
+            const current = { innerHTML: '', children: [stub(), { textContent: '' }] };
             const menu = { hidden: true, addEventListener(type, listener) { listeners[type] = listener; }, querySelector: () => null };
             const trigger = { dataset: {}, focus() {}, setAttribute() {}, addEventListener() {} };
             return { current, menu, trigger, pick: value => listeners.change({ target: { value } }),
@@ -419,27 +419,22 @@ async function runTest()
                     : selector === '.geneo-export-picker-menu' ? menu : current };
         };
         const pickers = { format: picker(), frame: picker() };
-        const swatches = ['none', 'gold'].map(frame => Object.assign(stub(), { dataset: { geneoExportSwatch: frame },
-            closest: () => ({ textContent: frame }) }));
+        const swatches = ['none', 'gold'].map(frame => Object.assign(stub(), { dataset: { geneoExportSwatch: frame } }));
         const swatch = swatches[1];
-        const pdfGroup = { hidden: true };
         const parts = { preview: part(), details: part(), submit: part() };
         const selects = ['mode', 'paper', 'orientation'].map(name => ({
             name, addEventListener(_type, listener) { this.change = listener; }
         }));
-        const pdfFields = {};
-        const pdfOptions = {
-            querySelector: selector => pdfFields[selector] ||= {},
-            querySelectorAll: () => selects
-        };
+        const pdfFields = [{}, {}];
+        const pdfGroup = { hidden: true, querySelectorAll: selector => selector === 'select' ? selects : pdfFields };
+        const contentsGroup = { hidden: true };
         const pattern = { addEventListener(_type, listener) { this.change = checked => listener({ target: { checked } }); } };
         const patternOption = { querySelector: () => pattern };
         const transparent = { hidden: false };
         const backgroundSelect = { value: 'canvas', querySelector: () => transparent,
             addEventListener(_type, listener) { this.change = value => { this.value = value; listener(); }; } };
-        const backgroundOption = { querySelector: () => backgroundSelect };
         const decorationFields = {};
-        const decorationOptions = { querySelector: selector => decorationFields[selector] ||= {
+        const settings = { hidden: false, querySelector: selector => decorationFields[selector] ||= {
             addEventListener(_type, listener) { this.listener = listener; },
             set(value) { this.listener({ target: { value, checked: value } }); }
         } };
@@ -450,17 +445,15 @@ async function runTest()
             {
                 if (selector === '[data-geneo-export-preview]') return parts.preview;
                 if (selector === '[data-geneo-export-details]') return parts.details;
-                if (selector === '[data-geneo-export-pdf]') return pdfOptions;
+                if (selector === '[data-geneo-export-pdf]') return pdfGroup;
+                if (selector === '[data-geneo-export-contents]') return contentsGroup;
                 if (selector === '[data-geneo-export-pattern]') return patternOption;
-                if (selector === '[data-geneo-export-background]') return backgroundOption;
-                if (selector === '[data-geneo-export-decoration]') return decorationOptions;
+                if (selector === '[data-geneo-export-background] select') return backgroundSelect;
+                if (selector === '[data-geneo-export-settings]') return settings;
                 if (selector === '[data-geneo-export-title]') return titleFields;
                 if (selector === '[data-geneo-export-preview-frame]') return previewFrame;
-                if (selector === '[data-geneo-export-pdf-group]') return pdfGroup;
                 const pickerName = selector.match(/data-geneo-export-picker="(\w+)"/)?.[1];
                 if (pickerName) return pickers[pickerName];
-                const frame = selector.match(/data-geneo-export-swatch="(\w+)"/)?.[1];
-                if (frame) return swatches.find(item => item.dataset.geneoExportSwatch === frame) || swatches[0];
                 if (selector === '[type="submit"]') return parts.submit;
                 if (selector === 'input[name="format"]:checked') return this.radios.find(input => input.checked);
             },
@@ -485,7 +478,7 @@ async function runTest()
             select.change();
         };
         const decorate = (name, value) => name === 'frame' ? pickers.frame.pick(value) : decorationFields[`[name="${name}"]`].set(value);
-        return { form, ...parts, markup, swatch, pickers, pdfGroup, decorate, titleFields, decorationOptions, pdfOptions, patternOption, pattern, backgroundOption, backgroundSelect, transparent, choosePdf, choose(value)
+        return { form, ...parts, markup, swatch, pickers, pdfGroup, contentsGroup, settings, decorate, titleFields, patternOption, pattern, backgroundSelect, transparent, choosePdf, choose(value)
         {
             form.radios.forEach(input => { input.checked = input.value === value; });
             pickers.format.pick(value);
@@ -498,6 +491,7 @@ async function runTest()
     ctx.renderGeneographPngExport = async () => { renders.push('png'); return output('png'); };
     ctx.renderGeneographSvgExport = async () => { renders.push('svg'); return output('svg'); };
     ctx.renderGeneographBoardFileExport = async () => { renders.push('ggboard'); return output('ggboard', { width: 0 }); };
+    ctx.renderGeneographCanvasPicture = async () => { renders.push('picture'); return output('png'); };
 
     let dialog = openDialog();
     assert.deepEqual(dialog.form.radios.map(input => input.value), ['ggboard', 'png', 'svg', 'pdf']);
@@ -510,11 +504,13 @@ async function runTest()
     dialog.choose('svg');
     dialog.choose('ggboard');
     await settle();
-    assert.deepEqual(renders, ['png', 'ggboard'], 'A format left before its turn is not rendered');
+    assert.deepEqual(renders, ['png', 'ggboard', 'picture'], 'A format left before its turn is not rendered');
     assert.equal(dialog.submit.textContent, 'Export .ggboard');
+    assert.deepEqual([dialog.contentsGroup.hidden, dialog.settings.hidden], [false, true], 'The editable file lists its contents');
+    assert.match(dialog.markup, /data-geneo-export-contents[\s\S]*export-facts/);
     dialog.choose('png');
     await settle();
-    assert.equal(renders.length, 2, 'A prepared format is reused');
+    assert.equal(renders.length, 3, 'A prepared format, and its picture, are reused');
     dialog.choose('ggboard');
     await settle();
     dialog.form.submit();
@@ -537,7 +533,7 @@ async function runTest()
     const drawnPatterns = [];
     ctx.renderGeneographPngExport = async ({ pattern }) => { drawnPatterns.push(pattern); return output('png'); };
     dialog = openDialog();
-    assert.equal(dialog.patternOption.hidden, true, 'The editable file always keeps the pattern');
+    assert.equal(dialog.settings.hidden, true, 'The editable file always keeps the pattern');
     dialog.choose('png');
     await settle();
     assert.equal(dialog.patternOption.hidden, false);
@@ -563,13 +559,13 @@ async function runTest()
     dialog = openDialog();
     dialog.choose('png');
     await settle();
-    assert.equal(dialog.decorationOptions.hidden, false);
+    assert.equal(dialog.settings.hidden, false);
     assert.ok(dialog.pickers.format.current.innerHTML.includes('geneo-export-format-icon'), 'The format button shows the chosen format card');
     assert.equal(dialog.pickers.format.trigger.dataset.geneoExportFormat, 'png');
-    assert.equal(dialog.pickers.frame.current.lastChild.textContent, 'none', 'The frame button names the chosen frame');
+    assert.equal(dialog.pickers.frame.current.children[1].textContent, 'None', 'The frame button names the chosen frame');
     dialog.decorate('frame', 'gold');
     await settle();
-    assert.equal(dialog.pickers.frame.current.lastChild.textContent, 'gold');
+    assert.equal(dialog.pickers.frame.current.children[1].textContent, 'Gold');
     assert.ok(JSON.stringify(dialog.swatch.children[0].children.map(child => child.tagName)).includes('polygon'), 'A moulding swatch shows its rails');
     dialog.decorate('titleOn', true);
     await settle();
@@ -585,7 +581,7 @@ async function runTest()
     dialog.form.isConnected = false;
     dialog = openDialog();
     dialog.choose('ggboard');
-    assert.equal(dialog.decorationOptions.hidden, true, 'The editable file has no frame');
+    assert.equal(dialog.settings.hidden, true, 'The editable file has no frame');
     dialog.decorate('frame', 'none');
     dialog.decorate('titleOn', false);
     dialog.form.isConnected = false;
@@ -622,10 +618,10 @@ async function runTest()
     ctx.renderGeneographPdfExport = async options => { pdfPapers.push(options.background);
         return output('pdf', { width: 0, textSize: 12, textPictures: 0, preview: new FakeElement('canvas'), layout: ctx.geneoPdfLayout(options, 400, 100) }); };
     dialog = openDialog();
-    assert.equal(dialog.backgroundOption.hidden, true, 'The editable file has no export background');
+    assert.equal(dialog.settings.hidden, true, 'The editable file has no export background');
     dialog.choose('png');
     await settle();
-    assert.equal(dialog.backgroundOption.hidden, false);
+    assert.equal(dialog.settings.hidden, false);
     dialog.backgroundSelect.change('transparent');
     await settle();
     dialog.choose('svg');

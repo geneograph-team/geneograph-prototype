@@ -1239,7 +1239,7 @@
     "scaledWarning": "Large canvas scaled down to fit safely. For sharp text at deep zoom, choose SVG.",
     "exportAs": "Export {{format}}",
     "background": {
-      "label": "Background",
+      "label": "Color",
       "canvas": "Canvas color",
       "white": "White",
       "transparent": "Transparent"
@@ -1247,6 +1247,7 @@
     "patternHelp": "Include the canvas dots or grid.",
     "groups": {
       "format": "File format",
+      "contents": "Contents",
       "pages": "Pages",
       "background": "Background",
       "title": "Title",
