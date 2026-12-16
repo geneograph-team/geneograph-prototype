@@ -3663,6 +3663,14 @@ var GeneoPixiRenderer = (function (global)
             }
             if (view && view.delta !== source.textDelta) view.delta = source.textDelta;
             if (view?.texture || view?.failed) nativeOnly.delete(key);
+            // A short note's page copy is cut to two lines, and a picture of it keeps the cut
+            // heights and stacks the rest of the text on top (#960). Until a full note has
+            // been pictured, a short one is drawn as its plain text.
+            if (!view?.svg && detail === 'short')
+            {
+                nativeOnly.delete(key);
+                continue;
+            }
             if (!admit || view?.pending || view?.failed || (st.shared.richTextJobs || 0) >= 2) continue;
             const copy = view?.svg ? null : scene.cards.get(key)?.querySelector('.geneo-rich-text-copy');
             const markFailed = () =>
