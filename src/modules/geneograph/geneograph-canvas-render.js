@@ -301,9 +301,13 @@ function geneoPersonAvatarModel(person)
           && photoId === treePerson.primaryPhotoId
         );
 
+    const treePhoto = usesTreePhoto ? getPhoto(photoId, { projectId: board?.projectId || '' }) : null;
+
     const displayName =
         geneoPersonDisplayName(person);
 
+    // A board photo keeps the card's own face region. A Tree photo uses the face
+    // region marked for the person in Albums, as the Family Tree card does.
     return {
         id:
           `geneo-avatar-${person?.id || 'unknown'}`,
@@ -318,12 +322,14 @@ function geneoPersonAvatarModel(person)
             geneoPersonInitials(person)
         },
         primaryPhotoId: photoId,
+        photo: embeddedPhoto || boardPhoto || treePhoto,
         embeddedPhoto,
         primaryPhotoCrop:
           usesTreePhoto
               ? treePerson.primaryPhotoCrop
               : hasBoardPhoto ? person?.photoCrop : null,
-        photoRegion: hasBoardPhoto ? normalizeFaceRegion(person?.photoRegion, FACE_REGION_MIN) : null,
+        photoRegion: hasBoardPhoto ? normalizeFaceRegion(person?.photoRegion, FACE_REGION_MIN)
+            : photoPersonRegion(treePhoto, treePerson?.id),
         hasBoardPhoto
     };
 }
