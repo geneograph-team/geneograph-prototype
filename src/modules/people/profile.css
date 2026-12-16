@@ -770,11 +770,6 @@
     background: var(--surface-card);
 }
 
-.profile-compact-timeline-list>.panel-muted {
-    margin: 0;
-    padding: var(--space-2) 0;
-}
-
 /* Family card */
 
 /*
@@ -847,21 +842,15 @@
     gap: var(--space-4);
 }
 
-.person-profile__top .profile-family-scroll .panel-muted {
-    margin: 0;
-}
-
 /* No immediate relatives: centre the message in the card body (#617). */
-.person-profile__top .profile-family-scroll:has(> .panel-muted) {
+.person-profile__top .profile-family-scroll:has(> .inspector-section-empty) {
     display: grid;
     place-items: center;
     text-align: center;
 }
 
-.person-profile__top .profile-family-scroll > .panel-muted {
+.person-profile__top .profile-family-scroll > .inspector-section-empty {
     max-width: 32ch;
-    font-size: 14px;
-    line-height: 1.5;
 }
 
 /* Small Profile utilities */
