@@ -666,7 +666,12 @@
 }
 
 /* The arrow sits on top of the row, so every row has the same outline. Only rows
-   with an arrow make room for it; a nested row starts after its parent's icon. */
+   with an arrow make room for it; a nested row keeps the arrow column and steps
+   in by a short indent, so names keep their width (#964). */
+.geneo-layer-list {
+    --layer-indent: 12px;
+}
+
 .geneo-layer-panel-head {
     position: relative;
 }
@@ -675,7 +680,7 @@
     position: absolute;
     z-index: 1;
     top: 50%;
-    left: calc(5px + var(--layer-depth, 0) * 18px);
+    left: calc(5px + var(--layer-depth, 0) * var(--layer-indent));
     transform: translateY(-50%);
     width: 24px;
     height: 28px;
@@ -699,11 +704,11 @@
 }
 
 .geneo-layer-row {
-    padding-left: calc(7px + min(var(--layer-depth, 0), 1) * 24px + var(--layer-depth, 0) * 18px);
+    padding-left: calc(7px + min(var(--layer-depth, 0), 1) * 24px + var(--layer-depth, 0) * var(--layer-indent));
 }
 
 .geneo-layer-panel-head > .geneo-layer-row {
-    padding-left: calc(31px + var(--layer-depth, 0) * 18px);
+    padding-left: calc(31px + var(--layer-depth, 0) * var(--layer-indent));
 }
 
 @media (max-width: 900px) {
