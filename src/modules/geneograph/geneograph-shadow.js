@@ -1,4 +1,9 @@
 /* Board shadow inheritance and effective object shadows. */
+
+// The soft shadow under a canvas item, as stacked layers of [downward offset, spread,
+// opacity], widest first. Together they come close to the page cards'
+// 0 10px 28px shadow, so an item looks the same painted, as a page card and exported.
+const GENEO_SHADOW_LAYERS = Object.freeze([[10, 12, .03], [9, 8, .045], [8, 4, .06], [6, 1, .08]]);
 function geneoShadowOverride(value)
 {
     return typeof value === 'boolean' ? value : null;
@@ -26,4 +31,4 @@ function geneoSharedNodeShadow(nodes, diagram, fillForNode = node => node.appear
 }
 
 if (typeof module !== 'undefined' && module.exports)
-    module.exports = { geneoShadowOverride, geneoDefaultShadowForNode, geneoEffectiveNodeShadow, geneoSharedNodeShadow };
+    module.exports = { GENEO_SHADOW_LAYERS, geneoShadowOverride, geneoDefaultShadowForNode, geneoEffectiveNodeShadow, geneoSharedNodeShadow };

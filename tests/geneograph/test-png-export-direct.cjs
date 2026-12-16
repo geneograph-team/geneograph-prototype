@@ -324,6 +324,7 @@ async function runTest()
     ctx.geneoToast = (key, options) => ctx.showToast(ctx.geneoText(key, options), { translated: true });
     ctx.geneoBoardDisplayTitle = board => board.title;
     ctx.GENEO_GRID_SIZE = 20;
+    ctx.GENEO_SHADOW_LAYERS = vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-shadow.js'), 'utf8') + ';GENEO_SHADOW_LAYERS');
     ctx.geneoCanvasPatternInk = () => '#000000';
     ctx.GENEO_EXPORT_FONT = ctx.GENEO_EXPORT_FONT_STACK = 'Export';
     ctx.loadGeneographCardFonts = async () => {};
@@ -631,12 +632,12 @@ async function runTest()
     assert.throws(() => ctx.geneoSvgRasterSource('https://example.test/image.png'));
     assert.throws(() => ctx.geneoSvgRasterSource('data:image/svg+xml;base64,AAAA'));
 
-    // Shadows are the canvas's two layers in the item's own shape (#866).
+    // Shadows are the canvas's soft layers in the item's own shape (#866, #954).
     const shaded = { x: 100, y: 50, width: 40, height: 20 };
     const shadowInfo = { shadowEnabled: true, fillColor: 'rgb(1, 2, 3)', shape: 'rectangle', radius: 8, strokeEnabled: true };
     assert.deepEqual([...ctx.geneoExportShadow(shaded, shadowInfo)].map(element =>
         ['x', 'y', 'width', 'height', 'rx', 'fill-opacity', 'stroke'].map(name => element.getAttribute(name)).join(' ')),
-    ['98 52 44 24 9 0.06 none', '99 51 42 22 8.5 0.08 none']);
+    ['88 48 64 44 14 0.03 none', '92 51 56 36 12 0.045 none', '96 54 48 28 10 0.06 none', '99 55 42 22 8.5 0.08 none']);
     assert.equal(ctx.geneoExportShadow(shaded, { ...shadowInfo, shape: 'hexagon' })[0].tagName, 'polygon');
     for (const none of [{ shadowEnabled: false }, { fillColor: 'rgba(1, 2, 3, 0)' }])
         assert.equal(ctx.geneoExportShadow(shaded, { ...shadowInfo, ...none }).length, 0, 'no shadow, or nothing to cast it');

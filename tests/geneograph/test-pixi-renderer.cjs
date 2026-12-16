@@ -431,6 +431,7 @@ const ctx = vm.createContext({
     }),
     geneoPaintCssColor: paint => paint?.color || '#334455',
     geneoEffectiveNodeShadow: node => node.id !== 'n3',
+    GENEO_SHADOW_LAYERS: vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-shadow.js'), 'utf8') + ';GENEO_SHADOW_LAYERS'),
     geneoNodeLinkStatus: () => null,
     geneoNodeCornerRadius: () => 6,
     normalizeGeneographShapeKind: kind => kind || 'rectangle',

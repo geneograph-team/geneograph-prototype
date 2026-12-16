@@ -368,6 +368,12 @@ var GeneoPixiRenderer = (function (global)
         target.fill({ color: 0x000000, alpha });
     }
 
+    function drawCardShadow(target, shape, w, h, radius)
+    {
+        for (const [offsetY, spread, alpha] of GENEO_SHADOW_LAYERS)
+            drawShadowOnGraphics(target, shape, w, h, radius, 0, offsetY, spread, alpha);
+    }
+
     function drawStrokeOnGraphics(graphics, stroke, colorInfo)
     {
         const cmds = parseSvgPathSegments(stroke.path);
@@ -989,8 +995,7 @@ var GeneoPixiRenderer = (function (global)
             {
                 if (hasShadow && fill.alpha > 0)
                 {
-                    drawShadowOnGraphics(ctx, 'rectangle', node.width, node.height, descriptor.radius, 0, 4, 2, 0.06);
-                    drawShadowOnGraphics(ctx, 'rectangle', node.width, node.height, descriptor.radius, 0, 2, 1, 0.08);
+                    drawCardShadow(ctx, 'rectangle', node.width, node.height, descriptor.radius);
                 }
                 ctx.roundRect(0, 0, node.width, node.height, descriptor.radius);
                 if (fill.alpha > 0)
@@ -1056,8 +1061,7 @@ var GeneoPixiRenderer = (function (global)
                 const shape = descriptor.shape;
                 if (hasShadow && fill.alpha > 0)
                 {
-                    drawShadowOnGraphics(graphic, shape, w, h, descriptor.radius, 0, 4, 2, 0.06);
-                    drawShadowOnGraphics(graphic, shape, w, h, descriptor.radius, 0, 2, 1, 0.08);
+                    drawCardShadow(graphic, shape, w, h, descriptor.radius);
                 }
                 // An outline left unfilled would be stroked solid beneath the dashes.
                 if (fill.alpha > 0 || !hasDash) traceShapePath(graphic, shape, w, h, descriptor.radius);
@@ -1337,8 +1341,7 @@ var GeneoPixiRenderer = (function (global)
         graphic.clear();
         if (descriptor.shadowEnabled && fill.alpha > 0)
         {
-            drawShadowOnGraphics(graphic, 'rectangle', width, height, radius, 0, 4, 2, .06);
-            drawShadowOnGraphics(graphic, 'rectangle', width, height, radius, 0, 2, 1, .08);
+            drawCardShadow(graphic, 'rectangle', width, height, radius);
         }
         if (fill.alpha > 0 || needsPlaceholderSurface || !dash?.length)
         {

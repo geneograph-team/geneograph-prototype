@@ -1341,11 +1341,11 @@ function geneoExportPatternPath(board, background, area, origin)
         geneoExportBackgroundPaint(board, background) || board.diagram.canvas.backgroundPaint);
 }
 
-// The two soft layers that the canvas paints under an item with a shadow.
+// The soft layers that the canvas paints under an item with a shadow.
 function geneoExportShadow(node, info)
 {
     if (!info?.shadowEnabled || node.type === 'drawing' || /^transparent$|, 0\)$/.test(info.fillColor)) return [];
-    return [[4, 2, 0.06], [2, 1, 0.08]].map(([offset, spread, opacity]) =>
+    return GENEO_SHADOW_LAYERS.map(([offset, spread, opacity]) =>
     {
         const element = geneoSvgShapeElement(
             { x: node.x - spread, y: node.y + offset - spread, width: node.width + spread * 2, height: node.height + spread * 2 },
