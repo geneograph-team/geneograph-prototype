@@ -1239,6 +1239,8 @@ function geneoPresentObjectCanvases(scene, camera, visible, pinned, nativeOnly =
         scene.canvasCards = new Set();
     }
     scene.lastCardRuns = runs;
+    // Kept page cards show their own socket buttons, so the renderer skips their sockets.
+    scene.pinnedCards = pinned;
     let prematureHideBlocked = 0;
     for (const [key, card] of scene.cards)
     {

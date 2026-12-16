@@ -2467,7 +2467,8 @@ var GeneoPixiRenderer = (function (global)
         const drawingFn = getDrawingWorldPointsFn();
         // Cards are painted here, so their sockets are too: on every card for the Connect
         // tool and the stage's show-sockets class, otherwise on the card under the pointer.
-        // HTML sockets exist only on cards being worked on.
+        // HTML sockets exist only on cards being worked on, and those cards are skipped here.
+        const nativeSockets = new Set([...scene.pinnedCards || []].filter(key => scene.cards?.has(key)));
         const targetsKey = typeof geneoConnectionTargetsKey === 'function' ? geneoConnectionTargetsKey() : null;
         const allSockets = targetsKey !== null || Boolean(scene.stage?.classList.contains('show-sockets'));
         const hoverSockets = allSockets ? null : scene.socketHoverCard || null;
@@ -2483,7 +2484,8 @@ var GeneoPixiRenderer = (function (global)
             Math.round(camera.k * 100),
             allSockets || hoverSockets ? st.socketRunsRevision : '',
             targetsKey,
-            hoverSockets || ''
+            hoverSockets || '',
+            [...nativeSockets].join(',')
         ].join('|');
         if (st.selectionKey === selKey)
         {
@@ -2542,15 +2544,15 @@ var GeneoPixiRenderer = (function (global)
                 }
             }
         }
-        if (allSockets || hoverSockets) drawSockets(g, scene, cardRuns, hoverSockets, targetsKey !== null);
+        if (allSockets || hoverSockets) drawSockets(g, scene, cardRuns, hoverSockets, targetsKey !== null, nativeSockets);
     }
 
     // Draws the 14px .geneo-port in canvas units, so painted sockets scale with the canvas
     // like the sockets of a selected card: a panel-colored dot with a 2px green ring and a
     // 1px panel halo. Only one card's sockets are drawn when onlyNode is given. While a
     // connection is drawn, only the points it can end on show: filled green for a family
-    // connection, a gray ring for a visual line.
-    function drawSockets(g, scene, cardRuns, onlyNode, connecting)
+    // connection, a gray ring for a visual line. Cards in skip draw their own socket buttons.
+    function drawSockets(g, scene, cardRuns, onlyNode, connecting, skip)
     {
         const style = getComputedStyle(scene.stage);
         const ring = parseCssColor(style.getPropertyValue('--gg-accent-heritage-green-outline').trim() || '#2b7a58');
@@ -2562,7 +2564,7 @@ var GeneoPixiRenderer = (function (global)
         {
             for (const { key, node } of run.entries)
             {
-                if (node.type === 'drawing' || onlyNode && key !== onlyNode) continue;
+                if (node.type === 'drawing' || onlyNode && key !== onlyNode || skip.has(key)) continue;
                 for (const port of ['top', 'right', 'bottom', 'left'])
                 {
                     const { x, y } = geneoCanvasPointForNode(node, port);
