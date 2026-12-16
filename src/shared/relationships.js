@@ -63,7 +63,7 @@ function normalizedFamilyPair(family, options)
 
 function familyIncludesPerson(family, personId)
 {
-    return familyPartnerAId(family) === personId || familyPartnerBId(family) === personId;
+    return Boolean(personId) && (familyPartnerAId(family) === personId || familyPartnerBId(family) === personId);
 }
 
 function familyPartnerId(family, personId)

@@ -1,30 +1,5 @@
 // Relationship unlinking: family helpers, unlink mutations, family commits and refresh.
 
-function unlinkFamilyPartnerAId(family)
-{
-    return familyPartnerAId(family) || '';
-}
-
-function unlinkFamilyPartnerBId(family)
-{
-    return familyPartnerBId(family) || '';
-}
-
-function unlinkFamilyIncludesPerson(family, personId)
-{
-    return Boolean(personId && (
-        unlinkFamilyPartnerAId(family) === personId
-          || unlinkFamilyPartnerBId(family) === personId
-    ));
-}
-
-function unlinkFamilyPartnerId(family, personId)
-{
-    if (unlinkFamilyPartnerAId(family) === personId) return unlinkFamilyPartnerBId(family);
-    if (unlinkFamilyPartnerBId(family) === personId) return unlinkFamilyPartnerAId(family);
-    return '';
-}
-
 function unlinkFamilyChildrenIds(family)
 {
     return [...new Set([...(family?.childIds || [])].filter(Boolean))];
@@ -42,7 +17,7 @@ function unlinkFindCentralFamilyForParentChild(parentId, childId, preferredFamil
 {
     const matches = families.filter(family =>
         (!preferredFamilyId || family.id === preferredFamilyId)
-        && unlinkFamilyIncludesPerson(family, parentId) && unlinkFamilyChildrenIds(family).includes(childId)
+        && familyIncludesPerson(family, parentId) && unlinkFamilyChildrenIds(family).includes(childId)
     );
     return matches.length === 1 ? matches[0] : null;
 }
@@ -51,7 +26,7 @@ function unlinkFindCentralPartnerFamily(personAId, personBId, preferredFamilyId 
 {
     const matches = centralFamilyRecords().filter(family =>
         (!preferredFamilyId || family.id === preferredFamilyId)
-        && unlinkFamilyIncludesPerson(family, personAId) && unlinkFamilyIncludesPerson(family, personBId)
+        && familyIncludesPerson(family, personAId) && familyIncludesPerson(family, personBId)
     );
     return matches.length === 1 ? matches[0] : null;
 }
@@ -110,7 +85,7 @@ function unlinkCreateSingleParentFamily(parentId, childIds, sourceFamily)
 
 function unlinkFamilyHasPartnerPair(family)
 {
-    return Boolean(unlinkFamilyPartnerAId(family) && unlinkFamilyPartnerBId(family));
+    return Boolean(familyPartnerAId(family) && familyPartnerBId(family));
 }
 
 function unlinkFamilyHasPayload(family)
@@ -171,7 +146,7 @@ function unlinkParentChildRelationship({ parentId, childId, familyId = '' } = {}
     }
 
     const otherParentId =
-        unlinkFamilyPartnerId(family, parentId);
+        familyPartnerId(family, parentId);
 
     const otherParentType = otherParentId
         ? parentChildRelationshipType(
