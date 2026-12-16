@@ -213,10 +213,11 @@ async function geneoPdfContinue(isWanted)
 // The whole canvas as one drawing inside a document that has no pages yet.
 // A PDF object cannot be larger than a page, so a canvas larger than the
 // largest page is drawn smaller (`formScale`) and stays a vector drawing.
-// `background` is canvas or white: PDF pages are never transparent.
-async function createGeneographPdfDrawing(pattern, background, isWanted = () => true)
+// `picture` holds the pattern, background and decoration; its background is
+// canvas or white, since PDF pages are never transparent.
+async function createGeneographPdfDrawing(picture, isWanted = () => true)
 {
-    const [{ jsPDF, svg2pdf }, scene] = await Promise.all([window.loadPdfWriter(), buildGeneographExportSvg({ pdf: true, pattern, background })]);
+    const [{ jsPDF, svg2pdf }, scene] = await Promise.all([window.loadPdfWriter(), buildGeneographExportSvg({ pdf: true, ...picture })]);
     await geneoPdfContinue(isWanted);
     const { svg, width, height, revision, title, links } = scene;
     const formScale = Math.min(1, GENEO_PDF_MAX_SIDE / Math.max(width, height));
@@ -239,8 +240,8 @@ async function createGeneographPdfDrawing(pattern, background, isWanted = () => 
         await svg2pdf(svg, doc, { x: 0, y: 0, width: width * formScale, height: height * formScale });
         doc.endFormObject('canvas');
         doc.compatAPI();
-        const paper = normalizeGeneoHexColor(geneoExportBackgroundPaint(selectedGeneographBoard(), background).color, '#FFFFFF');
-        return { doc, width, height, formScale, revision, links, pattern, background, paper, ...text };
+        const paper = normalizeGeneoHexColor(geneoExportBackgroundPaint(selectedGeneographBoard(), picture.background).color, '#FFFFFF');
+        return { doc, width, height, formScale, revision, links, paper, ...text };
     }
     finally
     {
@@ -321,17 +322,17 @@ function geneoPdfMarginInk(paper)
 // `session` belongs to one open dialog: the drawing and its picture are made
 // once and reused by every page option. Work stops between steps once it is no
 // longer wanted, and then resolves to null: the pages when `isWanted` turns
-// false, the drawing only when `session.wantsPdfDrawing(pattern)` does, so
-// changing a page option does not start it over.
+// false, the drawing only when `session.wantsPdfDrawing(key)` does for its
+// picture's key, so changing a page option does not start it over.
 async function renderGeneographPdfExport(options, session, isWanted = () => true)
 {
-    const { pattern, background } = options;
-    const drawingWanted = () => session.wantsPdfDrawing ? session.wantsPdfDrawing(pattern, background) : isWanted();
+    const { pattern, background, decoration = null } = options;
+    const key = JSON.stringify([pattern, background, decoration]);
+    const drawingWanted = () => session.wantsPdfDrawing ? session.wantsPdfDrawing(key) : isWanted();
     try
     {
-        if (session.pdfDrawing?.pattern !== pattern || session.pdfDrawing?.background !== background)
-            session.pdfDrawing = session.pdfPicture = null;
-        session.pdfDrawing ||= await createGeneographPdfDrawing(pattern, background, drawingWanted);
+        if (session.pdfDrawing?.key !== key) session.pdfDrawing = session.pdfPicture = null;
+        session.pdfDrawing ||= { ...await createGeneographPdfDrawing({ pattern, background, decoration }, drawingWanted), key };
         const drawing = session.pdfDrawing;
         const layout = geneoPdfLayout(options, drawing.width, drawing.height);
         let whole = null;

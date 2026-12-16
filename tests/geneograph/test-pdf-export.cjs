@@ -199,20 +199,22 @@ assert.equal((output.match(/\/Subtype \/Form/g) || []).length, 1, 'The canvas is
     ctx.geneoExportFailure = (error, key) => ({ ok: false, messageKey: error.kind === 'changed' ? 'changed' : key });
     ctx.geneoAssertExportBoardRevision = () => { throw Object.assign(new Error('changed'), { kind: 'changed' }); };
     ctx.geneoPdfPagePicture = async () => ({});
-    const session = { pdfDrawing: { ...drawing, textSize: 16, pictures: 0, revision: {} }, pdfPicture: null };
+    const session = { pdfDrawing: { ...drawing, textSize: 16, pictures: 0, revision: {}, key: '[null,null,null]' }, pdfPicture: null };
     const result = await ctx.renderGeneographPdfExport({ mode: 'canvas' }, session);
     assert.deepEqual([result.ok, result.messageKey, session.pdfDrawing, session.pdfPicture], [false, 'changed', null, null]);
     ctx.geneoAssertExportBoardRevision = () => {};
     const made = [];
-    ctx.createGeneographPdfDrawing = async (pattern, background) =>
+    ctx.createGeneographPdfDrawing = async ({ pattern, background, decoration }) =>
     {
-        made.push([pattern, background]);
-        return { ...drawing, textSize: 16, pictures: 0, revision: {}, pattern, background };
+        made.push([pattern, background, decoration?.frame]);
+        return { ...drawing, textSize: 16, pictures: 0, revision: {} };
     };
     ctx.drawGeneographPdfSheets = () => ({});
-    for (const options of [{ pattern: false }, { pattern: true }, { pattern: true, mode: 'fit' }, { pattern: true, background: 'white' }])
+    for (const options of [{ pattern: false }, { pattern: true }, { pattern: true, mode: 'fit' }, { pattern: true, background: 'white' },
+        { pattern: true, background: 'white', decoration: { frame: 'gold', title: null } }])
         assert.equal((await ctx.renderGeneographPdfExport({ mode: 'canvas', paper: 'a4', orientation: 'auto', background: 'canvas', ...options }, session)).ok, true);
-    assert.deepEqual(made, [[false, 'canvas'], [true, 'canvas'], [true, 'white']], 'A drawing is reused only for the same pattern and background');
+    assert.deepEqual(JSON.parse(JSON.stringify(made)), [[false, 'canvas', null], [true, 'canvas', null], [true, 'white', null], [true, 'white', 'gold']],
+        'A drawing is reused only for the same pattern, background and frame');
 
     // Work that is no longer wanted stops between steps (#943): changing a page
     // option keeps the drawing, closing the dialog or leaving PDF drops the pages.
@@ -220,19 +222,19 @@ assert.equal((output.match(/\/Subtype \/Form/g) || []).length, 1, 'The canvas is
     ctx.geneoPdfPagePicture = async () => { pictures++; return {}; };
     const stale = { pdfDrawing: null, pdfPicture: null };
     let wanted = true;
-    ctx.createGeneographPdfDrawing = async (pattern, background, drawingWanted) =>
+    ctx.createGeneographPdfDrawing = async ({ pattern }, drawingWanted) =>
     {
         made.push(pattern);
         wanted = false;
         assert.equal(drawingWanted(), true, 'the drawing outlives a page option change');
-        return { ...drawing, textSize: 16, pictures: 0, revision: {}, pattern };
+        return { ...drawing, textSize: 16, pictures: 0, revision: {} };
     };
     stale.wantsPdfDrawing = () => true;
     assert.equal(await ctx.renderGeneographPdfExport({ mode: 'fit', paper: 'a4', orientation: 'auto', pattern: false }, stale, () => wanted), null);
     assert.ok(stale.pdfDrawing && stale.pdfPicture, 'the drawing and its picture are kept for the next option');
     const result2 = await ctx.renderGeneographPdfExport({ mode: 'split', paper: 'a4', orientation: 'auto', pattern: false }, stale, () => true);
     assert.equal(result2.ok, true);
-    assert.deepEqual([made.length, pictures], [4, 1], 'nothing is drawn twice');
+    assert.deepEqual([made.length, pictures], [5, 1], 'nothing is drawn twice');
     const closed = { pdfDrawing: null, pdfPicture: null, wantsPdfDrawing: () => false };
     ctx.createGeneographPdfDrawing = async () => { throw Object.assign(new Error('gone'), { kind: 'cancelled' }); };
     assert.equal(await ctx.renderGeneographPdfExport({ mode: 'canvas', pattern: false }, closed, () => false), null, 'a closed dialog gets no result and no error');

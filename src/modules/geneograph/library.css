@@ -516,6 +516,12 @@
     height: 12px;
 }
 
+.geneo-export-decoration,
+.geneo-export-title-fields {
+    display: grid;
+    gap: var(--space-3);
+}
+
 .geneo-export-pdf-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -524,6 +530,8 @@
 
 .geneo-export-options > .geneo-check[hidden],
 .geneo-export-options > .geneo-field[hidden],
+.geneo-export-decoration[hidden],
+.geneo-export-title-fields[hidden],
 .geneo-export-pdf-options[hidden],
 .geneo-export-pdf-options .geneo-field[hidden] {
     display: none;

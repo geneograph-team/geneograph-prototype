@@ -408,37 +408,182 @@ function geneoPngBrandLayout(scale)
     };
 }
 
-// Palette text colors for the paper under the badge. A transparent image may be
-// pasted anywhere, so it takes a green that reads on both white and black.
+// Palette text colors for the paper under the title, frame lines and badge. A
+// transparent image may be pasted anywhere, so its title and lines take a gray,
+// and its badge a green, that read on both white and black.
+function geneoExportInk(paper)
+{
+    if (!paper) return { text: '#637178', muted: '#637178' };
+    return treePaletteLuminance(normalizeGeneoHexColor(paper.color, '#FFFFFF')) > 0.179
+        ? { text: '#202729', muted: '#637178' }
+        : { text: '#E5E9EB', muted: '#9BA8AE' };
+}
+
 function geneoExportBadgeInk(paper)
 {
     if (!paper) return { name: '#138652', link: '#138652' };
-    return treePaletteLuminance(normalizeGeneoHexColor(paper.color, '#FFFFFF')) > 0.179
-        ? { name: '#202729', link: '#637178' }
-        : { name: '#E5E9EB', link: '#9BA8AE' };
+    const ink = geneoExportInk(paper);
+    return { name: ink.text, link: ink.muted };
+}
+
+// Frames and the title an export may carry (#970). They sit around the picture,
+// so they never cover an item; with neither, the export is unchanged.
+const GENEO_EXPORT_FRAMES = Object.freeze(['none', 'line', 'double', 'corners', 'black', 'gold', 'silver', 'oak', 'walnut']);
+const GENEO_EXPORT_TITLE_ALIGNS = Object.freeze(['left', 'center', 'right']);
+// A moulding's color bands, from its outer edge to the picture.
+const GENEO_EXPORT_MOULDINGS = Object.freeze({
+    black: [[0, '#050505'], [0.15, '#3A3A3A'], [0.3, '#161616'], [0.7, '#111111'], [0.85, '#4A4A4A'], [1, '#0A0A0A']],
+    gold: [[0, '#4A3210'], [0.1, '#A8782A'], [0.25, '#F0CC6A'], [0.42, '#B8862C'], [0.55, '#7A5418'], [0.68, '#E8C062'],
+        [0.84, '#9C6F22'], [1, '#3E2A0D']],
+    silver: [[0, '#2F3134'], [0.1, '#8D9196'], [0.25, '#ECEFF1'], [0.42, '#A6AAAF'], [0.55, '#62666B'], [0.68, '#DDE0E3'],
+        [0.84, '#83878C'], [1, '#26282A']],
+    oak: [[0, '#6E5131'], [0.12, '#A9824F'], [0.3, '#DCB98A'], [0.55, '#C39A69'], [0.75, '#D6B182'], [0.9, '#9A7446'], [1, '#5A4126']],
+    walnut: [[0, '#1E130B'], [0.15, '#5A3A22'], [0.38, '#7C5536'], [0.62, '#4E3320'], [0.78, '#2A1A0F'], [0.84, '#A8822F'],
+        [0.92, '#E2C06A'], [1, '#6B5218']]
+});
+
+// Where the picture, title and frame go, in export pixels. `width` × `height`
+// is the picture with its badge. The title and frame grow with the picture, so
+// a wall chart gets a larger title and a heavier frame; a long title widens it.
+function geneoExportDecorationLayout(width, height, scale, decoration)
+{
+    const frame = GENEO_EXPORT_FRAMES.includes(decoration?.frame) ? decoration.frame : 'none';
+    const text = decoration?.title?.text?.trim() || '';
+    const side = Math.round(GENEO_PNG_PADDING * scale);
+    let title = null;
+    let band = 0;
+    if (text)
+    {
+        const description = decoration.title.description?.trim() || '';
+        const size = Math.round(Math.max(18, 30 * scale, width * 0.025));
+        const descriptionSize = Math.max(12, Math.round(size * 0.5));
+        const measure = document.createElement('canvas').getContext('2d');
+        measure.font = `700 ${size}px ${GENEO_EXPORT_FONT_STACK}`;
+        let textWidth = measure.measureText(text).width;
+        measure.font = `500 ${descriptionSize}px ${GENEO_EXPORT_FONT_STACK}`;
+        if (description) textWidth = Math.max(textWidth, measure.measureText(description).width);
+        width = Math.max(width, Math.ceil(textWidth + side * 2));
+        const centre = Math.round(size * 1.2);
+        title = {
+            text, description, size, descriptionSize, centre,
+            align: GENEO_EXPORT_TITLE_ALIGNS.includes(decoration.title.align) ? decoration.title.align : 'center',
+            descriptionCentre: centre + Math.round(size * 0.95)
+        };
+        band = Math.round(description ? title.descriptionCentre + descriptionSize * 0.8 : centre + size * 0.6);
+    }
+    const longest = Math.max(width, height + band);
+    const edge = frame === 'none' ? 0
+        : Math.round(GENEO_EXPORT_MOULDINGS[frame] ? Math.max(12, longest * 0.012) : Math.max(16, longest * 0.015));
+    return {
+        frame, edge, title, side, band, pictureWidth: width, pictureHeight: height,
+        width: width + edge * 2, height: height + band + edge * 2, left: edge, top: edge + band
+    };
+}
+
+// The title and frame as drawing elements, placed from (`x`, `y`), the image's
+// top left. PNG paints the same elements, so every format shows the same frame.
+function geneoExportDecoration(layout, paper, x = 0, y = 0)
+{
+    const defs = [];
+    const elements = [];
+    const ink = geneoExportInk(paper);
+    const { width, height, edge, title } = layout;
+    const points = list => list.map(([left, top]) => `${x + left},${y + top}`).join(' ');
+    if (title)
+    {
+        const left = x + edge + ({ left: layout.side, right: layout.pictureWidth - layout.side }[title.align] ?? layout.pictureWidth / 2);
+        const anchor = { left: 'start', right: 'end' }[title.align] || 'middle';
+        const line = (centre, size, weight, fill, value) => geneoSvgElement('text', {
+            x: left, y: y + edge + centre, fill, 'text-anchor': anchor, 'dominant-baseline': 'central',
+            'font-family': GENEO_EXPORT_FONT_STACK, 'font-size': size, 'font-weight': weight
+        }, value);
+        elements.push(line(title.centre, title.size, 700, ink.text, title.text));
+        if (title.description) elements.push(line(title.descriptionCentre, title.descriptionSize, 500, ink.muted, title.description));
+    }
+    const moulding = GENEO_EXPORT_MOULDINGS[layout.frame];
+    if (moulding)
+    {
+        // The rails cast a soft shadow on the picture; light comes from the top left.
+        const shade = Math.max(3, edge * 0.35);
+        for (let step = 1; step <= 4; step++)
+        {
+            const depth = edge + shade * step / 4;
+            elements.push(geneoSvgElement('polygon', { points: points([[edge, edge], [width - edge, edge], [width - edge, depth], [edge, depth]]),
+                fill: '#000000', 'fill-opacity': 0.07 }));
+            elements.push(geneoSvgElement('polygon', { points: points([[edge, edge], [depth, edge], [depth, height - edge], [edge, height - edge]]),
+                fill: '#000000', 'fill-opacity': 0.045 }));
+        }
+        const sides = [
+            ['top', [[0, 0], [width, 0], [width - edge, edge], [edge, edge]], [0, 0, 0, edge], '#FFFFFF', 0.1],
+            ['left', [[0, 0], [edge, edge], [edge, height - edge], [0, height]], [0, 0, edge, 0], '#FFFFFF', 0.04],
+            ['right', [[width, 0], [width, height], [width - edge, height - edge], [width - edge, edge]], [width, 0, width - edge, 0], '#000000', 0.14],
+            ['bottom', [[0, height], [edge, height - edge], [width - edge, height - edge], [width, height]], [0, height, 0, height - edge], '#000000', 0.24]
+        ];
+        for (const [side, corners, [x1, y1, x2, y2], tone, opacity] of sides)
+        {
+            const id = `geneo-export-frame-${side}`;
+            const gradient = geneoSvgElement('linearGradient', {
+                id, gradientUnits: 'userSpaceOnUse', x1: x + x1, y1: y + y1, x2: x + x2, y2: y + y2
+            });
+            for (const [offset, color] of moulding) gradient.append(geneoSvgElement('stop', { offset, 'stop-color': color }));
+            defs.push(gradient);
+            elements.push(geneoSvgElement('polygon', { points: points(corners), fill: `url(#${id})` }));
+            elements.push(geneoSvgElement('polygon', { points: points(corners), fill: tone, 'fill-opacity': opacity }));
+        }
+        const seam = Math.max(1, edge / 24);
+        for (const [left, top, dx, dy] of [[0, 0, 1, 1], [width, 0, -1, 1], [0, height, 1, -1], [width, height, -1, -1]])
+            elements.push(geneoSvgElement('line', { x1: x + left, y1: y + top, x2: x + left + dx * edge, y2: y + top + dy * edge,
+                stroke: '#000000', 'stroke-opacity': 0.35, 'stroke-width': seam }));
+        elements.push(geneoSvgElement('rect', { x: x + seam / 2, y: y + seam / 2, width: width - seam, height: height - seam,
+            fill: 'none', stroke: '#000000', 'stroke-opacity': 0.5, 'stroke-width': seam }));
+    }
+    else if (edge)
+    {
+        // Line frames take the ink of the paper, like the title.
+        const weight = Math.max(1, edge / 16);
+        const box = (inset, strokeWidth) => geneoSvgElement('rect', { x: x + inset, y: y + inset,
+            width: width - inset * 2, height: height - inset * 2, fill: 'none', stroke: ink.muted, 'stroke-width': strokeWidth });
+        if (layout.frame === 'line') elements.push(box(edge, weight * 1.5));
+        if (layout.frame === 'double') elements.push(box(edge - weight * 4, weight * 2.4), box(edge, weight));
+        if (layout.frame === 'corners')
+        {
+            const arm = edge * 1.4;
+            for (const [left, top, dx, dy] of [[edge, edge, 1, 1], [width - edge, edge, -1, 1], [edge, height - edge, 1, -1], [width - edge, height - edge, -1, -1]])
+                elements.push(geneoSvgElement('path', { d: `M${x + left + dx * arm} ${y + top}H${x + left}V${y + top + dy * arm}`,
+                    fill: 'none', stroke: ink.muted, 'stroke-width': weight * 2 }));
+        }
+    }
+    return { defs, elements };
 }
 
 // The badge sits in its own strip under the canvas, so it never covers an item.
-function geneoPngDimensions(boardWidth, boardHeight, scale)
+// A title and frame go around both.
+function geneoPngDimensions(boardWidth, boardHeight, scale, decoration = null)
 {
     const capturedWidth = Math.max(1, Math.ceil(boardWidth * scale));
     const capturedHeight = Math.max(1, Math.ceil(boardHeight * scale));
     const brand = geneoPngBrandLayout(scale);
+    const layout = geneoExportDecorationLayout(
+        Math.max(320, capturedWidth, brand.width + brand.inset * 2),
+        Math.max(capturedHeight, Math.ceil((boardHeight - GENEO_PNG_PADDING) * scale + brand.spacing + brand.height + brand.inset)),
+        scale, decoration);
     return {
-        width: Math.max(320, capturedWidth, brand.width + brand.inset * 2),
-        height: Math.max(
-            capturedHeight,
-            Math.ceil((boardHeight - GENEO_PNG_PADDING) * scale + brand.spacing + brand.height + brand.inset)
-        ),
-        brand
+        width: layout.width,
+        height: layout.height,
+        brand,
+        layout,
+        boardLeft: layout.left + Math.max(0, (layout.pictureWidth - capturedWidth) / 2),
+        boardTop: layout.top,
+        badgeLeft: layout.left + layout.pictureWidth - brand.inset - brand.width,
+        badgeTop: layout.top + layout.pictureHeight - brand.inset - brand.height
     };
 }
 
-function geneoPngOutputScale(boardWidth, boardHeight, profile = GENEO_PNG_ADAPTIVE_PROFILE)
+function geneoPngOutputScale(boardWidth, boardHeight, profile = GENEO_PNG_ADAPTIVE_PROFILE, decoration = null)
 {
     const fits = scale =>
     {
-        const dimensions = geneoPngDimensions(boardWidth, boardHeight, scale);
+        const dimensions = geneoPngDimensions(boardWidth, boardHeight, scale, decoration);
         return dimensions.width <= profile.maxSide
             && dimensions.height <= profile.maxSide
             && dimensions.width * dimensions.height <= profile.maxPixels;
@@ -858,7 +1003,8 @@ function geneoPngPaintSvg(context, element, clips)
         if (fill !== 'none')
         {
             context.globalAlpha = alpha * number('fill-opacity', 1);
-            context.fillStyle = fill;
+            const gradient = /^url\(#([\w-]+)\)$/.exec(fill)?.[1];
+            context.fillStyle = gradient ? geneoPngGradient(context, [...clips.children].find(({ id }) => id === gradient)) : fill;
             context.fill(path);
         }
         if (stroke !== 'none' && number('stroke-width', 1))
@@ -873,6 +1019,14 @@ function geneoPngPaintSvg(context, element, clips)
         }
     }
     context.restore();
+}
+
+function geneoPngGradient(context, element)
+{
+    const number = name => parseFloat(element.getAttribute(name)) || 0;
+    const gradient = context.createLinearGradient(number('x1'), number('y1'), number('x2'), number('y2'));
+    for (const stop of element.children) gradient.addColorStop(parseFloat(stop.getAttribute('offset')), stop.getAttribute('stop-color'));
+    return gradient;
 }
 
 function geneoPngPaintSvgText(context, element, number)
@@ -913,7 +1067,8 @@ function geneoPngRenderDirectCanvas({
     textLayers = new Map(),
     canvasWidth = 0,
     canvasHeight = 0,
-    offsetX = 0
+    offsetX = 0,
+    offsetY = 0
 })
 {
     const canvas = document.createElement('canvas');
@@ -923,7 +1078,7 @@ function geneoPngRenderDirectCanvas({
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Canvas drawing is unavailable.');
 
-    context.setTransform(scale, 0, 0, scale, offsetX - worldOriginX * scale, -worldOriginY * scale);
+    context.setTransform(scale, 0, 0, scale, offsetX - worldOriginX * scale, offsetY - worldOriginY * scale);
     const orderedNodes = typeof geneoOrderedBoardNodes === 'function'
         ? geneoOrderedBoardNodes(visibleNodes)
         : visibleNodes.slice();
@@ -1646,7 +1801,7 @@ async function geneoSvgRenderDirectBoard({
 
 // The scene shared by the SVG and PDF exports. PDF always lays out the full cards; large
 // SVG exports use the simplified direct renderer.
-async function buildGeneographExportSvg({ pdf = false, pattern = false, background = 'canvas' } = {})
+async function buildGeneographExportSvg({ pdf = false, pattern = false, background = 'canvas', decoration = null } = {})
 {
     let host;
     let logoCanvas;
@@ -1663,7 +1818,7 @@ async function buildGeneographExportSvg({ pdf = false, pattern = false, backgrou
         }
         const paper = geneoExportBackgroundPaint(board, background);
         const links = [];
-        let x, y, width, height, brand, svg, clips;
+        let x, y, width, height, dimensions, svg, clips;
         const paintBackground = canvasOrigin =>
         {
             if (paper) svg.append(geneoSvgElement('rect', { x, y, width, height, fill: geneoPaintCssColor(paper) }));
@@ -1677,14 +1832,15 @@ async function buildGeneographExportSvg({ pdf = false, pattern = false, backgrou
             const connectorEntries = [];
             renderGeneographConnectors(null, { publish: false, collectEntries: connectorEntries });
             const bounds = geneoPngDirectBounds(board.diagram, nodes, connectorEntries);
-            x = bounds.left - GENEO_PNG_PADDING;
-            y = bounds.top - GENEO_PNG_PADDING;
-            const dimensions = geneoPngDimensions(
+            dimensions = geneoPngDimensions(
                 bounds.right - bounds.left + GENEO_PNG_PADDING * 2,
                 bounds.bottom - bounds.top + GENEO_PNG_PADDING * 2,
-                1
+                1,
+                decoration
             );
-            ({ width, height, brand } = dimensions);
+            ({ width, height } = dimensions);
+            x = bounds.left - GENEO_PNG_PADDING - dimensions.boardLeft;
+            y = bounds.top - GENEO_PNG_PADDING - dimensions.boardTop;
             svg = geneoSvgElement('svg', { width, height, viewBox: [x, y, width, height].join(' ') });
             svg.append(geneoSvgElement('title', {}, geneoBoardDisplayTitle(board)));
             paintBackground();
@@ -1708,11 +1864,11 @@ async function buildGeneographExportSvg({ pdf = false, pattern = false, backgrou
             await geneoPngPrepareImages(stage, geneoPngRequiredPhotos(board, nodes));
             const origin = stage.getBoundingClientRect();
             const bounds = geneoPngMeasure(stage);
-            x = bounds.left - GENEO_PNG_PADDING;
-            y = bounds.top - GENEO_PNG_PADDING;
-            const dimensions = geneoPngDimensions(bounds.right - bounds.left + GENEO_PNG_PADDING * 2,
-                bounds.bottom - bounds.top + GENEO_PNG_PADDING * 2, 1);
-            ({ width, height, brand } = dimensions);
+            dimensions = geneoPngDimensions(bounds.right - bounds.left + GENEO_PNG_PADDING * 2,
+                bounds.bottom - bounds.top + GENEO_PNG_PADDING * 2, 1, decoration);
+            ({ width, height } = dimensions);
+            x = bounds.left - GENEO_PNG_PADDING - dimensions.boardLeft;
+            y = bounds.top - GENEO_PNG_PADDING - dimensions.boardTop;
             svg = geneoSvgElement('svg', { width, height, viewBox: [x, y, width, height].join(' ') });
             svg.append(geneoSvgElement('title', {}, geneoBoardDisplayTitle(board)));
             paintBackground(stageBounds);
@@ -1727,8 +1883,9 @@ async function buildGeneographExportSvg({ pdf = false, pattern = false, backgrou
             for (const element of ordered) geneoSvgProjectElement(svg, element, origin, clips, links);
         }
 
-        const badgeX = x + width - brand.inset - brand.width;
-        const badgeY = y + height - brand.inset - brand.height;
+        const { brand } = dimensions;
+        const badgeX = x + dimensions.badgeLeft;
+        const badgeY = y + dimensions.badgeTop;
         const ink = geneoExportBadgeInk(paper);
         const logo = await geneoPngLogo();
         logoCanvas = document.createElement('canvas');
@@ -1747,6 +1904,9 @@ async function buildGeneographExportSvg({ pdf = false, pattern = false, backgrou
             x: badgeX + brand.textLeft, y: badgeY + brand.linkBaseline, fill: ink.link,
             'font-family': GENEO_EXPORT_FONT_STACK, 'font-size': brand.linkSize, 'font-weight': 500
         }, GENEO_EXPORT_BADGE_LINK));
+        const decorated = geneoExportDecoration(dimensions.layout, paper, x, y);
+        clips.append(...decorated.defs);
+        svg.append(...decorated.elements);
         geneoAssertExportBoardRevision(revision);
         return {
             svg, revision, width, height, title: geneoBoardDisplayTitle(board),
@@ -1813,11 +1973,11 @@ async function geneoSvgShareImages(svg)
     if (defs.childElementCount) svg.prepend(defs);
 }
 
-async function renderGeneographSvgExport({ pattern = false, background = 'canvas' } = {})
+async function renderGeneographSvgExport({ pattern = false, background = 'canvas', decoration = null } = {})
 {
     try
     {
-        const { svg, revision, width, height } = await buildGeneographExportSvg({ pattern, background });
+        const { svg, revision, width, height } = await buildGeneographExportSvg({ pattern, background, decoration });
         await geneoSvgShareImages(svg);
         await geneoSvgEmbedFonts(svg);
         return {
@@ -1832,7 +1992,7 @@ async function renderGeneographSvgExport({ pattern = false, background = 'canvas
     }
 }
 
-async function renderGeneographPngExport({ pattern = false, background = 'canvas' } = {})
+async function renderGeneographPngExport({ pattern = false, background = 'canvas', decoration = null } = {})
 {
     let host = null;
     let capturedCanvas = null;
@@ -1872,8 +2032,8 @@ async function renderGeneographPngExport({ pattern = false, background = 'canvas
             {
                 throw new Error('Invalid board bounds.');
             }
-            scale = geneoPngOutputScale(boardWidth, boardHeight);
-            dimensions = geneoPngDimensions(boardWidth, boardHeight, scale);
+            scale = geneoPngOutputScale(boardWidth, boardHeight, undefined, decoration);
+            dimensions = geneoPngDimensions(boardWidth, boardHeight, scale, decoration);
             if (!Number.isSafeInteger(dimensions.width) || !Number.isSafeInteger(dimensions.height))
                 throw new Error('PNG dimensions cannot be represented.');
             const [loadedImages, loadedLogo] = await Promise.all([
@@ -1882,7 +2042,6 @@ async function renderGeneographPngExport({ pattern = false, background = 'canvas
             ]);
             const textLayers = await geneoPngTextLayers(visibleNodes);
             logo = loadedLogo;
-            const capturedWidth = Math.max(1, Math.ceil(boardWidth * scale));
             capturedCanvas = geneoPngRenderDirectCanvas({
                 board,
                 visibleNodes,
@@ -1896,7 +2055,8 @@ async function renderGeneographPngExport({ pattern = false, background = 'canvas
                 textLayers,
                 canvasWidth: dimensions.width,
                 canvasHeight: dimensions.height,
-                offsetX: Math.max(0, (dimensions.width - capturedWidth) / 2)
+                offsetX: dimensions.boardLeft,
+                offsetY: dimensions.boardTop
             });
         }
         else
@@ -1919,8 +2079,8 @@ async function renderGeneographPngExport({ pattern = false, background = 'canvas
             {
                 throw new Error('Invalid board bounds.');
             }
-            scale = geneoPngOutputScale(boardWidth, boardHeight);
-            dimensions = geneoPngDimensions(boardWidth, boardHeight, scale);
+            scale = geneoPngOutputScale(boardWidth, boardHeight, undefined, decoration);
+            dimensions = geneoPngDimensions(boardWidth, boardHeight, scale, decoration);
             if (!Number.isSafeInteger(dimensions.width) || !Number.isSafeInteger(dimensions.height))
                 throw new Error('PNG dimensions cannot be represented.');
             const frame = document.createElement('div');
@@ -1959,7 +2119,6 @@ async function renderGeneographPngExport({ pattern = false, background = 'canvas
                 renderGeneographConnectors(null, { publish: false, collectEntries: connectorEntries });
                 const loadedImages = await geneoPngLoadDirectImages(requiredPhotos);
                 const textLayers = await geneoPngTextLayers(visibleNodes);
-                const capturedWidth = Math.max(1, Math.ceil(boardWidth * scale));
                 capturedCanvas = geneoPngRenderDirectCanvas({
                     board,
                     visibleNodes,
@@ -1973,7 +2132,8 @@ async function renderGeneographPngExport({ pattern = false, background = 'canvas
                     textLayers,
                     canvasWidth: dimensions.width,
                     canvasHeight: dimensions.height,
-                    offsetX: Math.max(0, (dimensions.width - capturedWidth) / 2)
+                    offsetX: dimensions.boardLeft,
+                offsetY: dimensions.boardTop
                 });
             }
         }
@@ -2004,14 +2164,13 @@ async function renderGeneographPngExport({ pattern = false, background = 'canvas
         if (!context) throw new Error('Canvas drawing is unavailable.');
         if (finalCanvas !== capturedCanvas)
         {
-            context.drawImage(capturedCanvas, (finalCanvas.width - capturedCanvas.width) / 2, 0);
+            context.drawImage(capturedCanvas, dimensions.boardLeft, dimensions.boardTop);
             capturedCanvas.width = 0;
             capturedCanvas.height = 0;
             capturedCanvas = null;
         }
         const brand = dimensions.brand;
-        const badgeLeft = finalCanvas.width - brand.inset - brand.width;
-        const badgeTop = finalCanvas.height - brand.inset - brand.height;
+        const { badgeLeft, badgeTop } = dimensions;
         const ink = geneoExportBadgeInk(paper);
         context.drawImage(logo, badgeLeft, badgeTop + brand.logoTop, brand.logoWidth, brand.logoHeight);
         context.textBaseline = 'alphabetic';
@@ -2021,12 +2180,16 @@ async function renderGeneographPngExport({ pattern = false, background = 'canvas
         context.font = `500 ${brand.linkSize}px ${GENEO_EXPORT_FONT_STACK}`;
         context.fillStyle = ink.link;
         context.fillText(GENEO_EXPORT_BADGE_LINK, badgeLeft + brand.textLeft, badgeTop + brand.linkBaseline);
+        const decorated = geneoExportDecoration(dimensions.layout, paper);
+        const defs = geneoSvgElement('defs');
+        defs.append(...decorated.defs);
+        for (const element of decorated.elements) geneoPngPaintSvg(context, element, defs);
 
         // The background goes under the finished picture, margins included.
         context.globalCompositeOperation = 'destination-over';
         const area = {
-            x: bounds.left - GENEO_PNG_PADDING - Math.max(0, finalWidth - Math.ceil(boardWidth * scale)) / 2 / scale,
-            y: bounds.top - GENEO_PNG_PADDING, width: finalWidth / scale, height: finalHeight / scale
+            x: bounds.left - GENEO_PNG_PADDING - dimensions.boardLeft / scale,
+            y: bounds.top - GENEO_PNG_PADDING - dimensions.boardTop / scale, width: finalWidth / scale, height: finalHeight / scale
         };
         const path = pattern && geneoExportPatternPath(board, background, area, canvasOrigin);
         if (path)

@@ -1245,6 +1245,32 @@
       "transparent": "Transparent"
     },
     "patternHelp": "Include the canvas dots or grid.",
+    "frame": {
+      "label": "Frame",
+      "kinds": {
+        "none": "None",
+        "line": "Thin line",
+        "double": "Double line",
+        "corners": "Corner marks",
+        "black": "Black",
+        "gold": "Gold",
+        "silver": "Silver",
+        "oak": "Oak",
+        "walnut": "Walnut"
+      }
+    },
+    "heading": {
+      "add": "Add title",
+      "text": "Title",
+      "description": "Description",
+      "optional": "Optional",
+      "align": "Alignment",
+      "aligns": {
+        "left": "Left",
+        "center": "Center",
+        "right": "Right"
+      }
+    },
     "preparing": "Preparing the file…",
     "previewLabel": "Preview of the {{format}} file",
     "previewFailed": "The file is ready, but its preview could not be shown.",

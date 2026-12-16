@@ -388,6 +388,7 @@ async function runTest()
     ctx.formatMediaBytes = size => `${size} B`;
     ctx.state.language = 'en';
     ctx.setTimeout = callback => setImmediate(callback);
+    ctx.clearTimeout = clearImmediate;
     vm.runInContext(pdfSrc, ctx);
     vm.runInContext(dialogSrc, ctx);
     ctx.geneoExportPreviewCanvas = async () => new FakeElement('canvas');
@@ -413,6 +414,12 @@ async function runTest()
         const backgroundSelect = { value: 'canvas', querySelector: () => transparent,
             addEventListener(_type, listener) { this.change = value => { this.value = value; listener(); }; } };
         const backgroundOption = { querySelector: () => backgroundSelect };
+        const decorationFields = {};
+        const decorationOptions = { querySelector: selector => decorationFields[selector] ||= {
+            addEventListener(_type, listener) { this.listener = listener; },
+            set(value) { this.listener({ target: { value, checked: value } }); }
+        } };
+        const titleFields = { hidden: true };
         const form = {
             isConnected: true, radios: [],
             querySelector(selector)
@@ -422,6 +429,8 @@ async function runTest()
                 if (selector === '[data-geneo-export-pdf]') return pdfOptions;
                 if (selector === '[data-geneo-export-pattern]') return patternOption;
                 if (selector === '[data-geneo-export-background]') return backgroundOption;
+                if (selector === '[data-geneo-export-decoration]') return decorationOptions;
+                if (selector === '[data-geneo-export-title]') return titleFields;
                 if (selector === '[type="submit"]') return parts.submit;
                 if (selector === 'input[name="format"]:checked') return this.radios.find(input => input.checked);
             },
@@ -445,7 +454,8 @@ async function runTest()
             select.value = value;
             select.change();
         };
-        return { form, ...parts, markup, pdfOptions, patternOption, pattern, backgroundOption, backgroundSelect, transparent, choosePdf, choose(value)
+        const decorate = (name, value) => decorationFields[`[name="${name}"]`].set(value);
+        return { form, ...parts, markup, decorate, titleFields, decorationOptions, pdfOptions, patternOption, pattern, backgroundOption, backgroundSelect, transparent, choosePdf, choose(value)
         {
             form.radios.forEach(input => { input.checked = input.value === value; });
             form.radios.find(input => input.checked).change();
@@ -513,6 +523,36 @@ async function runTest()
     board.diagram.canvas.backgroundPattern = 'clear';
     dialog.choose('png');
     assert.equal(dialog.patternOption.hidden, true, 'Nothing to include on a plain canvas');
+    dialog.form.isConnected = false;
+    await settle();
+
+    // A frame and title (#970): none at first, the title takes the canvas name,
+    // centred, and typing redraws once.
+    const decorations = [];
+    ctx.renderGeneographPngExport = async ({ decoration }) => { decorations.push(JSON.parse(JSON.stringify(decoration))); return output('png'); };
+    dialog = openDialog();
+    dialog.choose('png');
+    await settle();
+    assert.equal(dialog.decorationOptions.hidden, false);
+    dialog.decorate('frame', 'gold');
+    await settle();
+    dialog.decorate('titleOn', true);
+    await settle();
+    assert.equal(dialog.titleFields.hidden, false);
+    dialog.decorate('titleDescription', 'Desc');
+    dialog.decorate('titleDescription', 'Descendants');
+    dialog.decorate('titleAlign', 'left');
+    await settle();
+    const name = ctx.geneoBoardDisplayTitle(board);
+    assert.deepEqual(decorations, [{ frame: 'none', title: null }, { frame: 'gold', title: null },
+        { frame: 'gold', title: { text: name, description: '', align: 'center' } },
+        { frame: 'gold', title: { text: name, description: 'Descendants', align: 'left' } }]);
+    dialog.form.isConnected = false;
+    dialog = openDialog();
+    dialog.choose('ggboard');
+    assert.equal(dialog.decorationOptions.hidden, true, 'The editable file has no frame');
+    dialog.decorate('frame', 'none');
+    dialog.decorate('titleOn', false);
     dialog.form.isConnected = false;
     await settle();
 
@@ -682,6 +722,23 @@ async function runTest()
     assert.ok(lastSerializedSvg.includes('>GeneoGraph<') && lastSerializedSvg.includes('>geneograph.com<'),
         'Direct SVG signs off with the product name and address (#969)');
     assert.ok(!/<script|\son[a-z]+=/i.test(lastSerializedSvg), 'SVG output contains no script or inline event handlers');
+    assert.ok(!lastSerializedSvg.includes('geneo-export-frame'), 'No frame unless one is chosen');
+
+    // A frame and title go around the picture and badge (#970).
+    const plain = ctx.geneoPngDimensions(1000, 600, 1);
+    const framed = ctx.geneoPngDimensions(1000, 600, 1, { frame: 'gold', title: { text: 'Whiskerfield family', description: 'Since 1890', align: 'right' } });
+    const { layout } = framed;
+    assert.equal(layout.edge, Math.round(0.012 * Math.max(plain.width, plain.height + layout.band)), 'A moulding is thin and grows with the picture');
+    assert.deepEqual([framed.width, framed.height], [plain.width + layout.edge * 2, plain.height + layout.band + layout.edge * 2]);
+    assert.deepEqual([framed.boardLeft - plain.boardLeft, framed.boardTop, framed.badgeTop - plain.badgeTop],
+        [layout.edge, layout.edge + layout.band, layout.edge + layout.band], 'The picture and badge keep their places inside');
+    assert.equal(ctx.geneoPngDimensions(1000, 600, 1, { frame: 'line', title: null }).layout.edge, 16, 'Line frames keep a little paper around');
+    const long = ctx.geneoPngDimensions(400, 300, 1, { frame: 'none', title: { text: 'W'.repeat(80), description: '', align: 'center' } }).layout;
+    assert.ok(long.pictureWidth >= 80 * 8 + long.side * 2, 'A long title widens the picture rather than being cut');
+    await ctx.renderGeneographSvgExport({ decoration: { frame: 'walnut', title: { text: 'Whiskerfield family', description: 'Since 1890', align: 'left' } } });
+    assert.ok(lastSerializedSvg.includes('>Whiskerfield family<') && lastSerializedSvg.includes('>Since 1890<'), 'The title and description are drawn');
+    assert.equal((lastSerializedSvg.match(/<linearGradient id="geneo-export-frame-/g) || []).length, 4, 'Four mitred rails');
+    assert.equal((lastSerializedSvg.match(/fill="url\(#geneo-export-frame-/g) || []).length, 4);
 
     // A repeated photo is stored once at its own size; each copy keeps its fit, opacity and clip (#866).
     const PageImage = ctx.Image;

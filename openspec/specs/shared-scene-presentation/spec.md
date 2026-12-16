@@ -298,6 +298,14 @@ Every canvas export entry point SHALL open one Export canvas dialog that offers 
 - **AND** a Background choice SHALL draw PNG, SVG and PDF on the canvas color as it shows on screen (the default), on white, or for PNG and SVG on nothing; PDF SHALL use the canvas color for a transparent choice, which stays chosen for PNG and SVG, and the choice SHALL be kept until reload without changing the canvas or its items
 - **AND** every PNG, SVG and PDF SHALL carry the GeneoGraph badge in a strip under the canvas at its bottom right: the logo beside "GeneoGraph" and "geneograph.com", untranslated, with no plate, in dark text on light paper, light text on dark paper and green on a transparent background, sized from the export scale
 
+#### Scenario: A user frames and titles an export
+
+- **WHEN** a user chooses a frame or adds a title for PNG, SVG or PDF
+- **THEN** the frame SHALL be None by default, or a thin line, double line, corner marks, or a black, gold, silver, oak or walnut moulding drawn as vector bands with mitred corners, about 1.2% of the picture's longer side and at least 12 pixels
+- **AND** the title SHALL be off by default; turned on, it SHALL show the canvas name centred above the canvas, with an editable title, an optional description and left, center or right alignment, kept per canvas until reload
+- **AND** the frame and title SHALL sit around the canvas and badge without covering an item, and a long title SHALL widen the picture
+- **AND** a transparent export SHALL keep its frame while the canvas area stays transparent, and a split PDF SHALL print each page's piece of the frame
+
 #### Scenario: Export is cancelled, fails or becomes outdated
 
 - **WHEN** the dialog closes or the format changes while a file is prepared
