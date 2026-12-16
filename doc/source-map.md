@@ -80,9 +80,8 @@ Notes bulk selection is transient in `modules/notes/editor.js`, reconciled again
     - `geneograph-connection-geometry.js`: connection routes and hit tests.
   - After `geneograph-editor-view.js`:
     - `geneograph-place-picker.js`
-    - `geneograph-record-sync.js`: the sync review shared by place cards and note stickies.
-    - `geneograph-place-sync.js`: place card details, their edit dialog and the reviewed sync with Places.
-    - `geneograph-note-picker.js`: stickies linked to project notes and their reviewed sync with Notes.
+    - `geneograph-place-sync.js`: place card details, their edit dialog and how a card is compared with its place.
+    - `geneograph-note-picker.js`: stickies linked to project notes, how they are compared with Notes and the note comparison panes.
     - `geneograph-canvas-handlers.js`
     - `geneograph-relative-picker.js`
     - `geneograph-person-matches.js`: what the shared possible matches panel shows on the canvas.
@@ -96,6 +95,8 @@ Notes bulk selection is transient in `modules/notes/editor.js`, reconciled again
     - `geneograph-layer-list.js` (after `geneograph-sidebar.js`): the rows of the canvas items list. `renderGeneographEditorSidebar` builds the whole ordered list; this file keeps only rows near the visible part in the page, so code that needs any other row asks for it with `geneoLayerRow`.
     - `geneograph-sidebar-controls.js`: `bindGeneographLayerRows` binds each group of list rows as it enters the page.
     - `geneograph-keyboard.js`
+  - After `geneograph-tree-review-relatives.js`:
+    - `geneograph-sync-records.js`: place cards and note stickies in the one Sync dialog (#908): which objects it lists, their rows, and the record patches that the review's Apply and Undo write with the people's.
 
   Top-level statements in these files only initialize literals or call earlier runtime factories, so the load order carries no hidden dependencies. Tests read the former `editor-core`, `pickers` and `controls` groups through `tests/geneograph/geneograph-files.cjs`.
 - `shared/relationships.js` also owns computed relationship labels: `buildPersonRelationshipGraph` and `buildPersonRelationshipMap` return language-free kinship descriptors (read through `projectRelationshipLabels`), `formatKinshipLabel` words them from `people:relationships.kinship`, and `formatKinshipChain` words a relative by marriage's route as steps. People shows them in its list and, through `renderPeopleRelationshipLine` (`modules/people/directory.js`), under the name on the person card and profile header.

@@ -575,6 +575,7 @@ function bindGeneographCanvasAndViewControls(root, wrap, connectionTargetSelecto
         toggleGeneographFullscreen();
     });
     root.querySelector('[data-geneo-panels]')?.addEventListener('click', () => toggleGeneographPanels());
+    root.querySelector('[data-geneo-sync-all]')?.addEventListener('click', () => openGeneographTreeImport());
     root
         .querySelector(
             '[data-geneo-export]'
@@ -996,7 +997,7 @@ function bindGeneographPersonAndPlaceActions(root)
         requestAnimationFrame(() => main.querySelector('[data-geneo-apply-gender-color]')?.focus({ preventScroll: true }));
     });
     root.querySelector('[data-geneo-link-person]')?.addEventListener('click', openGeneographTreePersonPicker);
-    root.querySelector('[data-geneo-import-family]')?.addEventListener('click', () => openGeneographTreeImport());
+    root.querySelector('[data-geneo-import-family]')?.addEventListener('click', () => openGeneographTreeImport({ personId: selectedGeneographNode()?.personId }));
     root.querySelector('[data-geneo-edit-person]')?.addEventListener('click', () =>
     {
         const person = getGeneographPerson(selectedGeneographNode()?.personId); if (person) openGeneographPersonModal(person.id);
@@ -1037,12 +1038,12 @@ function bindGeneographPersonAndPlaceActions(root)
         );
     root.querySelector('[data-geneo-edit-place]')?.addEventListener('click', event => openGeneographPlaceDetailsModal(event.currentTarget.dataset.geneoEditPlace));
     root.querySelectorAll('[data-geneo-change-place]').forEach(button => button.addEventListener('click', event => openGeneographPlaceModal(event.currentTarget.dataset.geneoChangePlace)));
-    root.querySelector('[data-geneo-sync-place]')?.addEventListener('click', event => openGeneographPlaceSyncModal(event.currentTarget.dataset.geneoSyncPlace));
+    root.querySelector('[data-geneo-sync-place]')?.addEventListener('click', event => openGeneographTreeImport({ nodeId: event.currentTarget.dataset.geneoSyncPlace }));
     root.querySelector('[data-geneo-place-board-only]')?.addEventListener('click', event => makeGeneographPlaceBoardOnly(event.currentTarget.dataset.geneoPlaceBoardOnly));
     root.querySelector('[data-geneo-open-place]')?.addEventListener('click', event => openGeneographPlaceInPlaces(event.currentTarget.dataset.geneoOpenPlace));
-    root.querySelector('[data-geneo-sync-note]')?.addEventListener('click', event => openGeneographNoteSyncModal(event.currentTarget.dataset.geneoSyncNote));
+    root.querySelector('[data-geneo-sync-note]')?.addEventListener('click', event => openGeneographTreeImport({ nodeId: event.currentTarget.dataset.geneoSyncNote }));
     root.querySelector('[data-geneo-open-note]')?.addEventListener('click', event => openGeneographStickyNote(event.currentTarget.dataset.geneoOpenNote));
-    root.querySelector('[data-geneo-note-board-only]')?.addEventListener('click', event => makeGeneographStickyBoardOnly(event.currentTarget.dataset.geneoNoteBoardOnly));
+    root.querySelector('[data-geneo-note-board-only]')?.addEventListener('click', event => confirmGeneographStickyBoardOnly(event.currentTarget.dataset.geneoNoteBoardOnly));
     root.querySelector('[data-geneo-save-note]')?.addEventListener('click', event => openGeneographSaveAsNoteModal(event.currentTarget.dataset.geneoSaveNote));
 }
 

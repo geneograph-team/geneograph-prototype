@@ -1033,7 +1033,8 @@ function geneoReviewDraft(board, anchorId)
     const represented = new Set(diagram.nodes.filter(node => node.type === 'person').map(node => node.personId));
     const people = diagram.people.filter(person => represented.has(person.id));
     const draft = { boardId: board.id, projectId: board.projectId, diagram, people, anchorId, activePersonId: anchorId,
-        scope: 'board', search: '', status: 'all', summaryOpen: false, mobileDetail: false,
+        scope: 'board', search: '', type: 'all', focus: '', ticked: new Set(), bulkSide: '', bulkFilled: [], summaryOpen: false, mobileDetail: false,
+        recordIds: [], recordFields: new Map(), recordSignatures: new Map(),
         baseline: geneoReviewRecordSnapshot(board), choices: new Map(people.map(person =>
         {
             const tree = getPerson(person.treePersonId);
@@ -2232,6 +2233,7 @@ function geneoTreeImportPreview(draft)
     validateGeneoTreePreviewAncestry(previewBuild);
     projectGeneoTreePreviewEvents(previewBuild);
     collectGeneoTreePreviewPatches(previewBuild);
+    stageGeneoSyncRecordPreview(previewBuild);
     indexGeneoTreePreviewResult(previewBuild);
     return result;
 }
@@ -2309,7 +2311,7 @@ function geneoReviewMutationDomains(patches)
 {
     const changes = new Map();
     const domains = { people: 'people', families: 'families', events: 'events',
-        archiveFiles: 'archive', notes: 'notes', sourceLinks: 'sources' };
+        archiveFiles: 'archive', notes: 'notes', places: 'places', sourceLinks: 'sources' };
     for (const patch of patches)
     {
         if (patch.key.startsWith('board.')) continue;
@@ -2338,7 +2340,8 @@ function geneoReviewDraftSignature(draft)
         mapEntries(draft.treeParentChoices),
         mapEntries(draft.treeFamilyChoices),
         mapEntries(draft.relativeTargets),
-        mapEntries(draft.boardLinkMoves)
+        mapEntries(draft.boardLinkMoves),
+        mapEntries(draft.recordFields)
     ]);
 }
 
@@ -2479,6 +2482,7 @@ function geneoTreeImportCommitBody()
             else write();
             if (plan.patches.length)
                 geneoPushHistorySnapshot(JSON.stringify({ geneoReviewHistory: true, boardId: board.id, side: 'before', patches: plan.patches }));
+            geneoSyncRecordAfterWrite(plan.recordWrites);
             touchGeneographBoard(board, geneoReviewMutationDomains(plan.patches), { recordActivity: false });
         };
         if (typeof withActivitySuppression === 'function') withActivitySuppression(applySync);

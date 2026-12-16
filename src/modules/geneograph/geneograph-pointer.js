@@ -348,10 +348,9 @@ function openGeneographObjectContextMenu(targetId, clientX, clientY, surface = '
         if (['forward', 'front', 'backward', 'back'].includes(action)) geneoApplyLayerOrder(action);
         else if (action === 'crop') geneoBeginImageCrop(node);
         else if (action === 'edit-place') return openGeneographPlaceDetailsModal(node.id);
-        else if (action === 'sync-place') return openGeneographPlaceSyncModal(node.id);
-        else if (action === 'sync-note') return openGeneographNoteSyncModal(node.id);
+        else if (action === 'sync-place' || action === 'sync-note') return openGeneographTreeImport({ nodeId: node.id });
         else if (action === 'open-note') return openGeneographStickyNote(node.id);
-        else if (action === 'note-board-only') makeGeneographStickyBoardOnly(node.id);
+        else if (action === 'note-board-only') return confirmGeneographStickyBoardOnly(node.id);
         else if (action === 'save-note') return openGeneographSaveAsNoteModal(node.id);
         else if (action === 'hide' || action === 'show') geneoSetSelectedObjectsProperty('visible', action === 'show');
         else if (action === 'lock' || action === 'unlock') geneoSetSelectedObjectsProperty('locked', action === 'lock');

@@ -840,6 +840,7 @@ restored.boards[0].diagram.connections[0].source = { nodeId: 'missing', port: 'b
 assert.ok(context.validateProjectDraft(project, restored).some(error => error.includes('.source.nodeId references missing ID missing')));
 const syncModel = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-tree-review-model.js'), 'utf8');
 vm.runInContext(syncModel, context);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-sync-records.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-relationships.js'), 'utf8'), context);
 const mixedTreeFamily = { ...union, parentChildTypes: { 'silver|oliver': 'Adoptive', 'luna|oliver': 'Guardian' } };
 const mixedBoardFamily = { partnerIds: ['board-silver', 'board-luna'],

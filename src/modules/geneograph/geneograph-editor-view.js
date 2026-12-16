@@ -379,6 +379,8 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
         </div>
 
         <div class="geneo-editor-toolbar-right">
+          ${renderGeneographSyncButton()}
+
           <button
             class="geneo-toolbar-button"
             type="button"

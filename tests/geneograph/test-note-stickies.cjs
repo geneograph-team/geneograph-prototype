@@ -219,66 +219,40 @@ function testSaveStickyAsNote()
     assert.deepEqual(plain(context.geneoNoteDifferences(single, untitled)), []);
 }
 
-function testSyncBothDirections()
+// The Sync dialog plans note changes as record patches (#908).
+function testSyncPatches()
 {
     const { context, board } = createContext();
-    const touched = [];
-    const authored = [];
-    const undo = [];
-    Object.assign(context, {
-        markBuiltInSampleFieldAuthored: (_record, field) => authored.push(field),
-        touchNote: record => touched.push(record.id),
-        touchGeneographBoard() {},
-        getGeneographNode: id => board.diagram.nodes.find(node => node.id === id) || null,
-        geneoPushHistory: () => undo.push('diagram'),
-        geneoPushHistorySnapshot: snapshot => undo.push(snapshot)
-    });
+    vm.runInContext(read('modules/geneograph/geneograph-sync-records.js'), context);
     const record = note('n1', { body: 'In Notes', checklist: [{ id: 'c1', text: 'Keep', done: false }], collectionIds: ['c'] });
     context.sampleData.notes.push(record);
     const bold = { ops: [{ insert: 'On canvas', attributes: { bold: true } }, { insert: '\n' }] };
     const sticky = linkedSticky('s1', 'n1', { name: 'Canvas title', text: 'On canvas', textFormat: 'quill-delta-v1', textDelta: bold });
-    const second = linkedSticky('s2', 'n1', { text: 'In Notes' });
-    board.diagram.nodes.push(sticky, second);
-    const signature = () => context.geneoNoteSyncSignature(context.resolveGeneographStickyNote('s1'));
-    const state = () => JSON.stringify([sticky, record]);
+    board.diagram.nodes.push(sticky);
+    const before = JSON.stringify([sticky, record]);
+    const item = { node: sticky, record };
 
-    const before = state();
-    assert.equal(context.applyGeneographNoteSync('s1', {}, signature()), false, 'Nothing is chosen by default');
-    assert.equal(context.applyGeneographNoteSync('s1', { title: 'notes' }, 'stale'), false, 'A stale review is refused');
-    assert.equal(state(), before);
-    assert.equal(undo.length, 0);
-
-    // Mixed directions in one review.
-    assert.equal(context.applyGeneographNoteSync('s1', { title: 'board', content: 'notes' }, signature()), true);
-    assert.deepEqual([sticky.name, record.title], ['Census 1881', 'Census 1881']);
-    assert.deepEqual(plain(record.bodyDelta), bold, 'Formatting is kept');
-    assert.equal(record.body, 'On canvas');
-    assert.equal(record.checklist.length, 1);
-    assert.deepEqual(record.collectionIds, ['c'], 'Other note data is kept');
-    assert.deepEqual(plain(context.geneoNoteDifferences(sticky, record)), []);
-    assert.equal(second.text, 'In Notes', 'Another sticky of the note stays as it is');
-    assert.deepEqual(plain(context.geneoNoteDifferences(second, record)), ['content']);
-    assert.deepEqual([undo.length, touched, authored], [1, ['n1'], ['body']]);
-
-    const entry = JSON.parse(undo[0]);
-    assert.equal(context.geneoRestoreNoteHistory(entry), true, 'Undo restores both');
-    assert.equal(state(), before);
-    assert.equal(context.geneoRestoreNoteHistory({ ...entry, side: 'after' }), true, 'Redo applies it again');
-    assert.equal(record.body, 'On canvas');
-    record.body = 'Changed in Notes';
-    assert.equal(context.geneoNoteHistoryCanRestore(entry), false);
-    assert.equal(context.geneoRestoreNoteHistory(entry), false, 'A later change in Notes is never overwritten');
+    // Mixed directions in one plan.
+    const [toCanvas, toNotes] = plain(context.geneoNoteSyncPatches(item, ['content'], ['title']));
+    assert.equal(JSON.stringify([sticky, record]), before, 'Planning writes nothing');
+    assert.deepEqual([toCanvas.key, toNotes.key], ['board.nodes', 'notes']);
+    assert.equal(toCanvas.after.name, 'Census 1881');
+    assert.equal(toCanvas.after.text, 'On canvas', 'The sticky keeps its own content');
+    assert.deepEqual(toNotes.after.bodyDelta, bold, 'Formatting is kept');
+    assert.deepEqual([toNotes.after.body, toNotes.after.bodyFormat, toNotes.after.title], ['On canvas', 'quill-delta-v1', 'Census 1881']);
+    assert.equal(toNotes.after.checklist.length, 1);
+    assert.deepEqual(toNotes.after.collectionIds, ['c'], 'Other note data is kept');
 
     // Notes to canvas only: the note is not written.
     Object.assign(record, { body: 'Plain again', bodyDelta: null, bodyFormat: '' });
-    const noteBefore = JSON.stringify(record);
-    assert.equal(context.applyGeneographNoteSync('s1', { content: 'board' }, signature()), true);
-    assert.deepEqual([sticky.text, sticky.textFormat, sticky.textDelta], ['Plain again', '', null]);
-    assert.equal(JSON.stringify(record), noteBefore);
-    assert.equal(undo.at(-1), 'diagram');
+    const onlyCanvas = plain(context.geneoNoteSyncPatches(item, [], ['content']));
+    assert.deepEqual(onlyCanvas.map(patch => patch.key), ['board.nodes']);
+    assert.deepEqual([onlyCanvas[0].after.text, onlyCanvas[0].after.textFormat, onlyCanvas[0].after.textDelta], ['Plain again', '', null]);
+    const plainText = plain(context.geneoNoteSyncPatches({ node: { ...sticky, textDelta: { ops: [{ insert: 'Plain\n' }] }, text: 'Plain' }, record }, ['content'], []))[0].after;
+    assert.deepEqual([plainText.body, plainText.bodyDelta, plainText.bodyFormat], ['Plain', null, ''], 'Unformatted text stays a plain note body');
 
     sticky.name = '';
-    assert.equal(context.applyGeneographNoteSync('s1', { title: 'notes' }, signature()), false, 'A sticky without a title cannot clear the note title');
+    assert.deepEqual(plain(context.geneoNoteSyncPatches(item, ['title'], [])), [], 'A sticky without a title cannot clear the note title');
 }
 
 // The review shows aligned paragraphs, marks only the differing words, keeps
@@ -335,7 +309,7 @@ Promise.resolve()
     .then(testDeletionKeepsBoardCopies)
     .then(testAddExistingNotes)
     .then(testSaveStickyAsNote)
-    .then(testSyncBothDirections)
+    .then(testSyncPatches)
     .then(testSyncReviewComparison)
     .then(testExportKeepsStickyContent)
     .then(() => console.log('Linked sticky content, reviewed note sync, deletion, export, add-note and save-as-note checks passed.'))

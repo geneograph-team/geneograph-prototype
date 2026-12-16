@@ -127,6 +127,20 @@ function openGeneographStickyNote(nodeId)
     openCentralNoteFromContext(note.id);
 }
 
+// Unlinking a note asks first, like unlinking a person (#908).
+function confirmGeneographStickyBoardOnly(nodeId)
+{
+    const note = geneoLinkedNote(getGeneographNode(nodeId));
+    if (!note) return;
+    openGeneographUnlinkConfirm({
+        title: geneoText('note.unlinkTitle'),
+        name: noteDisplayTitle(note),
+        lead: geneoText('note.unlinkKept'),
+        detail: geneoText('note.unlinkDetail'),
+        onConfirm: () => makeGeneographStickyBoardOnly(nodeId)
+    });
+}
+
 function makeGeneographStickyBoardOnly(nodeId)
 {
     const node = getGeneographNode(nodeId);
@@ -163,94 +177,18 @@ function renderGeneographNoteLinkSection(node)
 }
 
 const GENEO_STICKY_NOTE_FIELDS = ['name', 'text', 'textFormat', 'textDelta'];
-const GENEO_NOTE_HISTORY_FIELDS = ['title', 'body', 'bodyDelta', 'bodyFormat'];
+const GENEO_NOTE_SYNC_FIELDS = ['title', 'body', 'bodyDelta', 'bodyFormat'];
 
 function geneoPickFields(record, fields)
 {
     return Object.fromEntries(fields.map(field => [field, structuredClone(record[field] ?? null)]));
 }
 
-// A linked sticky with its note and the fields that differ, or null.
-function resolveGeneographStickyNote(nodeId)
-{
-    const node = getGeneographNode(nodeId);
-    const note = geneoLinkedNote(node);
-    return note ? { node, note, differences: geneoNoteDifferences(node, note) } : null;
-}
-
+// The sticky and note values the Sync dialog read; Apply refuses either side
+// once it differs from this.
 function geneoNoteSyncSignature({ node, note })
 {
-    return JSON.stringify([note.id, geneoPickFields(node, GENEO_STICKY_NOTE_FIELDS), geneoPickFields(note, GENEO_NOTE_HISTORY_FIELDS)]);
-}
-
-// Copies the reviewed fields: choices maps 'title' and 'content' to 'notes'
-// (canvas to Notes) or 'board' (Notes to canvas). Nothing is written when either
-// side changed after the review was shown. One board Undo step restores both.
-function applyGeneographNoteSync(nodeId, choices, signature)
-{
-    const board = selectedGeneographBoard();
-    const resolved = resolveGeneographStickyNote(nodeId);
-    if (!resolved || geneoNoteSyncSignature(resolved) !== signature) return false;
-    const { node, note, differences } = resolved;
-    const chosen = direction => differences.filter(field => choices[field] === direction);
-    // A sticky without its own title has none to copy.
-    const toNotes = chosen('notes').filter(field => field !== 'title' || node.name);
-    const toBoard = chosen('board');
-    if (!toNotes.length && !toBoard.length) return false;
-    const fields = geneoNoteStickyFields(note);
-    const { name, ...content } = fields;
-    const nextSticky = { ...geneoPickFields(node, GENEO_STICKY_NOTE_FIELDS),
-        ...(toBoard.includes('title') ? { name } : {}), ...(toBoard.includes('content') ? content : {}) };
-    if (toNotes.length)
-    {
-        // Unformatted text stays a plain note body.
-        const delta = normalizeRichTextDelta(node.textDelta);
-        const bodyDelta = delta?.ops.some(op => op.attributes) ? delta : null;
-        const before = { sticky: geneoPickFields(node, GENEO_STICKY_NOTE_FIELDS), note: geneoPickFields(note, GENEO_NOTE_HISTORY_FIELDS) };
-        Object.assign(note, toNotes.includes('title') ? { title: node.name } : {}, toNotes.includes('content')
-            ? { body: String(node.text || ''), bodyDelta, bodyFormat: bodyDelta ? 'quill-delta-v1' : '' } : {});
-        if (toNotes.includes('title')) markBuiltInSampleFieldAuthored(note, 'title');
-        if (toNotes.includes('content')) markBuiltInSampleFieldAuthored(note, 'body');
-        geneoPushHistorySnapshot(JSON.stringify({ geneoNoteHistory: true, boardId: board.id, nodeId, noteId: note.id,
-            side: 'before', before, after: { sticky: nextSticky, note: geneoPickFields(note, GENEO_NOTE_HISTORY_FIELDS) } }));
-        touchNote(note, { refreshPreview: false });
-    }
-    else geneoPushHistory();
-    if (toBoard.length)
-    {
-        Object.assign(node, structuredClone(nextSticky));
-        touchGeneographBoard();
-    }
-    return true;
-}
-
-function geneoNoteHistoryRecords(entry)
-{
-    const board = selectedGeneographBoard();
-    const node = board?.id === entry.boardId ? getGeneographNode(entry.nodeId) : null;
-    const note = node ? getNote(entry.noteId, { projectId: board.projectId, includeArchived: true }) : null;
-    return node?.type === 'sticky' && note ? { board, node, note } : null;
-}
-
-// Undo and Redo restore a sync only while the note still has the content that
-// sync left; a later change in Notes is never overwritten.
-function geneoNoteHistoryCanRestore(entry)
-{
-    const records = geneoNoteHistoryRecords(entry);
-    return Boolean(records) && JSON.stringify(geneoPickFields(records.note, GENEO_NOTE_HISTORY_FIELDS))
-        === JSON.stringify(entry[entry.side === 'before' ? 'after' : 'before'].note);
-}
-
-function geneoRestoreNoteHistory(entry)
-{
-    if (!geneoNoteHistoryCanRestore(entry)) return false;
-    const { board, node, note } = geneoNoteHistoryRecords(entry);
-    const target = structuredClone(entry[entry.side]);
-    Object.assign(note, target.note);
-    Object.assign(node, target.sticky);
-    touchNote(note, { refreshPreview: false });
-    touchGeneographBoard(board);
-    return true;
+    return JSON.stringify([note.id, geneoPickFields(node, GENEO_STICKY_NOTE_FIELDS), geneoPickFields(note, GENEO_NOTE_SYNC_FIELDS)]);
 }
 
 // The note sync review (#942) shows each field that differs as two aligned
@@ -396,7 +334,7 @@ function geneoNoteSyncVisibleRows(rows, expanded)
     return visible;
 }
 
-function renderGeneographNoteSyncField(label, field, left, right, choice, options)
+function renderGeneographNoteSyncField(label, attributes, left, right, source, options)
 {
     const rows = geneoNoteSyncRows(left, right);
     const listNumbers = [0, 0];
@@ -407,59 +345,25 @@ function renderGeneographNoteSyncField(label, field, left, right, choice, option
     {
         if (row.folded)
             return `<div class="geneo-note-sync-fold ${sideClass[side]}">${escapeHtml(geneoText('noteSync.unchanged', { count: row.folded }))}
-                <button type="button" class="gr-text" data-geneo-sync-expand>${escapeHtml(geneoText('noteSync.showUnchanged'))}</button></div>`;
+                <button type="button" class="gr-text" data-gr-note-expand>${escapeHtml(geneoText('noteSync.showUnchanged'))}</button></div>`;
         const paragraph = side ? row.right : row.left;
         if (!paragraph) return `<div class="geneo-note-sync-cell ${sideClass[side]} is-missing" aria-hidden="true"></div>`;
         const tokens = row.changed ? geneoNoteSyncMarkedTokens(row.left, row.right)[side] : geneoNoteSyncTokens(paragraph);
         return `<div class="geneo-note-sync-cell ${sideClass[side]} ${row.changed ? 'is-changed' : ''}">${geneoNoteSyncParagraphHtml(paragraph, tokens, row.numbers[side])}</div>`;
     };
     const visible = geneoNoteSyncVisibleRows(numbered, options.expanded);
-    // 'notes' copies the sticky to Notes and 'board' copies the note to the canvas.
-    const role = side => !choice ? '' : (choice === 'notes') === (side === 0) ? 'source' : 'destination';
+    // 'board' copies the sticky to Notes and 'tree' copies the note to the canvas.
+    const role = side => !source ? '' : (source === 'board') === (side === 0) ? 'source' : 'destination';
     const heading = (side, name) => `<div class="geneo-note-sync-heading ${sideClass[side]} ${role(side) ? `is-${role(side)}` : ''}"><strong>${escapeHtml(name)}</strong>${role(side)
         ? `<span>${escapeHtml(geneoText(role(side) === 'source' ? 'noteSync.copiedFrom' : 'noteSync.replaced'))}</span>` : ''}</div>`;
-    const source = { notes: 'board', board: 'tree' };
-    return `<section class="gr-fact geneo-note-sync-field ${field === 'title' ? 'is-title' : ''}" aria-label="${escapeHtml(label)}"><h4>${escapeHtml(label)}</h4>
+    return `<section class="gr-fact geneo-note-sync-field" aria-label="${escapeHtml(label)}"><h4>${escapeHtml(label)}</h4>
         <div class="geneo-note-sync-diff" style="--geneo-note-sync-rows: ${visible.length + 1}">
           ${heading(0, geneoText('recordSync.onCanvas'))}
-          <div class="gr-transfers">${geneoReviewTransfers(label, source[choice] || '', `data-geneo-sync-field="${field}"`, options)}</div>
+          <div class="gr-transfers" role="group" aria-label="${escapeHtml(label)}">${geneoReviewTransfers(label, source, attributes, options)}</div>
           ${heading(1, geneoText('noteSync.inNotes'))}
           ${visible.map(row => cell(row, 0) + cell(row, 1)).join('')}
           <div class="geneo-note-sync-end is-canvas"></div><div class="geneo-note-sync-end is-notes"></div>
         </div></section>`;
-}
-
-function renderGeneographNoteSyncRows({ node, note, differences }, choices, view = {})
-{
-    const inNotes = geneoLinkedNoteContent(note);
-    const labels = { board: geneoText('noteSync.copyToNotes'), tree: geneoText('review.copyToBoard') };
-    const title = value => [{ runs: [{ text: value, attributes: {} }], block: {} }];
-    const sides = {
-        title: [title(geneoNodeTitle(node)), title(noteDisplayTitle(note)), { boardBlocked: !node.name }],
-        content: [geneoNoteSyncParagraphs(geneoNodeDisplayText(node), geneoNodeDisplayDelta(node)),
-            geneoNoteSyncParagraphs(inNotes.text, inNotes.textDelta), {}]
-    };
-    return differences.map(field => renderGeneographNoteSyncField(geneoText(`noteSync.fields.${field}`), field,
-        sides[field][0], sides[field][1], choices[field], { labels, expanded: view.expanded, ...sides[field][2] })).join('');
-}
-
-function openGeneographNoteSyncModal(nodeId)
-{
-    openGeneographRecordSyncModal({
-        textKey: 'noteSync',
-        recordLabel: geneoText('noteSync.inNotes'),
-        target: 'notes',
-        read: () =>
-        {
-            const resolved = resolveGeneographStickyNote(nodeId);
-            return resolved?.differences.length ? resolved : null;
-        },
-        signature: geneoNoteSyncSignature,
-        renderRows: renderGeneographNoteSyncRows,
-        columnHeadings: false,
-        className: 'geneo-note-sync-modal',
-        apply: (choices, signature) => applyGeneographNoteSync(nodeId, choices, signature)
-    });
 }
 
 // Save as note (#758): a board-only sticky with content becomes a new note in

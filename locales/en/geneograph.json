@@ -777,9 +777,7 @@
   },
   "history": {
     "reviewUndoBlocked": "This review cannot be undone because affected records changed.",
-    "reviewRedoBlocked": "This review cannot be redone because affected records changed.",
-    "noteChangedSkipped": "The note changed in Notes, so this step was skipped.",
-    "placeChangedSkipped": "The place changed in Places, so this step was skipped."
+    "reviewRedoBlocked": "This review cannot be redone because affected records changed."
   },
   "library": {
     "discover": {
@@ -1206,7 +1204,9 @@
       "relationshipFields_one": "{{count}} relationship field change",
       "relationshipFields_other": "{{count}} relationship field changes",
       "facts_one": "{{count}} fact change",
-      "facts_other": "{{count}} fact changes"
+      "facts_other": "{{count}} fact changes",
+      "recordFields_one": "{{count}} place or note change",
+      "recordFields_other": "{{count}} place or note changes"
     }
   },
   "boardFiles": {
@@ -1339,7 +1339,10 @@
   "note": {
     "nowBoardOnly": "Sticky is now canvas-only.",
     "notesAdded_one": "{{count}} note added to the canvas.",
-    "notesAdded_other": "{{count}} notes added to the canvas."
+    "notesAdded_other": "{{count}} notes added to the canvas.",
+    "unlinkTitle": "Unlink from Notes?",
+    "unlinkKept": "The sticky and the note will be kept.",
+    "unlinkDetail": "The sticky becomes canvas-only and no longer follows the note."
   },
   "saveAsNote": {
     "title": "Save as note",
@@ -1362,17 +1365,12 @@
   },
   "recordSync": {
     "onCanvas": "On this canvas",
-    "reviewHint": "Review and sync the differences",
-    "applied": "Reviewed changes applied."
+    "reviewHint": "Review and sync the differences"
   },
   "placeSync": {
-    "title": "Sync place",
-    "description": "Choose what to copy between the canvas and Places. Anything you do not choose stays different.",
     "inPlaces": "In Places",
     "copyToPlaces": "Copy to Places",
     "differs": "Differs from Places",
-    "changed": "The place changed since this review opened. Check the latest values and choose again.",
-    "unavailable": "There is nothing left to sync for this place.",
     "fields": {
       "name": "Name",
       "alternativeNames": "Alternative names",
@@ -1380,13 +1378,9 @@
     }
   },
   "noteSync": {
-    "title": "Sync note",
-    "description": "Choose what to copy between the canvas and Notes. Anything you do not choose stays different.",
     "inNotes": "In Notes",
     "copyToNotes": "Copy to Notes",
     "differs": "Differs from Notes",
-    "changed": "The note changed since this review opened. Check the latest values and choose again.",
-    "unavailable": "There is nothing left to sync for this note.",
     "copiedFrom": "Copied from here",
     "replaced": "Will be replaced",
     "unchanged_one": "{{count}} unchanged paragraph",
@@ -1396,5 +1390,54 @@
       "title": "Title",
       "content": "Content"
     }
+  },
+  "sync": {
+    "title": "Sync canvas with project",
+    "objects": "Objects to sync",
+    "search": "Search",
+    "objectType": "Object type",
+    "types": {
+      "all": "All",
+      "person": "People",
+      "place": "Places",
+      "note": "Notes"
+    },
+    "selectAll": "Select all",
+    "selectObject": "Select {{name}}",
+    "groups": {
+      "review": "To review",
+      "decision": "Needs a decision",
+      "unlinked": "Not linked",
+      "synced": "In sync"
+    },
+    "differences_one": "{{count}} difference",
+    "differences_other": "{{count}} differences",
+    "notLinked": "Not linked",
+    "notLinkedMatches_one": "Not linked · {{count}} match",
+    "notLinkedMatches_other": "Not linked · {{count}} matches",
+    "inSync": "In sync",
+    "nothingFound": "Nothing matches.",
+    "clearFocus": "Show all objects, not only {{name}}",
+    "showAll": "Show all {{count}}",
+    "chooseObject": "Choose an object to review.",
+    "sideToKeep": "Side to keep",
+    "keepCanvas": "Keep canvas",
+    "keepProject": "Keep project",
+    "canvas": "Canvas",
+    "project": "Project",
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "review": "Review",
+    "backToList": "Back to list",
+    "unavailable": "The linked record is no longer available.",
+    "placeNotLinked": "This place card is not linked to Places.",
+    "noteNotLinked": "This sticky is not saved as a note.",
+    "noDifferences": "No differences.",
+    "toolbarCount": "Sync · {{count}}",
+    "toolbarLabel_one": "Sync: {{count}} object has different details",
+    "toolbarLabel_other": "Sync: {{count}} objects have different details",
+    "toolbar": "Sync"
   }
 }

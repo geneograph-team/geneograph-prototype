@@ -873,7 +873,8 @@ function geneoToolbarOverflowItems(toolbar)
         ['shape', mobile
             ? [['shape', 'itemFilter.types.shape', icon.shape]]
             : [['shape', 'itemFilter.types.shape', icon.shape], ['shape-style', 'editor.chooseShape', icon.shape]]],
-        ['export', [['export', 'editor.exportBoard', icon.export]]]
+        ['export', [['export', 'editor.exportBoard', icon.export]]],
+        ['sync', [['sync', 'sync.title', icon.swap]]]
     ];
     return groups.flatMap(([id, actions]) =>
         geneoToolbarControl(toolbar, id)?.hasAttribute('data-geneo-hidden')
@@ -1077,14 +1078,27 @@ function openGeneoToolbarOverflowMenu(
             {
                 openGeneographExportDialog();
             }
+
+            if (action === 'sync') openGeneographTreeImport();
         }
     );
 
     bindMenuLifecycle(anchor);
 }
 
+// The Sync button (#908) counts the linked objects that differ from the
+// project, and reads "In sync" when none do.
+function renderGeneographSyncButton()
+{
+    const count = geneographSyncDifferenceCount();
+    const label = count ? geneoText('sync.toolbarCount', { count }) : geneoText('sync.toolbar');
+    return `<button class="geneo-toolbar-button ${count ? 'has-sync-count' : ''}" type="button" data-geneo-toolbar-item="sync" data-geneo-sync-all
+        aria-label="${escapeHtml(count ? geneoText('sync.toolbarLabel', { count }) : geneoText('sync.title'))}" title="${escapeHtml(geneoText('sync.title'))}">
+        ${icon.swap}<span>${escapeHtml(label)}</span></button>`;
+}
+
 const GENEO_TOOLBAR_ORDER_RIGHT_TO_LEFT = [
-    'export', 'shape', 'content', 'panel', 'image', 'place',
+    'export', 'sync', 'shape', 'content', 'panel', 'image', 'place',
     'person', 'connect', 'modes', 'history'
 ];
 

@@ -40,7 +40,7 @@ const files = [
     ...relationshipFiles.files('relationship-editor'), 'modules/people/controls', 'modules/publish/drafts-model',
     'core/project-read-model', 'shared/project-read-providers',
     'modules/geneograph/geneograph-tree-review-model', 'modules/geneograph/geneograph-tree-review-relatives',
-    'modules/geneograph/geneograph-tree-import', 'modules/geneograph/geneograph-relationships'
+    'modules/geneograph/geneograph-sync-records', 'modules/geneograph/geneograph-tree-import', 'modules/geneograph/geneograph-relationships'
 ];
 
 const sourceDirectory = path.join(__dirname, '../../src');
@@ -551,7 +551,7 @@ document.activeElement = null;
 const modalBackdrop = new MiniElement('div');
 const modal = new MiniElement('div');
 modal.className = 'geneo-family-review';
-modal.innerHTML = '<div data-gr-body></div><div data-gr-changes hidden></div><footer class="gr-footer"><p data-gr-error></p><button data-gr-reset-blocked-fields hidden></button><button data-gr-locate-error hidden></button><button data-gr-refresh hidden></button><button data-gr-summary aria-expanded="false"></button><button data-gr-next></button></footer>';
+modal.innerHTML = '<div data-gr-body></div><div data-gr-changes hidden></div><footer class="gr-footer"><p data-gr-error></p><button data-gr-reset-blocked-fields hidden></button><button data-gr-locate-error hidden></button><button data-gr-refresh hidden></button><span data-gr-selected hidden></span><button data-gr-summary aria-expanded="false"></button><button data-gr-next></button></footer>';
 modalBackdrop.append(modal);
 globalThis.modalBackdrop = modalBackdrop;
 
@@ -587,7 +587,7 @@ assert.equal(summaryCalls, 0);
 
 // Filter change ('rail') must keep searchInput identity and skip detail + summary
 railPartCalls = 0; railListOnlyCalls = 0; detailCalls = 0; summaryCalls = 0;
-draft.status = 'differences';
+draft.scope = 'branch';
 geneoTreeImportRender(true, 'syncPresentation', 'rail');
 assert.equal(modal.querySelector('[data-gr-search]'), searchInput);
 assert.equal(modal.querySelectorAll('.gr-filter-chip').length, 1);
@@ -619,7 +619,7 @@ assert.equal(summaryCalls, 0);
 
 // Subsequent 'all' (e.g. locate clearing search) keeps searchInput node and syncs its value
 draft.search = '';
-draft.status = 'all';
+draft.scope = 'board';
 geneoTreeImportRender(false, 'syncStage', 'all');
 assert.equal(modal.querySelector('[data-gr-search]'), searchInput);
 assert.equal(searchInput.value, '');

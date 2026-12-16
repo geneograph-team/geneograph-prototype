@@ -52,7 +52,7 @@ function geneoSnapshotWithDiagnosticsBody()
 function geneoHistoryCompanionSnapshot(snapshot)
 {
     const parsed = JSON.parse(snapshot);
-    if (parsed?.geneoReviewHistory || parsed?.geneoNoteHistory || parsed?.geneoPlaceHistory) return JSON.stringify({ ...parsed, side: parsed.side === 'before' ? 'after' : 'before' });
+    if (parsed?.geneoReviewHistory) return JSON.stringify({ ...parsed, side: parsed.side === 'before' ? 'after' : 'before' });
     return geneoSnapshot();
 }
 
@@ -90,8 +90,6 @@ function geneoRestoreSnapshot(
     {
         const parsed = JSON.parse(snapshot);
         if (parsed?.geneoReviewHistory) return geneoReviewRestoreHistory(parsed);
-        if (parsed?.geneoNoteHistory) return geneoRestoreNoteHistory(parsed);
-        if (parsed?.geneoPlaceHistory) return geneoRestorePlaceHistory(parsed);
         geneoReplaceBoardDiagram(board, parsed);
 
         state.geneoLayerRename = null;
@@ -128,9 +126,6 @@ function undoGeneographChangeWithDiagnosticsBody()
     if (entry?.geneoReviewHistory && !geneoReviewHistoryCanRestore(entry))
     { geneoToast('history.reviewUndoBlocked'); return; }
     geneoHistoryRuntime.undo.pop();
-    // A note changed in Notes since this board edit: skip the step, keep the note.
-    if (entry?.geneoNoteHistory && !geneoNoteHistoryCanRestore(entry)) { geneoToast('history.noteChangedSkipped'); return; }
-    if (entry?.geneoPlaceHistory && !geneoPlaceHistoryCanRestore(entry)) { geneoToast('history.placeChangedSkipped'); return; }
     geneoHistoryRuntime.redo.push(geneoHistoryCompanionSnapshot(snapshot));
     if (geneoRestoreSnapshot(snapshot)) renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
 }
@@ -151,8 +146,6 @@ function redoGeneographChangeWithDiagnosticsBody()
     if (entry?.geneoReviewHistory && !geneoReviewHistoryCanRestore(entry))
     { geneoToast('history.reviewRedoBlocked'); return; }
     geneoHistoryRuntime.redo.pop();
-    if (entry?.geneoNoteHistory && !geneoNoteHistoryCanRestore(entry)) { geneoToast('history.noteChangedSkipped'); return; }
-    if (entry?.geneoPlaceHistory && !geneoPlaceHistoryCanRestore(entry)) { geneoToast('history.placeChangedSkipped'); return; }
     geneoHistoryRuntime.undo.push(geneoHistoryCompanionSnapshot(snapshot));
     if (geneoRestoreSnapshot(snapshot)) renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
 }

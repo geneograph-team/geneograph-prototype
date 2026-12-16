@@ -45,42 +45,124 @@ function geneoReviewSearch(label, value, attributes)
     return `<label class="app-search-field">${icon.search}<input type="search" ${attributes} aria-label="${text}" placeholder="${text}" value="${escapeHtml(value)}"></label>`;
 }
 
-function geneoReviewRailParts(draft, plan, options = {})
+// Every object the review lists: the canvas people, then place cards and stickies.
+function geneoReviewObjects(draft, plan)
 {
+    return [
+        ...draft.people.map(person => ({ kind: 'person', type: 'person', id: person.id, key: `person:${person.id}`, person,
+            name: geneoPersonDisplayName(person), status: geneoReviewStatus(draft, person, plan) })),
+        ...geneoSyncRecords(draft).map(item => ({ kind: 'record', type: item.type, id: item.id, key: `record:${item.id}`, item,
+            name: item.name, status: geneoSyncRecordStatus(draft, item, plan) }))
+    ];
+}
+
+// To review, Needs a decision, Not linked, In sync.
+function geneoReviewObjectGroup(entry)
+{
+    return { conflicts: 'decision', unlinked: 'unlinked', differences: 'review', staged: 'review' }[entry.status.key] || 'synced';
+}
+
+function geneoReviewPersonDifferenceCount(draft, person, plan)
+{
+    const tree = getPerson(draft.choices.get(person.id));
+    const facts = tree && !tree.deleted && tree.projectId === draft.projectId ? geneoTreeImportFields(person, tree).length : 0;
+    const relations = (plan.index?.relationsByPerson?.get(person.id) || []).filter(relation =>
+        plan.statuses.get(relation.id) !== 'Same relationship' && !geneoReviewAutomaticParentLink(draft, relation, person.id));
+    return facts + relations.reduce((sum, relation) =>
+    {
+        const fields = plan.relationshipFields.get(relation.id);
+        return sum + (fields ? fields.filter(field => !field.boardBlocked || !field.treeBlocked).length : 1);
+    }, 0);
+}
+
+// The line under a name: how many fields differ, or for a person who is not
+// linked, how many Family Tree people could be them.
+function geneoReviewObjectSubline(draft, entry, plan)
+{
+    if (entry.status.key === 'unlinked')
+    {
+        if (entry.kind !== 'person') return geneoReviewDisplay(entry.status.label);
+        draft.matchCounts ||= new Map();
+        if (!draft.matchCounts.has(entry.id))
+            draft.matchCounts.set(entry.id, geneoTreeImportMatches(entry.person, draft.projectId, draft, { eligibleOnly: true }).length);
+        const matches = draft.matchCounts.get(entry.id);
+        return matches ? geneoText('sync.notLinkedMatches', { count: matches }) : geneoText('sync.notLinked');
+    }
+    if (entry.status.key === 'conflicts') return geneoReviewDisplay(entry.status.label);
+    const count = entry.kind === 'person' ? geneoReviewPersonDifferenceCount(draft, entry.person, plan) : entry.item.differences.length;
+    return count ? geneoText('sync.differences', { count }) : geneoText('sync.inSync');
+}
+
+function geneoReviewObjectIcon(entry)
+{
+    if (entry.kind === 'person') return geneoReviewAvatar(entry.person, true);
+    return `<span class="gr-avatar gr-record-icon" aria-hidden="true">${entry.type === 'place' ? icon.mapPin : icon.note}</span>`;
+}
+
+function geneoReviewActiveKey(draft)
+{
+    return draft.activeRecordId ? `record:${draft.activeRecordId}` : `person:${draft.activePersonId}`;
+}
+
+// The objects the list shows with the current type tab, search, branch and focus.
+function geneoReviewVisibleObjects(draft, plan, objects = geneoReviewObjects(draft, plan))
+{
+    if (draft.focus) return objects.filter(entry => entry.key === draft.focus);
     const branch = draft.scope === 'branch' ? geneoReviewRoles(draft.diagram, draft.anchorId) : null;
     const tokens = personSearchTokens(draft.search);
-    const groups = new Map([['Selected person', []], ['Changes selected', []], ['To review', []], ['No changes', []]]);
-    const statuses = { unlinked: 'Not linked', differences: 'With differences', staged: 'With selected changes' };
-    const stagedPeople = plan.index?.stagedPeople || null;
-    for (const person of draft.people)
+    return objects.filter(entry => (draft.type === 'all' || draft.type === entry.type)
+        && (!branch || entry.kind !== 'person' || branch.has(entry.id))
+        && (!tokens.length || (entry.kind === 'person'
+            ? personSearchMatches(tokens, personSearchHaystack(entry.person, [entry.name, geneoPersonLifeDates(entry.person)]))
+            : personSearchMatches(tokens, entry.name.toLocaleLowerCase()))));
+}
+
+function geneoReviewRailParts(draft, plan, options = {})
+{
+    const objects = geneoReviewObjects(draft, plan);
+    const visible = geneoReviewVisibleObjects(draft, plan, objects);
+    const activeKey = geneoReviewActiveKey(draft);
+    const groups = new Map([['review', []], ['decision', []], ['unlinked', []], ['synced', []]]);
+    for (const entry of visible)
     {
-        const selected = draft.activePersonId === person.id;
-        const { key, label, icon: statusIcon } = geneoReviewStatus(draft, person, plan);
-        const unresolved = ['conflicts', 'unlinked', 'differences'].includes(key);
-        const staged = stagedPeople
-            ? stagedPeople.has(person.id)
-            : plan.operations.some(operation => operation.personId === person.id || operation.ids?.includes(person.id));
-        const matchesStatus = draft.status === 'all' || draft.status === 'unlinked' && !plan.mapping.has(person.id)
-            || draft.status === 'differences' && unresolved || draft.status === 'staged' && staged;
-        if (!selected && (!matchesStatus || branch && !branch.has(person.id) || tokens.length
-            && !personSearchMatches(tokens, personSearchHaystack(person, [geneoPersonDisplayName(person), geneoPersonLifeDates(person)])))) continue;
-        const group = selected ? 'Selected person' : staged ? 'Changes selected' : unresolved ? 'To review' : 'No changes';
-        const name = escapeHtml(geneoPersonDisplayName(person));
-        groups.get(group).push(`<button type="button" class="gr-person ${selected ? 'is-selected' : ''}" data-gr-person="${escapeHtml(person.id)}" aria-current="${selected}">
-            ${geneoReviewAvatar(person, true)}<span><strong title="${name}">${name}</strong><small>${escapeHtml(geneoReviewDisplay(staged && key !== 'conflicts' ? 'Changes selected' : label))}</small></span>
-            <span class="gr-state ${staged ? 'staged' : key}" aria-hidden="true">${staged ? icon.check : statusIcon}</span></button>`);
+        const group = geneoReviewObjectGroup(entry);
+        const selected = entry.key === activeKey;
+        const tickable = group === 'review';
+        const name = escapeHtml(entry.name);
+        const staged = entry.status.key === 'staged';
+        const action = entry.kind === 'person' ? `data-gr-person="${escapeHtml(entry.id)}"` : `data-gr-record="${escapeHtml(entry.id)}"`;
+        groups.get(group).push(`<div class="gr-person ${selected ? 'is-selected' : ''}">
+            <input type="checkbox" class="gr-tick" data-gr-tick="${escapeHtml(entry.key)}" ${draft.ticked.has(entry.key) ? 'checked' : ''} ${tickable ? '' : 'disabled'}
+                aria-label="${escapeHtml(geneoText('sync.selectObject', { name: entry.name }))}">
+            <button type="button" class="gr-person-main" ${action} aria-current="${selected}">
+            ${geneoReviewObjectIcon(entry)}<span><strong title="${name}">${name}</strong><small>${escapeHtml(geneoReviewObjectSubline(draft, entry, plan))}</small></span>
+            <span class="gr-state ${staged ? 'staged' : entry.status.key}" aria-hidden="true">${staged ? icon.check : entry.status.icon}</span></button></div>`);
     }
-    const rowsHtml = [...groups].filter(([, people]) => people.length).map(([group, people]) =>
-        `<section class="gr-rail-group"><h3>${escapeHtml(geneoReviewDisplay(group))}${group === 'Selected person' ? '' : ` · ${people.length}`}</h3>${people.join('')}</section>`).join('');
+    const headings = { review: 'sync.groups.review', decision: 'sync.groups.decision', unlinked: 'sync.groups.unlinked', synced: 'sync.groups.synced' };
+    const rowsHtml = [...groups].filter(([, rows]) => rows.length).map(([group, rows]) =>
+    {
+        const heading = `${escapeHtml(geneoText(headings[group]))} · ${rows.length}`;
+        if (group !== 'synced' || draft.focus)
+            return `<section class="gr-rail-group"><h3>${heading}</h3>${rows.join('')}</section>`;
+        const open = Boolean(draft.syncedOpen) || visible.some(entry => entry.key === activeKey && geneoReviewObjectGroup(entry) === 'synced');
+        return `<section class="gr-rail-group"><h3><button type="button" class="gr-rail-fold" data-gr-synced aria-expanded="${open}">${icon.chevron}<span>${heading}</span></button></h3>${open ? rows.join('') : ''}</section>`;
+    }).join('') || `<p class="gr-muted gr-rail-empty">${escapeHtml(geneoText('sync.nothingFound'))}</p>`;
     if (options.listOnly) return { rowsHtml };
-    const filterHtml = `<div class="gr-filter"><button type="button" class="icon-button ${draft.status !== 'all' || branch ? 'active' : ''}" data-gr-filter-toggle aria-controls="grReviewFilters" aria-expanded="${Boolean(draft.filterOpen)}" aria-label="${escapeHtml(geneoReviewDisplay('Filter review status'))}" title="${escapeHtml(geneoReviewDisplay('Filter review status'))}">${icon.filter}</button>
+    const count = type => objects.filter(entry => type === 'all' || entry.type === type).length;
+    const tabsHtml = draft.focus ? '' : `<div class="gr-type-tabs" role="group" aria-label="${escapeHtml(geneoText('sync.objectType'))}">${['all', 'person', 'place', 'note'].map(type =>
+        `<button type="button" data-gr-type="${type}" aria-pressed="${draft.type === type}">${escapeHtml(geneoText(`sync.types.${type}`))} <span>${count(type)}</span></button>`).join('')}</div>`;
+    const reviewable = visible.filter(entry => geneoReviewObjectGroup(entry) === 'review');
+    const allTicked = reviewable.length > 0 && reviewable.every(entry => draft.ticked.has(entry.key));
+    const selectAllHtml = draft.focus || !reviewable.length ? '' : `<label class="gr-select-all"><input type="checkbox" data-gr-select-all ${allTicked ? 'checked' : ''}>${escapeHtml(geneoText('sync.selectAll'))}</label>`;
+    const focused = draft.focus ? objects.find(entry => entry.key === draft.focus) : null;
+    const filterHtml = `<div class="gr-filter"><button type="button" class="icon-button ${draft.scope === 'branch' ? 'active' : ''}" data-gr-filter-toggle aria-controls="grReviewFilters" aria-expanded="${Boolean(draft.filterOpen)}" aria-label="${escapeHtml(geneoReviewDisplay('Filter review status'))}" title="${escapeHtml(geneoReviewDisplay('Filter review status'))}">${icon.filter}</button>
         ${draft.filterOpen ? `<div class="gr-filter-menu" id="grReviewFilters">
-            ${[['People', [['board', 'All people'], ['branch', 'Family branch']], draft.scope, 'scope'],
-                ['Review status', [['all', 'All statuses'], ...Object.entries(statuses)], draft.status, 'status']].map(([heading, entries, current, dimension]) =>
-                `<div class="gr-filter-group" role="group" aria-label="${escapeHtml(geneoReviewDisplay(heading))}"><strong>${escapeHtml(geneoReviewDisplay(heading))}</strong>${entries.map(([key, label]) =>
-                    `<button type="button" data-gr-${dimension}="${key}" aria-pressed="${key === current}"><span>${escapeHtml(geneoReviewDisplay(label))}</span>${key === current ? icon.check : ''}</button>`).join('')}</div>`).join('')}</div>` : ''}</div>`;
-    const chipsHtml = `${branch ? `<button class="gr-filter-chip" type="button" data-gr-scope aria-label="${escapeHtml(geneoReviewDisplay('Clear branch filter'))}">${escapeHtml(geneoReviewDisplay('Family branch'))}${icon.close}</button>` : ''}${draft.status !== 'all' ? `<button class="gr-filter-chip" type="button" data-gr-status="all" aria-label="${escapeHtml(geneoReviewDisplay('Clear status filter'))}">${escapeHtml(geneoReviewDisplay(statuses[draft.status]))}${icon.close}</button>` : ''}`;
-    return { rowsHtml, filterHtml, chipsHtml };
+            <div class="gr-filter-group" role="group" aria-label="${escapeHtml(geneoReviewDisplay('People'))}"><strong>${escapeHtml(geneoReviewDisplay('People'))}</strong>${[['board', 'All people'], ['branch', 'Family branch']].map(([key, label]) =>
+                `<button type="button" data-gr-scope="${key}" aria-pressed="${key === draft.scope}"><span>${escapeHtml(geneoReviewDisplay(label))}</span>${key === draft.scope ? icon.check : ''}</button>`).join('')}</div></div>` : ''}</div>`;
+    const chipsHtml = focused
+        ? `<div class="gr-focus-row"><button class="gr-filter-chip" type="button" data-gr-focus-clear aria-label="${escapeHtml(geneoText('sync.clearFocus', { name: focused.name }))}">${escapeHtml(focused.name)}${icon.close}</button><button type="button" class="gr-text" data-gr-focus-clear>${escapeHtml(geneoText('sync.showAll', { count: objects.length }))}</button></div>`
+        : draft.scope === 'branch' ? `<button class="gr-filter-chip" type="button" data-gr-scope aria-label="${escapeHtml(geneoReviewDisplay('Clear branch filter'))}">${escapeHtml(geneoReviewDisplay('Family branch'))}${icon.close}</button>` : '';
+    return { rowsHtml, filterHtml, chipsHtml: chipsHtml + tabsHtml + selectAllHtml };
 }
 
 function geneoReviewDuplicate(draft, personId, treeId)
@@ -90,8 +172,8 @@ function geneoReviewDuplicate(draft, personId, treeId)
             || [...(draft.relativeTargets || [])].some(([key, target]) => target === treeId && key.endsWith(`|${person.id}`))));
 }
 
-// The pair of arrows between a canvas value and its record: `source` is the
-// chosen side ('board' copies from the canvas, 'tree' from the record).
+// The joined pill of arrows between a canvas value and its record: `source` is
+// the chosen side ('board' copies from the canvas, 'tree' from the record).
 function geneoReviewTransfers(label, source, attributes, options = {})
 {
     const transfer = direction =>
@@ -103,17 +185,17 @@ function geneoReviewTransfers(label, source, attributes, options = {})
     return `${options.boardBlocked ? '' : transfer('board')}${options.treeBlocked ? '' : transfer('tree')}`;
 }
 
+// One row of the shared grid: field name, canvas value, arrows, project value.
 function geneoReviewComparisonRow(label, boardText, treeText, source, attributes, options = {})
 {
     const cell = (value, proposed, direction) =>
     {
         const changed = source === direction;
         return `<div class="gr-value ${changed ? 'is-destination' : ''}">${changed
-            ? `<del>${escapeHtml(value)}</del><strong>${escapeHtml(options.clear ? geneoReviewDisplay('Clear value') : proposed)}</strong>`
+            ? `<strong>${escapeHtml(options.clear ? geneoReviewDisplay('Clear value') : proposed)}</strong><del>${escapeHtml(value)}</del>`
             : `<span>${escapeHtml(value)}</span>`}</div>`;
     };
-    return `<div class="gr-fact"><h4>${escapeHtml(label)}</h4><div class="gr-values">
-        ${cell(boardText, treeText, 'tree')}<div class="gr-transfers">${geneoReviewTransfers(label, source, attributes, options)}</div>${cell(treeText, boardText, 'board')}</div></div>`;
+    return `<div class="gr-fact"><h4>${escapeHtml(label)}</h4>${cell(boardText, treeText, 'tree')}<div class="gr-transfers" role="group" aria-label="${escapeHtml(label)}">${geneoReviewTransfers(label, source, attributes, options)}</div>${cell(treeText, boardText, 'board')}</div>`;
 }
 
 function geneoReviewFactRows(draft, person, tree)
@@ -198,18 +280,19 @@ function geneoReviewUndoRecordRow(draft, id)
     }
 }
 
-function geneoReviewConfirmUnlink(modal, draft, person)
+// Asks before a link is removed (#908): the title names the action, the lead
+// says what is kept and the detail what happens to the link.
+function openGeneographUnlinkConfirm({ host = document.body, title, name, lead, detail, onConfirm })
 {
     const dialog = document.createElement('dialog');
     dialog.className = 'modal unlink-relationship-modal gr-unlink-confirm';
     dialog.setAttribute('aria-labelledby', 'grUnlinkTitle');
     dialog.setAttribute('aria-describedby', 'grUnlinkDescription');
-    dialog.innerHTML = `<div class="modal-header"><div><h2 id="grUnlinkTitle">${escapeHtml(geneoReviewDisplay('Unlink from Family Tree?'))}</h2>
-        <p>${escapeHtml(geneoPersonDisplayName(person))}</p></div>
+    dialog.innerHTML = `<div class="modal-header"><div><h2 id="grUnlinkTitle">${escapeHtml(title)}</h2>
+        <p>${escapeHtml(name)}</p></div>
         <button type="submit" form="grUnlinkForm" class="close-button" value="cancel" aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
         <div class="modal-body unlink-relationship-body"><div class="unlink-relationship-warning" id="grUnlinkDescription">
-            <strong>${escapeHtml(geneoReviewDisplay('The board card and Family Tree person will be kept.'))}</strong>
-            <span>${escapeHtml(geneoReviewDisplay('The link will be removed when you apply changes. Any sync changes selected for this person will be cleared.'))}</span></div></div>
+            <strong>${escapeHtml(lead)}</strong><span>${escapeHtml(detail)}</span></div></div>
         <form id="grUnlinkForm" method="dialog" class="modal-footer"><button class="button secondary" value="cancel">${escapeHtml(i18nT('common:actions.cancel'))}</button>
         <button class="button danger" value="unlink">${escapeHtml(geneoReviewDisplay('Unlink'))}</button></form>`;
     dialog.addEventListener('click', event => event.stopPropagation());
@@ -217,25 +300,40 @@ function geneoReviewConfirmUnlink(modal, draft, person)
     dialog.addEventListener('close', () =>
     {
         dialog.remove();
-        if (dialog.returnValue !== 'unlink' || geneoTreeImportDraft !== draft || !modal.isConnected) return;
-        draft.fields.delete(person.id);
-        for (const relation of geneoReviewAllRelations(draft).filter(item => item.ids.includes(person.id)))
-        {
-            if (draft.relationChoices.has(relation.id)) geneoReviewUndoRecordRow(draft, relation.id);
-            draft.relationshipFields.delete(relation.id);
-            for (const id of relation.ids) draft.relativeTargets.delete(`${relation.id}|${id}`);
-        }
-        geneoReviewUndoAutoRelation(draft, person.id);
-        draft.unlinkChoices ||= new Map();
-        draft.unlinkChoices.set(person.id, person.treePersonId || 'skip');
-        draft.choices.set(person.id, 'unlink');
-        draft.error = '';
-        geneoTreeImportRender();
-        modal.querySelector('[data-gr-identity-reset]')?.focus({ preventScroll: true });
+        if (dialog.returnValue === 'unlink') onConfirm();
     }, { once: true });
-    modal.append(dialog);
+    host.append(dialog);
     dialog.showModal();
     dialog.querySelector('#grUnlinkForm [value="cancel"]').focus();
+}
+
+function geneoReviewConfirmUnlink(modal, draft, person)
+{
+    openGeneographUnlinkConfirm({
+        host: modal,
+        title: geneoReviewDisplay('Unlink from Family Tree?'),
+        name: geneoPersonDisplayName(person),
+        lead: geneoReviewDisplay('The board card and Family Tree person will be kept.'),
+        detail: geneoReviewDisplay('The link will be removed when you apply changes. Any sync changes selected for this person will be cleared.'),
+        onConfirm: () =>
+        {
+            if (geneoTreeImportDraft !== draft || !modal.isConnected) return;
+            draft.fields.delete(person.id);
+            for (const relation of geneoReviewAllRelations(draft).filter(item => item.ids.includes(person.id)))
+            {
+                if (draft.relationChoices.has(relation.id)) geneoReviewUndoRecordRow(draft, relation.id);
+                draft.relationshipFields.delete(relation.id);
+                for (const id of relation.ids) draft.relativeTargets.delete(`${relation.id}|${id}`);
+            }
+            geneoReviewUndoAutoRelation(draft, person.id);
+            draft.unlinkChoices ||= new Map();
+            draft.unlinkChoices.set(person.id, person.treePersonId || 'skip');
+            draft.choices.set(person.id, 'unlink');
+            draft.error = '';
+            geneoTreeImportRender();
+            modal.querySelector('[data-gr-identity-reset]')?.focus({ preventScroll: true });
+        }
+    });
 }
 
 function geneoReviewPersonDetail(draft, plan)
@@ -280,12 +378,182 @@ function geneoReviewPersonDetail(draft, plan)
 
 function geneoReviewSummary(draft, plan)
 {
-    const ids = new Set(plan.operations.map(operation => operation.personId));
-    return `<div class="gr-final"><h3>${escapeHtml(geneoReviewDisplay('Selected changes'))}</h3>${[...ids].map(id =>
+    const ids = new Set(plan.operations.map(operation => operation.personId).filter(Boolean));
+    const records = new Map(geneoSyncRecords(draft).map(item => [item.id, item]));
+    const recordIds = new Set(plan.operations.filter(operation => operation.type === 'recordField').map(operation => operation.recordId));
+    const people = [...ids].map(id =>
     {
         const person = draft.people.find(item => item.id === id);
         return `<section class="gr-summary-person">${geneoReviewIdentity(person, true)}${geneoReviewPersonOperations(draft, person, plan, false)}<button type="button" class="gr-text" data-gr-person="${escapeHtml(id)}">${escapeHtml(geneoReviewDisplay('Review person'))}</button></section>`;
-    }).join('') || `<p class="gr-muted">${escapeHtml(geneoReviewDisplay('No changes selected'))}</p>`}</div>`;
+    });
+    const recordSections = [...recordIds].filter(id => records.has(id)).map(id =>
+    {
+        const item = records.get(id);
+        const operations = plan.operations.filter(operation => operation.type === 'recordField' && operation.recordId === id);
+        return `<section class="gr-summary-person"><div class="gr-identity"><span class="gr-avatar gr-record-icon" aria-hidden="true">${item.type === 'place' ? icon.mapPin : icon.note}</span><span><strong>${escapeHtml(item.name)}</strong></span></div>
+            <ul class="gr-operation-list">${operations.map(operation => `<li><strong>${escapeHtml(operation.source === 'board' ? geneoSyncProjectLabel(item) : geneoText('recordSync.onCanvas'))}</strong> · ${escapeHtml(operation.label)}: ${escapeHtml(operation.value)}</li>`).join('')}</ul>
+            <button type="button" class="gr-text" data-gr-record="${escapeHtml(id)}">${escapeHtml(geneoText('sync.review'))}</button></section>`;
+    });
+    return `<div class="gr-final"><h3>${escapeHtml(geneoReviewDisplay('Selected changes'))}</h3>${[...people, ...recordSections].join('') || `<p class="gr-muted">${escapeHtml(geneoReviewDisplay('No changes selected'))}</p>`}</div>`;
+}
+
+// The detail pane: several ticked objects, one record, or one person.
+function geneoReviewDetail(draft, plan)
+{
+    if (draft.bulkView && draft.ticked.size >= 2) return geneoReviewBulkDetail(draft, plan);
+    const item = draft.activeRecordId ? geneoSyncRecords(draft).find(record => record.id === draft.activeRecordId) : null;
+    if (item) return geneoSyncRecordDetail(draft, item, plan);
+    return geneoReviewPersonDetail(draft, plan)
+        || `<div class="gr-detail"><p class="gr-review-empty">${escapeHtml(geneoText('sync.chooseObject'))}</p></div>`;
+}
+
+// The relationships of a person that a bulk choice can settle: both people
+// are linked and the change is clear. Anything else waits for a decision.
+function geneoReviewBulkRelations(draft, person, plan, side)
+{
+    const linked = id => plan.mapping.has(id) && draft.people.some(item => item.id === id);
+    return (plan.index?.relationsByPerson?.get(person.id) || []).filter(relation =>
+    {
+        const status = plan.statuses.get(relation.id);
+        if (status === 'Same relationship' || !relation.ids.every(linked)) return false;
+        if (plan.relationshipFields.has(relation.id)) return true;
+        if (relation.type === 'sibling') return false;
+        if (relation.origin === 'tree' ? side !== 'tree' : side !== 'board') return false;
+        if (!geneoReviewRelationType(draft, relation, side)) return false;
+        return relation.origin === 'tree' || relation.type !== 'child' || geneoReviewTreeFamilyCandidates(draft, relation).length <= 1;
+    });
+}
+
+// Removes what the last bulk choice filled in, where it is still as filled.
+function geneoReviewClearBulk(draft)
+{
+    for (const fill of (draft.bulkFilled || []).reverse())
+    {
+        if (fill.kind === 'fact' && draft.fields.get(fill.id)?.get(fill.key) === fill.side) draft.fields.get(fill.id).delete(fill.key);
+        else if (fill.kind === 'record' && draft.recordFields.get(fill.id)?.get(fill.key) === fill.side) draft.recordFields.get(fill.id).delete(fill.key);
+        else if (fill.kind === 'relField' && draft.relationshipFields.get(fill.id)?.get(fill.key) === fill.side)
+        {
+            draft.relationshipFields.get(fill.id).delete(fill.key);
+            if (!draft.relationshipFields.get(fill.id).size) draft.relationshipFields.delete(fill.id);
+        }
+        else if (fill.kind === 'relation' && draft.relationChoices.get(fill.id) === fill.side) geneoStageReviewRelation(draft, fill.id, 'none');
+    }
+    draft.bulkFilled = [];
+}
+
+// Keep canvas ('board') or Keep project ('tree') for every ticked object: fills
+// only the fields not already chosen one by one, then takes back any filled
+// change the review cannot apply, so that change waits for a decision.
+function geneoReviewApplyBulk(draft)
+{
+    geneoReviewClearBulk(draft);
+    const side = draft.bulkSide;
+    if (!side || draft.ticked.size < 2) return;
+    const plan = geneoTreeImportPreview(draft);
+    const fills = draft.bulkFilled;
+    const records = new Map(geneoSyncRecords(draft).map(item => [item.id, item]));
+    for (const key of draft.ticked)
+    {
+        const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+        if (kind === 'record')
+        {
+            const item = records.get(id);
+            if (!item?.linked) continue;
+            if (!draft.recordFields.has(id)) draft.recordFields.set(id, new Map());
+            const choices = draft.recordFields.get(id);
+            for (const field of item.differences)
+            {
+                if (choices.has(field) || side === 'board' && item.type === 'note' && field === 'title' && !item.node.name) continue;
+                choices.set(field, side);
+                fills.push({ kind: 'record', id, key: field, side });
+            }
+            continue;
+        }
+        const person = draft.people.find(item => item.id === id);
+        const tree = person && getPerson(draft.choices.get(id));
+        if (!tree || tree.deleted || tree.projectId !== draft.projectId) continue;
+        if (!draft.fields.has(id)) draft.fields.set(id, new Map());
+        const facts = draft.fields.get(id);
+        for (const [field] of geneoTreeImportFields(person, tree))
+        {
+            if (facts.has(field)) continue;
+            facts.set(field, side);
+            fills.push({ kind: 'fact', id, key: field, side });
+        }
+        for (const relation of geneoReviewBulkRelations(draft, person, plan, side))
+        {
+            const fields = plan.relationshipFields.get(relation.id);
+            if (fields)
+            {
+                const choices = draft.relationshipFields.get(relation.id) || new Map();
+                for (const field of fields)
+                {
+                    if (choices.has(field.key) || field[`${side}Blocked`]) continue;
+                    choices.set(field.key, side);
+                    fills.push({ kind: 'relField', id: relation.id, key: field.key, side });
+                }
+                if (choices.size) draft.relationshipFields.set(relation.id, choices);
+            }
+            else if (!draft.relationChoices.has(relation.id))
+            {
+                geneoStageReviewRelation(draft, relation.id, side);
+                if (draft.relationChoices.get(relation.id) === side) fills.push({ kind: 'relation', id: relation.id, side });
+                draft.error = '';
+            }
+        }
+    }
+    const checked = geneoTreeImportPreview(draft);
+    const blocked = new Set(checked.errors.flatMap(error => [error.relationId, error.personId, error.recordId]).filter(Boolean));
+    const kept = fills.filter(fill => !blocked.has(fill.id));
+    draft.bulkFilled = fills.filter(fill => blocked.has(fill.id));
+    geneoReviewClearBulk(draft);
+    draft.bulkFilled = kept;
+}
+
+// The ticked objects as one table: each change with its canvas and project
+// value. Changes that wait for a decision stay unmarked.
+function geneoReviewBulkDetail(draft, plan)
+{
+    const side = draft.bulkSide;
+    const records = new Map(geneoSyncRecords(draft).map(item => [item.id, item]));
+    const row = (label, canvas, project, source) => `<div class="gr-bulk-row ${source ? `is-${source === 'board' ? 'to-project' : 'to-canvas'}` : 'is-open'}">
+        <span>${escapeHtml(label)}</span><span class="gr-bulk-value ${source === 'tree' ? 'is-destination' : ''}">${escapeHtml(canvas)}</span><span class="gr-bulk-value ${source === 'board' ? 'is-destination' : ''}">${escapeHtml(project)}</span></div>`;
+    const sections = [...draft.ticked].map(key =>
+    {
+        const id = key.slice(key.indexOf(':') + 1);
+        if (key.startsWith('record:'))
+        {
+            const item = records.get(id);
+            if (!item) return '';
+            const choices = draft.recordFields.get(id);
+            return `<section class="gr-bulk-object"><h4>${escapeHtml(item.name)}</h4>${item.differences.map(field =>
+            {
+                const [canvas, project] = geneoSyncRecordValues(item, field);
+                return row(geneoSyncRecordFieldLabel(item, field), canvas, project, choices?.get(field));
+            }).join('')}</section>`;
+        }
+        const person = draft.people.find(item => item.id === id);
+        const tree = person && getPerson(draft.choices.get(id));
+        if (!person) return '';
+        const facts = tree ? geneoTreeImportFields(person, tree).map(([field, label, canvas, project]) =>
+            row(geneoReviewDisplay(label), canvas, project, draft.fields.get(id)?.get(field))) : [];
+        const relations = (plan.index?.relationsByPerson?.get(id) || []).filter(relation => plan.statuses.get(relation.id) !== 'Same relationship'
+            && !geneoReviewAutomaticParentLink(draft, relation, id)).flatMap(relation =>
+        {
+            const others = geneoReviewRelationSubjects(relation, id).map(other => geneoPersonDisplayName(geneoReviewPersonById(draft, other))).join(', ');
+            const fields = plan.relationshipFields.get(relation.id);
+            if (fields) return fields.filter(field => !field.boardBlocked || !field.treeBlocked).map(field =>
+                row([others, field.displayLabel || geneoReviewDisplay(field.label)].filter(Boolean).join(' · '), field.boardText, field.treeText,
+                    draft.relationshipFields.get(relation.id)?.get(field.key)));
+            const onCanvas = relation.origin !== 'tree';
+            return [row(others, geneoText(onCanvas ? 'sync.connected' : 'sync.notConnected'), geneoText(onCanvas ? 'sync.notConnected' : 'sync.connected'),
+                draft.relationChoices.get(relation.id))];
+        });
+        return `<section class="gr-bulk-object"><h4>${escapeHtml(geneoPersonDisplayName(person))}</h4>${[...facts, ...relations].join('')}</section>`;
+    }).join('');
+    const choice = (value, label) => `<button type="button" class="gr-choice gr-bulk-side ${side === value ? 'is-selected' : ''}" data-gr-bulk="${value}" aria-pressed="${side === value}">${escapeHtml(geneoText(label))}</button>`;
+    return `<div class="gr-detail gr-bulk"><div class="gr-bulk-sides" role="group" aria-label="${escapeHtml(geneoText('sync.sideToKeep'))}">${choice('board', 'sync.keepCanvas')}${choice('tree', 'sync.keepProject')}</div>
+        <div class="gr-bulk-table"><div class="gr-bulk-row gr-bulk-head" aria-hidden="true"><span></span><span>${escapeHtml(geneoText('sync.canvas'))}</span><span>${escapeHtml(geneoText('sync.project'))}</span></div>${sections}</div></div>`;
 }
 
 const GENEO_REVIEW_PLAN_DOMAINS = ['people', 'families', 'boards', 'places', 'events', 'archive', 'notes', 'sources'];
@@ -355,14 +623,8 @@ function geneoUpdateReviewRailDom(railEl, parts, includeChrome)
             const nextFilter = holder.firstElementChild;
             if (nextFilter) filterEl.replaceWith(nextFilter);
         }
-        railEl.querySelectorAll('.gr-filter-chip').forEach(chip => chip.remove());
-        const peopleList = railEl.querySelector('.gr-people-list');
-        if (peopleList && parts.chipsHtml)
-        {
-            const holder = document.createElement('div');
-            holder.innerHTML = parts.chipsHtml;
-            for (const chip of [...holder.children]) peopleList.before(chip);
-        }
+        const controls = railEl.querySelector('.gr-rail-controls');
+        if (controls) controls.innerHTML = parts.chipsHtml;
     }
     const peopleList = railEl.querySelector('.gr-people-list');
     if (peopleList) peopleList.innerHTML = parts.rowsHtml;
@@ -432,7 +694,7 @@ function geneoTreeImportRenderBody(reusePlan, region = 'all')
     if (mounted && effectiveRegion === 'selection')
     {
         const parts = measure('rail', () => geneoReviewRailParts(draft, plan, { listOnly: true }));
-        const detailHtml = measure('reviewDetail', () => geneoReviewPersonDetail(draft, plan));
+        const detailHtml = measure('reviewDetail', () => geneoReviewDetail(draft, plan));
         let nextDetail = null;
         const peopleList = measure('dom', () =>
         {
@@ -460,15 +722,15 @@ function geneoTreeImportRenderBody(reusePlan, region = 'all')
         return;
     }
     const parts = measure('rail', () => geneoReviewRailParts(draft, plan));
-    const detailHtml = measure('reviewDetail', () => geneoReviewPersonDetail(draft, plan));
+    const detailHtml = measure('reviewDetail', () => geneoReviewDetail(draft, plan));
     const changes = modal.querySelector('[data-gr-changes]');
     const summaryHtml = measure('reviewSummary', () => draft.summaryOpen ? geneoReviewSummary(draft, plan) : '');
     if (!mounted)
     {
-        const railHtml = `<nav class="gr-rail" aria-label="${escapeHtml(geneoReviewDisplay('People'))}">
-            <div class="gr-search-row">${geneoReviewSearch('Search board people', draft.search, 'data-gr-search')}
+        const railHtml = `<nav class="gr-rail" aria-label="${escapeHtml(geneoText('sync.objects'))}">
+            <div class="gr-search-row">${geneoReviewSearch(geneoText('sync.search'), draft.search, 'data-gr-search')}
             ${parts.filterHtml}</div>
-            ${parts.chipsHtml}
+            <div class="gr-rail-controls">${parts.chipsHtml}</div>
             <div class="gr-people-list">${parts.rowsHtml}</div></nav>`;
         const html = measure('detail', () => `${railHtml}${detailHtml}`);
         measure('dom', () => { body.innerHTML = html; });
@@ -500,13 +762,16 @@ function geneoTreeImportRenderBody(reusePlan, region = 'all')
     reviewError.hidden = !affected || affected.personId === draft.activePersonId;
     reviewError.dataset.grLocateError = affected?.personId || '';
     modal.querySelector('[data-gr-refresh]').hidden = !plan.errors.some(error => error.code === 'A reviewed record changed. Refresh the review to keep your choices and compare the latest values.');
-    const counts = [['Create in Tree', 'create'], ['Link existing', 'link'], ['Unlink from Family Tree', 'unlink'], ['boardPerson', 'cards'], ['relationship', 'connections'], ['relationshipField', 'relationshipFields'], ['fact', 'facts']]
+    const counts = [['Create in Tree', 'create'], ['Link existing', 'link'], ['Unlink from Family Tree', 'unlink'], ['boardPerson', 'cards'], ['relationship', 'connections'], ['relationshipField', 'relationshipFields'], ['fact', 'facts'], ['recordField', 'recordFields']]
         .map(([type, key]) => { const count = plan.operations.filter(operation => operation.type === type || operation.label === type).length; return count ? geneoText(`review.counts.${key}`, { count }) : ''; }).filter(Boolean);
     modal.querySelector('[data-gr-summary]').textContent = counts.join(' · ') || geneoReviewDisplay('No changes selected');
     modal.querySelector('[data-gr-summary]').setAttribute('aria-expanded', Boolean(draft.summaryOpen));
     const next = modal.querySelector('[data-gr-next]');
     next.textContent = geneoReviewDisplay('Apply changes');
-    next.disabled = !plan.patches.length || Boolean(plan.error);
+    next.disabled = !plan.patches.length || Boolean(plan.error) || draft.ticked.size >= 2 && !draft.bulkSide;
+    const selected = modal.querySelector('[data-gr-selected]');
+    selected.hidden = draft.ticked.size < 2;
+    selected.textContent = geneoText('sync.selected', { count: draft.ticked.size });
     for (const container of localized) geneoStampReviewFocus(container);
     if (mounted) geneoStampReviewFocus(modal.querySelector('.gr-footer'));
     for (const [selector, scroll] of scrolls) if (modal.querySelector(selector)) modal.querySelector(selector).scrollTop = scroll;
@@ -715,21 +980,42 @@ function openGeneographTreeImport(options = {})
     return openGeneographTreeImportBody(options);
 }
 
+// Opens the Sync dialog (#908). With a person or a place card or sticky it
+// opens filtered to that object; without one it lists every object.
 function openGeneographTreeImportBody(options)
 {
     const board = selectedGeneographBoard();
-    const node = selectedGeneographNode();
-    const startId = options.personId || (node?.type === 'person' ? node.personId : '');
-    if (!board || board.projectId !== currentProjectId() || !board.diagram.people.some(person => person.id === startId)) return;
+    if (!board || board.projectId !== currentProjectId()) return;
+    const represented = new Set(board.diagram.nodes.filter(node => node.type === 'person').map(node => node.personId));
+    const startId = represented.has(options.personId) ? options.personId : board.diagram.people.find(person => represented.has(person.id))?.id || '';
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
-    const prepare = () => geneoReviewDraft(board, startId);
-    geneoTreeImportDraft = trace ? appPerf.phase(trace, 'input', prepare) : prepare();
+    const prepare = () =>
+    {
+        const draft = geneoReviewDraft(board, startId);
+        geneoSyncReadRecords(draft, board);
+        return draft;
+    };
+    const draft = geneoTreeImportDraft = trace ? appPerf.phase(trace, 'input', prepare) : prepare();
+    if (options.nodeId && draft.recordIds.includes(options.nodeId))
+    {
+        draft.activeRecordId = options.nodeId;
+        draft.focus = `record:${options.nodeId}`;
+    }
+    else if (represented.has(options.personId)) draft.focus = `person:${options.personId}`;
+    else
+    {
+        // From the toolbar: start with the first object that has something to review.
+        const plan = geneoTreeImportPreview(draft);
+        const first = geneoReviewObjects(draft, plan).find(entry => geneoReviewObjectGroup(entry) === 'review');
+        if (first?.kind === 'record') draft.activeRecordId = first.id;
+        else if (first) draft.activePersonId = first.id;
+    }
     openModal(`<div class="modal geneo-family-review" role="dialog" aria-modal="true" aria-labelledby="geneoReviewTitle">
-        <header class="modal-header"><h2 id="geneoReviewTitle">${escapeHtml(geneoReviewDisplay('Sync board and Family Tree'))}</h2><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></header>
+        <header class="modal-header"><h2 id="geneoReviewTitle">${escapeHtml(geneoText('sync.title'))}</h2><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></header>
         <div class="gr-body" data-gr-body></div>
         <div class="gr-changes" id="grSelectedChanges" data-gr-changes role="region" aria-label="${escapeHtml(geneoReviewDisplay('Selected changes'))}" hidden></div>
         <div class="gr-errors"><span role="alert" data-gr-error></span><button type="button" class="gr-text" data-gr-refresh hidden>${escapeHtml(geneoReviewDisplay('Refresh review'))}</button><button type="button" class="gr-text" data-gr-reset-blocked-fields hidden>${escapeHtml(geneoReviewDisplay('Clear selected changes'))}</button><button type="button" class="gr-text" data-gr-locate-error hidden>${escapeHtml(geneoReviewDisplay('Review person'))}</button></div>
-        <footer class="modal-footer"><button type="button" class="gr-footer-summary gr-text" data-gr-summary aria-controls="grSelectedChanges" aria-expanded="false" title="${escapeHtml(geneoReviewDisplay('Show selected changes'))}"></button><button type="button" class="button secondary" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button primary" type="button" data-gr-next>${escapeHtml(geneoReviewDisplay('Apply changes'))}</button></footer></div>`);
+        <footer class="modal-footer"><span class="gr-selected-count" data-gr-selected hidden></span><button type="button" class="gr-footer-summary gr-text" data-gr-summary aria-controls="grSelectedChanges" aria-expanded="false" title="${escapeHtml(geneoReviewDisplay('Show selected changes'))}"></button><button type="button" class="button secondary" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button primary" type="button" data-gr-next>${escapeHtml(geneoReviewDisplay('Apply changes'))}</button></footer></div>`);
     const modal = modalBackdrop.querySelector('.geneo-family-review');
     modalBackdrop.beforeClose = () => { geneoTreeImportDraft?.applyAbort?.abort(); };
     modal.addEventListener('click', event =>
@@ -752,13 +1038,42 @@ function openGeneographTreeImportBody(options)
             return;
         }
         else if (button.hasAttribute('data-gr-scope')) { draft.scope = button.dataset.grScope || 'board'; draft.filterOpen = false; }
-        else if (button.hasAttribute('data-gr-status')) { draft.status = button.dataset.grStatus; draft.filterOpen = false; }
+        else if (button.hasAttribute('data-gr-type')) draft.type = button.dataset.grType;
+        else if (button.hasAttribute('data-gr-focus-clear')) draft.focus = '';
+        else if (button.hasAttribute('data-gr-synced')) draft.syncedOpen = button.getAttribute('aria-expanded') !== 'true';
         else if (button.hasAttribute('data-gr-filter-toggle')) draft.filterOpen = !draft.filterOpen;
         else if (button.hasAttribute('data-gr-person') || button.hasAttribute('data-gr-locate') || button.hasAttribute('data-gr-locate-error'))
         {
             draft.activePersonId = button.dataset.grPerson || button.dataset.grLocate || button.dataset.grLocateError;
-            draft.summaryOpen = false; draft.mobileDetail = true;
-            if (button.hasAttribute('data-gr-locate')) { draft.scope = 'board'; draft.search = ''; draft.status = 'all'; }
+            draft.activeRecordId = '';
+            draft.summaryOpen = false; draft.mobileDetail = true; draft.bulkView = false;
+            if (button.hasAttribute('data-gr-locate')) { draft.scope = 'board'; draft.search = ''; draft.type = 'all'; draft.focus = ''; }
+        }
+        else if (button.hasAttribute('data-gr-record'))
+        {
+            draft.activeRecordId = button.dataset.grRecord;
+            draft.summaryOpen = false; draft.mobileDetail = true; draft.bulkView = false;
+        }
+        else if (button.hasAttribute('data-gr-record-link'))
+        {
+            const item = geneoSyncRecords(draft).find(record => record.id === button.dataset.grRecordLink);
+            if (item) geneoSyncLinkRecord(item);
+            return;
+        }
+        else if (button.hasAttribute('data-gr-record-field'))
+        {
+            const { grRecordId: id, grRecordField: key, source } = button.dataset;
+            if (!draft.recordFields.has(id)) draft.recordFields.set(id, new Map());
+            const choices = draft.recordFields.get(id);
+            if (choices.get(key) === source) choices.delete(key);
+            else choices.set(key, source);
+            if (!choices.size) draft.recordFields.delete(id);
+        }
+        else if (button.hasAttribute('data-gr-note-expand')) (draft.expandedNotes ||= new Set()).add(draft.activeRecordId);
+        else if (button.hasAttribute('data-gr-bulk'))
+        {
+            draft.bulkSide = button.dataset.grBulk;
+            geneoReviewApplyBulk(draft);
         }
         else if (button.hasAttribute('data-gr-undo-board-link'))
         {
@@ -865,17 +1180,20 @@ function openGeneographTreeImportBody(options)
                 for (const key of [family.id, ...family.partnerIds.map(id => JSON.stringify([family.id, id]))])
                     if (!draft.familyIds.has(key)) draft.familyIds.set(key, createRuntimeId('family'));
             if (!draft.people.some(item => item.id === draft.activePersonId)) draft.activePersonId = draft.anchorId;
+            geneoSyncReadRecords(draft, current);
+            if (!draft.recordIds.includes(draft.activeRecordId)) draft.activeRecordId = '';
+            draft.matchCounts = null;
         }
         else return;
-        const presentationOnly = ['scope', 'status', 'filter-toggle', 'person', 'locate', 'locate-error', 'list', 'summary']
+        const presentationOnly = ['scope', 'type', 'focus-clear', 'synced', 'filter-toggle', 'person', 'record', 'locate', 'locate-error', 'list', 'summary', 'note-expand']
             .some(action => button.hasAttribute(`data-gr-${action}`));
-        const region = ['scope', 'status', 'filter-toggle'].some(action => button.hasAttribute(`data-gr-${action}`)) ? 'rail'
+        const region = ['scope', 'type', 'focus-clear', 'synced', 'filter-toggle'].some(action => button.hasAttribute(`data-gr-${action}`)) ? 'rail'
             : button.hasAttribute('data-gr-summary') ? 'summary'
-                : ['person', 'locate-error', 'list'].some(action => button.hasAttribute(`data-gr-${action}`)) ? 'selection' : 'all';
+                : ['person', 'record', 'locate-error', 'list', 'note-expand'].some(action => button.hasAttribute(`data-gr-${action}`)) ? 'selection' : 'all';
         geneoTreeImportRender(presentationOnly, button.hasAttribute('data-gr-refresh') ? 'syncRefresh' : presentationOnly ? 'syncPresentation' : 'syncStage', region);
         if (button.closest('.gr-filter-menu')) modal.querySelector('[data-gr-filter-toggle]')?.focus();
         if (button.hasAttribute('data-gr-filter-toggle') && draft.filterOpen) modal.querySelector('.gr-filter-menu button[aria-pressed="true"]')?.focus();
-        if (button.hasAttribute('data-gr-person') || button.hasAttribute('data-gr-locate') || button.hasAttribute('data-gr-locate-error'))
+        if (['person', 'record', 'locate', 'locate-error'].some(action => button.hasAttribute(`data-gr-${action}`)) && !button.closest('.gr-final'))
         {
             const heading = modal.querySelector('.gr-detail h3');
             if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
@@ -897,6 +1215,19 @@ function openGeneographTreeImportBody(options)
         else if (event.target.hasAttribute('data-gr-transfer-type')) draft.transferTypes.set(event.target.dataset.grTransferType, event.target.value);
         else if (event.target.hasAttribute('data-gr-tree-parents')) draft.treeParentChoices.set(event.target.dataset.grTreeParents, event.target.value);
         else if (event.target.hasAttribute('data-gr-tree-family')) draft.treeFamilyChoices.set(event.target.dataset.grTreeFamily, event.target.value);
+        else if (event.target.hasAttribute('data-gr-tick') || event.target.hasAttribute('data-gr-select-all'))
+        {
+            const keys = event.target.hasAttribute('data-gr-tick') ? [event.target.dataset.grTick]
+                : geneoReviewVisibleObjects(draft, draft.preview.plan).filter(entry => geneoReviewObjectGroup(entry) === 'review').map(entry => entry.key);
+            for (const key of keys)
+            {
+                if (event.target.checked) draft.ticked.add(key);
+                else draft.ticked.delete(key);
+            }
+            draft.bulkView = draft.ticked.size >= 2;
+            draft.error = '';
+            geneoReviewApplyBulk(draft);
+        }
         else return;
         geneoTreeImportRender();
     });
@@ -917,5 +1248,5 @@ function openGeneographTreeImportBody(options)
         { event.preventDefault(); event.stopPropagation(); geneoTreeImportDraft.filterOpen = false; geneoTreeImportRender(true, 'syncPresentation', 'rail'); modal.querySelector('[data-gr-filter-toggle]')?.focus(); }
     });
     geneoTreeImportRender();
-    if (options.match) modal.querySelector('[data-gr-link]')?.click();
+    if (options.match && !draft.activeRecordId) modal.querySelector('[data-gr-link]')?.click();
 }

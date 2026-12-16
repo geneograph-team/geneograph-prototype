@@ -1882,5 +1882,5 @@ function openGeneographImagePicker({
 
 function openGeneographTreePersonPicker()
 {
-    openGeneographTreeImport();
+    openGeneographTreeImport({ personId: selectedGeneographNode()?.personId });
 }

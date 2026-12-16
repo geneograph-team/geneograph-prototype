@@ -118,50 +118,36 @@ function testReadForm()
     assert.equal(readExact({ mode: 'approximate', radius: '1,5' }).details.approximateRadiusMeters, 1500);
 }
 
-function testSyncBothDirections()
+// The Sync dialog plans place changes as record patches (#908): both
+// directions in one plan, the unchosen field untouched, other place data kept.
+function testSyncPatches()
 {
-    const { context, undo, calls, place, linked, resolve } = createContext();
+    const { context, place, linked, resolve } = createContext();
+    vm.runInContext(read('modules/geneograph/geneograph-sync-records.js'), context);
     const node = linked();
     const details = { name: 'Canvas Town', alternativeNames: ['Canvas alias'], coordinates: { lat: 10, lng: 20 }, approximateRadiusMeters: null };
     context.saveGeneographPlaceDetails(node.id, details);
-    undo.length = 0;
-    const signature = () => context.geneoPlaceSyncSignature(resolve(node));
-    const state = () => JSON.stringify([node.placeRef, place('p')]);
-    let before = state();
-    assert.equal(context.applyGeneographPlaceSync(node.id, {}, signature()), false, 'Nothing is chosen by default');
-    assert.equal(context.applyGeneographPlaceSync(node.id, { name: 'places' }, 'stale'), false, 'A stale review is refused');
-    assert.equal(state(), before);
-    assert.equal(undo.length, 0);
+    const before = JSON.stringify([node.placeRef, place('p')]);
+    const item = () => ({ node, resolved: resolve(node) });
+    const mixed = plain(context.geneoPlaceSyncPatches(item(), ['name'], ['location']));
+    assert.equal(JSON.stringify([node.placeRef, place('p')]), before, 'Planning writes nothing');
+    assert.deepEqual(mixed.map(patch => [patch.key, patch.id]), [['board.nodes', node.id], ['places', 'p']]);
+    const [toCanvas, toPlaces] = mixed;
+    assert.equal(toPlaces.after.name, 'Canvas Town');
+    assert.deepEqual(toPlaces.after.coordinates, { lat: 52.5, lng: 1.25 }, 'The place keeps its own location');
+    assert.deepEqual(toPlaces.after.alternativeNames, ['Oldtown'], 'The unchosen field stays different');
+    assert.equal(toPlaces.after.description, 'Keep me');
+    assert.deepEqual(toPlaces.after.marker, { color: 'red' }, 'Other place data is kept');
+    assert.deepEqual(toPlaces.before, plain(place('p')));
+    assert.deepEqual(toCanvas.after.placeRef.coordinates, { lat: 52.5, lng: 1.25 });
+    assert.equal(toCanvas.after.placeRef.approximateRadiusMeters, 2000);
+    assert.equal(toCanvas.after.placeRef.name, 'Canvas Town');
 
-    // Mixed directions in one review; the unchosen field stays different.
-    assert.equal(context.applyGeneographPlaceSync(node.id, { name: 'places', location: 'board' }, signature()), true);
-    assert.equal(place('p').name, 'Canvas Town');
-    assert.deepEqual(plain(place('p').coordinates), { lat: 52.5, lng: 1.25 });
-    assert.deepEqual(plain(node.placeRef.coordinates), { lat: 52.5, lng: 1.25 });
-    assert.equal(node.placeRef.approximateRadiusMeters, 2000);
-    assert.deepEqual(plain(resolve(node).differences), ['alternativeNames']);
-    assert.equal(place('p').description, 'Keep me');
-    assert.deepEqual(plain(place('p').marker), { color: 'red' }, 'Other place data is kept');
-    assert.deepEqual([undo.length, calls.edited, calls.activity], [1, 1, 1]);
-
-    const entry = JSON.parse(undo[0]);
-    assert.equal(context.geneoRestorePlaceHistory(entry), true, 'Undo restores both records');
-    assert.deepEqual(plain(node.placeRef), { scope: 'project', id: 'p', ...details });
-    assert.equal(place('p').name, 'Old Town, Norfolk');
-    assert.equal(context.geneoRestorePlaceHistory({ ...entry, side: 'after' }), true, 'Redo applies it again');
-    assert.equal(place('p').name, 'Canvas Town');
-    place('p').name = 'Later edit';
-    assert.equal(context.geneoPlaceHistoryCanRestore(entry), false);
-    assert.equal(context.geneoRestorePlaceHistory(entry), false, 'A later change in Places is never overwritten');
-    assert.equal(place('p').name, 'Later edit');
-
-    // Places to canvas only: the place is not written.
-    before = JSON.stringify(place('p'));
-    assert.equal(context.applyGeneographPlaceSync(node.id, { name: 'board', alternativeNames: 'board' }, signature()), true);
-    assert.equal(JSON.stringify(place('p')), before);
-    assert.equal(node.placeRef.name, 'Later edit');
-    assert.deepEqual(plain(resolve(node).differences), []);
-    assert.equal(context.applyGeneographPlaceSync(node.id, { name: 'board' }, signature()), false, 'A repeat does nothing');
+    assert.deepEqual(plain(context.geneoPlaceSyncPatches(item(), [], ['name', 'alternativeNames'])).map(patch => patch.key), ['board.nodes'],
+        'Places to canvas only writes no place');
+    const exact = plain(context.geneoPlaceSyncPatches(item(), ['location'], []))[0].after;
+    assert.deepEqual([exact.coordinates, Object.hasOwn(exact, 'approximateRadiusMeters')], [{ lat: 10, lng: 20 }, false],
+        'An exact point from the canvas saves no radius');
 }
 
 function testLinks()
@@ -213,11 +199,14 @@ function testBoardFiles()
 function testReviewRows()
 {
     const { context, resolve, linked } = createContext();
+    vm.runInContext(read('modules/geneograph/geneograph-sync-records.js'), context);
+    Object.assign(context, { escapeHtml: String, placeDisplayAlternativeNames: place => place.alternativeNames });
     const node = linked();
     context.saveGeneographPlaceDetails(node.id, { ...townDetails(), name: '<b>Canvas</b>', coordinates: null });
     const rendered = [];
     context.geneoReviewComparisonRow = (...args) => { rendered.push(args); return ''; };
-    context.renderGeneographPlaceSyncRows(resolve(node), { name: 'places' });
+    const draft = { recordFields: new Map([[node.id, new Map([['name', 'board']])]]) };
+    context.geneoSyncRecordRows(draft, { id: node.id, type: 'place', node, resolved: resolve(node), record: resolve(node).place, differences: resolve(node).differences });
     assert.deepEqual(rendered.map(row => row.slice(0, 4)), [
         ['placeSync.fields.name', '<b>Canvas</b>', 'Old Town, Norfolk', 'board'],
         ['placeSync.fields.location', 'review.empty', rendered[1][2], '']], 'Only differing fields, with nothing chosen by default');
@@ -274,7 +263,7 @@ function testAddSeveralPlaces()
 testLocalEditsStayLocal();
 testAddSeveralPlaces();
 testReadForm();
-testSyncBothDirections();
+testSyncPatches();
 testLinks();
 testBoardFiles();
 testReviewRows();

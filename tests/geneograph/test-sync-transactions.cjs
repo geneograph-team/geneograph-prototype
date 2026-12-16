@@ -26,14 +26,14 @@ const files = [
     'shared/person-name-helpers', 'shared/media-and-album-model', 'shared/relationships', 'shared/parentage-rules', 'modules/family-tree/relationships', 'shared/tree-seed-model',
     'modules/people/person-form-fields', 'modules/people/person-editor', 'shared/date-and-place-fields',
     'modules/archive/archive-sources', 'seed/seed-archive-records', 'seed/seed-notes-records', 'seed/seed-geneograph-collections',
-    'shared/file-formats', 'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',
+    'shared/file-formats', 'shared/rich-text', 'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',
     'modules/geneograph/geneograph-runtime', 'modules/geneograph/geneograph-model',
     ...geneographFiles.files('editor-core'), 'modules/geneograph/geneograph-theme-board', 'modules/geneograph/geneograph-sidebar',
     'modules/geneograph/geneograph-board-files', ...geneographFiles.files('pickers'), 'modules/geneograph/geneograph-shadow', 'modules/geneograph/geneograph-link-indicator',
     'assets/boards/whiskerfield-tree-research', 'seed/seed-boards', 'core/validation',
     ...relationshipFiles.files('relationship-editor'), 'modules/people/controls', 'modules/publish/drafts-model',
     'core/project-read-model', 'shared/project-read-providers', 'modules/geneograph/geneograph-tree-review-model',
-    'modules/geneograph/geneograph-tree-import', 'modules/geneograph/geneograph-relationships', 'modules/geneograph/geneograph-canvas-render'
+    'modules/geneograph/geneograph-sync-records', 'modules/geneograph/geneograph-tree-import', 'modules/geneograph/geneograph-relationships', 'modules/geneograph/geneograph-canvas-render'
 ];
 const sourceDirectory = path.join(__dirname, '../../src');
 const indexHtml = fs.readFileSync(path.join(sourceDirectory, 'index.html'), 'utf8');
@@ -345,10 +345,86 @@ assert.deepEqual(Array.from(geneoPersonFormChangedFacts(formPerson, redated)), [
 geneoApplyPersonFormValues(formPerson, redated);
 assert.equal(formPerson.birth.address, 'Archive street 1');
 `, context);
+// One Sync dialog (#908): a person, a place card and a note sticky in one
+// bulk choice, one Apply and one Undo step; a record changed since the review
+// read it is refused until the review is refreshed.
+vm.runInContext(`
+for (const name of ['markBuiltInSampleFieldAuthored', 'clearPlaceReviewDismissals'])
+    if (typeof globalThis[name] !== 'function') globalThis[name] = () => {};
+if (typeof PLACE_REVIEW_COORDINATE_ISSUE_TYPES === 'undefined') globalThis.PLACE_REVIEW_COORDINATE_ISSUE_TYPES = [];
+// The Notes owners live outside this file set.
+if (typeof getNote !== 'function') globalThis.getNote = (id, { projectId } = {}) => sampleData.notes.find(note => note.id === id && note.projectId === projectId) || null;
+if (typeof noteDisplayTitle !== 'function') globalThis.noteDisplayTitle = note => note.title || '';
+{
+    const { board, parent, canonical } = fixture(false, 'records');
+    state.selectedGeneoBoardId = board.id;
+    const projectPlace = { id: 'sync-place', projectId: 'p1', name: 'Project Town', alternativeNames: [], coordinates: null };
+    const projectNote = { id: 'sync-note', projectId: 'p1', title: 'Project title', body: 'Same', bodyDelta: null, bodyFormat: '', checklist: [] };
+    sampleData.places.push(projectPlace);
+    sampleData.notes.push(projectNote);
+    board.diagram.nodes.push(
+        { id: 'n-place', type: 'place', x: 0, y: 0, width: 180, height: 60, placeRef: { scope: 'project', id: 'sync-place', name: 'Canvas Town', alternativeNames: [], coordinates: null, approximateRadiusMeters: null } },
+        { id: 'n-note', type: 'sticky', x: 0, y: 0, width: 200, height: 200, noteRef: { scope: 'project', id: 'sync-note' }, name: 'Canvas title', text: 'Same', textFormat: '', textDelta: null });
+    parent.names.first = 'CanvasFirst';
+    invalidateProjectReadModel('p1', ['people', 'places', 'notes']);
+    const open = () =>
+    {
+        const draft = geneoTreeImportDraft = geneoReviewDraft(board, parent.id);
+        geneoSyncReadRecords(draft, board);
+        return draft;
+    };
+    let draft = open();
+    assert.deepEqual([...draft.recordIds], ['n-place', 'n-note']);
+
+    // Keep canvas for three ticked objects fills only their unpicked fields.
+    draft.recordFields.set('n-note', new Map([['title', 'tree']]));
+    for (const key of ['person:' + parent.id, 'record:n-place', 'record:n-note']) draft.ticked.add(key);
+    draft.bulkSide = 'board';
+    geneoReviewApplyBulk(draft);
+    assert.equal(draft.fields.get(parent.id).get('names.first'), 'board');
+    assert.equal(draft.recordFields.get('n-place').get('name'), 'board');
+    assert.equal(draft.recordFields.get('n-note').get('title'), 'tree', 'A field chosen one by one keeps its choice');
+    draft.bulkSide = 'tree';
+    geneoReviewApplyBulk(draft);
+    assert.equal(draft.fields.get(parent.id).get('names.first'), 'tree', 'Another side replaces only what the bulk choice filled');
+    draft.bulkSide = 'board';
+    geneoReviewApplyBulk(draft);
+
+    geneoEnsureHistory();
+    const before = snapshot();
+    const undoBefore = geneoHistoryRuntime.undo.length;
+    const plan = geneoTreeImportPreview(draft);
+    assert.equal(plan.error, '');
+    assert.equal(snapshot(), before, 'Preview changed live data');
+    assert.ok(plan.patches.some(patch => patch.key === 'places') && plan.patches.some(patch => patch.key === 'board.nodes' && patch.id === 'n-note'));
+    assert.equal(geneoTreeImportCommit(), true, 'Apply');
+    assert.equal(getPlace('sync-place').name, 'Canvas Town');
+    assert.equal(board.diagram.nodes.find(node => node.id === 'n-note').name, 'Project title');
+    assert.equal(getPerson(canonical.id).names.first, 'CanvasFirst');
+    assert.equal(geneoHistoryRuntime.undo.length, undoBefore + 1, 'One Apply is one Undo step');
+    const entry = JSON.parse(geneoHistoryRuntime.undo.at(-1));
+    assert.equal(geneoReviewRestoreHistory(entry), true, 'Undo');
+    assert.equal(getPlace('sync-place').name, 'Project Town');
+    assert.equal(board.diagram.nodes.find(node => node.id === 'n-note').name, 'Canvas title');
+    assert.equal(getPerson(canonical.id).names.first, canonical.names.first);
+
+    // A place changed after the review read it is refused until a refresh.
+    draft = open();
+    draft.recordFields.set('n-place', new Map([['name', 'board']]));
+    sampleData.places.find(item => item.id === 'sync-place').name = 'Changed in Places';
+    const stale = geneoTreeImportPreview(draft);
+    assert.ok(stale.errors.some(error => error.recordId === 'n-place'));
+    assert.equal(geneoTreeImportCommit(), false);
+    assert.equal(getPlace('sync-place').name, 'Changed in Places');
+    geneoSyncReadRecords(draft, board);
+    assert.equal(geneoTreeImportPreview(draft).error, '');
+    assert.equal(draft.recordFields.get('n-place').get('name'), 'board', 'A refresh keeps choices for fields that still differ');
+}
+`, context);
 // Editor toolbar mode buttons render their visible label from the caller's label.
 const editorCoreSource = geneographFiles.source('editor-core');
 const toolContext = vm.createContext({ state: { geneoTool: 'select' }, escapeHtml: String });
 vm.runInContext(editorCoreSource.slice(editorCoreSource.indexOf('function renderGeneoModeTool('),
     editorCoreSource.indexOf('function activateGeneographConnectionTool(')), toolContext);
 assert.match(toolContext.renderGeneoModeTool('select', '', 'Select'), /geneo-tool-label">\s*Select\s*</);
-console.log('Sync automatic and explicit transfers, both field directions, preview and navigation parity, Cancel, stale rejection, rollback and exactly-once Apply passed.');
+console.log('Sync automatic and explicit transfers, both field directions, preview and navigation parity, Cancel, stale rejection, rollback, exactly-once Apply and one Sync for people, places and notes passed.');

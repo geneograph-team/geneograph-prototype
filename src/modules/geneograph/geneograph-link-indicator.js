@@ -41,6 +41,28 @@ function geneoPersonDiffersFromTree(person, treePerson)
     return differs;
 }
 
+// How many linked people, place cards and note stickies on the canvas differ
+// from their project records, for the toolbar's Sync button (#908).
+function geneographSyncDifferenceCount(board = selectedGeneographBoard())
+{
+    if (!board) return 0;
+    const people = projectPeopleIndex(acquireProjectReadModel(board.projectId)).eligibleById;
+    const boardPeople = new Map(board.diagram.people.map(person => [person.id, person]));
+    return board.diagram.nodes.filter(node =>
+    {
+        if (node.type === 'person')
+        {
+            const person = boardPeople.get(node.personId);
+            const tree = person?.treePersonId ? people.get(person.treePersonId) : null;
+            return Boolean(tree) && geneoPersonDiffersFromTree(person, tree);
+        }
+        if (node.type === 'place') return node.placeRef?.scope === 'project' && resolveGeneographPlace(node, board).differences.length > 0;
+        if (node.type !== 'sticky') return false;
+        const note = geneoLinkedNote(node, board);
+        return Boolean(note) && geneoNoteDifferences(node, note).length > 0;
+    }).length;
+}
+
 // 'board' (canvas only), 'linked' (linked and matching), 'differs' or
 // 'attention' (the linked record is unavailable); null while not shown.
 function geneoNodeLinkStatus(node, diagram, person = null)
