@@ -1411,7 +1411,6 @@
     "placeNotLinked": "This place card is not linked to Places.",
     "noteNotLinked": "This sticky is not saved as a note.",
     "noDifferences": "No differences.",
-    "toolbarCount": "Sync · {{count}}",
     "toolbarLabel_one": "Sync: {{count}} object has different details",
     "toolbarLabel_other": "Sync: {{count}} objects have different details",
     "toolbar": "Sync",

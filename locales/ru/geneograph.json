@@ -1485,7 +1485,6 @@
     "placeNotLinked": "Эта карточка места не связана с разделом «Места».",
     "noteNotLinked": "Этот стикер не сохранён как заметка.",
     "noDifferences": "Отличий нет.",
-    "toolbarCount": "Синхронизация · {{count}}",
     "toolbarLabel_one": "Синхронизация: отличается {{count}} объект",
     "toolbarLabel_few": "Синхронизация: отличаются {{count}} объекта",
     "toolbarLabel_many": "Синхронизация: отличаются {{count}} объектов",

@@ -545,17 +545,15 @@ function openGeneoToolbarOverflowMenu(anchor)
     bindMenuLifecycle(anchor);
 }
 
-// The Sync button (#908) counts the linked objects that differ from the
-// project, and reads "In sync" when none do. Without its label the count
-// shows as a badge.
+// The Sync button (#908) shows how many linked objects differ from the
+// project as a badge: beside the label, or on the icon once it has none.
 function renderGeneographSyncButton()
 {
     const count = geneographSyncDifferenceCount();
-    const label = count ? geneoText('sync.toolbarCount', { count }) : geneoText('sync.toolbar');
     const name = count ? geneoText('sync.toolbarLabel', { count }) : geneoText('sync.title');
     return `<button class="geneo-toolbar-button geneo-sync-button" type="button" data-geneo-toolbar-item="sync" data-geneo-sync-all
         aria-label="${escapeHtml(name)}" title="${escapeHtml(name)}">
-        ${icon.swap}<span class="geneo-toolbar-label">${escapeHtml(label)}</span>${count ? `<span class="geneo-sync-badge" aria-hidden="true">${count}</span>` : ''}</button>`;
+        ${icon.swap}<span class="geneo-toolbar-label">${escapeHtml(geneoText('sync.toolbar'))}</span>${count ? `<span class="geneo-sync-badge" aria-hidden="true">${count}</span>` : ''}</button>`;
 }
 
 function renderGeneoHistoryButton(kind)

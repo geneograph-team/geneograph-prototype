@@ -581,25 +581,30 @@
     display: inline-flex;
 }
 
-/* Sync shows its count in the label, or as a badge once it is an icon. */
+/* Sync's count of differing objects, in the amber the Sync dialog uses for
+   what will change: a pill beside the label, or on the icon once it has none. */
 .geneo-sync-badge {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: var(--gg-status-warning-container);
+    color: var(--gg-status-warning-accent);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+}
+
+.geneo-editor-toolbar [data-geneo-icon-only] .geneo-sync-badge {
     position: absolute;
     top: -6px;
     right: -6px;
     min-width: 18px;
     height: 18px;
     padding: 0 5px;
-    border-radius: 9px;
-    background: var(--brand-green-500);
-    color: var(--on-primary);
     font-size: 11px;
-    font-weight: 800;
     line-height: 18px;
-    display: none;
-}
-
-.geneo-editor-toolbar [data-geneo-icon-only] .geneo-sync-badge {
-    display: block;
 }
 
 .geneo-toolbar-overflow-menu {
