@@ -386,7 +386,7 @@ assert.ok(visibilityRequests >= 2 && rememberCalls >= 2);
 
 // Step 6 (#542 layerSearch): skips empty-query connection label scan, caps broad auto-expansion (>80 connections), and patches listOnly without replacing #geneoLayerSearch.
 const sidebarSrc = read('geneograph-sidebar.js');
-new Function('assert', section(sidebarSrc, 'renderGeneographEditorSidebar', 'geneoConnectionEndpointNames') + `
+new Function('assert', section(sidebarSrc, 'geneoLayerSearchMatches', 'geneoConnectionEndpointNames') + `
 let labelCalls = 0;
 let fullMounts = 0;
 let listMounts = 0;
@@ -406,6 +406,7 @@ const escapeHtml = v => String(v);
 const personSearchTokens = q => q.trim().toLowerCase().split(/\\s+/).filter(Boolean);
 const personSearchHaystack = (_p, extra) => extra.join(' ').toLowerCase();
 const personSearchMatches = (toks, hay) => toks.every(tok => hay.includes(tok));
+const normalizePersonSearch = value => String(value).toLowerCase();
 const geneoSelectedNodeIdSet = () => new Set();
 const geneoSelectedConnectionIdSet = () => new Set();
 const geneoConnectionDisclosureState = new Map();
