@@ -1,5 +1,5 @@
 // PDF canvas export (#866): page layouts for every paper and orientation, sheet
-// overlap and labels, font choice, reuse of one drawing, and dialog notes.
+// overlap and cut lines, font choice, reuse of one drawing, and dialog notes.
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -131,15 +131,24 @@ const drawing = { doc, width: 4268, height: 1478, formScale: 1, paper: '#FFFFFF'
 const write = options => ctx.writeGeneographPdf(drawing, ctx.geneoPdfLayout(options, 4268, 1478));
 write({ mode: 'split', paper: 'a4', orientation: 'landscape' });
 assert.equal(doc.getNumberOfPages(), 6);
-assert.equal(labels.length, 6);
+assert.equal(labels.length, 0, 'Split pages carry no labels');
 assert.equal(links.length, 2);
 for (const [, x, , width] of links)
     assert.ok(x >= seam.margin - 0.01 && x + width <= seam.margin + seam.area.width + 0.01 && width > 0, 'link stays on the sheet');
-assert.match(labels[4][0], /sheetLabel {"row":2,"column":2,"page":5,"pages":6}/);
-assert.ok(labels.every(([, , y]) => y > 595.28 - 28.35 && y < 595.28), 'Labels stay in the margin');
+// No page numbers: they would show once the sheets are put together (#969).
+// Dashed cut lines cross each sheet where it meets a neighbour, so cut sheets join edge to edge.
+const cuts = (row, column) => JSON.parse(JSON.stringify(ctx.geneoPdfCutLines(seam, row, column)));
+assert.deepEqual([[0, 0], [0, 1], [0, 2], [1, 0], [1, 2]].map(([row, column]) => cuts(row, column).length), [2, 3, 2, 2, 2]);
+assert.deepEqual(cuts(0, 0), [
+    [seam.margin + seam.stepX, 0, seam.margin + seam.stepX, seam.page.height],
+    [0, seam.margin + seam.stepY, seam.page.width, seam.margin + seam.stepY]
+]);
+assert.deepEqual(cuts(1, 2), [[seam.margin, 0, seam.margin, seam.page.height], [0, seam.margin, seam.page.width, seam.margin]]);
+assert.match(doc.internal.pages[6].join('\n'), /\[3\. 3\.\] 0\. d/, 'cut lines are dashed');
 write({ mode: 'fit', paper: 'a3', orientation: 'portrait' });
 assert.equal(doc.getNumberOfPages(), 1);
-assert.equal(labels.length, 6, 'A single page has no sheet label');
+assert.equal(ctx.geneoPdfCutLines(ctx.geneoPdfLayout({ mode: 'fit', paper: 'a3', orientation: 'portrait' }, 4268, 1478), 0, 0).length, 0,
+    'A single page has no cut line');
 const output = doc.output();
 assert.equal((output.match(/\/URI \(https:\/\/example\.com\/\)/g) || []).length, 1, 'One page, one link');
 assert.match(output, /^%PDF-/);
@@ -167,7 +176,7 @@ assert.equal((output.match(/\/Subtype \/Form/g) || []).length, 1, 'The canvas is
     assert.match(pdf, /1\. 0\. 0\. 1\. 0\. 0\. cm\n\/Xo1 Do/, 'and the page draws it back at full size');
 }
 
-// The paper color covers every whole sheet, and margin notes stay readable on it (#945).
+// The paper color covers every whole sheet, and cut lines stay visible on it (#945).
 {
     const dark = new jsPDF({ unit: 'pt', format: 'a4', compress: false });
     dark.addFont = () => {};
@@ -184,7 +193,7 @@ assert.equal((output.match(/\/Subtype \/Form/g) || []).length, 1, 'The canvas is
     for (const page of content)
     {
         assert.match(page, /0\.06 0\.09 0\.09 rg\n0\. 595\.\d+ 841\.\d+ -595\.\d+ re\nf\n[^]*\/Xo1 Do/, 'the sheet is painted before the canvas');
-        assert.match(page, /0\.686 g/, 'margin notes are light on dark paper');
+        assert.match(page, /0\.69 G/, 'cut lines are light on dark paper');
     }
 }
 

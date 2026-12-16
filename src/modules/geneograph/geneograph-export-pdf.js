@@ -11,7 +11,6 @@ const GENEO_PDF_OVERLAP = 28.35;
 const GENEO_PDF_MAX_SIDE = 14400;
 // Printed text below this size, in points, is not comfortably readable.
 const GENEO_PDF_READABLE_TEXT = 5;
-const GENEO_PDF_LABEL_FONT = 'Inter-Regular';
 const GENEO_PDF_IGNORED_CHARACTERS = /[\s\u00ad\u200b-\u200f\u2060\ufe0f]/;
 
 /* ------------------------------------------------------------ page layout */
@@ -193,7 +192,6 @@ async function geneoPdfPrepareText(svg, doc, faces)
         element.setAttribute('font-size', size);
         if (value.length > 1) element.setAttribute('textLength', metrics.width);
     }
-    if (!fonts.has(GENEO_PDF_LABEL_FONT)) await geneoPdfAddFont(doc, GENEO_PDF_LABEL_FONT, faces);
     sizes.sort((a, b) => a - b);
     return { pictures, textSize: sizes[Math.floor(sizes.length / 2)] || 0 };
 }
@@ -295,43 +293,42 @@ function writeGeneographPdf({ doc, links, badge, formScale, paper }, layout)
                 const linkHeight = Math.min(margin + area.height, top + (link.y + link.height) * scale) - y;
                 if (linkWidth > 0 && linkHeight > 0) doc.link(x, y, linkWidth, linkHeight, { url: link.url });
             }
-            if (columns * rows > 1) writeGeneographPdfAssembly(doc, layout, row, column, paper);
+            writeGeneographPdfCutLines(doc, layout, row, column, paper);
         }
     }
     for (let index = 0; index < previousPages; index++) doc.deletePage(1);
     return doc.output('blob');
 }
 
-// Margin notes for putting sheets together: the sheet's place, and ticks where
-// the next sheet's edge goes.
-function writeGeneographPdfAssembly(doc, layout, row, column, paper)
+// Split pages carry no page numbers, which would show once the sheets are put
+// together. A dashed line runs across the whole sheet wherever it meets a
+// neighbour: through the strip it repeats, and along the edge of its printed
+// area. Cut along them and the pieces join edge to edge. Page coordinates.
+function geneoPdfCutLines(layout, row, column)
 {
-    const { page, area, margin, columns, rows } = layout;
-    const ink = geneoPdfMarginInk(paper);
-    doc.setFont(GENEO_PDF_LABEL_FONT, 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(ink);
-    doc.text(geneoText('export.pdf.sheetLabel', {
-        row: row + 1, column: column + 1, page: row * columns + column + 1, pages: columns * rows
-    }), margin, page.height - margin / 2 + 3);
-    doc.setDrawColor(ink);
-    doc.setLineWidth(0.5);
-    const tick = margin / 4;
-    if (column < columns - 1)
-    {
-        const x = margin + layout.stepX;
-        doc.line(x, margin - tick, x, margin - 2);
-        doc.line(x, margin + area.height + 2, x, margin + area.height + tick);
-    }
-    if (row < rows - 1)
-    {
-        const y = margin + layout.stepY;
-        doc.line(margin - tick, y, margin - 2, y);
-        doc.line(margin + area.width + 2, y, margin + area.width + tick, y);
-    }
+    const { page, margin, columns, rows } = layout;
+    const lines = [];
+    if (column > 0) lines.push([margin, 0, margin, page.height]);
+    if (column < columns - 1) lines.push([margin + layout.stepX, 0, margin + layout.stepX, page.height]);
+    if (row > 0) lines.push([0, margin, page.width, margin]);
+    if (row < rows - 1) lines.push([0, margin + layout.stepY, page.width, margin + layout.stepY]);
+    return lines;
 }
 
-// Margin notes stay readable on dark paper.
+const GENEO_PDF_CUT_DASH = Object.freeze([3, 3]);
+
+function writeGeneographPdfCutLines(doc, layout, row, column, paper)
+{
+    const lines = geneoPdfCutLines(layout, row, column);
+    if (!lines.length) return;
+    doc.setDrawColor(geneoPdfMarginInk(paper));
+    doc.setLineWidth(0.5);
+    doc.setLineDashPattern(GENEO_PDF_CUT_DASH, 0);
+    for (const [x1, y1, x2, y2] of lines) doc.line(x1, y1, x2, y2);
+    doc.setLineDashPattern([], 0);
+}
+
+// Cut lines stay visible but quiet on light and dark paper.
 function geneoPdfMarginInk(paper)
 {
     return treePaletteLuminance(paper) > 0.179 ? 90 : 175;
@@ -439,6 +436,21 @@ function drawGeneographPdfSheets(picture, layout, { width, height, paper, badge 
             if (hidden) context.rect(x + hidden.x, y + hidden.y, hidden.width, hidden.height);
             context.clip(hidden ? 'evenodd' : 'nonzero');
             context.drawImage(picture, x + left, y + top, width * scale, height * scale);
+            context.restore();
+            const lines = geneoPdfCutLines(layout, row, column);
+            if (!lines.length) continue;
+            const ink = geneoPdfMarginInk(paper);
+            context.save();
+            context.strokeStyle = `rgb(${ink} ${ink} ${ink})`;
+            context.lineWidth = Math.max(0.5, 1 / ratio);
+            context.setLineDash(GENEO_PDF_CUT_DASH.map(length => Math.max(length, 2 / ratio)));
+            context.beginPath();
+            for (const [x1, y1, x2, y2] of lines)
+            {
+                context.moveTo(x + x1, y + y1);
+                context.lineTo(x + x2, y + y2);
+            }
+            context.stroke();
             context.restore();
         }
     }
