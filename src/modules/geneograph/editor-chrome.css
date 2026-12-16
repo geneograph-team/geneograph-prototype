@@ -960,13 +960,9 @@ html.geneo-fullscreen .app {
     grid-template-rows: minmax(0, 1fr);
 }
 
-html.geneo-fullscreen .topbar,
-html.geneo-fullscreen .sidebar {
+/* The side panels stay as rails in full screen (side-panels.js). */
+html.geneo-fullscreen .topbar {
     display: none;
-}
-
-html.geneo-fullscreen .workspace {
-    grid-template-columns: minmax(0, 1fr);
 }
 
 html.geneo-fullscreen .main,

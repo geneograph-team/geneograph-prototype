@@ -1094,13 +1094,9 @@ html.tree-fullscreen .app {
     grid-template-rows: minmax(0, 1fr);
 }
 
-html.tree-fullscreen .topbar,
-html.tree-fullscreen .sidebar {
+/* The side panels stay as rails in full screen (side-panels.js). */
+html.tree-fullscreen .topbar {
     display: none;
-}
-
-html.tree-fullscreen .workspace {
-    grid-template-columns: minmax(0, 1fr);
 }
 
 html.tree-fullscreen .tree-shell {

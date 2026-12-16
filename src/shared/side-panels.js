@@ -3,7 +3,9 @@
 // unpinned to a slim rail. An unpinned panel opens over the page on hover,
 // keyboard focus or a click on its rail, so the middle column never reflows.
 // One pin state per side applies to every module and is remembered; until the
-// person chooses, it follows the window width the app opened at.
+// person chooses, it follows the window width the app opened at. Full screen
+// starts with both panels on their rails; a pin chosen there lasts until full
+// screen ends and is not remembered.
 
 const SIDE_PANEL_STORAGE_KEYS = Object.freeze({ left: 'geneograph.leftPanel', right: 'geneograph.rightPanel' });
 // Narrowest middle column worth keeping both panels pinned for.
@@ -46,6 +48,8 @@ const SIDE_PANEL_SECTION_ICONS = Object.freeze({
 
 const sidePanelRuntime = {
     pinned: { left: true, right: true },
+    fullscreen: false,
+    fullscreenPinned: { left: false, right: false },
     peek: null,
     hover: { left: false, right: false },
     openTimer: 0,
@@ -83,6 +87,17 @@ function sidePanelDefaultPins()
     return { left, right: left || width - rail - inspector >= SIDE_PANEL_MIN_CENTER_WIDTH };
 }
 
+// Modules mark their own full screen views on the root element.
+function sidePanelFullscreen()
+{
+    return document.documentElement.matches('.geneo-fullscreen, .tree-fullscreen');
+}
+
+function sidePanelPinned(side)
+{
+    return (sidePanelRuntime.fullscreen ? sidePanelRuntime.fullscreenPinned : sidePanelRuntime.pinned)[side];
+}
+
 function sidePanelLabel(side, pinned)
 {
     const key = side === 'left'
@@ -95,7 +110,7 @@ function sidePanelLabel(side, pinned)
 // button's look, so modules pass their own classes.
 function sidePanelPinButton(className = '')
 {
-    const pinned = sidePanelRuntime.pinned.right;
+    const pinned = sidePanelPinned('right');
     const label = sidePanelLabel('right', pinned);
     return `<button class="side-panel-pin ${className}" type="button" data-side-panel-pin="right" aria-pressed="${pinned}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${icon.pin}</button>`;
 }
@@ -123,12 +138,19 @@ function sidePanelIsRail(side)
 function applySidePanelState()
 {
     const body = document.body;
+    const fullscreen = sidePanelFullscreen();
+    if (fullscreen !== sidePanelRuntime.fullscreen)
+    {
+        sidePanelRuntime.fullscreen = fullscreen;
+        sidePanelRuntime.fullscreenPinned = { left: false, right: false };
+        sidePanelRuntime.peek = null;
+    }
     // The Projects views (library and project overview) always keep the full sidebar.
     const leftAvailable = state.activeModule !== 'Projects'
         && !workspace.classList.contains('no-sidebar') && Boolean(sidebar.querySelector('.side-link'));
     const rightAvailable = Boolean(sidePanelDetails()?.getClientRects().length);
-    body.classList.toggle('side-left-rail', leftAvailable && !sidePanelRuntime.pinned.left);
-    body.classList.toggle('side-right-rail', rightAvailable && !sidePanelRuntime.pinned.right);
+    body.classList.toggle('side-left-rail', leftAvailable && !sidePanelPinned('left'));
+    body.classList.toggle('side-right-rail', rightAvailable && !sidePanelPinned('right'));
     body.classList.toggle('side-left-available', leftAvailable);
     if (sidePanelRuntime.peek && !sidePanelIsRail(sidePanelRuntime.peek)) setSidePanelPeek(null);
     body.classList.toggle('side-left-peek', sidePanelRuntime.peek === 'left');
@@ -136,10 +158,11 @@ function applySidePanelState()
     for (const button of document.querySelectorAll('[data-side-panel-pin]'))
     {
         const side = button.dataset.sidePanelPin;
-        const label = sidePanelLabel(side, sidePanelRuntime.pinned[side]);
+        const pinned = sidePanelPinned(side);
+        const label = sidePanelLabel(side, pinned);
         // Only write changes: the workspace observer watches these attributes.
-        if (button.getAttribute('aria-pressed') !== String(sidePanelRuntime.pinned[side]))
-            button.setAttribute('aria-pressed', String(sidePanelRuntime.pinned[side]));
+        if (button.getAttribute('aria-pressed') !== String(pinned))
+            button.setAttribute('aria-pressed', String(pinned));
         if (button.getAttribute('aria-label') !== label)
         {
             button.setAttribute('aria-label', label);
@@ -168,6 +191,13 @@ function placeSidePanelLeftPin()
 
 function setSidePanelPinned(side, pinned)
 {
+    if (sidePanelRuntime.peek === side) sidePanelRuntime.peek = null;
+    if (sidePanelRuntime.fullscreen)
+    {
+        sidePanelRuntime.fullscreenPinned[side] = pinned;
+        applySidePanelState();
+        return;
+    }
     sidePanelRuntime.pinned[side] = pinned;
     try
     {
@@ -177,7 +207,6 @@ function setSidePanelPinned(side, pinned)
     {
         // The choice still applies for this visit.
     }
-    if (sidePanelRuntime.peek === side) sidePanelRuntime.peek = null;
     applySidePanelState();
 }
 
@@ -254,7 +283,7 @@ function renderSidePanelRail()
     const rail = sidePanelRuntime.rail;
     const panel = sidePanelDetails();
     if (!rail) return;
-    if (!panel || sidePanelRuntime.pinned.right)
+    if (!panel || sidePanelPinned('right'))
     {
         rail.hidden = true;
         sidePanelRuntime.railSignature = '';
@@ -376,7 +405,7 @@ function startSidePanels()
         if (pin)
         {
             const side = pin.dataset.sidePanelPin;
-            setSidePanelPinned(side, !sidePanelRuntime.pinned[side]);
+            setSidePanelPinned(side, !sidePanelPinned(side));
             return;
         }
         const proxy = event.target.closest('[data-side-rail-action-proxy]');
@@ -466,6 +495,7 @@ function startSidePanels()
     new MutationObserver(queueSidePanelSync).observe(workspace,
         { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'aria-label'] });
     window.addEventListener('resize', queueSidePanelSync);
+    document.addEventListener('fullscreenchange', queueSidePanelSync);
     sidebar.addEventListener('scroll', queueSidePanelSync, { passive: true });
     applySidePanelState();
 }
