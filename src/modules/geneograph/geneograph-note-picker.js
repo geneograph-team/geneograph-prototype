@@ -422,7 +422,9 @@ function saveGeneographStickyAsNote(nodeId, { title = '', collectionId = '' } = 
     return note;
 }
 
-function openGeneographSaveAsNoteModal(nodeId)
+// With nested, the dialog opens over the current one (Sync), which returns when
+// it closes; onDone runs after the note is saved.
+function openGeneographSaveAsNoteModal(nodeId, { nested = false, onDone = null } = {})
 {
     const board = selectedGeneographBoard();
     const node = getGeneographNode(nodeId);
@@ -430,7 +432,7 @@ function openGeneographSaveAsNoteModal(nodeId)
     if (state.geneoInlineEditNodeId) commitGeneoInlineEdit(false);
     const collections = getProjectNoteCollections(board.projectId).filter(collection => !collection.deleted);
     const tx = key => escapeHtml(geneoText(key));
-    openModal(`
+    (nested ? openNestedModal : openModal)(`
         <div class="modal geneo-save-note-modal" role="dialog" aria-modal="true" aria-labelledby="geneoSaveNoteTitle">
           <div class="modal-header">
             <div>
@@ -474,6 +476,7 @@ function openGeneographSaveAsNoteModal(nodeId)
         }
         renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
         geneoToast('saveAsNote.saved');
+        onDone?.();
     });
     requestAnimationFrame(() => input?.select());
 }

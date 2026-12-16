@@ -35,6 +35,7 @@ A sticky SHALL be able to link to a project note of the same project. The sticky
 - **WHEN** a user chooses Save as note for a board-only sticky with content from its context menu or the Note link in its inspector and confirms an optional title, suggested from the sticky's own name or the start of its first line, and an optional collection of the project
 - **THEN** a note is created in Notes with that title, or none, and all of the sticky content, and the sticky links to it with the same title and content in one board Undo step
 - **AND** empty stickies and linked stickies do not offer the action, a missing sticky or collection creates nothing, and Undo unlinks the sticky but leaves the note in Notes
+- **AND** from the Sync dialog the action, like linking a place card, opens over Sync, which returns with every choice kept and the sticky shown as linked
 
 #### Scenario: Delete a linked note
 - **WHEN** a user deletes a note that stickies link to

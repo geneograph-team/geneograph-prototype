@@ -262,9 +262,17 @@ function geneoSyncRecordDetail(draft, item, plan)
 }
 
 // Opens the linking flow for a record that is not linked, after the review closes.
+// Linking a place or saving a note opens over Sync, which comes back with every
+// choice kept and the object's new state once it is done.
 function geneoSyncLinkRecord(item)
 {
-    closeModal();
-    if (item.type === 'place') openGeneographPlaceModal(item.id);
-    else openGeneographSaveAsNoteModal(item.id);
+    const draft = geneoTreeImportDraft;
+    const onDone = () =>
+    {
+        if (geneoTreeImportDraft !== draft) return;
+        geneoSyncReadRecords(draft, selectedGeneographBoard());
+        geneoTreeImportRender();
+    };
+    if (item.type === 'place') openGeneographPlaceModal(item.id, { nested: true, onDone });
+    else openGeneographSaveAsNoteModal(item.id, { nested: true, onDone });
 }

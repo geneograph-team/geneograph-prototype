@@ -476,7 +476,7 @@ function openGeneographPlacePickerMarkup(placeModal)
             pickerState
         );
 
-    openModal(
+    (placeModal.nested ? openNestedModal : openModal)(
         renderGeneographPlacePickerModal({
             editing,
             linked: Boolean(resolved?.linked),
@@ -1029,6 +1029,7 @@ function submitGeneographPlacePicker(placeModal, event)
     renderGeneographEditorPreserveScroll({
         preserveInspectorScroll: editing
     });
+    placeModal.onDone?.();
 
     requestAnimationFrame(() =>
     {
@@ -1147,11 +1148,14 @@ function focusGeneographPlacePicker(placeModal)
     );
 }
 
+// With nested, the picker opens over the current dialog (Sync), which returns
+// when it closes; onDone runs after a place is linked.
 function openGeneographPlaceModal(
-    nodeId = ''
+    nodeId = '',
+    { nested = false, onDone = null } = {}
 )
 {
-    const placeModal = { nodeId };
+    const placeModal = { nodeId, nested, onDone };
     findGeneographPlaceModalTarget(placeModal);
     const { board, node } = placeModal;
 
