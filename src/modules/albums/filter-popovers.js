@@ -28,7 +28,7 @@ function renderAlbumsActiveFilterbar()
               aria-label="${escapeHtml(sharedFilterRemoveValueLabel(label))}" title="${escapeHtml(albumsText('filters.remove'))}">${icon.close}</button>
           </span>`).join('');
 
-    return `<div class="albums-active-filterbar" aria-label="${escapeHtml(albumsText('filters.active'))}">
+    return `<div class="module-active-filterbar" aria-label="${escapeHtml(albumsText('filters.active'))}">
           ${chipMarkup}
           <span class="active-filter-actions">
             <button class="text-action" type="button" id="albumsClearFilters">${escapeHtml(sharedFilterText('resetFilters'))}</button>

@@ -201,7 +201,7 @@ Family Tree styles are loaded in functional order from `src/index.html`.
 | `tree-connectors.css` | Stroke width and color, overview strokes and separation/divorce dashes |
 | `person-panel.css` | Tree inspector, summary, timeline and responsive panel layout |
 
-These four files consolidate the former two Tree stylesheets. Shared inspector controls live in `shared/controls.css`, mobile relationship form rules in `shared/relationship-forms.css`, and application and Projects breakpoints in `core/foundation.css`. People-only rules live with their directory or profile.
+These four files consolidate the former two Tree stylesheets. Shared inspector controls live in `shared/controls.css`, mobile relationship form rules in `shared/relationship-forms.css`, and application and Projects breakpoints in `core/foundation.css`. Photo thumbnails, connected-photo grids, the person avatar and connected Source rows live in `shared/media-previews.css`; the Albums and Archive active-filter bar lives in `shared/module-filters.css`. People-only rules live with their directory or profile.
 
 Current behavior is recorded in the [Family Tree specification](../openspec/specs/family-tree/spec.md). The [ELK/D3 migration design](../openspec/changes/archive/2026-11-26-elk-d3-tree-migration/design.md) retains historical design decisions and verification evidence.
 
