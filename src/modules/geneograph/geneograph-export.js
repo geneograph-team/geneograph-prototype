@@ -1750,7 +1750,6 @@ async function buildGeneographExportSvg({ pdf = false, pattern = false, backgrou
         geneoAssertExportBoardRevision(revision);
         return {
             svg, revision, width, height, title: geneoBoardDisplayTitle(board),
-            badge: { x: badgeX - x, y: badgeY - y, width: brand.width, height: brand.height },
             links: links.map(link => ({ ...link, x: link.x - x, y: link.y - y }))
         };
     }

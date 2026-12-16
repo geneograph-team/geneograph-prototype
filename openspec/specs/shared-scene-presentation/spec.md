@@ -318,9 +318,8 @@ PDF export SHALL draw the whole visible canvas, including formatted notes, as ve
 #### Scenario: A user splits a canvas into pages
 
 - **WHEN** a user chooses Split into pages
-- **THEN** the canvas SHALL be spread over pages at a readable scale without cropping, neighbouring pages SHALL repeat a strip, and each page SHALL show a subtle dashed cut line across the sheet wherever it meets a neighbour, through the repeated strip and along its printed edge, so cut pages join edge to edge; pages SHALL carry no row, column or page labels
+- **THEN** the canvas SHALL be spread over pages at a readable scale without cropping, neighbouring pages SHALL NOT repeat any part of it, and each page SHALL show a subtle dashed cut line across the sheet along each printed edge that meets a neighbour, so cut pages join edge to edge into the whole canvas; pages SHALL carry no row, column or page labels
 - **AND** the preview SHALL show every page
-- **AND** only the page that holds the middle of the badge SHALL print it; other pages leave its place empty
 - **AND** in every page mode the chosen background SHALL cover each whole sheet, margins included, and the cut lines SHALL stay visible on it
 
 #### Scenario: A PDF cannot keep everything as it is on the canvas

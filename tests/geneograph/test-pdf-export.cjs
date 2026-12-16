@@ -1,5 +1,5 @@
 // PDF canvas export (#866): page layouts for every paper and orientation, sheet
-// overlap and cut lines, font choice, reuse of one drawing, and dialog notes.
+// that tile without overlap, cut lines, font choice, reuse of one drawing, and dialog notes.
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -30,7 +30,6 @@ near(layout.page.height, 3600, 'and keeps its proportions');
 assert.match(ctx.geneoPdfExportNotes({ layout, textSize: 10, textPictures: 0 })[0], /scaledWarning {"percent":"48"}/);
 
 // Fit and Split: the whole canvas is on the printable area for every choice.
-const overlap = constant('GENEO_PDF_OVERLAP');
 for (const [width, height] of [[4268, 1478], [900, 3000], [16488, 8548], [200, 100]])
     for (const paper of ['a4', 'a3', 'letter'])
         for (const orientation of ['auto', 'portrait', 'landscape'])
@@ -49,7 +48,7 @@ for (const [width, height] of [[4268, 1478], [900, 3000], [16488, 8548], [200, 1
                     [result.rows, result.stepY, result.area.height, result.offsetY, height]
                 ])
                 {
-                    near(area - step, overlap, name + ' neighbours share a strip');
+                    near(area, step, name + ' neighbours meet without overlap (#969)');
                     assert.ok(offset > -0.01 && offset + size * result.scale < (count - 1) * step + area + 0.01, name + ' is not cropped');
                 }
             }
@@ -78,35 +77,6 @@ const latin = { characterToGlyph: code => code < 0x500 ? 5 : 0 };
 assert.equal(ctx.geneoPdfFontCovers(latin, 'Анна\u00a0\u200bWhite'), true);
 assert.equal(ctx.geneoPdfFontCovers(latin, 'Anna 家'), false);
 
-// Split pages are pieces of one canvas, so exactly one page carries the badge,
-// and the others leave its place empty only inside their printable area (#969).
-for (const [width, height] of [[4268, 1478], [900, 3000], [16488, 8548], [1200, 860]])
-    for (const paper of ['a4', 'letter'])
-        for (const orientation of ['portrait', 'landscape'])
-        {
-            const sheet = ctx.geneoPdfLayout({ mode: 'split', paper, orientation }, width, height);
-            const mark = { x: width - 24 - 144, y: height - 24 - 30, width: 144, height: 30 };
-            let carriers = 0;
-            for (let row = 0; row < sheet.rows; row++)
-                for (let column = 0; column < sheet.columns; column++)
-                {
-                    const left = sheet.margin + sheet.offsetX - column * sheet.stepX;
-                    const top = sheet.margin + sheet.offsetY - row * sheet.stepY;
-                    const hidden = ctx.geneoPdfHiddenBadge(sheet, mark, row, column, left, top);
-                    const onSheet = left + (mark.x + mark.width) * sheet.scale > sheet.margin
-                        && left + mark.x * sheet.scale < sheet.margin + sheet.area.width
-                        && top + (mark.y + mark.height) * sheet.scale > sheet.margin
-                        && top + mark.y * sheet.scale < sheet.margin + sheet.area.height;
-                    if (!hidden && onSheet) carriers++;
-                    if (hidden) assert.ok(hidden.x >= sheet.margin - 0.01 && hidden.y >= sheet.margin - 0.01
-                        && hidden.x + hidden.width <= sheet.margin + sheet.area.width + 0.01
-                        && hidden.y + hidden.height <= sheet.margin + sheet.area.height + 0.01, 'the hidden place stays on the sheet');
-                }
-            assert.equal(carriers, 1, [width, height, paper, orientation].join(' ') + ' prints the badge once');
-        }
-assert.equal(ctx.geneoPdfHiddenBadge(ctx.geneoPdfLayout({ mode: 'fit', paper: 'a4', orientation: 'auto' }, 900, 600),
-    { x: 700, y: 540, width: 144, height: 30 }, 0, 0, 0, 0), null, 'A single page keeps the badge');
-
 // One drawing serves every option: each write replaces the pages of the last one.
 const { jsPDF } = require('jspdf');
 const doc = new jsPDF({ unit: 'pt', format: 'a4' });
@@ -120,14 +90,13 @@ const labels = [];
 doc.setFont = () => doc;
 const text = doc.text;
 doc.text = (value, x, y) => { labels.push([value, x, y]); return text.call(doc, 'sheet', x, y); };
-// A link over the strip that two sheets share is clickable on both, inside the printed area.
+// A link across the edge where two sheets meet is clickable on both, inside the printed area.
 const links = [];
 const addLink = doc.link;
 doc.link = (...args) => { links.push([doc.getCurrentPageInfo().pageNumber, ...args]); return addLink.apply(doc, args); };
 const seam = ctx.geneoPdfLayout({ mode: 'split', paper: 'a4', orientation: 'landscape' }, 4268, 1478);
-const badge = { x: 4100, y: 1430, width: 144, height: 30 };
-const drawing = { doc, width: 4268, height: 1478, formScale: 1, paper: '#FFFFFF', badge,
-    links: [{ url: 'https://example.com/', x: (seam.stepX - seam.offsetX) / seam.scale, y: 200, width: 400, height: 20 }] };
+const drawing = { doc, width: 4268, height: 1478, formScale: 1, paper: '#FFFFFF',
+    links: [{ url: 'https://example.com/', x: (seam.stepX - seam.offsetX) / seam.scale - 200, y: 200, width: 400, height: 20 }] };
 const write = options => ctx.writeGeneographPdf(drawing, ctx.geneoPdfLayout(options, 4268, 1478));
 write({ mode: 'split', paper: 'a4', orientation: 'landscape' });
 assert.equal(doc.getNumberOfPages(), 6);
@@ -168,7 +137,7 @@ assert.equal((output.match(/\/Subtype \/Form/g) || []).length, 1, 'The canvas is
     big.endFormObject('canvas');
     big.compatAPI();
     const bigLayout = ctx.geneoPdfLayout({ mode: 'canvas' }, 20000, 5000);
-    ctx.writeGeneographPdf({ doc: big, links: [], badge, formScale, paper: '#FFFFFF' }, bigLayout);
+    ctx.writeGeneographPdf({ doc: big, links: [], formScale, paper: '#FFFFFF' }, bigLayout);
     console.warn = warn;
     assert.deepEqual(warnings, [], 'no page or drawing exceeds the PDF limit');
     const pdf = big.output();
@@ -186,7 +155,7 @@ assert.equal((output.match(/\/Subtype \/Form/g) || []).length, 1, 'The canvas is
     dark.endFormObject('canvas');
     dark.compatAPI();
     const layout = ctx.geneoPdfLayout({ mode: 'split', paper: 'a4', orientation: 'landscape' }, 4268, 1478);
-    ctx.writeGeneographPdf({ doc: dark, links: [], badge, formScale: 1, paper: '#101817' }, layout);
+    ctx.writeGeneographPdf({ doc: dark, links: [], formScale: 1, paper: '#101817' }, layout);
     const pages = dark.output().split('/Type /Page\n').slice(1);
     assert.equal(pages.length, 6);
     const content = dark.internal.pages.slice(1).map(page => page.join('\n'));

@@ -1301,7 +1301,7 @@
       "centimeters": "{{width}} × {{height}} cm",
       "pages": "Pages",
       "pageGrid": "{{pages}} ({{columns}} × {{rows}})",
-      "splitNote": "Neighbouring pages repeat a 1 cm strip. Cut along the dashed lines and join the pages edge to edge.",
+      "splitNote": "Cut along the dashed lines and join the pages edge to edge.",
       "smallTextOnPage": "Text will print at about {{size}} pt, too small to read. Choose Split into pages or larger paper.",
       "scaledWarning": "This canvas is larger than a PDF page can be, so it is scaled to {{percent}}%.",
       "pictureText": "Some text uses characters the PDF font does not have. It is added as a picture: it looks right but cannot be selected."
