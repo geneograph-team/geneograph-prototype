@@ -810,8 +810,22 @@ function bindGeneographLayoutActions(root)
                             'manual';
                     }
 
-                    node[field] =
-                        nextValue;
+                    if (node.type === 'panel' && (field === 'x' || field === 'y'))
+                    {
+                        // A typed position moves the panel's contents as dragging does.
+                        const delta = nextValue - node[field];
+                        const nodes = geneoGroupMoveSnapshot([node]);
+                        if (!nodes.some(item => item.id === node.id)) nodes.push({ id: node.id, x: node.x, y: node.y });
+                        applyGeneographSelectionTranslation(
+                            { nodes, connections: geneoConnectionMoveSnapshot(nodes, []) },
+                            field === 'x' ? delta : 0,
+                            field === 'y' ? delta : 0
+                        );
+                    }
+                    else
+                    {
+                        node[field] = nextValue;
+                    }
 
                     if (
                         node.type === 'panel'

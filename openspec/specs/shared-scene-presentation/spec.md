@@ -446,6 +446,10 @@ Delete SHALL follow the actual selection, not the current tool. A panel SHALL be
 - **THEN** the hidden contents move with the panel as its visible contents do and stay in the panel while they are fully inside it, also after they are shown again and after Undo and Redo
 - **AND** a hidden object that is not in the panel never joins it, and locked contents keep their current behavior
 
+#### Scenario: Type a panel position
+- **WHEN** a user types a new X or Y for a panel in the inspector
+- **THEN** its unlocked contents, hidden ones included, and the lines that follow them move with it as when dragging, in one Undo step, and stay in the panel
+
 ### Requirement: Link indicators on the canvas
 
 One canvas setting, off by default, SHALL show or hide a link indicator on every object that can be linked: person cards, place cards and stickies. Each object SHALL be able to override the setting and to follow it again. An indicator only reports; it SHALL NOT change a record or the sync actions in the inspector and context menu.

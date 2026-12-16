@@ -359,16 +359,17 @@ geneoPrepareCanvasSelectionPointer(event('pointerdown', { ctrlKey: false }));
 assert.equal(geneoEffectiveCanvasTool(), 'pan', 'missed modifier release cannot leave Pan in temporary Select');
 `)(assert);
 
-// #971: hidden members move with their panel and keep membership.
+// #971: hidden members move with their panel and keep membership; typed X/Y moves contents too.
 new Function('assert', [
     sourceSection(pointer, 'geneoNodeHasSelectedAncestor', 'geneoClearAlignmentGuides'),
     sourceSection(history, 'geneoNodeEffectiveVisible', 'geneoConnectionReferenceNodes'),
-    sourceSection(history, 'geneoNodeEffectiveLocked', 'geneoDefaultNodeTitle')
+    sourceSection(history, 'geneoNodeEffectiveLocked', 'geneoDefaultNodeTitle'),
+    sourceSection(controls, 'bindGeneographLayoutActions', 'bindGeneographPersonAndPlaceActions')
 ].join('\n') + `
 const GENEO_WORLD_LIMIT = 100000;
 const geneoNumber = (value, fallback, min = -Infinity, max = Infinity) =>
     Number.isFinite(Number(value)) ? Math.min(max, Math.max(min, Number(value))) : fallback;
-let diagram;
+let diagram, selectedId;
 const box = (id, type, x, y, size, extra = {}) =>
     ({ id, type, x, y, width: size, height: size, parentPanelId: null, visible: true, locked: false, ...extra });
 const reset = () =>
@@ -383,7 +384,11 @@ const reset = () =>
 const selectedGeneographDiagram = () => diagram;
 const getGeneographNode = id => diagram.nodes.find(node => node.id === id) || null;
 const getGeneographConnection = () => null;
+const selectedGeneographNode = () => getGeneographNode(selectedId);
+const geneoNodeMinimumSize = () => ({ width: 10, height: 10 });
+const geneoNodeMaximumSize = () => ({ width: 5000, height: 5000 });
 const geneoPushHistory = () => {}, touchGeneographBoard = () => {};
+const renderGeneographEditorPreserveScroll = () => {}, refreshGeneographNodesRetained = () => {};
 const at = id => { const node = getGeneographNode(id); return [node.x, node.y, node.parentPanelId]; };
 const drag = (ids, dx, dy) =>
 {
@@ -410,6 +415,24 @@ getGeneographNode('panel').width = 120;
 reconcileGeneographPanelMembership('panel');
 assert.deepEqual(['shown', 'hidden', 'locked'].map(id => at(id)[2]), ['panel', null, null],
     'shrinking a panel releases members left outside, hidden ones included');
+
+const typed = field =>
+{
+    const listeners = {};
+    const input = { value: '', dataset: { geneoLayout: field }, addEventListener: (type, fn) => { listeners[type] = fn; } };
+    bindGeneographLayoutActions({ querySelectorAll: () => [input] });
+    return value => { input.value = String(value); listeners.change(); };
+};
+reset();
+selectedId = 'panel';
+typed('x')(50);
+typed('y')(-30);
+assert.deepEqual(['panel', 'shown', 'hidden', 'locked'].map(at),
+    [[50, -30, null], [70, -10, 'panel'], [150, -10, 'panel'], [200, 20, 'panel']],
+    'a typed panel position moves unlocked contents with it and keeps them in the panel');
+selectedId = 'shown';
+typed('x')(10);
+assert.deepEqual(at('shown'), [10, -10, 'panel'], 'a typed position of a member moves only that object');
 `)(assert);
 
 console.log('Geneograph marquee selection uses current-board membership indexes.');
