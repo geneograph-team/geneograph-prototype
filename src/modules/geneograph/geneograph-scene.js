@@ -604,7 +604,7 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     const nameText = full ? info.nameText : ['short', 'compact'].includes(detail)
         ? compactName : detail === 'identity' ? (isPortrait ? portraitIdentity : identity)
             : detail === 'label' ? (metrics.labelInitials ? pair : isPortrait ? portraitIdentity : given) : given;
-    const nameSize = full ? settings.nameFontSize : geneoPersonLevelFontSize(
+    let nameSize = full ? settings.nameFontSize : geneoPersonLevelFontSize(
         isPortrait && detail === 'thumbnail' ? Math.round(metrics.name * 0.8)
             : isPortrait && detail === 'label' && !metrics.labelInitials ? Math.max(33, Math.round(metrics.name * 0.82))
                 : metrics.name, settings.nameFontSize, 18);
@@ -649,6 +649,12 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
         ? scenePersonCardDates(person.birth, person.death, person.livingStatus, state.language, !full || settings.dateFormat === 'years') : [];
     const measure = (size, weight) => value => geneoChartMeasureText(value, size, weight);
     const lineHeight = detail === 'label' ? 1.45 : 1.3;
+    const budget = isPortrait
+        ? Math.max(0, portraitInnerHeight - (photo ? portraitPhoto + contentGap : 0))
+        : Math.max(0, height - 4);
+    // A level's name size grows as the canvas zooms out; one line of it never
+    // grows past the card's height, so the name stays inside the card (#961).
+    nameSize = Math.min(nameSize, Math.max(1, Math.floor(budget / lineHeight)));
     const center = y + height / 2;
     const rows = [];
     const add = (text, size, weight, color, role, gap = 0) =>
@@ -681,9 +687,6 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
         return lines;
     };
     let maidenRows = dated && maiden ? scenePersonCardNameLines(maiden, textWidth, 1, maidenMeasure) : [];
-    const budget = isPortrait
-        ? Math.max(0, portraitInnerHeight - (photo ? portraitPhoto + contentGap : 0))
-        : Math.max(0, height - 4);
     const inlineGap = Math.max(6, Math.round(nameSize * 0.32));
     const prelimNameLimit = Math.min(nameLimit, Math.max(1, Math.floor(Math.max(0, budget - dateHeight()) / (nameSize * lineHeight))));
     const prelimNameLines = detail !== 'marker' ? nameLines(textWidth, prelimNameLimit) : [];
