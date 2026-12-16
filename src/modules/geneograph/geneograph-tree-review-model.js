@@ -524,6 +524,16 @@ function geneoReviewFamilyParents(family)
     return [familyPartnerAId(family), familyPartnerBId(family)].filter(Boolean);
 }
 
+// A Family Tree family with only one of these two parents that can take the
+// other: each of its children is drawn under the couple on the canvas, so the
+// added parent becomes the parent of no one the canvas does not show as theirs.
+function geneoReviewHalfFamily(families, projectId, parents, coupleChildren)
+{
+    return families.find(family => family.projectId === projectId && geneoReviewFamilyParents(family).length === 1
+        && parents.includes(geneoReviewFamilyParents(family)[0])
+        && (family.childIds || []).length && family.childIds.every(id => coupleChildren.has(id))) || null;
+}
+
 // Whether Sync will add this canvas parent link to the Family Tree: chosen, or
 // automatic because the child is being created there.
 function geneoReviewAddsParentLink(draft, relation)
@@ -533,9 +543,13 @@ function geneoReviewAddsParentLink(draft, relation)
         || geneoReviewAutomaticParentLink(draft, relation) && relation.ids.some(id => draft.choices.get(id) === 'create');
 }
 
+// A canvas parent or partner link goes to the Family Tree with the people it
+// joins: it is automatic when everyone in it who is not in the Family Tree yet
+// is being created there. With one person missing it is automatic before they
+// are created too, so their page does not list it as a choice.
 function geneoReviewAutomaticParentLink(draft, relation, personId)
 {
-    if (relation.origin === 'tree' || relation.type !== 'child') return false;
+    if (relation.origin === 'tree' || !['child', 'partner'].includes(relation.type)) return false;
     const missing = [];
     for (const id of relation.ids)
     {
@@ -545,7 +559,8 @@ function geneoReviewAutomaticParentLink(draft, relation, personId)
         if (!tree || tree.deleted || tree.projectId !== draft.projectId) missing.push(id);
         else if (draft.choices.get(id) !== tree.id) return false;
     }
-    return missing.length === 1 && (!personId || missing[0] === personId);
+    if (missing.length === 1) return !personId || missing[0] === personId;
+    return missing.length > 1 && missing.every(id => draft.choices.get(id) === 'create') && (!personId || missing.includes(personId));
 }
 
 // A tree family whose parents are both on the board after Sync draws one
@@ -1167,10 +1182,9 @@ function geneoReviewPlaceTreeCard(draft, diagram, person, relation, treeId, owne
     if (diagram.nodes.some(node => node.type === 'person' && node.personId === person.id)) return;
     const defaults = geneoNodeDefaults('person');
     const style = diagram.personCardDefaults.style;
-    const size = GENEO_PERSON_CARD_GEOMETRY[style] || GENEO_PERSON_CARD_GEOMETRY.standard;
     const palette = diagram.cardAppearanceDefaults[diagram.canvas.colorPersonCardsByGender ? person.gender : 'neutral'] || diagram.cardAppearanceDefaults.neutral;
     const node = { id: draft.treeNodeIds.get(treeId), type: 'person', personId: person.id, x: 0, y: 0,
-        width: size.width, height: size.height, parentPanelId: null, order: Math.max(0, ...diagram.nodes.map(item => item.order || 0)) + 1,
+        width: defaults.width, height: defaults.height, parentPanelId: null, order: Math.max(0, ...diagram.nodes.map(item => item.order || 0)) + 1,
         visible: true, locked: false, personCard: { heightMode: 'auto' }, appearance: { ...structuredClone(defaults.appearance),
             strokeWidth: palette.strokeWidth, strokePattern: palette.strokePattern, cornerRadius: palette.cornerRadius } };
     node.name = '';
@@ -1204,13 +1218,19 @@ function geneoReviewPlaceTreeCard(draft, diagram, person, relation, treeId, owne
         x = anchor ? anchor.x + (relation.type === 'partner' ? anchor.width + 80 : 0) : 0;
         y = anchor ? anchor.y + (relation.type === 'child' ? isChild ? anchor.height + 100 : -node.height - 100 : 0) : 0;
         if (diagram.canvas.snapToGrid) { x = Math.round(x / 20) * 20; y = Math.round(y / 20) * 20; }
+        // The nearest free spot to the relative, searched outward on the grid.
         const startX = x;
         const startY = y;
-        for (let attempt = 0; attempt < 10000; attempt++)
+        const offsets = [];
+        for (let dx = -60; dx <= 60; dx++) for (let dy = -60; dy <= 60; dy++) offsets.push([dx * 40, dy * 40]);
+        offsets.sort((a, b) => Math.hypot(a[0], a[1] * 1.5) - Math.hypot(b[0], b[1] * 1.5));
+        for (const [dx, dy] of offsets)
         {
-            if (geneoReviewPositionIsClear(diagram, x, y, node.width, node.height)) { available = true; break; }
-            x = startX + (Math.floor(attempt / 2) % 10 + 1) * (node.width + 80) * (attempt % 2 ? -1 : 1);
-            y = startY + Math.floor(attempt / 20) * (node.height + 80) * (relation.type === 'child' && !isChild ? -1 : 1);
+            if (!geneoReviewPositionIsClear(diagram, startX + dx, startY + dy, node.width, node.height)) continue;
+            x = startX + dx;
+            y = startY + dy;
+            available = true;
+            break;
         }
     }
     if (!available) return false;
@@ -1699,10 +1719,17 @@ function stageGeneoTreePreviewRelations(previewBuild)
         const source = draftFamiliesById.get(relation.familyId);
         // A child drawn under a couple belongs to the couple's family, so each
         // parent's link looks for (or makes) one family with both parents. The
-        // other parent counts only when their link is also being added.
+        // other parent counts when their link is also being added or the
+        // Family Tree already has it.
+        const treeChild = relation.type === 'child' ? ids.at(-1) : '';
+        const otherParentLinked = id =>
+        {
+            const treeId = result.mapping.get(id);
+            return Boolean(treeId) && [...(projectedFamiliesByChild.get(treeChild) || [])].some(family => geneoReviewFamilyParents(family).includes(treeId));
+        };
         const boardParents = relation.type === 'child' && source
-            ? source.partnerIds.filter(id => id === relation.ids[0] || result.mapping.get(id) && geneoReviewAddsParentLink(draft,
-                result.relations.find(item => item.id === `${source.id}:child:${relation.ids.at(-1)}:parent:${id}`)))
+            ? source.partnerIds.filter(id => id === relation.ids[0] || result.mapping.get(id) && (otherParentLinked(id) || geneoReviewAddsParentLink(draft,
+                result.relations.find(item => item.id === `${source.id}:child:${relation.ids.at(-1)}:parent:${id}`))))
             : relation.ids.slice(0, -1);
         const parentIds = relation.type === 'child' ? boardParents.map(id => result.mapping.get(id)) : ids;
         const complete = ids.every(Boolean);
@@ -1739,10 +1766,38 @@ function stageGeneoTreePreviewRelations(previewBuild)
             target = candidates.length === 1 ? candidates[0] : candidates.find(family => family.id === draft.treeFamilyChoices?.get(relation.id)) || null;
             ambiguousFamily = candidates.length > 1 && !target;
         }
+        // The child already hangs under the other parent alone, as when one parent
+        // was added in an earlier Sync: that family gains this parent instead of
+        // the child getting a second family.
+        const coupleChildren = new Set((source?.children || []).map(child => result.mapping.get(child.personId)).filter(Boolean));
+        const halfFamily = !target && relation.type === 'child' && complete && parentIds.length === 2
+            ? geneoReviewHalfFamily([...(projectedFamiliesByChild.get(treeChild) || [])], draft.projectId, parentIds.filter(id => id !== ids[0]), coupleChildren) : null;
+        if (halfFamily)
+        {
+            result.statuses.set(relation.id, 'Not connected in Tree');
+            if (!decision) continue;
+            if (decision !== 'board') { fail('The selected relationship choice is unavailable.', relation.ids.at(-1), relation.id); continue; }
+            const type = draft.transferTypes?.get(relation.id) || draft.parentTypes.get(relation.id)
+                || geneoReviewParentType(source, source.children.find(item => item.personId === relation.ids.at(-1)), relation.ids[0]);
+            if (!type) { fail('The recorded parentage type is unavailable.', relation.ids.at(-1), relation.id); continue; }
+            for (const id of relation.ids) { read('board.people', id); read('people', result.mapping.get(id)); }
+            read('board.families', source.id);
+            read('families', halfFamily.id);
+            target = writableRecord('families', halfFamily);
+            if (target.partnerAId) target.partnerBId = ids[0];
+            else target.partnerAId = ids[0];
+            addToIndexSet(projectedFamiliesByParent, ids[0], target);
+            target.parentChildTypes = { ...(target.parentChildTypes || {}), [`${ids[0]}|${treeChild}`]: type };
+            geneoReviewCopyRelationship(source, target);
+            touchedFamilies.add(target.id);
+            operation(relation.ids.at(-1), 'relationship', 'Family connections', { relationId: relation.id, ids: relation.ids, source: decision, clears });
+            continue;
+        }
         const connectionExists = target && (relation.type !== 'child' || (target.childIds || []).includes(ids.at(-1)));
         // The other parent's link already put the child in this couple's family.
+        const storedParents = target && liveRecord('families', target.id);
         if (connectionExists && relation.type === 'child' && boardParents.length > 1 && touchedFamilies.has(target.id)
-            && !(liveRecord('families', target.id)?.childIds || []).includes(ids.at(-1)))
+            && !((storedParents?.childIds || []).includes(ids.at(-1)) && geneoReviewFamilyParents(storedParents).includes(ids[0])))
         {
             result.statuses.set(relation.id, 'Not connected in Tree');
             continue;
@@ -1862,6 +1917,28 @@ function stageGeneoTreePreviewRelations(previewBuild)
         }
         else if (decision === 'board')
         {
+            // A couple added after one of them already has a one-parent family for
+            // their child: that family gains the other partner.
+            if (!target && relation.type === 'partner')
+            {
+                const half = geneoReviewHalfFamily(ids.flatMap(id => [...(projectedFamiliesByParent.get(id) || [])]), draft.projectId, ids, coupleChildren);
+                if (half)
+                {
+                    read('families', half.id);
+                    target = writableRecord('families', half);
+                    const added = ids.find(id => !geneoReviewFamilyParents(target).includes(id));
+                    if (target.partnerAId) target.partnerBId = added;
+                    else target.partnerAId = added;
+                    addToIndexSet(projectedFamiliesByParent, added, target);
+                    const addedBoard = relation.ids[ids.indexOf(added)];
+                    for (const childId of target.childIds)
+                    {
+                        const boardChild = [...result.mapping].find(([, treeId]) => treeId === childId)?.[0];
+                        const type = geneoReviewParentType(source, source.children.find(item => item.personId === boardChild), addedBoard);
+                        if (type) target.parentChildTypes = { ...(target.parentChildTypes || {}), [`${added}|${childId}`]: type };
+                    }
+                }
+            }
             if (!target)
             {
                 const key = relation.type === 'child' && boardParents.length === 1 ? JSON.stringify([source.id, relation.ids[0]]) : source.id;
@@ -1870,6 +1947,8 @@ function stageGeneoTreePreviewRelations(previewBuild)
                 if (!target)
                 {
                     target = geneoReviewNewFamily(id, draft.projectId, parentIds);
+                    // A couple's family made for their child keeps the couple's relationship.
+                    if (relation.type === 'child' && parentIds.length === 2) geneoReviewCopyRelationship(source, target);
                     appendRecord('families', target);
                 }
             }
@@ -1898,6 +1977,20 @@ function stageGeneoTreePreviewRelations(previewBuild)
                     if (!type) fail('The recorded parentage type is unavailable.', relation.ids.at(-1), relation.id);
                     else target.parentChildTypes[`${parentId}|${childId}`] = type;
                 });
+                // The child now has both parents here, so it leaves a family that
+                // held it under only one of them.
+                if (parentIds.length === 2)
+                    for (const family of [...(projectedFamiliesByChild.get(childId) || [])])
+                    {
+                        const parents = geneoReviewFamilyParents(family);
+                        if (family.id === target.id || parents.length !== 1 || !parentIds.includes(parents[0])) continue;
+                        read('families', family.id);
+                        const left = writableRecord('families', family);
+                        left.childIds = left.childIds.filter(id => id !== childId);
+                        delete left.parentChildTypes?.[`${parents[0]}|${childId}`];
+                        projectedFamiliesByChild.get(childId)?.delete(left);
+                        touchedFamilies.add(left.id);
+                    }
             }
             touchedFamilies.add(target.id);
         }

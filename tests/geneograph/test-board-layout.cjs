@@ -894,7 +894,7 @@ async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
         currentProjectId: () => 'p1',
         acquireProjectReadModel: () => ({ generation: 7 }),
         getGeneographBoard: () => syncBoard,
-        geneoNodeDefaults: () => ({ appearance: {} }),
+        geneoNodeDefaults: () => ({ width: 220, height: 100, appearance: {} }),
         normalizeGeneographPersonCardOverrides: v => v,
         geneoAppearance: v => v,
         ensureGeneographPersonCardSize() {},
