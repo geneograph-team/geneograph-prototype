@@ -206,13 +206,6 @@
 .gr-footer-summary { margin-right: auto; color: var(--text-secondary); font-size: 13px !important; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 .gr-back-list { display: none; }
 
-/* The joined pill of arrows; the chosen half turns green. */
-.gr-transfer { display: grid; place-items: center; width: 34px; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--text-secondary); cursor: pointer; }
-.gr-transfer + .gr-transfer { border-left: 1px solid var(--border-default); }
-.gr-transfer svg { width: 18px; height: 18px; transform: rotate(180deg); }
-.gr-transfer.is-left svg { transform: none; }
-.gr-transfer:hover:not(:disabled) { background: var(--surface-card-hover); color: var(--text-primary); }
-.gr-transfer.is-selected, .gr-transfer.is-selected:hover:not(:disabled) { background: var(--brand-green-500); color: var(--on-primary); }
 
 /* Note content (#942): the two headings are the choice, the paragraphs align below. */
 .geneo-note-sync-diff { display: grid; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr); }
@@ -259,7 +252,6 @@
     .geneo-family-review .modal-footer { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
     .gr-footer-summary { width: 100%; }
     .gr-errors { padding: 0 16px; }
-    .gr-transfer { width: 44px; }
 }
 @media (max-width: 600px) {
     .gr-picks, .geneo-note-sync-diff { grid-template-columns: minmax(0, 1fr); }

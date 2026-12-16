@@ -2001,7 +2001,7 @@ function openPlaceMergeModal(leftId, rightId, { onComplete = null } = {})
                     <div class="place-merge-field-values">
                         ${valueCell(left, keepLeft)}
                         <div class="place-merge-transfer">
-                            <button class="gr-transfer ${keepLeft ? 'is-left' : ''} ${copied ? 'is-selected' : ''}"
+                            <button class="place-merge-copy ${keepLeft ? 'is-left' : ''} ${copied ? 'is-selected' : ''}"
                                 type="button" data-place-merge-copy="${escapeHtml(key)}"
                                 aria-label="${escapeHtml(copyLabel)}" title="${escapeHtml(copyLabel)}"
                                 aria-pressed="${copied}" ${canCopy ? '' : 'disabled'}>${icon.arrow}</button>

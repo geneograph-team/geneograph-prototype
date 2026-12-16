@@ -523,6 +523,11 @@
     align-content: center;
 }
 .place-merge-transfer button:disabled { opacity: .4; cursor: default; }
+.place-merge-copy { display: grid; place-items: center; width: 34px; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--text-secondary); cursor: pointer; }
+.place-merge-copy svg { width: 18px; height: 18px; transform: rotate(180deg); }
+.place-merge-copy.is-left svg { transform: none; }
+.place-merge-copy:hover:not(:disabled) { background: var(--surface-card-hover); color: var(--text-primary); }
+.place-merge-copy.is-selected, .place-merge-copy.is-selected:hover:not(:disabled) { background: var(--brand-green-500); color: var(--on-primary); }
 .place-merge-reset {
     display: grid;
     place-items: center;
@@ -539,6 +544,7 @@
 .place-merge-error { margin: 0; color: var(--red); font-size: 13px; }
 
 @media (max-width: 900px) {
+    .place-merge-copy { width: 44px; }
     .place-merge-reset { width: 44px; height: 44px; }
 }
 
