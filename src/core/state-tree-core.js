@@ -563,22 +563,6 @@ function treeDisplaySettings(projectId, raw = {})
     };
 }
 
-// Remove retired Tree preferences once at application startup. Never restore
-// them or touch unrelated application storage.
-function clearLegacyTreeDisplaySettings()
-{
-    try
-    {
-        const prefix = 'geneograph-tree-display-v1:';
-        for (let index = localStorage.length - 1; index >= 0; index--)
-        {
-            const key = localStorage.key(index);
-            if (key?.startsWith(prefix)) localStorage.removeItem(key);
-        }
-    }
-    catch (_error) {}
-}
-
 function setTreeOrientation(orientation)
 {
     if (!['vertical', 'horizontal'].includes(orientation)) return;

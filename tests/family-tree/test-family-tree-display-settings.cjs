@@ -40,11 +40,6 @@ assert.equal(getView('p1').ancestorGenerations, 5, 'legacy stored depth ignored'
 assert.equal(getView('p1').orientation, 'vertical', 'legacy stored orientation ignored');
 assert.equal(getView('p1').colors.reference, 'a');
 assert.equal(storageReads, 0);
-context.clearLegacyTreeDisplaySettings();
-assert.deepEqual([...store.keys()], ['geneograph.language', 'geneograph-theme', 'geneograph-tree-display-v10:p1']);
-assert.equal(storageRemovals, 2, 'delete all retired keys, including deleted projects and malformed data');
-context.clearLegacyTreeDisplaySettings();
-assert.equal(storageRemovals, 2, 'cleanup is idempotent');
 const defaults = context.normalizeTreePalette();
 assert.equal(Object.keys(defaults.light).length, 21);
 assert.equal(Object.keys(defaults.dark).length, 21);
@@ -168,12 +163,11 @@ assert.equal(storageReads, 0);
 assert.equal(storageWrites, 0);
 // Blocked storage must not prevent initialization or in-memory edits.
 Object.defineProperty(localStorage, 'length', { get() { throw Error('Storage blocked'); } });
-context.clearLegacyTreeDisplaySettings();
 state.treeProjectViews = {};
 assert.equal(getView('p2').orientation, 'vertical');
 save('p2', { ancestorGenerations: 7 });
 assert.equal(getView('p2').ancestorGenerations, 7);
-console.log('Tree defaults, legacy cleanup, session isolation, orientation, palette, depth and blocked storage passed.');
+console.log('Tree defaults, session isolation, orientation, palette, depth and blocked storage passed.');
 
 // Adding a relative keeps the focus, then tries the person they were added to.
 const visibleFrom = { a: ['a', 'b'], b: ['b', 'c'], d: ['d'] };
