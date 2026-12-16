@@ -1,6 +1,10 @@
 // PDF canvas export (#866). The SVG export's scene is drawn once into a
 // reusable PDF drawing, and each page layout places that drawing on its pages.
-const GENEO_PDF_PAPERS = Object.freeze({ a4: [595.28, 841.89], a3: [841.89, 1190.55], letter: [612, 792] });
+// Short and long sides in points, in the order the Paper list shows them.
+const GENEO_PDF_PAPERS = Object.freeze({
+    a4: [595.28, 841.89], a3: [841.89, 1190.55], a2: [1190.55, 1683.78], a1: [1683.78, 2383.94], a0: [2383.94, 3370.39],
+    letter: [612, 792], legal: [612, 1008], tabloid: [792, 1224]
+});
 const GENEO_PDF_PAGE_MODES = Object.freeze(['canvas', 'fit', 'split']);
 const GENEO_PDF_ORIENTATIONS = Object.freeze(['auto', 'portrait', 'landscape']);
 const GENEO_PDF_POINTS_PER_PIXEL = 0.75;

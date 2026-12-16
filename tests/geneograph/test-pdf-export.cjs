@@ -31,7 +31,7 @@ assert.match(ctx.geneoPdfExportNotes({ layout, textSize: 10, textPictures: 0 })[
 
 // Fit and Split: the whole canvas is on the printable area for every choice.
 for (const [width, height] of [[4268, 1478], [900, 3000], [16488, 8548], [200, 100]])
-    for (const paper of ['a4', 'a3', 'letter'])
+    for (const paper of Object.keys(constant('GENEO_PDF_PAPERS')))
         for (const orientation of ['auto', 'portrait', 'landscape'])
             for (const mode of ['fit', 'split'])
             {

@@ -1287,7 +1287,12 @@
       "papers": {
         "a4": "A4",
         "a3": "A3",
-        "letter": "Letter"
+        "a2": "A2",
+        "a1": "A1",
+        "a0": "A0",
+        "letter": "Letter",
+        "legal": "Legal",
+        "tabloid": "Tabloid"
       },
       "orientation": "Orientation",
       "orientations": {
