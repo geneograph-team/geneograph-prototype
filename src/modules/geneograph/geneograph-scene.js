@@ -1839,6 +1839,18 @@ function geneoShowCardNameTitle(scene, event)
     else scene.stage.removeAttribute('title');
 }
 
+// The person card that a click would select, outlined as a line under the pointer is (#956).
+function geneoHoverPersonCardAt(scene, event)
+{
+    if (!['select', 'pan'].includes(geneoEffectiveCanvasTool()) || !scene.stage.contains(event.target)) return null;
+    const nativeCard = event.target.closest('article[data-geneo-node]');
+    const nativeNode = scene.nodeById.get(nativeCard?.dataset.geneoNode);
+    const above = nativeNode ? geneoObjectPaintOrder(nativeNode) : event.target.closest('.geneo-connections') ? 15 : -Infinity;
+    const hit = geneoPickCanvasCard(scene, geneoPointerToCanvas(event), above, scene.cardOrder.get(nativeNode?.id))
+        || (nativeNode && { key: nativeNode.id, node: nativeNode });
+    return hit?.node.type === 'person' ? hit.key : null;
+}
+
 // Marks the line that a click would select: one branch, or a shared family line with its branches.
 function geneoHoverCanvasEdge(scene, event = null)
 {
@@ -1866,6 +1878,13 @@ function geneoHoverCanvasEdge(scene, event = null)
             ?.closest('[data-geneo-connection-group], [data-geneo-family-bus-group]');
     const key = hit?.entry.key || (nativeGroup ? geneoConnectorGroupKey(nativeGroup) : null);
     scene.stage.toggleAttribute('data-geneo-line-hover', Boolean(hit));
+    const hoverCard = hovering && !key ? geneoHoverPersonCardAt(scene, event) : null;
+    if ((scene.hoverCard || null) !== hoverCard)
+    {
+        scene.hoverCard = hoverCard;
+        scene.selectionOnly = true;
+        scene.frame.request();
+    }
     if ((scene.hoverEdge || null) === key) return;
     scene.hoverEdge = key;
     scene.selectionOnly = true;

@@ -2475,6 +2475,10 @@ var GeneoPixiRenderer = (function (global)
         const targetsKey = typeof geneoConnectionTargetsKey === 'function' ? geneoConnectionTargetsKey() : null;
         const allSockets = targetsKey !== null || Boolean(scene.stage?.classList.contains('show-sockets'));
         const hoverSockets = allSockets ? null : scene.socketHoverCard || null;
+        // A painted person card under the pointer gets the selection frame at half
+        // strength, as a line under the pointer gets its outline (#956).
+        const hoverCard = scene.hoverCard && !selectedNodes.has(scene.hoverCard) && scene.canvasCards?.has(scene.hoverCard)
+            ? scene.nodeById?.get(scene.hoverCard) : null;
         if ((allSockets || hoverSockets) && st.socketRunsRef !== cardRuns)
         {
             st.socketRunsRef = cardRuns;
@@ -2488,7 +2492,8 @@ var GeneoPixiRenderer = (function (global)
             allSockets || hoverSockets ? st.socketRunsRevision : '',
             targetsKey,
             hoverSockets || '',
-            [...nativeSockets].join(',')
+            [...nativeSockets].join(','),
+            hoverCard?.id || ''
         ].join('|');
         if (st.selectionKey === selKey)
         {
@@ -2546,6 +2551,11 @@ var GeneoPixiRenderer = (function (global)
                     g.stroke({ color: sel.color, width: 2 * invScale });
                 }
             }
+        }
+        if (hoverCard)
+        {
+            g.roundRect(hoverCard.x, hoverCard.y, hoverCard.width, hoverCard.height, scene.cardPaintCache?.get(hoverCard.id)?.radius || 0);
+            g.stroke({ color: sel.color, alpha: .5, width: 2 * invScale });
         }
         if (allSockets || hoverSockets) drawSockets(g, scene, cardRuns, hoverSockets, targetsKey !== null, nativeSockets);
     }
