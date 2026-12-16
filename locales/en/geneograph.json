@@ -297,13 +297,13 @@
     "shapeType": "Shape type",
     "resetToDefault": "Reset to default",
     "closeSettings": "Close settings",
-    "notesText": "Notes & text",
-    "chooseContentType": "Choose content type",
+    "note": "Note",
+    "chooseNote": "Choose a note",
+    "layoutTools": "Layout",
     "chooseShape": "Choose shape",
     "select": "Select",
     "pan": "Pan",
-    "pencil": "Pencil",
-    "connectionStyle": "Connection style",
+    "pencil": "Draw",
     "shapeSettings": "Shape settings",
     "drawingSettings": "Drawing settings",
     "enterFullScreen": "Enter full screen",
@@ -313,7 +313,9 @@
     "objectActions": {
       "place": "Add place",
       "image": "Add image",
-      "panel": "Draw panel"
+      "panel": "Draw panel",
+      "text": "Add text",
+      "sticky": "Add sticky note"
     },
     "existingNote": "Existing note…"
   },

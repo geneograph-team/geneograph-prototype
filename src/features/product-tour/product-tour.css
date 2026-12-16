@@ -603,7 +603,7 @@ body.geneo-tour-geneo-focus-canvas .geneo-editor-main > .geneo-inspector {
     display: none;
 }
 
-body.geneo-tour-geneo-toolbar .geneo-editor-toolbar [data-geneo-toolbar-item] {
+body.geneo-tour-geneo-toolbar .geneo-editor-toolbar :is([data-geneo-toolbar-group], [data-geneo-toolbar-item]) {
     display: inline-flex;
 }
 

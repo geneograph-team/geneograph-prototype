@@ -62,7 +62,6 @@ const state = {
     selectedGeneoWaypointIndex: null,
     geneoTool: 'pan',
     geneoPlacementReturnTool: null,
-    geneoContentKind: 'sticky',
     geneoPersonGender: 'male',
     geneoShapeKind: 'rectangle',
     geneoConnectionDraft: null,

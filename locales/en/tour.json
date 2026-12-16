@@ -225,7 +225,7 @@
     },
     "geneograph-modes": {
       "title": "Select, move, or draw",
-      "body": "Switch between selecting objects, moving around the canvas, and drawing with the pencil."
+      "body": "Switch between selecting objects, moving around the canvas, and drawing freehand."
     },
     "geneograph-connect": {
       "title": "Connect objects",

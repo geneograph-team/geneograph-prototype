@@ -358,8 +358,16 @@
     justify-content: flex-end;
 }
 
+.geneo-editor-toolbar-left > *,
+.geneo-editor-toolbar-right > *,
+.geneo-toolbar-group > * {
+    /* Tools never shrink: the fit check drops labels or moves groups instead (#967). */
+    flex: none;
+}
+
 .geneo-editor-toolbar .geneo-toolbar-button,
 .geneo-editor-toolbar .geneo-tool {
+    position: relative;
     height: 40px;
     min-width: 0;
     padding: 0 14px;
@@ -410,30 +418,33 @@
     color: currentColor;
 }
 
+/* Only Sync and Export, which open dialogs, keep an outline; the other tools are flat. */
+.geneo-editor-toolbar :is(.geneo-history-group, .geneo-tool-group) :is(.geneo-toolbar-button, .geneo-tool),
+.geneo-editor-toolbar .geneo-toolbar-overflow,
+.geneo-editor-toolbar .geneo-history-group .geneo-toolbar-button:disabled:hover {
+    border-color: transparent;
+    background: transparent;
+}
+
 /* History */
 
 .geneo-history-group {
-    flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
 }
 
 .geneo-editor-toolbar .geneo-icon-button {
     width: 40px;
     min-width: 40px;
     padding: 0;
-    flex: 0 0 40px;
 }
 
-/* Select / Pan / Pencil */
+/* Select, Pan, Draw and Connect share one tray of icons whose width never changes. */
 
 .geneo-tool-group {
-    width: 210px;
     height: 40px;
-    flex: 0 0 210px;
-
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 2px;
     padding: 2px;
@@ -443,42 +454,25 @@
     background: color-mix(in srgb, var(--gg-text) 1.8%, transparent);
 }
 
-.geneo-tool-group .geneo-tool {
-    width: 38px;
+.geneo-editor-toolbar .geneo-tool-group .geneo-tool {
+    width: 36px;
     height: 34px;
-    flex: 0 0 38px;
     padding: 0;
-    gap: 0;
-
-    border-color: transparent;
-    background: transparent;
-
-    transition:
-        width 140ms ease,
-        flex-basis 140ms ease,
-        background-color 140ms ease;
+    transition: background-color 140ms ease;
 }
 
-.geneo-tool-group .geneo-tool-label {
-    display: none;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.geneo-tool-group .geneo-tool.active {
-    width: 124px;
-    flex-basis: 124px;
-    padding: 0 8px;
-    gap: 6px;
-
+.geneo-editor-toolbar .geneo-tool-group .geneo-tool.active {
     background: var(--surface-selected);
     color: var(--text-primary);
     border-color: color-mix(in srgb, var(--gg-primary) 24%, transparent);
 }
 
-.geneo-tool-group .geneo-tool.active .geneo-tool-label {
-    display: inline;
+.geneo-tool-group > .tool-split {
+    height: 34px;
+}
+
+.geneo-tool-group > .tool-split :is(.tool-split-main, .tool-split-trigger) {
+    height: 32px;
 }
 
 .geneo-toolbar-button.primary {
@@ -522,10 +516,10 @@
     overflow: visible;
 }
 
-.geneo-toolbar-objects {
+.geneo-toolbar-group {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     padding-left: 8px;
     border-left: 1px solid var(--border-default);
 }
@@ -540,6 +534,7 @@
     color: var(--text-secondary);
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 7px;
     font-weight: 800;
     white-space: nowrap;
@@ -547,7 +542,6 @@
 
 .geneo-toolbar-object:hover {
     background: var(--surface-card-hover);
-    border-color: var(--border-default);
     color: var(--text-primary);
 }
 
@@ -555,7 +549,6 @@
     border-color: color-mix(in srgb, var(--gg-primary) 30%, transparent);
     background: var(--surface-selected);
     color: var(--text-primary);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gg-primary) 12%, transparent);
 }
 
 .geneo-toolbar-object:focus-visible {
@@ -563,60 +556,20 @@
     outline-offset: 2px;
 }
 
-.geneo-toolbar-object svg {
-    width: 18px;
-    height: 18px;
-    flex: 0 0 18px;
-    display: block;
+/* Icon-only tools: layout tools always, the others once the fit check drops their labels. */
+.geneo-editor-toolbar [data-geneo-icon-only] .geneo-toolbar-label {
+    display: none;
 }
 
-.geneo-toolbar-label {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/*
-* Compact mode keeps all commands visible,
-* but removes labels from simple object actions.
-*/
-.geneo-editor-toolbar:is([data-toolbar-density="compact"],
-    [data-toolbar-density="narrow"],
-    [data-toolbar-density="minimal"]) .geneo-toolbar-object {
+.geneo-toolbar-object.is-icon-only,
+.geneo-editor-toolbar [data-geneo-icon-only] .geneo-toolbar-object,
+.geneo-editor-toolbar [data-geneo-icon-only].geneo-toolbar-button {
     width: 40px;
     min-width: 40px;
     padding: 0;
-    justify-content: center;
 }
 
-.geneo-editor-toolbar:is([data-toolbar-density="compact"],
-    [data-toolbar-density="narrow"],
-    [data-toolbar-density="minimal"]) .geneo-toolbar-object .geneo-toolbar-label {
-    display: none;
-}
-
-/*
-* At narrow widths, less frequent commands move
-* into the explicit More menu.
-*/
-.geneo-editor-toolbar:is([data-toolbar-density="narrow"],
-    [data-toolbar-density="minimal"]) :is([data-geneo-toolbar-item="place"],
-    [data-geneo-toolbar-item="image"],
-    [data-geneo-toolbar-item="content"],
-    [data-geneo-toolbar-item="panel"],
-    [data-geneo-toolbar-item="export"]) {
-    display: none;
-}
-
-/*
-* At the smallest supported width, Person and
-* Connect also move into More. Shapes remains
-* visibly named.
-*/
-.geneo-editor-toolbar[ data-toolbar-density="minimal"
-
-] :is([data-geneo-toolbar-item="person"],
-    [data-geneo-toolbar-item="connect"]) {
+.geneo-editor-toolbar [data-geneo-hidden] {
     display: none;
 }
 
@@ -624,101 +577,33 @@
     display: none;
 }
 
-.geneo-editor-toolbar:is([data-toolbar-density="narrow"],
-    [data-toolbar-density="minimal"]) .geneo-toolbar-overflow {
+.geneo-editor-toolbar[data-geneo-overflow="true"] .geneo-toolbar-overflow {
     display: inline-flex;
 }
 
-.geneo-editor-toolbar[ data-toolbar-density="minimal"
-
-] {
-    padding-inline: 8px;
-    gap: 4px;
+/* Sync shows its count in the label, or as a badge once it is an icon. */
+.geneo-sync-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--brand-green-500);
+    color: var(--on-primary);
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 18px;
+    display: none;
 }
 
-.geneo-editor-toolbar[ data-toolbar-density="minimal"
-] .geneo-editor-toolbar-left,
-.geneo-editor-toolbar[ data-toolbar-density="minimal"
-
-] .geneo-editor-toolbar-right {
-    gap: 4px;
-}
-
-.geneo-editor-toolbar[ data-toolbar-density="minimal"
-
-] .geneo-tool-group {
-    width: 202px;
-    flex-basis: 202px;
-}
-
-.geneo-editor-toolbar[ data-toolbar-density="minimal"
-
-] .geneo-tool-group .geneo-tool {
-    width: 34px;
-    flex-basis: 34px;
-}
-
-.geneo-editor-toolbar[ data-toolbar-density="minimal"
-
-] .geneo-tool-group .geneo-tool.active {
-    width: 124px;
-    flex-basis: 124px;
-}
-
-.geneo-editor-toolbar .geneo-tool-group.is-icon-only {
-    width: 126px;
-    flex-basis: 126px;
-}
-
-.geneo-editor-toolbar[data-toolbar-density="minimal"] .geneo-tool-group.is-icon-only {
-    width: 112px;
-    flex-basis: 112px;
+.geneo-editor-toolbar [data-geneo-icon-only] .geneo-sync-badge {
+    display: block;
 }
 
 .geneo-toolbar-overflow-menu {
     min-width: 220px;
-}
-
-.geneo-toolbar-overflow-menu button svg {
-    width: 18px;
-    height: 18px;
-    flex: 0 0 18px;
-}
-
-.geneo-editor-toolbar[data-toolbar-density="adaptive"] [data-geneo-icon-only] .geneo-toolbar-label,
-.geneo-editor-toolbar[data-toolbar-density="adaptive"] [data-geneo-icon-only].tool-split .tool-split-main span,
-.geneo-editor-toolbar[data-toolbar-density="adaptive"] [data-geneo-icon-only][data-geneo-export] span,
-.geneo-editor-toolbar[data-toolbar-density="adaptive"] .geneo-tool-group[data-geneo-icon-only] .geneo-tool-label {
-    display: none;
-}
-
-.geneo-editor-toolbar[data-toolbar-density="adaptive"] [data-geneo-icon-only].geneo-toolbar-object,
-.geneo-editor-toolbar[data-toolbar-density="adaptive"] [data-geneo-icon-only][data-geneo-export],
-.geneo-editor-toolbar[data-toolbar-density="adaptive"] [data-geneo-icon-only].tool-split .tool-split-main {
-    width: 40px;
-    min-width: 40px;
-    padding-inline: 0;
-    justify-content: center;
-}
-
-.geneo-editor-toolbar[data-toolbar-density="adaptive"] .geneo-tool-group[data-geneo-icon-only] {
-    width: 126px;
-    flex-basis: 126px;
-}
-
-.geneo-editor-toolbar[data-toolbar-density="adaptive"] .geneo-tool-group[data-geneo-icon-only] .geneo-tool.active {
-    width: 38px;
-    flex-basis: 38px;
-    padding: 0;
-    gap: 0;
-}
-
-.geneo-editor-toolbar[data-toolbar-density="adaptive"] [data-geneo-hidden] {
-    display: none;
-}
-
-.geneo-editor-toolbar[data-geneo-overflow="true"] .geneo-toolbar-overflow {
-    display: inline-flex;
 }
 
 .tool-split {
@@ -726,11 +611,10 @@
     box-sizing: border-box;
     display: inline-flex;
     align-items: stretch;
-    flex: 0 0 auto;
     height: 40px;
-    border: 1px solid var(--border-default);
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--gg-text) 1.8%, transparent);
+    background: transparent;
 }
 
 .tool-split-main,
@@ -746,16 +630,16 @@
 
 .tool-split-main {
     gap: 8px;
-    padding: 0 11px;
+    padding: 0 9px;
     border-radius: var(--radius-sm) 0 0 var(--radius-sm);
     font-weight: 800;
+    white-space: nowrap;
 }
 
 .tool-split-trigger {
     position: relative;
-    width: 30px;
+    width: 24px;
     padding: 0;
-    margin-left: 0;
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
 
@@ -763,8 +647,8 @@
     content: '';
     position: absolute;
     left: 0;
-    top: 10px;
-    bottom: 10px;
+    top: 9px;
+    bottom: 9px;
     width: 1px;
     background: var(--border-default);
 }
@@ -778,7 +662,7 @@
 .tool-split.active,
 .tool-split:has([aria-expanded="true"]) {
     background: var(--surface-selected);
-    border-color: color-mix(in srgb, var(--gg-primary) 35%, transparent);
+    border-color: color-mix(in srgb, var(--gg-primary) 30%, transparent);
 }
 
 .tool-split.active .tool-split-main,
@@ -991,109 +875,13 @@
 .geneo-connection-arrow-options input:checked + span { border-color: var(--brand-green-300); background: var(--surface-selected); color: var(--text-primary); }
 .geneo-connection-arrow-options input:focus-visible + span { outline: 2px solid var(--brand-green-300); outline-offset: 2px; }
 
-.geneo-mobile-content-tool {
-    display: none;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    min-width: 40px;
-    height: 40px;
-    padding: 0;
-    color: var(--text-secondary);
-    background: var(--surface-card);
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-}
-
-.geneo-mobile-content-tool svg {
-    width: 18px;
-    height: 18px;
-}
-
-.geneo-mobile-content-tool[aria-pressed="true"] {
-    color: var(--brand-green-300);
-    border-color: var(--brand-green-300);
-}
-
-.geneo-mobile-content-tool:focus-visible {
-    outline: 2px solid var(--brand-green-300);
-    outline-offset: 2px;
-}
-
 @media (max-width: 900px) {
-    .geneo-editor-toolbar .geneo-tool-group,
-    .geneo-editor-toolbar .geneo-tool-group.is-icon-only,
-    .geneo-editor-toolbar[data-toolbar-density="adaptive"] .geneo-tool-group[data-geneo-icon-only] {
-        width: 126px;
-        flex-basis: 126px;
-    }
-
-    .geneo-editor-toolbar .geneo-tool-group .geneo-tool,
-    .geneo-editor-toolbar .geneo-tool-group .geneo-tool.active,
-    .geneo-editor-toolbar[data-toolbar-density="adaptive"] .geneo-tool-group[data-geneo-icon-only] .geneo-tool.active {
-        width: 38px;
-        flex-basis: 38px;
-        padding: 0;
-        gap: 0;
-        transition: background-color 140ms ease;
-    }
-
-    .geneo-editor-toolbar .geneo-tool-group .geneo-tool-label,
-    .geneo-editor-toolbar .geneo-tool-group .geneo-tool.active .geneo-tool-label {
-        display: none;
-    }
-
-    .geneo-editor-toolbar [data-geneo-toolbar-item="connect"] .tool-split-trigger {
-        display: none;
-    }
-
-    .geneo-editor-toolbar [data-geneo-toolbar-item="connect"] .tool-split-main {
-        width: 40px;
-        min-width: 40px;
-        padding: 0;
-        border-radius: var(--radius-sm);
-    }
-
-    .geneo-editor-toolbar [data-geneo-toolbar-item="connect"] .tool-split-main span {
-        display: none;
-    }
-
-    .geneo-editor-toolbar [data-tool-split="content"] {
-        gap: 6px;
-        overflow: visible;
-        border: 0;
-        background: transparent;
-    }
-
-    .geneo-editor-toolbar [data-tool-split="content"] .tool-split-main,
-    .geneo-editor-toolbar [data-tool-split="content"] .tool-split-trigger,
-    .geneo-editor-toolbar [data-tool-split="shape"] .tool-split-trigger {
-        display: none;
-    }
-
-    .geneo-editor-toolbar [data-tool-split="content"] .geneo-mobile-content-tool {
-        display: inline-flex;
-    }
-
-    .geneo-editor-toolbar [data-tool-split="shape"] .tool-split-main {
-        width: 40px;
-        min-width: 40px;
-        padding: 0;
-        border-radius: var(--radius-sm);
-    }
-
-    .geneo-editor-toolbar [data-tool-split="shape"] .tool-split-main span {
-        display: none;
-    }
-
     .geneo-toolbar-overflow-menu {
         max-height: calc(100dvh - 120px);
         overflow-y: auto;
         overscroll-behavior: contain;
     }
 }
-
 
 @media (max-width: 900px) {
     .geneo-connection-tool-panel { position: absolute; top: 58px; left: 8px !important; width: calc(100% - 16px); max-width: none; padding: 6px; }

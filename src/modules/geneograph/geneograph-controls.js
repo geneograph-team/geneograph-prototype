@@ -335,78 +335,15 @@ function bindGeneographToolMenusAndCanvasHover(root, wrap)
         event.stopPropagation();
         openGeneoConnectionPurposeMenu(connectionMenuButton, true);
     });
-    /*
-      * Notes & text main action.
-      * Repeats the last content type selected
-      * from the Notes & text menu.
-      */
-    root
-        .querySelector(
-            '[data-geneo-content-main]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                const kind =
-                    normalizeGeneographContentKind(
-                        state.geneoContentKind
-                    );
-
-                activateGeneographPlacementTool(
-                    kind
-                );
-            }
-        );
-
-    root.querySelector('[data-geneo-existing-note]')?.addEventListener('click', () => openGeneographNotePicker());
-
-    root.querySelectorAll('[data-geneo-mobile-content]').forEach(button =>
-        button.addEventListener('click', () =>
-        {
-            const kind = normalizeGeneographContentKind(button.dataset.geneoMobileContent);
-            state.geneoContentKind = kind;
-            activateGeneographPlacementTool(kind);
-        }));
-
-    /*
-      * Notes & text dropdown.
-      */
-    const contentMenuButton =
-        root.querySelector(
-            '[data-geneo-content-menu]'
-        );
-
-    contentMenuButton
-        ?.addEventListener(
-            'click',
-            event =>
-            {
-                event.preventDefault();
-                event.stopPropagation();
-
-                openGeneoContentMenu(
-                    contentMenuButton
-                );
-            }
-        );
-
-    /*
-      * Shapes main action.
-      * Activates the currently selected shape.
-      */
-    root
-        .querySelector(
-            '[data-geneo-shape-main]'
-        )
-        ?.addEventListener(
-            'click',
-            event =>
-            {
-                if (window.innerWidth <= BREAKPOINTS.tablet) openGeneoShapeMenu(event.currentTarget);
-                else activateGeneographPlacementTool('shape');
-            }
-        );
+    root.querySelector('[data-geneo-note-main]')?.addEventListener('click', () => activateGeneographPlacementTool('sticky'));
+    const noteMenuButton = root.querySelector('[data-geneo-note-menu]');
+    noteMenuButton?.addEventListener('click', event =>
+    {
+        event.preventDefault();
+        event.stopPropagation();
+        openGeneoNoteMenu(noteMenuButton);
+    });
+    root.querySelector('[data-geneo-shape-main]')?.addEventListener('click', () => activateGeneographPlacementTool('shape'));
 
     /*
       * Shapes dropdown.

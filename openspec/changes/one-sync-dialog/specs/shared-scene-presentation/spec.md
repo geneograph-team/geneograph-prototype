@@ -10,7 +10,7 @@ A sticky SHALL be able to link to a project note of the same project. The sticky
 - **AND** notes already on the board are skipped and selected, and archived notes can be added and stay visible
 
 #### Scenario: Add an existing note from the board
-- **WHEN** a user chooses Existing note… in the board toolbar's Notes & text menu and saves the note picker
+- **WHEN** a user chooses Existing note… in the board toolbar's Note menu and saves the note picker
 - **THEN** each newly checked note is added as a linked sticky in a grid around the viewport centre, in one Undo step, and the new stickies are selected
 - **AND** notes already on the board are shown as already added, are not part of the selection and cannot be unchecked there, and a board or note that is no longer available changes nothing
 

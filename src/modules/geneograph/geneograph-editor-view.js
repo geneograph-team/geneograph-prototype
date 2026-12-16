@@ -257,163 +257,7 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
     ].filter(Boolean).join(' ');
     geneoCanvasRuntime.suppressEdgeExpansion = true;
     const markup = () => `<section class="geneo-editor">
-      <div
-        class="geneo-editor-toolbar"
-        role="toolbar"
-        aria-label="${
-            escapeHtml(
-                geneoText('editor.geneographBoardTools')
-            )
-        }"
-        data-toolbar-density="expanded">
-
-        <div class="geneo-editor-toolbar-left">
-          <div
-            class="geneo-history-group"
-            role="group"
-            aria-label="${escapeHtml(geneoText('editor.history'))}">
-
-            <button
-              class="geneo-toolbar-button geneo-icon-button"
-              type="button"
-              data-geneo-undo
-              aria-label="${escapeHtml(geneoText('editor.undo'))}"
-              title="${escapeHtml(geneoText('editor.undo'))}"
-              ${
-                    geneoHistoryRuntime.undo.length
-                        ? ''
-                        : 'disabled'
-                }>
-
-              ${icon.undo}
-            </button>
-
-            <button
-              class="geneo-toolbar-button geneo-icon-button"
-              type="button"
-              data-geneo-redo
-              aria-label="${escapeHtml(geneoText('editor.redo'))}"
-              title="${escapeHtml(geneoText('editor.redo'))}"
-              ${
-                    geneoHistoryRuntime.redo.length
-                        ? ''
-                        : 'disabled'
-                }>
-
-              ${icon.redo}
-            </button>
-          </div>
-
-          <div
-            class="geneo-tool-group${['select', 'pan', 'pencil'].includes(state.geneoTool) ? '' : ' is-icon-only'}"
-            role="group"
-            aria-label="${
-                escapeHtml(geneoText('editor.workingMode'))
-            }">
-
-            ${
-                renderGeneoModeTool(
-                    'select',
-                    icon.cursorSelect,
-                    geneoText('editor.select')
-                )
-            }
-
-            ${
-                renderGeneoModeTool(
-                    'pan',
-                    icon.pan,
-                    geneoText('editor.pan')
-                )
-            }
-
-            ${
-                renderGeneoModeTool(
-                    'pencil',
-                    icon.edit,
-                    geneoText('editor.pencil')
-                )
-            }
-          </div>
-
-          ${renderGeneoConnectionSplitTool()}
-
-          <div
-            class="geneo-toolbar-objects"
-            aria-label="${
-                escapeHtml(geneoText('editor.addObjects'))
-            }">
-
-            ${
-                renderGeneoPersonSplitTool()
-            }
-
-            ${
-                renderGeneoToolbarObjectButton(
-                    'place',
-                    icon.mapPin,
-                    geneoText('node.place')
-                )
-            }
-
-            ${
-                renderGeneoToolbarObjectButton(
-                    'image',
-                    icon.image,
-                    geneoText('node.image')
-                )
-            }
-
-            ${
-                renderGeneoToolbarObjectButton(
-                    'panel',
-                    icon.panel,
-                    geneoText('node.panel')
-                )
-            }
-
-            ${renderGeneoContentSplitTool()}
-
-            ${renderGeneoShapeSplitTool()}
-          </div>
-        </div>
-
-        <div class="geneo-editor-toolbar-right">
-          ${renderGeneographSyncButton()}
-
-          <button
-            class="geneo-toolbar-button"
-            type="button"
-            data-geneo-toolbar-item="export"
-            data-geneo-export
-            aria-label="${
-                escapeHtml(geneoText('editor.exportBoard'))
-            }"
-            title="${
-                escapeHtml(geneoText('editor.exportBoard'))
-            }">
-
-            ${icon.export}
-            <span>${escapeHtml(geneoText('editor.export'))}</span>
-          </button>
-
-          <button
-            class="geneo-toolbar-button geneo-icon-button geneo-toolbar-overflow"
-            type="button"
-            data-geneo-toolbar-overflow
-            aria-label="${
-                escapeHtml(geneoText('editor.moreBoardTools'))
-            }"
-            title="${
-                escapeHtml(geneoText('editor.moreBoardTools'))
-            }"
-            aria-haspopup="menu"
-            aria-expanded="false">
-
-            ${icon.more}
-          </button>
-        </div>
-      </div>
+      ${renderGeneographEditorToolbar()}
         ${renderGeneoConnectionToolPanel()}
         ${renderGeneoCreationToolPanel('drawing')}
         ${renderGeneoCreationToolPanel('shape')}
@@ -834,7 +678,6 @@ function refreshGeneographToolChrome({ action = 'toolSwitch' } = {})
             return;
         }
         if (typeof geneoClearAlignmentGuides === 'function') geneoClearAlignmentGuides();
-        editor.querySelector('.geneo-tool-group')?.classList.toggle('is-icon-only', !['select', 'pan', 'pencil'].includes(state.geneoTool));
         for (const button of editor.querySelectorAll('[data-geneo-tool]'))
         {
             const active = button.dataset.geneoTool === state.geneoTool;
@@ -851,10 +694,10 @@ function refreshGeneographToolChrome({ action = 'toolSwitch' } = {})
         const connActive = state.geneoTool === 'connect';
         connSplit?.classList.toggle('active', connActive);
         connSplit?.querySelector('[data-geneo-connection-main]')?.setAttribute('aria-pressed', connActive ? 'true' : 'false');
-        const contentSplit = editor.querySelector('[data-tool-split="content"]');
-        const contentActive = ['sticky', 'text'].includes(state.geneoTool);
-        contentSplit?.classList.toggle('active', contentActive);
-        contentSplit?.querySelector('[data-geneo-content-main]')?.setAttribute('aria-pressed', contentActive ? 'true' : 'false');
+        const noteSplit = editor.querySelector('[data-tool-split="note"]');
+        const noteActive = state.geneoTool === 'sticky';
+        noteSplit?.classList.toggle('active', noteActive);
+        noteSplit?.querySelector('[data-geneo-note-main]')?.setAttribute('aria-pressed', noteActive ? 'true' : 'false');
         const shapeSplit = editor.querySelector('[data-tool-split="shape"]');
         const shapeActive = state.geneoTool === 'shape';
         shapeSplit?.classList.toggle('active', shapeActive);

@@ -309,13 +309,13 @@
     "shapeType": "Тип фигуры",
     "resetToDefault": "Сбросить к значениям по умолчанию",
     "closeSettings": "Закрыть настройки",
-    "notesText": "Заметки и текст",
-    "chooseContentType": "Выбрать тип содержимого",
+    "note": "Заметка",
+    "chooseNote": "Выбрать заметку",
+    "layoutTools": "Оформление",
     "chooseShape": "Выбрать фигуру",
     "select": "Выбор",
     "pan": "Перемещение",
-    "pencil": "Карандаш",
-    "connectionStyle": "Стиль связи",
+    "pencil": "Рисование",
     "shapeSettings": "Настройки фигуры",
     "drawingSettings": "Настройки рисования",
     "enterFullScreen": "Во весь экран",
@@ -325,7 +325,9 @@
     "objectActions": {
       "place": "Добавить место",
       "image": "Добавить изображение",
-      "panel": "Нарисовать панель"
+      "panel": "Нарисовать панель",
+      "text": "Добавить текст",
+      "sticky": "Добавить стикер"
     },
     "existingNote": "Существующая заметка…"
   },

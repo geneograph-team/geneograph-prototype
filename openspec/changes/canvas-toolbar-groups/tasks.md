@@ -1,0 +1,8 @@
+- [x] 1 Toolbar markup in four groups, owned by `geneograph-toolbar.js`
+- [x] 2 Note split with Sticky note and Existing note…; Text in the layout group
+- [x] 3 Flat button style, fixed mode tray, Sync count badge
+- [x] 4 Width fit at every width: labels by group, then groups into More; grouped More menu
+- [x] 5 Same split tools at every width; narrow-only variants and dead densities removed
+- [x] 6 New icons and a tooltip on every toolbar button
+- [x] 7 English and Russian strings, tour copy, focused test, design guide and source map
+- [ ] 8 Founder browser QA in English and Russian, both themes, 1920 to 390 px

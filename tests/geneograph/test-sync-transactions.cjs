@@ -421,10 +421,12 @@ if (typeof noteDisplayTitle !== 'function') globalThis.noteDisplayTitle = note =
     assert.equal(draft.recordFields.get('n-place').get('name'), 'board', 'A refresh keeps choices for fields that still differ');
 }
 `, context);
-// Editor toolbar mode buttons render their visible label from the caller's label.
+// Editor toolbar mode buttons are icons named by their tooltip and accessible name (#967).
 const editorCoreSource = geneographFiles.source('editor-core');
 const toolContext = vm.createContext({ state: { geneoTool: 'select' }, escapeHtml: String });
 vm.runInContext(editorCoreSource.slice(editorCoreSource.indexOf('function renderGeneoModeTool('),
     editorCoreSource.indexOf('function activateGeneographConnectionTool(')), toolContext);
-assert.match(toolContext.renderGeneoModeTool('select', '', 'Select'), /geneo-tool-label">\s*Select\s*</);
+const modeTool = toolContext.renderGeneoModeTool('select', '<svg></svg>', 'Select');
+assert.match(modeTool, /aria-label="Select" title="Select">/);
+assert.doesNotMatch(modeTool, /<span/);
 console.log('Sync automatic and explicit transfers, both field directions, preview and navigation parity, Cancel, stale rejection, rollback, exactly-once Apply and one Sync for people, places and notes passed.');
