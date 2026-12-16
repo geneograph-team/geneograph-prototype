@@ -2414,6 +2414,7 @@ function closeGeneoPaintPopover({ commit = false, restoreFocus = true } = {})
     // the editor and must not re-enter the old transaction.
     controller?.abort();
     popover.remove();
+    clearModalPopup(popover);
     opener?.setAttribute('aria-expanded', 'false');
     geneoPaintRuntime = createGeneoPaintRuntime();
     const changed = apply ? commitGeneoPaintDraft(draft, target) : false;
@@ -2628,7 +2629,9 @@ function openGeneoPaintPopover(reference, opener)
     wrapper.innerHTML = renderGeneoPaintPopover(target).trim();
     const popover = wrapper.firstElementChild;
     const draft = target.scope === 'draft-color';
-    (draft && modalBackdrop.contains(opener) ? modalBackdrop : document.body).appendChild(popover);
+    const inDialog = draft && modalBackdrop.contains(opener);
+    (inDialog ? modalBackdrop : document.body).appendChild(popover);
+    if (inDialog) setModalPopup({ element: popover, close: options => closeGeneoDraftColorPicker({ commit: false, ...options }) });
     const controller = new AbortController();
     geneoPaintRuntime.target = { scope: target.scope, id: target.id, property: target.property };
     geneoPaintRuntime.opener = opener;

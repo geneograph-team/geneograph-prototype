@@ -1027,7 +1027,7 @@ function geneoRenderReviewPersonPicker(modal, draft, person, mode, anchor, relat
         appPerf.span(trace, 'query', appPerf.now() - started);
         appPerf.count(trace, 'recordsMatched', candidates.length);
     }
-    openSinglePersonPicker({ parent: modal, anchor, candidates,
+    openSinglePersonPicker({ candidates,
         subtitle: geneoReviewDisplay(board ? 'Choose a board person to link to {name} in Family Tree.' : 'Choose a Family Tree person to link to {name}.',
             { name: board ? personDisplayName(getPerson(draft.choices.get(person.id))) : geneoPersonDisplayName(person) }),
         onSelect: id =>
@@ -1128,6 +1128,7 @@ function openGeneographTreeImportBody(options)
         <footer class="modal-footer"><span class="gr-selected-count" data-gr-selected hidden></span><button type="button" class="gr-footer-summary gr-text" data-gr-summary aria-controls="grSelectedChanges" aria-expanded="false" title="${escapeHtml(geneoReviewDisplay('Show selected changes'))}"></button><button type="button" class="button secondary" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button primary" type="button" data-gr-next>${escapeHtml(geneoReviewDisplay('Apply changes'))}</button></footer></div>`);
     const modal = modalBackdrop.querySelector('.geneo-family-review');
     modalBackdrop.beforeClose = () => { geneoTreeImportDraft?.applyAbort?.abort(); };
+    modalBackdrop.onCleanup = () => { geneoTreeImportDraft = null; };
     modal.addEventListener('click', event =>
     {
         const draft = geneoTreeImportDraft;

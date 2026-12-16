@@ -56,7 +56,7 @@ function renderGeneographPersonModal(
     const surnameField = relative ? suggestedRelativeSurnameField(relative.type, category, anchorNames) : '';
     if (surnameField) displayNames.last = cleanEditFieldValue(anchorNames[surnameField]);
     const relativeConfiguration = editing ? '' : renderGeneoRelativeConfiguration(relative);
-    return `<div class="modal add-person-modal geneo-person-modal" role="dialog" aria-modal="true" aria-labelledby="geneoPersonModalTitle">
+    return `<div class="modal add-person-modal geneo-person-modal" data-modal-keep-on-backdrop role="dialog" aria-modal="true" aria-labelledby="geneoPersonModalTitle">
         <div class="modal-header add-person-header">
           <div class="add-person-icon" aria-hidden="true">
             ${icon.people}

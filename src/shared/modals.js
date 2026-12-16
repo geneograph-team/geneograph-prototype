@@ -1,4 +1,15 @@
-// Modal dialogs: focus trap, inert background, nested modals, rendered id checks and the person-photo discard confirm.
+// Modal dialogs: focus trap, inert background, nested modals and rendered id checks.
+//
+// Code that opens a dialog owns its lifecycle through modalBackdrop hooks, which
+// reset whenever the dialog's content is replaced and travel with nested frames:
+// - beforeClose(): return false to keep the dialog open (skipped with force);
+// - onCleanup(options): tidy up the opener's state as the content closes; it may
+//   return a function to run once the dialog has gone;
+// - afterClose(): runs after a real close, not when a nested frame returns.
+// A popup opened over a dialog (a date editor, a color picker) registers with
+// setModalPopup; an overlay confirm appended to the page carries
+// data-modal-overlay, and its data-modal-overlay-cancel button answers Escape.
+// A dialog marked data-modal-keep-on-backdrop is not closed by the backdrop.
 
 const INTENTIONAL_BACKDROP_DRAG_THRESHOLD = 6;
 
@@ -167,6 +178,31 @@ function bindIntentionalBackdropDismiss(
 }
 
 let modalBackdropDismissBinding = null;
+let modalPopup = null;
+
+// popup: { element, close(options), ownsKeys }. With ownsKeys, keys inside the
+// popup's element skip the dialog's focus trap; Escape always closes the popup.
+function setModalPopup(popup)
+{
+    modalPopup = popup;
+}
+
+function clearModalPopup(element)
+{
+    if (modalPopup?.element === element) modalPopup = null;
+}
+
+function closeModalPopup(options = {})
+{
+    const popup = modalPopup;
+    modalPopup = null;
+    popup?.close(options);
+}
+
+function dismissModalFromBackdrop()
+{
+    if (!modalBackdrop.querySelector('[data-modal-keep-on-backdrop]')) closeModal();
+}
 
 let modalReturnFocus = null;
 
@@ -222,37 +258,32 @@ function handleModalKeydown(
         return;
     }
 
-    if (event.key === 'Escape' && modalBackdrop.querySelector('.geneo-paint-popover[data-geneo-paint-scope="draft-color"]'))
-    {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        closeGeneoDraftColorPicker({ commit: false });
-        return;
-    }
-
-    if (genealogyDatePopover)
+    if (modalPopup)
     {
         if (event.key === 'Escape')
         {
-            event.preventDefault(); event.stopImmediatePropagation(); closeGenealogyDateEditor();
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            closeModalPopup();
+            return;
         }
-        if (genealogyDatePopover?.contains(event.target) || event.key === 'Escape') return;
+        if (modalPopup.ownsKeys && modalPopup.element?.contains(event.target)) return;
     }
 
     if (event.key === 'Escape')
     {
-        const addPersonDiscard = document.getElementById('addPersonDiscardOverlay');
-        if (addPersonDiscard)
+        const overlayCancel = document.querySelector('[data-modal-overlay] [data-modal-overlay-cancel]');
+        if (overlayCancel)
         {
             event.preventDefault();
             event.stopImmediatePropagation();
-            addPersonDiscard.querySelector('[data-add-person-continue-editing]')?.click();
+            overlayCancel.click();
             return;
         }
 
         const activeMenu = document.getElementById('projectMenu')
             || document.getElementById('relativePopover')
-            || document.querySelector('.menu-popover, .manage-relative-menu, [data-place-duplicate-menu]');
+            || document.querySelector('.menu-popover');
         if (activeMenu)
         {
             event.preventDefault();
@@ -505,6 +536,7 @@ function openNestedModal(html)
     nestedModalFrames.push({
         content,
         beforeClose: modalBackdrop.beforeClose,
+        onCleanup: modalBackdrop.onCleanup,
         afterClose: modalBackdrop.afterClose,
         activeElement,
         scrolled
@@ -527,12 +559,13 @@ function restoreNestedModalFrame()
     modalBackdrop.appendChild(frame.content);
     frame.scrolled.forEach(([element, top]) => { element.scrollTop = top; });
     modalBackdrop.beforeClose = frame.beforeClose || null;
+    modalBackdrop.onCleanup = frame.onCleanup || null;
     modalBackdrop.afterClose = frame.afterClose || null;
 
     modalBackdropDismissBinding =
         bindIntentionalBackdropDismiss(
             modalBackdrop,
-            () => { if (!modalBackdrop.querySelector('.add-person-modal')) closeModal(); }
+            dismissModalFromBackdrop
         );
 
     requestAnimationFrame(() =>
@@ -606,11 +639,11 @@ function openModal(
         true
     );
 
-    if (modalBackdrop.querySelector('.geneo-paint-popover[data-geneo-paint-scope="draft-color"]'))
-        closeGeneoDraftColorPicker({ commit: false, restoreFocus: false });
+    closeModalPopup({ restoreFocus: false });
     modalBackdrop.innerHTML =
         html;
     modalBackdrop.beforeClose = null;
+    modalBackdrop.onCleanup = null;
     modalBackdrop.afterClose = null;
 
     normalizeRenderedSemanticAttributes(
@@ -649,7 +682,7 @@ function openModal(
     modalBackdropDismissBinding =
         bindIntentionalBackdropDismiss(
             modalBackdrop,
-            () => { if (!modalBackdrop.querySelector('.add-person-modal')) closeModal(); }
+            dismissModalFromBackdrop
         );
 
     document.addEventListener(
@@ -675,166 +708,24 @@ function openModal(
     });
 }
 
-function openPersonPhotoDiscardConfirm()
-{
-    if (
-        document.getElementById(
-            'personPhotoDiscardOverlay'
-        )
-    )
-    {
-        return;
-    }
-
-    const overlay =
-        document.createElement('div');
-
-    overlay.className =
-        'add-person-mini-backdrop';
-
-    overlay.id =
-        'personPhotoDiscardOverlay';
-
-    overlay.innerHTML = `
-        <div class="add-person-mini-card" role="alertdialog" aria-modal="true" aria-labelledby="personPhotoDiscardTitle">
-          <div class="add-person-mini-head">
-            <div>
-              <h3 id="personPhotoDiscardTitle">${escapeHtml(peopleText('editor.photoDiscardTitle'))}</h3>
-              <p>${escapeHtml(peopleText('editor.photoDiscardBody'))}</p>
-            </div>
-          </div>
-
-          <div class="add-person-mini-footer">
-            <button class="button secondary" type="button" data-person-photo-continue-editing>${escapeHtml(peopleText('editor.continueEditing'))}</button>
-            <button class="button danger" type="button" data-person-photo-discard>${escapeHtml(peopleText('editor.discardChanges'))}</button>
-          </div>
-        </div>
-      `;
-
-    let backdropDismissBinding = null;
-
-    const removeOverlay = () =>
-    {
-        backdropDismissBinding?.destroy();
-        backdropDismissBinding = null;
-        overlay.remove();
-    };
-
-    document.body.appendChild(overlay);
-
-    backdropDismissBinding =
-        bindIntentionalBackdropDismiss(
-            overlay,
-            removeOverlay
-        );
-
-    overlay
-        .querySelector(
-            '[data-person-photo-continue-editing]'
-        )
-        ?.addEventListener(
-            'click',
-            removeOverlay
-        );
-
-    overlay
-        .querySelector(
-            '[data-person-photo-discard]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                removeOverlay();
-                resetPersonPhotoPickerState();
-                closeModal({
-                    force: true
-                });
-            }
-        );
-
-    overlay
-        .querySelector(
-            '[data-person-photo-continue-editing]'
-        )
-        ?.focus();
-}
-
 function closeModal(options = {})
 {
     if (!options?.force && modalBackdrop.beforeClose?.() === false) return;
-    if (modalBackdrop.querySelector('.geneo-paint-popover[data-geneo-paint-scope="draft-color"]'))
-        closeGeneoDraftColorPicker({ commit: false, restoreFocus: false });
-    if (genealogyDatePopover) closeGenealogyDateEditor();
+    closeModalPopup({ restoreFocus: false });
     modalBackdrop.beforeClose = null;
-    if (document.querySelector('[data-place-duplicate-menu]'))
-    {
-        closeMenu();
-    }
-    const {
-        force = false,
-        preservePlaceEditor = false,
-        escapeDismissed = false
-    } = options || {};
-
-    const returnToPlaceEditor = Boolean(
-        !force
-        && placeEditorDraft
-        && modalBackdrop.querySelector('[data-place-delete-confirm][data-return-to-place-editor]')
-    );
-    if (returnToPlaceEditor)
-    {
-        openPlaceModal(placeEditorDraft.placeId, { draft: placeEditorDraft });
-        return;
-    }
-    const closingPlaceEditor = Boolean(
-        placeEditorDraft
-        && modalBackdrop.querySelector('[data-place-editor]')
-    );
-    const cancelledPlaceEditorCompletion =
-        closingPlaceEditor
-        && !force
-        && !preservePlaceEditor
-            ? placeEditorCompletion
-            : null;
-    const closingPersonPhotoPicker = Boolean(
-        state.personPhotoPicker?.open
-        && modalBackdrop.querySelector('[data-person-photo-picker]')
-    );
-    const closingGeneographImagePicker = Boolean(
-        state.geneoImagePicker?.open
-        && modalBackdrop.querySelector('[data-geneo-image-picker]')
-    );
-    if (closingPersonPhotoPicker && state.personPhotoPicker.dirty && !force)
-    {
-        openPersonPhotoDiscardConfirm();
-        return;
-    }
-    if (closingPersonPhotoPicker) resetPersonPhotoPickerState();
-    if (closingGeneographImagePicker)
-    {
-        resetGeneographImagePickerState();
-    }
-    if (
-        closingPlaceEditor
-        && !preservePlaceEditor
-    )
-    {
-        resetPlaceEditorDraft();
-    }
+    const cleanup = modalBackdrop.onCleanup;
+    modalBackdrop.onCleanup = null;
+    const afterCleanup = cleanup?.(options || {});
     const afterClose = modalBackdrop.afterClose;
     modalBackdrop.afterClose = null;
     if (nestedModalFrames.length)
     {
         restoreNestedModalFrame();
-        cancelledPlaceEditorCompletion?.onCancel?.();
+        afterCleanup?.();
         return;
     }
 
-    nestedModalFrames.length = 0;
-    document.getElementById('personPhotoDiscardOverlay')?.remove();
-    document.getElementById('addPersonMiniOverlay')?.remove();
-    document.getElementById('addPersonDiscardOverlay')?.remove();
+    document.querySelectorAll('[data-modal-overlay]').forEach(overlay => overlay.remove());
 
     modalBackdropDismissBinding?.destroy();
     modalBackdropDismissBinding = null;
@@ -842,7 +733,6 @@ function closeModal(options = {})
     modalBackdrop.classList.remove('open');
     modalBackdrop.setAttribute('aria-hidden', 'true');
     modalBackdrop.removeAttribute('tabindex');
-    if (modalBackdrop.querySelector('.geneo-family-review')) geneoTreeImportDraft = null;
     modalBackdrop.innerHTML = '';
 
     document.removeEventListener(
@@ -857,7 +747,7 @@ function closeModal(options = {})
 
     const returnTarget = modalReturnFocus;
     modalReturnFocus = null;
-    if (escapeDismissed) suppressSplitFocusAfterEscape(returnTarget);
+    if (options?.escapeDismissed) suppressSplitFocusAfterEscape(returnTarget);
 
     requestAnimationFrame(
         () =>
@@ -873,9 +763,7 @@ function closeModal(options = {})
             else if (state.activeModule === 'Albums') albumsKeyboardReady();
             else if (typeof archiveKeyboardReady === 'function') archiveKeyboardReady();
 
-            cancelledPlaceEditorCompletion
-                ?.onCancel
-                ?.();
+            afterCleanup?.();
         }
     );
 }

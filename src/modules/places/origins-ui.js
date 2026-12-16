@@ -320,8 +320,6 @@ function bindPlacesOriginsControls(root)
     {
         const projectId = currentProjectId();
         openSinglePersonPicker({
-            parent: document.body,
-            anchor: event.currentTarget,
             subtitle: placesText('origins.focus.pickerSubtitle'),
             candidates: placesOriginsPersonCandidates(projectId),
             onSelect: id =>

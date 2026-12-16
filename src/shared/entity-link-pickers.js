@@ -32,13 +32,12 @@ function openSinglePersonPicker(options)
 
 const SINGLE_PERSON_PICKER_PAGE_SIZE = 50;
 
-function openSinglePersonPickerWithDiagnosticsBody({ parent, anchor, subtitle, candidates, onSelect })
+// Opens over the dialog that is open, if any, and returns to it when closed.
+function openSinglePersonPickerWithDiagnosticsBody({ subtitle, candidates, onSelect })
 {
-    const dialog = document.createElement('dialog');
-    dialog.className = 'modal photo-people-modal notes-people-modal single-person-picker';
-    dialog.setAttribute('aria-labelledby', 'singlePersonPickerTitle');
-    dialog.innerHTML = `<header class="modal-header"><div><h2 id="singlePersonPickerTitle">${escapeHtml(i18nT('shared:linkModals.selectPerson'))}</h2>
-        <p data-user-content>${escapeHtml(subtitle)}</p></div><button type="button" class="close-button" data-single-person-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></header>
+    openNestedModal(`<div class="modal photo-people-modal notes-people-modal single-person-picker" role="dialog" aria-modal="true"
+        aria-labelledby="singlePersonPickerTitle"><header class="modal-header"><div><h2 id="singlePersonPickerTitle">${escapeHtml(i18nT('shared:linkModals.selectPerson'))}</h2>
+        <p data-user-content>${escapeHtml(subtitle)}</p></div><button type="button" class="close-button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></header>
         <div class="photo-people-body"><div class="notes-person-search-column">
             <label class="field photo-people-search-field"><span class="search-input">${icon.search}
                 <input type="search" aria-label="${escapeHtml(i18nT('shared:linkModals.searchByNameDatePlace'))}" autocomplete="off" placeholder="${escapeHtml(i18nT('shared:linkModals.searchByNameDatePlace'))}"></span></label>
@@ -49,8 +48,9 @@ function openSinglePersonPickerWithDiagnosticsBody({ parent, anchor, subtitle, c
               <button type="button" class="button secondary" data-single-person-page="1">${escapeHtml(i18nT('shared:picker.nextPage'))}</button>
             </div></section>
         </div></div>
-        <footer class="modal-footer"><button type="button" class="button secondary" data-single-person-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
-            <button type="button" class="button primary" data-single-person-select disabled>${escapeHtml(i18nT('shared:linkModals.selectPerson'))}</button></footer>`;
+        <footer class="modal-footer"><button type="button" class="button secondary" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+            <button type="button" class="button primary" data-single-person-select disabled>${escapeHtml(i18nT('shared:linkModals.selectPerson'))}</button></footer></div>`);
+    const dialog = modalBackdrop.querySelector('.single-person-picker');
 
     const search = dialog.querySelector('input[type="search"]');
     const results = dialog.querySelector('[data-single-person-results]');
@@ -135,23 +135,15 @@ function openSinglePersonPickerWithDiagnosticsBody({ parent, anchor, subtitle, c
         selected = event.target.value;
         select.disabled = !selected;
     });
-    dialog.addEventListener('click', event => event.stopPropagation());
-    dialog.addEventListener('keydown', event => event.stopPropagation());
-    dialog.querySelectorAll('[data-single-person-close]').forEach(button => button.addEventListener('click', () => dialog.close()));
-    select.addEventListener('click', () => { if (selected) dialog.close('select'); });
-    dialog.addEventListener('close', () =>
+    select.addEventListener('click', () =>
     {
-        dialog.remove();
-        if (!parent.isConnected) return;
-        anchor?.focus({ preventScroll: true });
-        if (dialog.returnValue !== 'select' || !selected) return;
+        if (!selected) return;
+        closeModal();
         if (typeof appPerf !== 'undefined' && appPerf.enabled(state.activeModule))
             appPerf.run(state.activeModule, 'selection', () => onSelect(selected));
         else onSelect(selected);
-    }, { once: true });
+    });
     render();
-    parent.append(dialog);
-    dialog.showModal();
     search.focus();
 }
 

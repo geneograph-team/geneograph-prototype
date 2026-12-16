@@ -15,10 +15,11 @@ function openAddPersonDiscardConfirm(onDiscard)
     const overlay = document.createElement('div');
     overlay.id = 'addPersonDiscardOverlay';
     overlay.className = 'add-person-mini-backdrop';
+    overlay.dataset.modalOverlay = '';
     overlay.innerHTML = `<div class="add-person-mini-card" role="alertdialog" aria-modal="true" aria-labelledby="addPersonDiscardTitle">
         <div class="add-person-mini-head"><div><h3 id="addPersonDiscardTitle">${escapeHtml(peopleText('editor.discardTitle'))}</h3>
         <p>${escapeHtml(peopleText('editor.discardBody'))}</p></div></div>
-        <div class="add-person-mini-footer"><button class="button secondary" type="button" data-add-person-continue-editing>${escapeHtml(peopleText('editor.continueEditing'))}</button>
+        <div class="add-person-mini-footer"><button class="button secondary" type="button" data-add-person-continue-editing data-modal-overlay-cancel>${escapeHtml(peopleText('editor.continueEditing'))}</button>
         <button class="button danger" type="button" data-add-person-discard>${escapeHtml(peopleText('editor.discardChanges'))}</button></div></div>`;
     const returnFocus = document.activeElement;
     document.body.appendChild(overlay);
@@ -130,7 +131,7 @@ function openAddPersonModal(options = {})
             cleanEditFieldValue(surnameAnchor.names?.[surnameField])).displayedValue
         : '';
 
-    openModal(`<div class="modal add-person-modal" role="dialog" aria-modal="true" aria-labelledby="addPersonTitle">
+    openModal(`<div class="modal add-person-modal" data-modal-keep-on-backdrop role="dialog" aria-modal="true" aria-labelledby="addPersonTitle">
         <div class="modal-header add-person-header"><div class="add-person-icon">${icon.people}</div><div><h2 id="addPersonTitle">${escapeHtml(modalTitle)}</h2><p${isEditMode ? ' data-user-content' : ''}>${escapeHtml(modalSubtitle)}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button></div>
         <div class="modal-body add-person-grid">
           <div class="form-grid">

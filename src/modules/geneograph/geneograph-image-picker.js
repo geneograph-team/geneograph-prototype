@@ -1001,6 +1001,7 @@ function applyGeneographImagePickerSelection()
 
 function bindGeneographImagePickerModal()
 {
+    modalBackdrop.onCleanup = resetGeneographImagePickerState;
     if (state.geneoImagePicker.mode === 'avatar')
     {
         modalBackdrop.querySelectorAll('[data-geneo-avatar-cancel]').forEach(button =>
@@ -1327,6 +1328,7 @@ function renderGeneographAvatarAdjustModal()
 
 function bindGeneographAvatarAdjustModal()
 {
+    modalBackdrop.onCleanup = resetGeneographImagePickerState;
     const root = modalBackdrop.querySelector('[data-geneo-avatar-adjust]');
     if (!root) return;
     bindFaceRegionSelector(root,

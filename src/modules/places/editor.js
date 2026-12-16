@@ -1798,6 +1798,15 @@ function openPlaceModal(
         )
     );
 
+    // Closing the editor drops its draft unless the caller keeps it, and a
+    // cancelled close tells the code that asked for the place.
+    modalBackdrop.onCleanup = ({ force = false, preservePlaceEditor = false }) =>
+    {
+        if (preservePlaceEditor) return null;
+        const completion = force ? null : placeEditorCompletion;
+        resetPlaceEditorDraft();
+        return completion?.onCancel ? () => completion.onCancel() : null;
+    };
     bindPlaceEditor();
 }
 
@@ -1834,6 +1843,13 @@ function openDeletePlaceModal(placeId, { returnToEditor = false, unlinkedOnly = 
           <ul><li>${text('links')}</li><li>${text('recordsRemain')}</li><li>${text('mentions')}</li></ul></div>
         <div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
           <button class="button danger" type="button" data-confirm-delete-place>${escapeHtml(i18nT('common:delete.confirm'))}</button></div></div>`);
+    // Cancelling a delete started in the editor goes back to the editor.
+    if (returnAttribute) modalBackdrop.beforeClose = () =>
+    {
+        if (!placeEditorDraft) return true;
+        openPlaceModal(placeEditorDraft.placeId, { draft: placeEditorDraft });
+        return false;
+    };
     modalBackdrop.querySelector('[data-confirm-delete-place]')?.addEventListener('click', () =>
     {
         if (!deleteSavedPlace(placeId, { unlinkedOnly, projectId }))

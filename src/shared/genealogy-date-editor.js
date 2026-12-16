@@ -1,5 +1,6 @@
 function closeGenealogyDateEditor()
 {
+    clearModalPopup(genealogyDatePopover);
     genealogyDatePopover?.remove();
     genealogyDatePopover = null;
     document.querySelectorAll('[data-genealogy-date-details][aria-expanded="true"]').forEach(button => button.setAttribute('aria-expanded', 'false'));
@@ -81,6 +82,7 @@ function openGenealogyDateEditor(anchor, fieldId)
         <div class="genealogy-date-actions"><button class="button secondary" type="button" data-date-clear>${escapeHtml(i18nT('shared:dates.clear', { defaultValue: 'Clear' }))}</button><button class="button secondary" type="button" data-genealogy-date-close>${escapeHtml(i18nT('common:actions.cancel', { defaultValue: 'Cancel' }))}</button><button class="button primary" type="button" data-genealogy-date-apply>${escapeHtml(i18nT('shared:dates.apply', { defaultValue: 'Apply' }))}</button></div>`;
     document.body.appendChild(popover);
     genealogyDatePopover = popover;
+    setModalPopup({ element: popover, ownsKeys: true, close: closeGenealogyDateEditor });
     let last = 'smart';
     const get = name => popover.querySelector(`[data-editor-${name}]`);
     const read = () => ({ calendar: get('calendar').value, ...Object.fromEntries(['day', 'month', 'year', 'day2', 'month2', 'year2'].map(key => [key, get(key).value.trim()])) });
