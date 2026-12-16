@@ -185,7 +185,7 @@ treeChild.names.first = 'Tree value';
 explicit.board.diagram.families[0].children[0].parentChildTypes[explicit.parent.id] = 'Adoptive';
 draft = geneoTreeImportDraft = geneoReviewDraft(explicit.board, explicit.child.id);
 const fields = geneoTreeImportPreview(draft).relationshipFields.get(relation.id);
-const parentage = fields.find(field => field.label === 'Parentage type');
+const parentage = fields.find(field => field.label === 'parentageType');
 assert.ok(parentage);
 before = snapshot();
 for (const direction of ['board', 'tree'])

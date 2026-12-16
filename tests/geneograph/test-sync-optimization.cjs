@@ -263,7 +263,7 @@ const fieldDraft = geneoTreeImportDraft = geneoReviewDraft(hdBoard, bp1.id);
 const partnerBoardRel = fieldDraft.relations.find(r => r.familyId === p2Rel.familyId);
 assert.ok(partnerBoardRel);
 const relPreview = geneoTreeImportPreview(fieldDraft);
-const marrDateField = (relPreview.relationshipFields.get(partnerBoardRel.id) || []).find(f => f.label === 'Date');
+const marrDateField = (relPreview.relationshipFields.get(partnerBoardRel.id) || []).find(f => f.label === 'date');
 assert.ok(marrDateField);
 fieldDraft.relationshipFields.set(partnerBoardRel.id, new Map([[marrDateField.key, 'board']]));
 const fieldPlan = geneoTreeImportPreview(fieldDraft);

@@ -5,7 +5,7 @@
    Undo step. Records are read live; each linked one keeps the signature it had
    when the review read it, and Apply refuses a record that changed since. */
 
-const GENEO_SYNC_STALE = 'A reviewed record changed. Refresh the review to keep your choices and compare the latest values.';
+const GENEO_SYNC_STALE = 'aReviewedRecordChangedRefreshThe';
 
 // Place cards, and stickies that are linked or could be saved as a note.
 function geneoSyncRecordIds(board)
@@ -92,12 +92,12 @@ function geneoSyncRecordValues(item, field)
 function geneoSyncRecordStatus(draft, item, plan)
 {
     if (plan.errors.some(error => error.recordId === item.id))
-        return { key: 'conflicts', label: 'Needs resolution', icon: icon.warning };
-    if (!item.linked) return { key: 'unlinked', label: item.refLinked ? 'Unavailable' : 'Not linked', icon: item.type === 'place' ? icon.mapPin : icon.note };
+        return { key: 'conflicts', label: 'needsResolution', icon: icon.warning };
+    if (!item.linked) return { key: 'unlinked', label: item.refLinked ? 'unavailable' : 'notLinked', icon: item.type === 'place' ? icon.mapPin : icon.note };
     const choices = draft.recordFields.get(item.id);
-    if (item.differences.some(field => !choices?.has(field))) return { key: 'differences', label: 'Differences to review', icon: icon.checklist };
-    if (choices?.size) return { key: 'staged', label: 'Changes selected', icon: icon.checklist };
-    return { key: 'linked', label: 'No changes', icon: icon.check };
+    if (item.differences.some(field => !choices?.has(field))) return { key: 'differences', label: 'differencesToReview', icon: icon.checklist };
+    if (choices?.size) return { key: 'staged', label: 'changesSelected', icon: icon.checklist };
+    return { key: 'linked', label: 'noChanges', icon: icon.check };
 }
 
 function geneoPlaceSyncPatches({ node, resolved }, toProject, toCanvas)
@@ -167,7 +167,7 @@ function stageGeneoSyncRecordPreview(previewBuild)
         if (!choices?.size) continue;
         if (!item.linked || geneoSyncRecordSignature(item) !== draft.recordSignatures?.get(item.id))
         {
-            result.errors.push({ message: geneoReviewDisplay(GENEO_SYNC_STALE), code: GENEO_SYNC_STALE, personId: '', relationId: '', recordId: item.id });
+            result.errors.push({ message: geneoReviewText(GENEO_SYNC_STALE), code: GENEO_SYNC_STALE, personId: '', relationId: '', recordId: item.id });
             continue;
         }
         const chosen = direction => item.differences.filter(field => choices.get(field) === direction);
@@ -266,7 +266,7 @@ function geneoSyncRecordDetail(draft, item, plan)
 // empty value never replaces a filled one.
 function geneoSyncRecordFills(item)
 {
-    const empty = geneoReviewDisplay('Empty');
+    const empty = geneoReviewText('empty');
     const values = item.differences.map(field => geneoSyncRecordValues(item, field));
     return { canvasEnabled: values.some(([, project]) => project !== empty), projectEnabled: values.some(([canvas]) => canvas !== empty) };
 }

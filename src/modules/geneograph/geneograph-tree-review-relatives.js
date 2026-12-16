@@ -78,7 +78,7 @@ function geneoReviewRelativeMatchLine(draft, relation, personId, automaticMatch)
         const duplicate = geneoReviewDuplicate(draft, personId, tree.id);
         return `<p class="gr-relation-match">${escapeHtml(geneoText('sync.inTreeAs'))} <strong>${escapeHtml(personDisplayName(tree))}</strong>
             ${button('data-gr-relative-search', 'sync.changeMatch')}${button('data-gr-relative-create', 'sync.newPerson')}
-            ${duplicate ? `<button type="button" class="gr-text" data-gr-locate="${escapeHtml(duplicate.id)}">${escapeHtml(geneoReviewDisplay('Locate existing'))}</button>` : ''}</p>`;
+            ${duplicate ? `<button type="button" class="gr-text" data-gr-locate="${escapeHtml(duplicate.id)}">${escapeHtml(geneoReviewText('locateExisting'))}</button>` : ''}</p>`;
     }
     if (target === 'create') return `<p class="gr-relation-match">${escapeHtml(geneoText('sync.asNewPerson'))} ${button('data-gr-relative-search', 'sync.useExisting')}</p>`;
     const tied = automaticMatch(personId)?.tied;
@@ -90,10 +90,10 @@ function geneoReviewRelationshipNotice(fields)
 {
     const unavailable = fields.filter(field => field.boardBlocked && field.treeBlocked);
     if (!unavailable.length) return '';
-    return `<aside class="gr-relation-notice"><strong>${escapeHtml(geneoReviewDisplay('Review in the original record'))}</strong>
-        ${[...new Set(unavailable.map(field => field.reason).filter(Boolean))].map(reason => `<p>${escapeHtml(geneoReviewDisplay(reason))}</p>`).join('')}
-        <ul>${unavailable.map(field => `<li>${escapeHtml(field.displayLabel || [field.context, geneoReviewDisplay(field.label)].filter(Boolean).join(' · '))}
-            <span>${escapeHtml(geneoReviewDisplay('On board'))}: ${escapeHtml(field.boardText)} · ${escapeHtml(geneoReviewDisplay('Family Tree'))}: ${escapeHtml(field.treeText)}</span></li>`).join('')}</ul></aside>`;
+    return `<aside class="gr-relation-notice"><strong>${escapeHtml(geneoReviewText('reviewInTheOriginalRecord'))}</strong>
+        ${[...new Set(unavailable.map(field => field.reason).filter(Boolean))].map(reason => `<p>${escapeHtml(geneoReviewText(reason))}</p>`).join('')}
+        <ul>${unavailable.map(field => `<li>${escapeHtml(field.displayLabel || [field.context, geneoReviewText(field.label)].filter(Boolean).join(' · '))}
+            <span>${escapeHtml(geneoReviewText('onBoard'))}: ${escapeHtml(field.boardText)} · ${escapeHtml(geneoReviewText('familyTree'))}: ${escapeHtml(field.treeText)}</span></li>`).join('')}</ul></aside>`;
 }
 
 // Family relationships: one row per relative. Details that differ show as
@@ -106,7 +106,7 @@ function geneoReviewRelations(draft, person, plan, shown = null)
     const personRelations = plan.index?.relationsByPerson ? (plan.index.relationsByPerson.get(person.id) || []) : plan.relations;
     const errorRelationIds = plan.index?.errorRelationIds;
     const relations = personRelations.filter(relation => relation.ids.includes(person.id) && !geneoReviewAutomaticParentLink(draft, relation, person.id)
-        && (plan.statuses.get(relation.id) !== 'Same relationship' || (errorRelationIds ? errorRelationIds.has(relation.id) : plan.errors.some(error => error.relationId === relation.id)))
+        && (plan.statuses.get(relation.id) !== 'sameRelationship' || (errorRelationIds ? errorRelationIds.has(relation.id) : plan.errors.some(error => error.relationId === relation.id)))
         && !shown?.has(relation.id));
     for (const relation of relations) shown?.add(relation.id);
     if (!relations.length) return '';
@@ -121,37 +121,37 @@ function geneoReviewRelations(draft, person, plan, shown = null)
     const rows = [...relations].sort((a, b) => order(a) - order(b)).map(relation =>
     {
         const subjects = geneoReviewRelationSubjects(relation, person.id);
-        const group = ['Parents', 'Partners', 'Children', 'Siblings'][order(relation)];
+        const group = ['parents', 'partners', 'children', 'siblings'][order(relation)];
         const choice = draft.relationChoices.get(relation.id);
         const sourceType = geneoReviewRelationType(draft, relation, choice || (relation.origin === 'tree' ? 'tree' : 'board'));
         const proposedType = draft.transferTypes?.get(relation.id) ?? sourceType;
         const status = plan.statuses.get(relation.id);
         const parentFamilies = relation.origin !== 'tree' && relation.type === 'child' ? geneoReviewTreeFamilyCandidates(draft, relation) : [];
         const error = plan.index?.errorsByRelation ? plan.index.errorsByRelation.get(relation.id) : plan.errors.find(item => item.relationId === relation.id);
-        const title = subjects.map(id => geneoPersonDisplayName(geneoReviewPersonById(draft, id))).join(` ${geneoReviewDisplay('and')} `);
+        const title = subjects.map(id => geneoPersonDisplayName(geneoReviewPersonById(draft, id))).join(` ${geneoReviewText('and')} `);
         const first = geneoReviewPersonById(draft, subjects[0]);
         const gender = first?.gender;
-        const role = { Parents: gender === 'female' ? 'Mother' : gender === 'male' ? 'Father' : 'Parent', Partners: 'Partner', Children: 'Child', Siblings: 'Sibling' }[group];
+        const role = { parents: gender === 'female' ? 'mother' : gender === 'male' ? 'father' : 'parent', partners: 'partner', children: 'child', siblings: 'sibling' }[group];
         const dates = subjects.length === 1 ? geneoPersonLifeDates(first) : '';
         const head = (sub, action = '') => `<div class="gr-relation-head">${geneoReviewAvatar(first, true)}<span class="gr-relation-name"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(sub)}</small></span>${action}</div>`;
         const fields = plan.relationshipFields.get(relation.id);
         if (fields)
         {
             const choices = draft.relationshipFields.get(relation.id);
-            return `<article class="gr-relation" data-gr-record-row="${escapeHtml(relation.id)}">${head([geneoReviewDisplay(role), geneoText('sync.detailsDiffer')].join(' · '))}
-                ${!fields.length && status !== 'Same relationship' ? `<p class="gr-muted">${escapeHtml(geneoReviewDisplay(status))}</p>` : ''}
+            return `<article class="gr-relation" data-gr-record-row="${escapeHtml(relation.id)}">${head([geneoReviewText(role), geneoText('sync.detailsDiffer')].join(' · '))}
+                ${!fields.length && status !== 'sameRelationship' ? `<p class="gr-muted">${escapeHtml(geneoReviewText(status))}</p>` : ''}
                 <div class="gr-relation-fields">${fields.filter(field => !field.boardBlocked || !field.treeBlocked).map(field =>
                 {
-                    const label = field.displayLabel || [field.context, geneoReviewDisplay(field.label)].filter(Boolean).join(' · ');
+                    const label = field.displayLabel || [field.context, geneoReviewText(field.label)].filter(Boolean).join(' · ');
                     return geneoReviewComparisonRow(label, field.boardText, field.treeText, choices?.get(field.key),
                         `data-gr-relationship-field="${escapeHtml(field.key)}" data-gr-relationship-id="${escapeHtml(relation.id)}"`, field);
                 }).join('')}</div>
                 ${geneoReviewRelationshipNotice(fields)}
-                ${error ? `<p class="gr-error">${escapeHtml(error.message)}</p><button type="button" class="gr-text" data-gr-clear-relationship-fields="${escapeHtml(relation.id)}">${escapeHtml(geneoReviewDisplay('Clear selected changes'))}</button>` : ''}</article>`;
+                ${error ? `<p class="gr-error">${escapeHtml(error.message)}</p><button type="button" class="gr-text" data-gr-clear-relationship-fields="${escapeHtml(relation.id)}">${escapeHtml(geneoReviewText('clearSelectedChanges'))}</button>` : ''}</article>`;
         }
         const onTree = relation.origin === 'tree';
         const types = relation.type === 'partner' ? ADD_PERSON_RELATIONSHIP_TYPES : PARENT_CHILD_RELATIONSHIP_TYPES;
-        const typeFieldLabel = relation.type === 'partner' ? geneoReviewDisplay('Relationship type') : parentChildRelationshipTypeFieldLabel();
+        const typeFieldLabel = relation.type === 'partner' ? geneoReviewText('relationshipType') : parentChildRelationshipTypeFieldLabel();
         const ready = relation.ids.every(id => id === person.id || subjects.includes(id)
             ? onTree || !['', 'skip', 'unlink'].includes(geneoReviewRelativeTarget(draft, relation, id, automaticMatch))
             : plan.mapping.has(id));
@@ -163,22 +163,22 @@ function geneoReviewRelations(draft, person, plan, shown = null)
         const addKey = onTree ? 'sync.addToCanvas' : 'sync.addToTree';
         const add = (attribute, enabled) => `<button type="button" class="button secondary gr-add" ${attribute} ${enabled ? '' : 'disabled'}>${icon.plus}${escapeHtml(geneoText(addKey))}</button>`;
         const action = choice
-            ? `<span class="gr-added">${icon.check}${escapeHtml(geneoText(onTree ? 'sync.willAddToCanvas' : 'sync.willAddToTree'))}</span><button type="button" class="gr-text" data-gr-relation="${escapeHtml(relation.id)}" data-source="none">${escapeHtml(geneoReviewDisplay('Undo'))}</button>`
+            ? `<span class="gr-added">${icon.check}${escapeHtml(geneoText(onTree ? 'sync.willAddToCanvas' : 'sync.willAddToTree'))}</span><button type="button" class="gr-text" data-gr-relation="${escapeHtml(relation.id)}" data-source="none">${escapeHtml(geneoReviewText('undo'))}</button>`
             : needsSetup && !setupOpen ? add(`data-gr-relation-setup="${escapeHtml(relation.id)}"`, onTree || ready)
                 : add(`data-gr-relation="${escapeHtml(relation.id)}" data-source="${onTree ? 'tree' : 'board'}"`, canAdd);
-        const sub = [geneoReviewDisplay(role), dates, geneoText(onTree ? 'sync.onlyInTree' : 'sync.onlyOnCanvas')].filter(Boolean).join(' · ');
+        const sub = [geneoReviewText(role), dates, geneoText(onTree ? 'sync.onlyInTree' : 'sync.onlyOnCanvas')].filter(Boolean).join(' · ');
         const matchLines = onTree || choice ? '' : subjects.map(id => geneoReviewRelativeMatchLine(draft, relation, id, automaticMatch)).join('');
-        const familyLabel = family => escapeHtml(geneoReviewFamilyParents(family).map(id => connectPersonName(getPerson(id))).join(` ${geneoReviewDisplay('and')} `));
+        const familyLabel = family => escapeHtml(geneoReviewFamilyParents(family).map(id => connectPersonName(getPerson(id))).join(` ${geneoReviewText('and')} `));
         const siblingFamilies = relation.type === 'sibling' && !onTree ? familyIndex
             ? [...new Set(relation.ids.flatMap(personId => familyIndex.parentFamilies(draft.choices.get(personId))))]
             : sampleData.families.filter(family => family.projectId === draft.projectId && (family.childIds || []).some(id => relation.ids.map(personId => draft.choices.get(personId)).includes(id))) : [];
         const setup = setupOpen ? `<div class="gr-setup"><p>${escapeHtml(geneoText('sync.setupHint', { name: title }))}</p>
-            ${!sourceType || draft.transferTypes.has(relation.id) ? `<label class="gr-label">${escapeHtml(typeFieldLabel)}<select class="common-select" data-gr-transfer-type="${escapeHtml(relation.id)}"><option value="">${escapeHtml(geneoReviewDisplay('Choose relationship type'))}</option>${types.map(type => `<option value="${escapeHtml(type)}" ${type === proposedType ? 'selected' : ''}>${escapeHtml(geneoReviewValueText(type))}</option>`).join('')}</select></label>` : ''}
-            ${relation.type === 'sibling' && !onTree ? `<label class="gr-label">${escapeHtml(geneoReviewDisplay('Shared parents'))}<select class="common-select" data-gr-sibling="${escapeHtml(relation.id)}"><option value="">${escapeHtml(geneoReviewDisplay('Choose shared parents'))}</option>${siblingFamilies.map(family => `<option value="${escapeHtml(family.id)}" ${draft.siblingFamilies.get(relation.id) === family.id ? 'selected' : ''}>${familyLabel(family)}</option>`).join('')}</select></label>` : ''}
-            ${parentFamilies.length > 1 ? `<label class="gr-label">${escapeHtml(geneoReviewDisplay('Parents'))}<select class="common-select" data-gr-tree-family="${escapeHtml(relation.id)}"><option value="">${escapeHtml(geneoReviewDisplay('Choose parents'))}</option>${parentFamilies.map(family => `<option value="${escapeHtml(family.id)}" ${draft.treeFamilyChoices?.get(relation.id) === family.id ? 'selected' : ''}>${familyLabel(family)}</option>`).join('')}</select></label>` : ''}
+            ${!sourceType || draft.transferTypes.has(relation.id) ? `<label class="gr-label">${escapeHtml(typeFieldLabel)}<select class="common-select" data-gr-transfer-type="${escapeHtml(relation.id)}"><option value="">${escapeHtml(geneoReviewText('chooseRelationshipType'))}</option>${types.map(type => `<option value="${escapeHtml(type)}" ${type === proposedType ? 'selected' : ''}>${escapeHtml(geneoReviewValueText(type))}</option>`).join('')}</select></label>` : ''}
+            ${relation.type === 'sibling' && !onTree ? `<label class="gr-label">${escapeHtml(geneoReviewText('sharedParents'))}<select class="common-select" data-gr-sibling="${escapeHtml(relation.id)}"><option value="">${escapeHtml(geneoReviewText('chooseSharedParents'))}</option>${siblingFamilies.map(family => `<option value="${escapeHtml(family.id)}" ${draft.siblingFamilies.get(relation.id) === family.id ? 'selected' : ''}>${familyLabel(family)}</option>`).join('')}</select></label>` : ''}
+            ${parentFamilies.length > 1 ? `<label class="gr-label">${escapeHtml(geneoReviewText('parents'))}<select class="common-select" data-gr-tree-family="${escapeHtml(relation.id)}"><option value="">${escapeHtml(geneoReviewText('chooseParents'))}</option>${parentFamilies.map(family => `<option value="${escapeHtml(family.id)}" ${draft.treeFamilyChoices?.get(relation.id) === family.id ? 'selected' : ''}>${familyLabel(family)}</option>`).join('')}</select></label>` : ''}
             ${error ? `<p class="gr-error">${escapeHtml(error.message)}</p>` : ''}</div>` : '';
         return `<article class="gr-relation" data-gr-record-row="${escapeHtml(relation.id)}">${head(sub, `<div class="gr-relation-action">${action}</div>`)}${matchLines}${setup}
-            ${choice ? `<span class="sr-only" role="status">${escapeHtml(`${geneoReviewDisplay(choice === 'board' ? 'Will be connected in Family Tree' : 'Will be updated on the board')}: ${title} · ${geneoReviewValueText(proposedType)}`)}</span>` : ''}</article>`;
+            ${choice ? `<span class="sr-only" role="status">${escapeHtml(`${geneoReviewText(choice === 'board' ? 'willBeConnectedInFamilyTree' : 'willBeUpdatedOnTheBoard')}: ${title} · ${geneoReviewValueText(proposedType)}`)}</span>` : ''}</article>`;
     });
-    return `<section class="gr-section gr-relationships"><h3>${escapeHtml(geneoReviewDisplay('Family relationships'))}</h3>${rows.join('')}</section>`;
+    return `<section class="gr-section gr-relationships"><h3>${escapeHtml(geneoReviewText('familyRelationships'))}</h3>${rows.join('')}</section>`;
 }

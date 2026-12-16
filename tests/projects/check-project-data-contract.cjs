@@ -1154,7 +1154,7 @@ context.geneoReviewCopyRelationship(blankSource, blankDestination);
 assert.equal(blankDestination.events.length, 0);
 const marriageDestination = { ...structuredClone(union), events: [] };
 const marriageRows = context.geneoReviewRelationshipFields({ type: 'partner' }, marriageDestination, union, []);
-for (const label of ['Marriage type', 'Date', 'Place'])
+for (const label of ['marriageType', 'date', 'place'])
 {
     const row = marriageRows.find(item => item.label === label);
     assert.ok(row && !row.treeBlocked, label);
