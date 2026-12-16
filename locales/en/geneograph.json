@@ -1233,7 +1233,6 @@
   "export": {
     "title": "Export canvas",
     "format": "Format",
-    "attribution": "Created with GeneoGraph",
     "svgStarted": "SVG download started.",
     "pngStarted": "PNG download started.",
     "pngReduced": "PNG exported at reduced resolution.",

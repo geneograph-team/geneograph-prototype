@@ -1297,7 +1297,6 @@
   "export": {
     "title": "Экспорт холста",
     "format": "Формат",
-    "attribution": "Создано в GeneoGraph",
     "svgStarted": "Скачивание SVG началось.",
     "pngStarted": "Скачивание PNG началось.",
     "pngReduced": "PNG экспортирован с уменьшенным разрешением.",

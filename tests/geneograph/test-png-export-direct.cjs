@@ -242,6 +242,8 @@ async function runTest()
         geneoConnectionEffectiveVisible: () => true,
         geneoPersonCardViewModel: () => ({ showPhoto: false, person: null }),
         geneoPaintCssColor: paint => paint?.color || '#ffffff',
+        normalizeGeneoHexColor: (value, fallback) => value || fallback,
+        treePaletteLuminance: hex => parseInt(hex.slice(1, 3), 16) / 255,
         geneoOrderedBoardNodes: nodes => nodes.slice().sort((a, b) => (a.type === 'panel' ? -1 : 1) - (b.type === 'panel' ? -1 : 1)),
         geneoCanvasRuntime: { bounds: { left: -200, top: -200, width: 2000, height: 2000 } },
         geneoDerivedCanvasBounds: () => ({ left: -200, top: -200, width: 2000, height: 2000 }),
@@ -357,6 +359,8 @@ async function runTest()
     assert.equal(encodeCalls, 1, 'Large board must only serialize the small attribution logo SVG');
     assert.equal(drawnOps.includes('drawImage:canvas'), false, 'Direct PNG allocates a single full-board canvas including attribution');
     assert.equal(pngResult.blob.type, 'image/png', 'PNG file prepared');
+    assert.deepEqual(drawnOps.filter(op => op[0] === 'fillText').slice(-2).map(op => op[1]), ['GeneoGraph', 'geneograph.com'],
+        'PNG signs off with the product name and address (#969)');
     assert.ok(pngResult.width > 0 && pngResult.height > 0, 'PNG reports its pixel size');
     assert.equal(downloaded, null, 'Preparing a file does not download it');
     const panelDrawIndex = drawnOps.findIndex(op => Array.isArray(op) && op[0] === 'fallbackCard' && op[1] === 'panel-bg');
@@ -366,8 +370,8 @@ async function runTest()
         'Direct canvas paints panels below connectors and foreground cards above connectors');
 
     const profile = { maxScale: 3, maxSide: 4096, maxPixels: 4000000 };
-    const scale = ctx.geneoPngOutputScale(4000, 2000, 'Created with GeneoGraph', profile);
-    const dimensions = ctx.geneoPngDimensions(4000, 2000, scale, 'Created with GeneoGraph');
+    const scale = ctx.geneoPngOutputScale(4000, 2000, profile);
+    const dimensions = ctx.geneoPngDimensions(4000, 2000, scale);
     assert.ok(scale < 1 && scale > 0.65, 'Pixel budget reduces the requested scale');
     assert.ok(dimensions.width * dimensions.height <= profile.maxPixels, 'Output stays within the selected pixel budget');
     assert.ok(dimensions.width <= profile.maxSide && dimensions.height <= profile.maxSide,
@@ -622,8 +626,8 @@ async function runTest()
     const adaptive = vm.runInContext('GENEO_PNG_ADAPTIVE_PROFILE', ctx);
     assert.equal(adaptive.maxPixels, 33554432, 'Adaptive PNG enforces 32 MP finite pixel ceiling');
     assert.equal(adaptive.maxSide, 12288, 'Adaptive PNG enforces finite 12288 px max side');
-    const denseScale = ctx.geneoPngOutputScale(15228, 7718, 'Created with GeneoGraph', adaptive);
-    const denseDim = ctx.geneoPngDimensions(15228, 7718, denseScale, 'Created with GeneoGraph');
+    const denseScale = ctx.geneoPngOutputScale(15228, 7718, adaptive);
+    const denseDim = ctx.geneoPngDimensions(15228, 7718, denseScale);
     assert.ok(denseScale < vm.runInContext('GENEO_PNG_REDUCED_DETAIL_SCALE', ctx), 'Dense 15k board drops below 0.75 reduced-detail threshold');
     assert.ok(denseDim.width <= adaptive.maxSide && denseDim.height <= adaptive.maxSide && denseDim.width * denseDim.height <= adaptive.maxPixels,
         'Dense board fits within adaptive finite budget');
@@ -675,7 +679,8 @@ async function runTest()
     assert.ok(embeddedFonts, 'SVG carries the fonts of its text');
     assert.ok(lastSerializedSvg.includes('M 10 10 L 80 80'), 'Direct SVG includes vector connector paths');
     assert.ok(lastSerializedSvg.includes('>1901<'), 'Direct SVG includes relationship date text');
-    assert.ok(lastSerializedSvg.includes('>Created with GeneoGraph<'), 'Direct SVG includes attribution text');
+    assert.ok(lastSerializedSvg.includes('>GeneoGraph<') && lastSerializedSvg.includes('>geneograph.com<'),
+        'Direct SVG signs off with the product name and address (#969)');
     assert.ok(!/<script|\son[a-z]+=/i.test(lastSerializedSvg), 'SVG output contains no script or inline event handlers');
 
     // A repeated photo is stored once at its own size; each copy keeps its fit, opacity and clip (#866).

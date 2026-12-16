@@ -373,49 +373,72 @@ async function geneoPngLogo()
     return geneoPngLoadImage(source, 'Projects logo');
 }
 
-function geneoPngBrandLayout(scale, attribution)
+// The badge that signs every exported image (#969): the logo beside the product's
+// name and address, with no plate. Its words need no translation. Sizes follow
+// the export scale, never so small that the name drops below 12 pixels.
+const GENEO_EXPORT_BADGE_NAME = 'GeneoGraph';
+const GENEO_EXPORT_BADGE_LINK = 'geneograph.com';
+
+function geneoPngBrandLayout(scale)
 {
-    const inset = Math.max(16, Math.round(24 * scale));
-    const paddingX = Math.max(12, Math.round(14 * scale));
-    const paddingY = Math.max(8, Math.round(10 * scale));
-    const gap = Math.max(8, Math.round(12 * scale));
-    const fontSize = Math.max(14, Math.round(16 * scale));
-    const logoHeight = Math.max(28, Math.round(34 * scale));
+    const unit = Math.max(scale, 12 / 14);
+    const logoHeight = 28 * unit;
     const logoWidth = logoHeight * 412 / 368;
+    const gap = 9 * unit;
+    const nameSize = 14 * unit;
+    const linkSize = 11 * unit;
     const measure = document.createElement('canvas').getContext('2d');
-    measure.font = `600 ${fontSize}px ${GENEO_EXPORT_FONT_STACK}`;
+    measure.font = `700 ${nameSize}px ${GENEO_EXPORT_FONT_STACK}`;
+    const nameWidth = measure.measureText(GENEO_EXPORT_BADGE_NAME).width;
+    measure.font = `500 ${linkSize}px ${GENEO_EXPORT_FONT_STACK}`;
+    const linkWidth = measure.measureText(GENEO_EXPORT_BADGE_LINK).width;
     return {
-        inset,
-        paddingX,
-        gap,
-        fontSize,
-        logoHeight,
+        inset: Math.max(16, Math.round(24 * scale)),
+        spacing: Math.round(16 * unit),
+        logoTop: unit,
         logoWidth,
-        width: Math.ceil(paddingX * 2 + logoWidth + gap + measure.measureText(attribution).width),
-        height: Math.ceil(paddingY * 2 + Math.max(logoHeight, fontSize * 1.35))
+        logoHeight,
+        textLeft: logoWidth + gap,
+        nameSize,
+        nameBaseline: 12 * unit,
+        linkSize,
+        linkBaseline: 27 * unit,
+        width: Math.ceil(logoWidth + gap + Math.max(nameWidth, linkWidth)),
+        height: Math.ceil(30 * unit)
     };
 }
 
-function geneoPngDimensions(boardWidth, boardHeight, scale, attribution)
+// Palette text colors for the paper under the badge. A transparent image may be
+// pasted anywhere, so it takes a green that reads on both white and black.
+function geneoExportBadgeInk(paper)
+{
+    if (!paper) return { name: '#138652', link: '#138652' };
+    return treePaletteLuminance(normalizeGeneoHexColor(paper.color, '#FFFFFF')) > 0.179
+        ? { name: '#202729', link: '#637178' }
+        : { name: '#E5E9EB', link: '#9BA8AE' };
+}
+
+// The badge sits in its own strip under the canvas, so it never covers an item.
+function geneoPngDimensions(boardWidth, boardHeight, scale)
 {
     const capturedWidth = Math.max(1, Math.ceil(boardWidth * scale));
     const capturedHeight = Math.max(1, Math.ceil(boardHeight * scale));
-    const brand = geneoPngBrandLayout(scale, attribution);
+    const brand = geneoPngBrandLayout(scale);
     return {
         width: Math.max(320, capturedWidth, brand.width + brand.inset * 2),
         height: Math.max(
             capturedHeight,
-            Math.ceil((boardHeight - GENEO_PNG_PADDING) * scale + brand.height + brand.inset)
+            Math.ceil((boardHeight - GENEO_PNG_PADDING) * scale + brand.spacing + brand.height + brand.inset)
         ),
         brand
     };
 }
 
-function geneoPngOutputScale(boardWidth, boardHeight, attribution, profile = GENEO_PNG_ADAPTIVE_PROFILE)
+function geneoPngOutputScale(boardWidth, boardHeight, profile = GENEO_PNG_ADAPTIVE_PROFILE)
 {
     const fits = scale =>
     {
-        const dimensions = geneoPngDimensions(boardWidth, boardHeight, scale, attribution);
+        const dimensions = geneoPngDimensions(boardWidth, boardHeight, scale);
         return dimensions.width <= profile.maxSide
             && dimensions.height <= profile.maxSide
             && dimensions.width * dimensions.height <= profile.maxPixels;
@@ -1638,7 +1661,6 @@ async function buildGeneographExportSvg({ pdf = false, pattern = false, backgrou
             error.kind = 'empty';
             throw error;
         }
-        const attribution = geneoText('export.attribution');
         const paper = geneoExportBackgroundPaint(board, background);
         const links = [];
         let x, y, width, height, brand, svg, clips;
@@ -1660,8 +1682,7 @@ async function buildGeneographExportSvg({ pdf = false, pattern = false, backgrou
             const dimensions = geneoPngDimensions(
                 bounds.right - bounds.left + GENEO_PNG_PADDING * 2,
                 bounds.bottom - bounds.top + GENEO_PNG_PADDING * 2,
-                1,
-                attribution
+                1
             );
             ({ width, height, brand } = dimensions);
             svg = geneoSvgElement('svg', { width, height, viewBox: [x, y, width, height].join(' ') });
@@ -1690,7 +1711,7 @@ async function buildGeneographExportSvg({ pdf = false, pattern = false, backgrou
             x = bounds.left - GENEO_PNG_PADDING;
             y = bounds.top - GENEO_PNG_PADDING;
             const dimensions = geneoPngDimensions(bounds.right - bounds.left + GENEO_PNG_PADDING * 2,
-                bounds.bottom - bounds.top + GENEO_PNG_PADDING * 2, 1, attribution);
+                bounds.bottom - bounds.top + GENEO_PNG_PADDING * 2, 1);
             ({ width, height, brand } = dimensions);
             svg = geneoSvgElement('svg', { width, height, viewBox: [x, y, width, height].join(' ') });
             svg.append(geneoSvgElement('title', {}, geneoBoardDisplayTitle(board)));
@@ -1706,32 +1727,30 @@ async function buildGeneographExportSvg({ pdf = false, pattern = false, backgrou
             for (const element of ordered) geneoSvgProjectElement(svg, element, origin, clips, links);
         }
 
-        const palette = getComputedStyle(document.documentElement);
         const badgeX = x + width - brand.inset - brand.width;
         const badgeY = y + height - brand.inset - brand.height;
-        const center = badgeY + brand.height / 2;
-        svg.append(geneoSvgElement('rect', {
-            x: badgeX, y: badgeY, width: brand.width, height: brand.height, rx: 8,
-            fill: palette.getPropertyValue('--gg-accent-heritage-green-container').trim()
-        }));
+        const ink = geneoExportBadgeInk(paper);
         const logo = await geneoPngLogo();
         logoCanvas = document.createElement('canvas');
         logoCanvas.width = 2 * Math.ceil(brand.logoWidth);
-        logoCanvas.height = 2 * brand.logoHeight;
+        logoCanvas.height = 2 * Math.ceil(brand.logoHeight);
         logoCanvas.getContext('2d').drawImage(logo, 0, 0, logoCanvas.width, logoCanvas.height);
         svg.append(geneoSvgElement('image', {
-            x: badgeX + brand.paddingX, y: center - brand.logoHeight / 2,
+            x: badgeX, y: badgeY + brand.logoTop,
             width: brand.logoWidth, height: brand.logoHeight, href: geneoSvgRasterSource(logoCanvas.toDataURL())
         }));
         svg.append(geneoSvgElement('text', {
-            x: badgeX + brand.paddingX + brand.logoWidth + brand.gap, y: center,
-            fill: palette.getPropertyValue('--gg-accent-heritage-green-on-container').trim(),
-            'font-family': GENEO_EXPORT_FONT_STACK, 'font-size': brand.fontSize,
-            'font-weight': 600, 'dominant-baseline': 'central'
-        }, attribution));
+            x: badgeX + brand.textLeft, y: badgeY + brand.nameBaseline, fill: ink.name,
+            'font-family': GENEO_EXPORT_FONT_STACK, 'font-size': brand.nameSize, 'font-weight': 700
+        }, GENEO_EXPORT_BADGE_NAME));
+        svg.append(geneoSvgElement('text', {
+            x: badgeX + brand.textLeft, y: badgeY + brand.linkBaseline, fill: ink.link,
+            'font-family': GENEO_EXPORT_FONT_STACK, 'font-size': brand.linkSize, 'font-weight': 500
+        }, GENEO_EXPORT_BADGE_LINK));
         geneoAssertExportBoardRevision(revision);
         return {
             svg, revision, width, height, title: geneoBoardDisplayTitle(board),
+            badge: { x: badgeX - x, y: badgeY - y, width: brand.width, height: brand.height },
             links: links.map(link => ({ ...link, x: link.x - x, y: link.y - y }))
         };
     }
@@ -1824,7 +1843,6 @@ async function renderGeneographPngExport({ pattern = false, background = 'canvas
     {
         const board = selectedGeneographBoard();
         const revision = geneoExportBoardRevision(board);
-        const attribution = geneoText('export.attribution');
         const visibleNodes = board.diagram.nodes.filter(geneoNodeEffectiveVisible);
         if (!visibleNodes.length)
         {
@@ -1855,8 +1873,8 @@ async function renderGeneographPngExport({ pattern = false, background = 'canvas
             {
                 throw new Error('Invalid board bounds.');
             }
-            scale = geneoPngOutputScale(boardWidth, boardHeight, attribution);
-            dimensions = geneoPngDimensions(boardWidth, boardHeight, scale, attribution);
+            scale = geneoPngOutputScale(boardWidth, boardHeight);
+            dimensions = geneoPngDimensions(boardWidth, boardHeight, scale);
             if (!Number.isSafeInteger(dimensions.width) || !Number.isSafeInteger(dimensions.height))
                 throw new Error('PNG dimensions cannot be represented.');
             const [loadedImages, loadedLogo] = await Promise.all([
@@ -1902,8 +1920,8 @@ async function renderGeneographPngExport({ pattern = false, background = 'canvas
             {
                 throw new Error('Invalid board bounds.');
             }
-            scale = geneoPngOutputScale(boardWidth, boardHeight, attribution);
-            dimensions = geneoPngDimensions(boardWidth, boardHeight, scale, attribution);
+            scale = geneoPngOutputScale(boardWidth, boardHeight);
+            dimensions = geneoPngDimensions(boardWidth, boardHeight, scale);
             if (!Number.isSafeInteger(dimensions.width) || !Number.isSafeInteger(dimensions.height))
                 throw new Error('PNG dimensions cannot be represented.');
             const frame = document.createElement('div');
@@ -1995,17 +2013,15 @@ async function renderGeneographPngExport({ pattern = false, background = 'canvas
         const brand = dimensions.brand;
         const badgeLeft = finalCanvas.width - brand.inset - brand.width;
         const badgeTop = finalCanvas.height - brand.inset - brand.height;
-        const uiPalette = getComputedStyle(document.documentElement);
-        context.fillStyle = uiPalette.getPropertyValue('--gg-accent-heritage-green-container').trim();
-        context.beginPath();
-        context.roundRect(badgeLeft, badgeTop, brand.width, brand.height, Math.max(6, Math.round(8 * scale)));
-        context.fill();
-        context.font = `600 ${brand.fontSize}px ${GENEO_EXPORT_FONT_STACK}`;
-        context.fillStyle = uiPalette.getPropertyValue('--gg-accent-heritage-green-on-container').trim();
-        context.textBaseline = 'middle';
-        const centerY = badgeTop + brand.height / 2;
-        context.drawImage(logo, badgeLeft + brand.paddingX, centerY - brand.logoHeight / 2, brand.logoWidth, brand.logoHeight);
-        context.fillText(attribution, badgeLeft + brand.paddingX + brand.logoWidth + brand.gap, centerY);
+        const ink = geneoExportBadgeInk(paper);
+        context.drawImage(logo, badgeLeft, badgeTop + brand.logoTop, brand.logoWidth, brand.logoHeight);
+        context.textBaseline = 'alphabetic';
+        context.font = `700 ${brand.nameSize}px ${GENEO_EXPORT_FONT_STACK}`;
+        context.fillStyle = ink.name;
+        context.fillText(GENEO_EXPORT_BADGE_NAME, badgeLeft + brand.textLeft, badgeTop + brand.nameBaseline);
+        context.font = `500 ${brand.linkSize}px ${GENEO_EXPORT_FONT_STACK}`;
+        context.fillStyle = ink.link;
+        context.fillText(GENEO_EXPORT_BADGE_LINK, badgeLeft + brand.textLeft, badgeTop + brand.linkBaseline);
 
         // The background goes under the finished picture, margins included.
         context.globalCompositeOperation = 'destination-over';

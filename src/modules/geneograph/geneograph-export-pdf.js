@@ -216,7 +216,7 @@ async function createGeneographPdfDrawing(pattern, background, isWanted = () => 
 {
     const [{ jsPDF, svg2pdf }, scene] = await Promise.all([window.loadPdfWriter(), buildGeneographExportSvg({ pdf: true, pattern, background })]);
     await geneoPdfContinue(isWanted);
-    const { svg, width, height, revision, title, links } = scene;
+    const { svg, width, height, revision, title, links, badge } = scene;
     const formScale = Math.min(1, GENEO_PDF_MAX_SIDE / Math.max(width, height));
     const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true, putOnlyUsedFonts: true });
     doc.setProperties({ title, creator: 'GeneoGraph' });
@@ -238,7 +238,7 @@ async function createGeneographPdfDrawing(pattern, background, isWanted = () => 
         doc.endFormObject('canvas');
         doc.compatAPI();
         const paper = normalizeGeneoHexColor(geneoExportBackgroundPaint(selectedGeneographBoard(), background).color, '#FFFFFF');
-        return { doc, width, height, formScale, revision, links, pattern, background, paper, ...text };
+        return { doc, width, height, formScale, revision, links, badge, pattern, background, paper, ...text };
     }
     finally
     {
@@ -248,7 +248,24 @@ async function createGeneographPdfDrawing(pattern, background, isWanted = () => 
 }
 
 // The paper color covers each whole sheet, margins included.
-function writeGeneographPdf({ doc, links, formScale, paper }, layout)
+// Split pages are pieces of one canvas, so only one carries the badge (#969):
+// the last page that holds its middle. The others leave its place empty, cut
+// to their printable area so nothing shows in the margin. Page coordinates.
+function geneoPdfHiddenBadge(layout, badge, row, column, left, top)
+{
+    const { scale, margin, area } = layout;
+    const middle = { x: layout.offsetX + (badge.x + badge.width / 2) * scale, y: layout.offsetY + (badge.y + badge.height / 2) * scale };
+    let ownerColumn = layout.columns - 1, ownerRow = layout.rows - 1;
+    while (ownerColumn > 0 && ownerColumn * layout.stepX > middle.x) ownerColumn--;
+    while (ownerRow > 0 && ownerRow * layout.stepY > middle.y) ownerRow--;
+    if (row === ownerRow && column === ownerColumn) return null;
+    const x = Math.max(margin, left + badge.x * scale), y = Math.max(margin, top + badge.y * scale);
+    const width = Math.min(margin + area.width, left + (badge.x + badge.width) * scale) - x;
+    const height = Math.min(margin + area.height, top + (badge.y + badge.height) * scale) - y;
+    return width > 0 && height > 0 ? { x, y, width, height } : null;
+}
+
+function writeGeneographPdf({ doc, links, badge, formScale, paper }, layout)
 {
     const { page, area, margin, scale, columns, rows } = layout;
     const previousPages = doc.getNumberOfPages();
@@ -263,7 +280,10 @@ function writeGeneographPdf({ doc, links, formScale, paper }, layout)
             const top = margin + layout.offsetY - row * layout.stepY;
             doc.saveGraphicsState();
             doc.rect(margin, margin, area.width, area.height, null);
-            doc.clip();
+            const hidden = geneoPdfHiddenBadge(layout, badge, row, column, left, top);
+            if (hidden) doc.rect(hidden.x, hidden.y, hidden.width, hidden.height, null);
+            if (hidden) doc.clipEvenOdd();
+            else doc.clip();
             doc.discardPath();
             doc.advancedAPI(() => doc.doFormObject('canvas', doc.Matrix(scale / formScale, 0, 0, scale / formScale, left, top)));
             doc.restoreGraphicsState();
@@ -390,7 +410,7 @@ async function geneoPdfPagePicture(blob, isWanted = () => true)
     }
 }
 
-function drawGeneographPdfSheets(picture, layout, { width, height, paper })
+function drawGeneographPdfSheets(picture, layout, { width, height, paper, badge })
 {
     const { page, area, margin, scale, columns, rows } = layout;
     const gap = columns * rows > 1 ? Math.max(page.width, page.height) * 0.05 : 0;
@@ -411,11 +431,14 @@ function drawGeneographPdfSheets(picture, layout, { width, height, paper })
             context.save();
             context.fillStyle = paper;
             context.fillRect(x, y, page.width, page.height);
+            const left = margin + layout.offsetX - column * layout.stepX;
+            const top = margin + layout.offsetY - row * layout.stepY;
+            const hidden = geneoPdfHiddenBadge(layout, badge, row, column, left, top);
             context.beginPath();
             context.rect(x + margin, y + margin, area.width, area.height);
-            context.clip();
-            context.drawImage(picture, x + margin + layout.offsetX - column * layout.stepX,
-                y + margin + layout.offsetY - row * layout.stepY, width * scale, height * scale);
+            if (hidden) context.rect(x + hidden.x, y + hidden.y, hidden.width, hidden.height);
+            context.clip(hidden ? 'evenodd' : 'nonzero');
+            context.drawImage(picture, x + left, y + top, width * scale, height * scale);
             context.restore();
         }
     }
