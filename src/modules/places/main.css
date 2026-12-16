@@ -115,6 +115,11 @@
     white-space: nowrap;
 }
 
+/* Linked people counts read as numbers, so the column and its header center. */
+.places-list-people {
+    text-align: center;
+}
+
 /* The actions cell only groups its buttons for screen readers; they stay
    grid items so the wide and mobile layouts place them directly. */
 .places-list-actions {

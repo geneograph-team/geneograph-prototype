@@ -1910,7 +1910,7 @@ function renderPlacesListPanel(list, owners = projectPlaceReferenceOwners(curren
         .map(key =>
         {
             const label = escapeHtml(placesText(`list.columns.${key}`));
-            return `<span role="columnheader">${key === 'actions' ? `<span class="sr-only">${label}</span>` : label}</span>`;
+            return `<span role="columnheader"${key === 'linkedPeople' ? ' class="places-list-people"' : ''}>${key === 'actions' ? `<span class="sr-only">${label}</span>` : label}</span>`;
         }).join('');
     return `
         <div class="places-list-panel" role="table" aria-label="${escapeHtml(placesText('sidebar.allPlaces'))}">
