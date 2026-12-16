@@ -1,3 +1,14 @@
+// The Places filters when nothing is chosen; Places resets to them.
+const defaultPlaceFilters = Object.freeze({
+    personId: '',
+    surname: '',
+    yearFrom: '',
+    yearTo: '',
+    eventType: '',
+    country: '',
+    mapped: 'all'
+});
+
 const state = {
     projectOpen: false,
     currentProjectId: null,
