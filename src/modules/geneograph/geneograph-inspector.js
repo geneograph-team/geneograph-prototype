@@ -2299,27 +2299,28 @@ function renderGeneographNodeInspector(
       `;
 }
 
-// Parent-child lines: the recorded type for each parent of the line's child.
+// Parent-child lines: one type for the line's child and the parent or couple
+// the line comes from. A couple whose recorded types differ shows Mixed until
+// a type is picked for both.
 function renderGeneographParentageSection(connection)
 {
     const family = connection.kind === 'family-child' ? getGeneographFamily(connection.familyId) : null;
     const childId = geneoPersonIdForNode(connection.target.nodeId);
     const child = family?.children.find(item => item.personId === childId);
     if (!child || !family.partnerIds.length) return '';
+    const values = [...new Set(family.partnerIds.map(parentId => geneoChildParentageType(child, parentId)))];
+    const type = values.length === 1 ? PARENT_CHILD_RELATIONSHIP_TYPES.find(value => geneoBoardParentageValue(value) === values[0]) : '';
+    const names = new Intl.ListFormat(i18nLanguage(), { type: 'conjunction' })
+        .format(family.partnerIds.map(parentId => geneoPersonDisplayName(getGeneographPerson(parentId))));
     return renderGeneographInspectorSection({
         context: 'connection',
         id: 'relationship',
         title: geneoText('pickers.relationshipDetails'),
-        content: `<div class="geneo-relationship-editor" role="group" aria-label="${escapeHtml(parentChildRelationshipTypeFieldLabel())}">
-          ${family.partnerIds.map((parentId, index) =>
-          {
-              const type = PARENT_CHILD_RELATIONSHIP_TYPES.find(value => geneoBoardParentageValue(value) === geneoChildParentageType(child, parentId));
-              return `<div class="geneo-field">
-                <label for="geneoParentageType${index}" data-user-content>${escapeHtml(geneoPersonDisplayName(getGeneographPerson(parentId)))}</label>
-                <span class="common-select-shell"><select class="common-select" id="geneoParentageType${index}" data-geneo-parentage-type="${escapeHtml(parentId)}">${parentChildRelationshipTypeOptions(type)}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></span>
-              </div>`;
-          }).join('')}
-        </div>`
+        content: `<div class="geneo-relationship-editor"><div class="geneo-field">
+            <label for="geneoParentageType" data-user-content>${escapeHtml(names)}</label>
+            <span class="common-select-shell"><select class="common-select" id="geneoParentageType" data-geneo-parentage-type aria-description="${escapeHtml(parentChildRelationshipTypeFieldLabel())}">
+              ${type ? '' : `<option value="" selected disabled>${escapeHtml(geneoText('sidebar.mixed'))}</option>`}${type ? parentChildRelationshipTypeOptions(type) : parentChildRelationshipTypeOptions('').replace(/\sselected\b/g, '')}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></span>
+          </div></div>`
     });
 }
 

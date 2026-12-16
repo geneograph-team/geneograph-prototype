@@ -56,18 +56,18 @@ function saveGeneographParentageType(select)
     const childId = geneoPersonIdForNode(connection?.target.nodeId);
     const child = family?.children.find(item => item.personId === childId);
     if (!child) return false;
-    const parentId = select.dataset.geneoParentageType;
-    const current = geneoChildParentageType(child, parentId);
-    const conflict = select.value === 'Biological' && current !== 'biological'
-        ? geneoBiologicalParentText(childId, getGeneographPerson(parentId)?.gender, parentId) : '';
+    // One type for every parent the line comes from.
+    const conflict = select.value === 'Biological' ? family.partnerIds.map(parentId => geneoChildParentageType(child, parentId) !== 'biological'
+        ? geneoBiologicalParentText(childId, getGeneographPerson(parentId)?.gender, parentId) : '').find(Boolean) : '';
     if (conflict)
     {
-        select.value = PARENT_CHILD_RELATIONSHIP_TYPES.find(value => geneoBoardParentageValue(value) === current);
+        renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
         showToast(conflict);
         return false;
     }
     const beforeSnapshot = geneoSnapshot();
-    if (!setGeneographParentageType(family, childId, parentId, select.value)) return false;
+    const changed = family.partnerIds.map(parentId => setGeneographParentageType(family, childId, parentId, select.value)).some(Boolean);
+    if (!changed) return false;
     geneoPushHistorySnapshot(beforeSnapshot);
     touchGeneographBoard();
     renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
