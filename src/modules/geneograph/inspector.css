@@ -25,21 +25,6 @@
     }
 }
 
-/* Hide side panels: the board sidebar and the inspector both step aside
-   until the same control restores them. */
-html.geneo-panels-hidden .workspace:has(.geneo-editor-main) {
-    grid-template-columns: minmax(0, 1fr);
-}
-
-html.geneo-panels-hidden .workspace:has(.geneo-editor-main) > .sidebar,
-html.geneo-panels-hidden .geneo-editor-main > .geneo-inspector {
-    display: none;
-}
-
-html.geneo-panels-hidden .geneo-editor-main {
-    grid-template-columns: minmax(0, 1fr);
-}
-
 /* Tool hints and messages stay inside the visible canvas, above its zoom
    controls, so they never cover the settings of the side panel. */
 @media (min-width: 901px) {
@@ -50,11 +35,6 @@ html.geneo-panels-hidden .geneo-editor-main {
 
     body.side-right-rail:has(.geneo-editor-main) {
         --geneo-toast-right: var(--side-rail-width);
-    }
-
-    html.geneo-panels-hidden body:has(.geneo-editor-main) {
-        --geneo-toast-left: 0px;
-        --geneo-toast-right: 0px;
     }
 
     body:has(.geneo-editor-main):not(:has(> .modal-backdrop.open)) > .toast {

@@ -511,7 +511,6 @@ function bindGeneographCanvasAndViewControls(root, wrap, connectionTargetSelecto
     {
         toggleGeneographFullscreen();
     });
-    root.querySelector('[data-geneo-panels]')?.addEventListener('click', () => toggleGeneographPanels());
     root.querySelector('[data-geneo-sync-all]')?.addEventListener('click', () => openGeneographTreeImport());
     root
         .querySelector(

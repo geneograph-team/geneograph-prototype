@@ -46,6 +46,7 @@ Each side SHALL offer a pin control with a pressed state: on the Navigation labe
 - **THEN** the top bar SHALL be hidden, and the navigation sidebar and details panel SHALL show as folded rails whatever their saved pins
 - **AND** pinning a side in full screen SHALL apply until full screen ends, without changing its saved pin
 - **AND** leaving full screen SHALL restore the saved pins
+- **AND** the Geneograph canvas SHALL NOT offer a separate control that hides both side panels
 
 ### Requirement: Notes editor rail
 
