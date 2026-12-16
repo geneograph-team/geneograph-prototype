@@ -948,28 +948,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     background: var(--surface-card);
 }
 
-.geneo-image-picker-modal>.geneo-image-picker-footer {
-    flex: 0 0 auto;
-
-    margin: 0;
-
-    padding:
-        var(--space-4) var(--space-6);
-
-    background:
-        var(--surface-card);
-
-    border-top:
-        1px solid var(--border-default);
-
-    box-shadow:
-        0 -10px 24px color-mix(in srgb, var(--gg-scrim) 14%, transparent);
-}
-
-.geneo-image-picker-modal>.geneo-image-picker-footer[hidden] {
-    display: none;
-}
-
 .geneo-image-add-modal [data-geneo-image-project-results]:has(> .rp-empty) {
     display: flex;
     flex-direction: column;
