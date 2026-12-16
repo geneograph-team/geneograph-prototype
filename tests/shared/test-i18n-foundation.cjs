@@ -1573,7 +1573,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     };
     if (typeof bundleCtx.cleanEditFieldValue !== 'function') bundleCtx.cleanEditFieldValue = value => String(value ?? '').trim();
     vm.runInContext([
-        slice('src/core/state-tree-core.js', 'function placeLocalizedDisplayText('),
+        slice('src/modules/places/place-record-helpers.js', 'function placeLocalizedDisplayText('),
         slice('src/modules/places/place-record-helpers.js', 'function placeAlternativeNames(', 'function normalizePlaceAlternativeNames('),
         slice('src/modules/places/editor.js', 'function placeEditorDisplayPairs(', 'function createPlaceEditorDraft('),
         slice('src/modules/places/directory.js', 'function placeSavedFilterDisplayField(')

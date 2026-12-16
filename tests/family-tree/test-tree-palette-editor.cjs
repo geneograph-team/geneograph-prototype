@@ -16,7 +16,7 @@ const context = vm.createContext({ assert, state: { language: 'en' },
 installI18n(context, { provenance: false });
 vm.runInContext(state.slice(state.indexOf('const TREE_PALETTE_DEFAULTS'), state.indexOf('function treeDisplaySettings'))
     + read('src/modules/family-tree/tree-branches.js')
-    + state.slice(state.indexOf('function treeSettingsText'), state.indexOf('function openTreeSettingsModal')), context);
+    + (settings => settings.slice(0, settings.indexOf('function openTreeSettingsModal')))(read('src/modules/family-tree/tree-settings.js')), context);
 vm.runInContext(`
 const palette = normalizeTreePalette();
 const origins = treeBranchPaths(16).origins;

@@ -7,7 +7,7 @@ const { installI18n } = require('../shared/i18n-test-context.cjs');
 const i18nContext = installI18n(vm.createContext({ state: { language: 'en' } }), { provenance: false });
 const source = fs.readFileSync(path.join(__dirname, '../../src/core/state-tree-core.js'), 'utf8');
 const settingsSource = source.slice(source.indexOf('const TREE_ANCESTOR_GENERATION_MIN'), source.indexOf('function setTreeOrientation'))
-    + '\n' + source.slice(source.indexOf('function treeSettingsText'), source.indexOf('function deriveTreeBranchRoles'));
+    + '\n' + fs.readFileSync(path.join(__dirname, '../../src/modules/family-tree/tree-settings.js'), 'utf8');
 
 const view = { focusPersonId: 'b', ancestorGenerations: 5, descendantGenerations: 3,
     showCousins: true, colors: { reference: 'a', preset: 4, fill: 'gender', outline: 'gender', connectors: 'neutral' } };

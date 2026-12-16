@@ -1,5 +1,173 @@
 // Modal dialogs: focus trap, inert background, nested modals, rendered id checks and the person-photo discard confirm.
 
+const INTENTIONAL_BACKDROP_DRAG_THRESHOLD = 6;
+
+function bindIntentionalBackdropDismiss(
+    backdrop,
+    onDismiss,
+    options = {}
+)
+{
+    const dragThreshold = Number.isFinite(options.dragThreshold)
+        ? Math.max(0, options.dragThreshold)
+        : INTENTIONAL_BACKDROP_DRAG_THRESHOLD;
+
+    const thresholdSquared =
+        dragThreshold * dragThreshold;
+
+    let gesture = null;
+
+    const reset = () =>
+    {
+        gesture = null;
+    };
+
+    const handlePointerDown = event =>
+    {
+        /*
+        * Beginning a new gesture always clears any state that
+        * may have survived an interrupted previous gesture.
+        */
+        reset();
+
+        if (
+            event.target !== backdrop ||
+          event.isPrimary === false ||
+          event.button !== 0
+        )
+        {
+            return;
+        }
+
+        gesture = {
+            startedOnBackdrop: true,
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            moved: false
+        };
+    };
+
+    const handlePointerMove = event =>
+    {
+        if (
+            !gesture ||
+          event.pointerId !== gesture.pointerId
+        )
+        {
+            return;
+        }
+
+        const deltaX =
+            event.clientX - gesture.startX;
+
+        const deltaY =
+            event.clientY - gesture.startY;
+
+        if (
+            deltaX * deltaX + deltaY * deltaY >
+          thresholdSquared
+        )
+        {
+            gesture.moved = true;
+        }
+    };
+
+    const handlePointerUp = event =>
+    {
+        if (
+            !gesture ||
+          event.pointerId !== gesture.pointerId
+        )
+        {
+            return;
+        }
+
+        const deltaX =
+            event.clientX - gesture.startX;
+
+        const deltaY =
+            event.clientY - gesture.startY;
+
+        const stayedWithinThreshold =
+            !gesture.moved &&
+          deltaX * deltaX + deltaY * deltaY <=
+            thresholdSquared;
+
+        const shouldDismiss =
+            gesture.startedOnBackdrop &&
+          event.target === backdrop &&
+          stayedWithinThreshold;
+
+        /*
+        * Reset before invoking the callback because onDismiss
+        * may replace or remove the backdrop synchronously.
+        */
+        reset();
+
+        if (shouldDismiss)
+        {
+            onDismiss?.(event);
+        }
+    };
+
+    const handlePointerCancel = () =>
+    {
+        reset();
+    };
+
+    backdrop.addEventListener(
+        'pointerdown',
+        handlePointerDown
+    );
+
+    backdrop.addEventListener(
+        'pointermove',
+        handlePointerMove
+    );
+
+    backdrop.addEventListener(
+        'pointerup',
+        handlePointerUp
+    );
+
+    backdrop.addEventListener(
+        'pointercancel',
+        handlePointerCancel
+    );
+
+    return {
+        reset,
+
+        destroy()
+        {
+            reset();
+
+            backdrop.removeEventListener(
+                'pointerdown',
+                handlePointerDown
+            );
+
+            backdrop.removeEventListener(
+                'pointermove',
+                handlePointerMove
+            );
+
+            backdrop.removeEventListener(
+                'pointerup',
+                handlePointerUp
+            );
+
+            backdrop.removeEventListener(
+                'pointercancel',
+                handlePointerCancel
+            );
+        }
+    };
+}
+
+let modalBackdropDismissBinding = null;
+
 let modalReturnFocus = null;
 
 const MODAL_FOCUSABLE_SELECTOR = [

@@ -45,7 +45,7 @@ for (const file of [...scripts, 'shared/genealogy-dates.js', 'shared/person-name
     'shared/scene-presentation.js', 'shared/date-and-place-fields.js', 'shared/tree-seed-model.js', 'modules/family-tree/person-panel.js',
     'modules/family-tree/tree-view.js', 'modules/people/person-editor.js', 'modules/people/person-repeatable-facts.js'])
     vm.runInContext(read(file), context, { filename: file });
-const treeSettings = read('core/state-tree-core.js');
+const treeSettings = read('modules/family-tree/tree-settings.js');
 vm.runInContext(treeSettings.slice(treeSettings.indexOf('function treeSettingsPersonName('),
     treeSettings.indexOf('function openTreeSettingsModal(')), context);
 vm.runInContext('registerBuiltInSampleFieldOriginals(sampleData);', context);

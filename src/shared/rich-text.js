@@ -1,5 +1,73 @@
 // HTML escaping, small text helpers, and the rich-text toolbar, delta rendering and normalization.
 
+// Live editor state for the Notes editor and the canvas rich-text cards.
+const notesRichTextRuntime = {
+    content: null,
+    historyCleanup: null,
+    instance:
+        null,
+
+    noteId:
+        '',
+
+    toolbarElement:
+        null,
+
+    editorElement:
+        null,
+
+    fallbackElement:
+        null,
+
+    textChangeHandler:
+        null,
+
+    selectionChangeHandler:
+        null,
+
+    lastSelection:
+        null,
+
+    initializing:
+        false,
+
+    fallbackActive:
+        false,
+
+    fallbackToastShown:
+        false
+};
+
+const geneoRichTextRuntime = {
+    nodeId: '',
+
+    instances: {
+        canvas: null,
+        inspector: null
+    },
+
+    textChangeHandlers: {
+        canvas: null,
+        inspector: null
+    },
+
+    fallbackElements: {
+        canvas: null,
+        inspector: null
+    },
+
+    outsidePointerHandler: null,
+    keydownHandler: null,
+
+    draftDelta: null,
+    draftText: '',
+
+    toolbarRange: { index: 0, length: 0 },
+
+    syncing: false,
+    fallbackActive: false
+};
+
 function escapeHtml(value)
 {
     return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll('\'','&#039;');

@@ -8,12 +8,13 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const translations = { built: 'Вискерфилд, Йоркшир, Англия' };
-const context = vm.createContext({
-    placeLocalizedDisplayText: place => translations[place.id] || place.name || '',
-    placeDisplayText: place => place.name || '',
-    placesText: key => key
-});
+const context = vm.createContext({ placesText: key => key });
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/places/place-record-helpers.js'), 'utf8'), context);
+// Stand in for the localized sample names the real display owners read.
+Object.assign(context, {
+    placeLocalizedDisplayText: place => translations[place.id] || place.name || '',
+    placeDisplayText: place => place.name || ''
+});
 
 const lines = place => ({ ...context.placePickerLines(place) });
 assert.deepEqual(lines({ id: 'plain', name: 'Leeds, Yorkshire, England' }), { name: 'Leeds', context: 'Yorkshire, England' });

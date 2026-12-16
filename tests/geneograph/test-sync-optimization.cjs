@@ -13,7 +13,7 @@ function makeContext(extra = {})
     return installI18n(vm.createContext({
         window: { GENEO_SEED_BOARD_ASSETS: [], addEventListener() {} },
         t: text => text,
-        // Canonical place reads; the owner lives in state-tree-core, outside this file set.
+        // Canonical place reads; the owner lives in place-record-helpers, outside this file set.
         placeLocalizedDisplayText: place => place?.name || '',
         state: { language: 'en', geneoBoardViewports: {} },
         document: { documentElement: { lang: 'en' } },
