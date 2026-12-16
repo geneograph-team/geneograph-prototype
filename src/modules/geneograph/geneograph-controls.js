@@ -959,24 +959,23 @@ function bindGeneographPersonAndPlaceActions(root)
         touchGeneographBoard();
         renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
     });
+    // Fit to content can be used again after any change; the top-left corner stays put (#962).
     root
         .querySelector(
-            '[data-geneo-person-fit-height]'
+            '[data-geneo-person-fit-content]'
         )
         ?.addEventListener('click', () =>
         {
             const node = selectedGeneographNode();
-
-            if (
-                node?.type !== 'person'
-            || node.personCard?.heightMode === 'auto'
-            )
-            {
-                return;
-            }
+            const diagram = selectedGeneographDiagram();
+            const person = node?.type === 'person' ? getGeneographPerson(node.personId) : null;
+            if (!person || !diagram) return;
+            const size = geneoPersonCardFitSize(node, person, diagram);
+            if (size.width === node.width && size.height === node.height) return;
 
             geneoPushHistory();
-            node.personCard.heightMode = 'auto';
+            node.width = size.width;
+            node.height = size.height;
             touchGeneographBoard();
 
             renderGeneographEditorPreserveScroll({

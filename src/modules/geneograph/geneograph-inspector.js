@@ -1801,12 +1801,6 @@ function renderGeneographNodeLayoutSection(
     const isPerson =
         node.type === 'person';
 
-    const autoHeight =
-        isPerson
-        && geneoPersonCardUsesAutoHeight(
-            node
-        );
-
     const autoPlaceSize =
         geneoPlaceUsesAutoSize(node);
 
@@ -1930,14 +1924,14 @@ function renderGeneographNodeLayoutSection(
           ${imageSource ? `<div class="geneo-place-size-controls"><button class="button ghost compact" type="button" data-geneo-image-fit ${imageSource.available && imageSource.width > 0 && imageSource.height > 0 ? '' : 'disabled'}>${escapeHtml(geneoText('inspector.fitToImage'))}</button></div>` : ''}
 
           ${
-                isPerson && !autoHeight
+                isPerson
                     ? `
                 <div class="geneo-person-size-controls">
                   <button
                     class="button ghost compact"
                     type="button"
-                    data-geneo-person-fit-height>
-                    ${escapeHtml(geneoText('inspector.fitHeightToContent'))}
+                    data-geneo-person-fit-content>
+                    ${escapeHtml(geneoText('inspector.fitToContent'))}
                   </button>
                 </div>
               `

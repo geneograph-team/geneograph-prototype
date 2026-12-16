@@ -569,6 +569,51 @@ function geneoDetailsAutoHeight(node, person, diagram)
     return result?.naturalHeight || node.height || 240;
 }
 
+// Fit to content (#962), measured with the card's own full-detail layout: the narrowest
+// width, up to one and a half times the style's default, that keeps the name on its
+// fewest lines with nothing cut short, then the shortest height that still shows every
+// row and the whole photo inside the padding.
+function geneoPersonCardFitSize(node, person, diagram)
+{
+    const geometry = geneoPersonCardGeometry(node, diagram);
+    const paint = geneoResolveVisibleNodeAppearance(node, diagram, person);
+    const linkStatus = geneoNodeLinkStatus(node, diagram, person);
+    const pad = SCENE_CHART_CARD_GEOMETRY.padding;
+    const layout = (width, height) =>
+    {
+        const probe = { ...node, x: 0, y: 0, width, height };
+        const info = geneoFallbackPersonDescriptor(probe, person, paint, diagram,
+            sceneChartCardMetrics(width, height, 'full', 1, false), 'full', linkStatus);
+        const rows = info.chartRows || [];
+        return {
+            text: rows.map(row => row.role + ':' + row.text).join('|'),
+            names: rows.filter(row => row.role === 'name').length,
+            cut: rows.some(row => row.text.endsWith('…')),
+            photo: info.showPhoto ? info.avatarSize : 0,
+            inside: rows.every(row => row.y - row.height / 2 >= pad - 1 && row.y + row.height / 2 <= height - pad + 1)
+                && (!info.showPhoto || info.avatarY + (info.avatarHeight || info.avatarSize) <= height + .5)
+        };
+    };
+    const step = diagram.canvas.snapToGrid ? GENEO_GRID_SIZE : 10;
+    const snap = (value, max) => Math.min(max, Math.ceil(value / step) * step);
+    const widestFit = Math.min(geometry.maxWidth, geometry.width * 1.5);
+    let best = null;
+    for (let width = snap(geometry.minWidth, widestFit); width <= widestFit; width += step)
+    {
+        const tall = layout(width, geometry.maxHeight);
+        if (!best || !tall.cut && (best.tall.cut || tall.names < best.tall.names)) best = { width, tall };
+    }
+    const { width, tall } = best;
+    let height = snap(geneoPersonCardMinimumSize(node, width, diagram).height, geometry.maxHeight);
+    while (height < geometry.maxHeight)
+    {
+        const candidate = layout(width, height);
+        if (candidate.inside && candidate.text === tall.text && candidate.photo === tall.photo) break;
+        height = snap(height + 2, geometry.maxHeight);
+    }
+    return { width, height };
+}
+
 // Semantic levels enlarge card text from the 18px name and 16px details a
 // card has at full detail; a card set larger or smaller keeps that ratio.
 function geneoPersonLevelFontSize(levelSize, authoredSize, baseSize)
