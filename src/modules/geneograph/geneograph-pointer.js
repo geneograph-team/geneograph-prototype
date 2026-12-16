@@ -312,7 +312,7 @@ function openGeneographObjectContextMenu(targetId, clientX, clientY, surface = '
             ...(geneoNoteDifferences(node, geneoLinkedNote(node)).length ? [['sync-note', 'syncNote', icon.swap]] : []),
             ['open-note', 'openInNotes', icon.openlink], ['note-board-only', 'makeBoardOnly', icon.unlink]] }] : []),
         ...(node && geneoStickyCanSaveAsNote(node) ? [{ label: '', actions: [['save-note', 'saveAsNote', icon.note]] }] : []),
-        { label: 'layerOrder', actions: [['forward', 'forward', icon.arrow], ['front', 'front', icon.doublechevronSidebar], ['backward', 'backward', icon.arrow], ['back', 'back', icon.doublechevronSidebar]] },
+        { label: 'layerOrder', actions: [['forward', 'forward', icon.chevron], ['front', 'front', icon.chevronDouble], ['backward', 'backward', icon.chevron], ['back', 'back', icon.chevronDouble]] },
         { label: 'edit', actions: [['duplicate', 'duplicate', icon.copy], ['copy', 'copy', icon.copy], ['cut', 'cut', icon.cut], ...(geneoObjectClipboard?.boardId === selectedGeneographBoard()?.id ? [['paste', 'paste', icon.paste]] : [])] },
         { label: 'visibility', actions: [[visible ? 'hide' : 'show', visible ? 'hide' : 'show', visible ? icon.eyeOff : icon.eye], [locked ? 'unlock' : 'lock', locked ? 'unlock' : 'lock', locked ? icon.unlock : icon.lock]] },
         { label: '', actions: [['delete', 'delete', icon.trash]] }

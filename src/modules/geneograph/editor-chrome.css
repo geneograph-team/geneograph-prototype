@@ -715,8 +715,8 @@
 
 .geneo-context-heading { padding: 6px 10px 4px; font-size: 11px; font-weight: 700; color: var(--text-tertiary); }
 .geneo-object-context-menu .app-action-menu-group button { font-size: 13px; }
-.geneo-object-context-menu :is([data-geneo-object-action="backward"], [data-geneo-object-action="front"]) .app-action-menu-icon { transform: rotate(-90deg); }
-.geneo-object-context-menu :is([data-geneo-object-action="forward"], [data-geneo-object-action="back"]) .app-action-menu-icon { transform: rotate(90deg); }
+.geneo-object-context-menu :is([data-geneo-object-action="forward"], [data-geneo-object-action="front"]) .app-action-menu-icon { transform: rotate(-90deg); }
+.geneo-object-context-menu :is([data-geneo-object-action="backward"], [data-geneo-object-action="back"]) .app-action-menu-icon { transform: rotate(90deg); }
 .geneo-layer-row { position: relative; }
 .geneo-layer-row.layer-dragging { opacity: .4; }
 .geneo-layer-row:is(.layer-drop-before, .layer-drop-after)::after { content: ''; position: absolute; z-index: 4; left: 0; right: 0; height: 2px; background: var(--brand-green-300); pointer-events: none; }
