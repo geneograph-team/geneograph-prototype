@@ -2211,6 +2211,8 @@ function renderGeneographNodeInspector(
             `
         }
 
+        ${renderGeneoImageOpacityControl(node)}
+
         <div class="geneo-appearance-group">
           ${renderGeneoPaintControl({
                 scope: 'node',
@@ -2247,7 +2249,6 @@ function renderGeneographNodeInspector(
         }
 
         ${renderGeneoNodeRadiusControl(node)}
-        ${renderGeneoImageOpacityControl(node)}
         ${renderGeneoNodeFontSizeControl(node)}
         ${renderGeneoPlaceIconControl(node)}
         ${renderGeneoShadowControl('node', geneoEffectiveNodeShadow(node, selectedGeneographDiagram(), appearance.fill))}
