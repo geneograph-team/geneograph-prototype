@@ -169,7 +169,6 @@ function normalizeCentralNoteRecord(
 function normalizeCentralRuntimeData()
 {
     normalizeGeneographRuntimeData();
-    validateSampleData();
 }
 
 normalizeCentralRuntimeData();

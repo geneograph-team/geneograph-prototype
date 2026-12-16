@@ -537,7 +537,6 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         resumeSharedSearch() {},
         closeTopbarPopoverOnOutside() {},
         normalizeGeneographRuntimeData() {},
-        validateSampleData() {},
         sampleData: { projectContinuation: null, projects: [] },
         HTMLElement: class { constructor() {} },
         Element: class {},

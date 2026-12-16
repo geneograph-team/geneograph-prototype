@@ -9,7 +9,6 @@ const path = require('node:path');
 const GROUPS = {
     'editor-core': [
         'geneograph-toolbar.js',
-        'geneograph-board-validation.js',
         'geneograph-board-dialogs.js',
         'geneograph-editor-core.js',
         'geneograph-board-records.js',

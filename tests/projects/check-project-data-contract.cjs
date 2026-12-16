@@ -90,6 +90,21 @@ assert.equal(sample.media.find(photo => photo.id === 'photo-family-table').date.
 const startupEvidence = JSON.stringify([sample.sourceLinks, sample.archiveFiles, sample.notes]);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/seed/seed-genealogy.js'), 'utf8'), context);
 assert.equal(JSON.stringify([sample.sourceLinks, sample.archiveFiles, sample.notes]), startupEvidence);
+// The authored seed passes its own checks; they are test-only, not run at startup.
+const seedWarnings = [];
+context.console = { ...console, warn: (...args) => seedWarnings.push(args.join(' ')) };
+for (const file of ['shared/rich-text', 'seed/seed-board-validation', 'seed/seed-validation'])
+{
+    if (file.startsWith('seed/')) assert.equal(scriptOrder.has(file + '.js'), false, file + ' must not load at startup');
+    const filename = path.join(sourceDirectory, file + '.js');
+    vm.runInContext(fs.readFileSync(filename, 'utf8'), context, { filename });
+}
+const notesModel = fs.readFileSync(path.join(sourceDirectory, 'modules/notes/notes-model.js'), 'utf8');
+const getNoteStart = notesModel.indexOf('function getNote(');
+vm.runInContext(notesModel.slice(getNoteStart, notesModel.indexOf('\nfunction ', getNoteStart + 1)), context);
+context.validateSampleData();
+context.console = console;
+assert.deepEqual(seedWarnings, [], 'sample seed checks');
 assert.ok(sample.events.length > 0);
 const pearlSample = sample.people.find(person => person.id === 'pearl');
 assert.ok(pearlSample);
