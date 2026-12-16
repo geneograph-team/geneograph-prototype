@@ -359,4 +359,57 @@ geneoPrepareCanvasSelectionPointer(event('pointerdown', { ctrlKey: false }));
 assert.equal(geneoEffectiveCanvasTool(), 'pan', 'missed modifier release cannot leave Pan in temporary Select');
 `)(assert);
 
+// #971: hidden members move with their panel and keep membership.
+new Function('assert', [
+    sourceSection(pointer, 'geneoNodeHasSelectedAncestor', 'geneoClearAlignmentGuides'),
+    sourceSection(history, 'geneoNodeEffectiveVisible', 'geneoConnectionReferenceNodes'),
+    sourceSection(history, 'geneoNodeEffectiveLocked', 'geneoDefaultNodeTitle')
+].join('\n') + `
+const GENEO_WORLD_LIMIT = 100000;
+const geneoNumber = (value, fallback, min = -Infinity, max = Infinity) =>
+    Number.isFinite(Number(value)) ? Math.min(max, Math.max(min, Number(value))) : fallback;
+let diagram;
+const box = (id, type, x, y, size, extra = {}) =>
+    ({ id, type, x, y, width: size, height: size, parentPanelId: null, visible: true, locked: false, ...extra });
+const reset = () =>
+{
+    diagram = { canvas: {}, connections: [], nodes: [
+        box('panel', 'panel', 0, 0, 300), box('shown', 'place', 20, 20, 40, { parentPanelId: 'panel' }),
+        box('hidden', 'place', 100, 20, 40, { parentPanelId: 'panel', visible: false }),
+        box('locked', 'place', 200, 20, 40, { parentPanelId: 'panel', locked: true }),
+        box('stranger', 'place', 500, 20, 40, { visible: false })
+    ] };
+};
+const selectedGeneographDiagram = () => diagram;
+const getGeneographNode = id => diagram.nodes.find(node => node.id === id) || null;
+const getGeneographConnection = () => null;
+const geneoPushHistory = () => {}, touchGeneographBoard = () => {};
+const at = id => { const node = getGeneographNode(id); return [node.x, node.y, node.parentPanelId]; };
+const drag = (ids, dx, dy) =>
+{
+    const nodes = geneoGroupMoveSnapshot(ids.map(getGeneographNode));
+    applyGeneographSelectionTranslation({ nodes, connections: [] }, dx, dy);
+    nodes.map(item => getGeneographNode(item.id)).filter(node => node.type === 'panel')
+        .forEach(panel => reconcileGeneographPanelMembership(panel.id));
+};
+
+reset();
+drag(['panel'], 100, 0);
+assert.deepEqual(at('hidden'), [200, 20, 'panel'], 'a hidden member moves with its panel and stays in it');
+assert.deepEqual(at('shown'), [120, 20, 'panel']);
+assert.deepEqual(at('locked'), [200, 20, 'panel'], 'a locked member stays put, here still inside');
+reset();
+drag(['panel', 'stranger'], 400, 0);
+assert.deepEqual(at('hidden'), [500, 20, 'panel'], 'a mixed selection keeps hidden members too');
+assert.deepEqual(at('locked'), [200, 20, null], 'a locked member left outside leaves the panel as before');
+reset();
+getGeneographNode('stranger').x = 200; getGeneographNode('stranger').y = 200;
+reconcileGeneographPanelMembership('panel');
+assert.equal(getGeneographNode('stranger').parentPanelId, null, 'a hidden object never joins a panel');
+getGeneographNode('panel').width = 120;
+reconcileGeneographPanelMembership('panel');
+assert.deepEqual(['shown', 'hidden', 'locked'].map(id => at(id)[2]), ['panel', null, null],
+    'shrinking a panel releases members left outside, hidden ones included');
+`)(assert);
+
 console.log('Geneograph marquee selection uses current-board membership indexes.');

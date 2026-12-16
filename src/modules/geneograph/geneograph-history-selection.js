@@ -355,7 +355,9 @@ function reconcileGeneographPanelMembership(panelId)
     diagram.nodes.forEach(node =>
     {
         if (node.id === panel.id || node.type === 'panel') return;
-        const inside = geneoNodeEffectiveVisible(node) && geneoNodeFullyInsidePanel(node, panel);
+        // Hidden objects never join a panel, but a hidden member stays while it is still inside.
+        const inside = (node.parentPanelId === panel.id || geneoNodeEffectiveVisible(node))
+            && geneoNodeFullyInsidePanel(node, panel);
         if (inside && node.parentPanelId !== panel.id)
         {
             node.parentPanelId = panel.id;
