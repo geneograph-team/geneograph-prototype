@@ -3638,7 +3638,7 @@ body.mobile-surface-open:has(.places-shell) .menu-popover {
 }
 
 @media (max-width: 900px) {
-    body.mobile-details-open .places-shell .places-inspector { padding-top: 0 !important; }
+    body.mobile-details-open .places-shell .places-inspector { padding-top: 0; }
 
     body.mobile-details-open .places-inspector-toolbar {
         position: static;

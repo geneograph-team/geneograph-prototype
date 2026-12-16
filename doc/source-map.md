@@ -24,7 +24,7 @@ so modules can call it; it starts the services on `DOMContentLoaded`, after
 [demo analytics](build-and-release.md#demo-analytics).
 
 Global settings are owned by `core/app-shell.js` (section navigation and panel
-bindings) and `core/foundation.css` (bounded modal, independent content
+bindings) and `core/global-settings.css` (bounded modal, independent content
 scrolling and short-viewport fallback). The Product tour entry in General
 and Help both use the existing tour owner. Section changes replace only
 the panel contents, retaining the dialog frame.
@@ -201,7 +201,7 @@ Family Tree styles are loaded in functional order from `src/index.html`.
 | `tree-connectors.css` | Stroke width and color, overview strokes and separation/divorce dashes |
 | `person-panel.css` | Tree inspector, summary, timeline and responsive panel layout |
 
-These four files consolidate the former two Tree stylesheets. Shared inspector controls live in `shared/controls.css`, mobile relationship form rules in `shared/relationship-forms.css`, and application and Projects breakpoints in `core/foundation.css`. Photo thumbnails, connected-photo grids, the person avatar and connected Source rows live in `shared/media-previews.css`; the Albums and Archive active-filter bar lives in `shared/module-filters.css`. People-only rules live with their directory or profile.
+These four files consolidate the former two Tree stylesheets. Shared inspector controls live in `shared/controls.css`, mobile relationship form rules in `shared/relationship-forms.css`, the Projects home and overview in `modules/projects/projects.css`, the mobile shell and responsive workspace in `core/mobile-shell.css`, top bar popovers and global Settings in `core/global-settings.css`, and the open mobile and tablet drawer geometry in `core/mobile-drawers.css`, which loads after every module stylesheet. Photo thumbnails, connected-photo grids, the person avatar and connected Source rows live in `shared/media-previews.css`; the Albums and Archive active-filter bar lives in `shared/module-filters.css`. People-only rules live with their directory or profile.
 
 Current behavior is recorded in the [Family Tree specification](../openspec/specs/family-tree/spec.md). The [ELK/D3 migration design](../openspec/changes/archive/2026-11-26-elk-d3-tree-migration/design.md) retains historical design decisions and verification evidence.
 

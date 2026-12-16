@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../../src/core/app-shell.js'), 'utf8');
 const settings = source.slice(source.indexOf('function normalizeGlobalSettingsSection('),
     source.indexOf('function syncDiagnosticsTopbar()'));
-const css = fs.readFileSync(path.join(__dirname, '../../src/core/foundation.css'), 'utf8');
+const css = fs.readFileSync(path.join(__dirname, '../../src/core/global-settings.css'), 'utf8');
 const nav = ['general', 'storage', 'diagnostics', 'about'].map(section =>
 {
     const attributes = {};

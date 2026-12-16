@@ -163,7 +163,7 @@
     }
 
     body.mobile-details-open .albums-shell .albums-detail {
-        padding-top: 0 !important;
+        padding-top: 0;
     }
 
     body.mobile-details-open .albums-detail-toolbar {

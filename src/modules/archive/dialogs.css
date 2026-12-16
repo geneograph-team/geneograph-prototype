@@ -827,7 +827,7 @@
     }
 
     body.mobile-details-open .archive-shell .archive-inspector {
-        padding-top: 0 !important;
+        padding-top: 0;
     }
 
     body.mobile-details-open .archive-inspector-toolbar {

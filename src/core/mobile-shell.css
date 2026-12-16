@@ -1,0 +1,607 @@
+/* Mobile and tablet shell: drawers, inspector sheets and the responsive
+   application and project workspace. Loads after modules/projects/projects.css. */
+
+
+/* Shared mobile drawer, inspector, and modal shell. */
+.mobile-menu-trigger,
+.mobile-sections-trigger,
+.mobile-details-trigger {
+    display: none;
+}
+
+.mobile-item-details,
+.archive-mobile-open-folder {
+    display: none;
+}
+
+.mobile-sections-trigger[hidden],
+.mobile-details-trigger[hidden] {
+    display: none;
+}
+
+.mobile-surface-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: color-mix(in srgb, var(--gg-scrim) 68%, transparent);
+}
+
+.mobile-module-drawer {
+    position: fixed;
+    z-index: 1001;
+    inset: 0 auto 0 0;
+    width: min(340px, 88vw);
+    max-height: 100dvh;
+    overflow-y: auto;
+    padding: 16px;
+    background: var(--surface-sidebar);
+    border-right: 1px solid var(--border-default);
+}
+
+.mobile-drawer-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    color: var(--text-primary);
+    font-size: 16px;
+}
+
+.mobile-drawer-heading button,
+.mobile-menu-trigger,
+.mobile-sections-trigger,
+.mobile-details-trigger {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+}
+
+.mobile-menu-trigger,
+.mobile-sections-trigger,
+.mobile-details-trigger {
+    display: none;
+}
+
+.mobile-menu-trigger {
+    position: relative;
+}
+
+/* The unread mark moves here only where the bell itself is hidden. */
+.mobile-menu-trigger .topbar-dot {
+    display: none;
+}
+
+.mobile-drawer-heading button:hover,
+.mobile-menu-trigger:hover,
+.mobile-sections-trigger:hover,
+.mobile-details-trigger:hover {
+    color: var(--text-primary);
+    background: var(--surface-card-hover);
+}
+
+.mobile-drawer-heading svg,
+.mobile-menu-trigger svg,
+.mobile-sections-trigger svg,
+.mobile-details-trigger svg {
+    width: 20px;
+    height: 20px;
+}
+
+.mobile-module-drawer nav,
+.mobile-drawer-actions {
+    display: grid;
+    gap: 4px;
+    margin-top: 12px;
+}
+
+.mobile-drawer-actions {
+    padding-top: 12px;
+    border-top: 1px solid var(--border-default);
+}
+
+.mobile-drawer-actions .nav-count {
+    margin-left: auto;
+}
+
+.mobile-module-drawer nav button,
+.mobile-drawer-actions button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 48px;
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    text-align: left;
+    font: inherit;
+}
+
+.mobile-module-drawer nav button svg,
+.mobile-drawer-actions button svg {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+}
+
+.mobile-module-drawer nav button[aria-current="page"] {
+    border-color: var(--border-strong);
+    background: var(--surface-selected);
+    color: var(--brand-green-300);
+}
+
+.mobile-module-drawer nav button:not([aria-current="page"]):hover,
+.mobile-drawer-actions button:hover {
+    background: var(--surface-card-hover);
+    color: var(--text-primary);
+}
+
+#mobileDetailsClose {
+    position: fixed;
+    z-index: 1003;
+    top: 8px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    background: var(--surface-card);
+    color: var(--text-primary);
+}
+
+#mobileDetailsClose svg {
+    width: 18px;
+    height: 18px;
+}
+
+body.mobile-details-open .side-panel-pin,
+body.mobile-details-open .tree-inspector #restoreInspector,
+body.mobile-details-open .people-person-sidebar #restoreInspector,
+body.mobile-details-open .albums-detail [data-albums-detail-toggle],
+body.mobile-details-open .archive-inspector [data-archive-inspector-collapse],
+body.mobile-details-open .places-inspector [data-places-inspector-toggle],
+body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-inspector-toggle] {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    .mobile-choice-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 1004;
+        background: color-mix(in srgb, var(--gg-scrim) 68%, transparent);
+    }
+
+    body .mobile-choice-sheet {
+        position: fixed !important;
+        top: auto !important;
+        bottom: 0 !important;
+        left: 50% !important;
+        right: auto !important;
+        width: var(--mobile-choice-width, min(100vw, 520px)) !important;
+        max-height: min(80dvh, 620px);
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        overflow: hidden;
+        transform: translateX(-50%);
+        border-radius: 8px 8px 0 0;
+        z-index: 1005 !important;
+    }
+
+    body .mobile-choice-sheet::before {
+        display: none;
+    }
+
+    .mobile-choice-heading {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 52px;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--border-default);
+    }
+
+    .mobile-choice-heading button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        color: var(--text-secondary);
+        background: transparent;
+        border: 0;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+    }
+
+    .mobile-choice-heading button svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    body .mobile-choice-sheet .mobile-choice-body,
+    body .mobile-choice-sheet .relative-popover-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .mobile-sections-trigger[aria-expanded="true"],
+    .mobile-details-trigger[aria-expanded="true"] {
+        color: var(--brand-green-300);
+    }
+
+    .mobile-item-details,
+    .archive-mobile-open-folder {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        min-height: 36px;
+        padding: 4px 8px;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--brand-green-300);
+        font: inherit;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    .mobile-item-details svg {
+        width: 15px;
+        height: 15px;
+    }
+
+    .mobile-menu-trigger,
+    .mobile-sections-trigger,
+    .mobile-details-trigger {
+        display: grid;
+    }
+
+    .topbar {
+        gap: 4px;
+        padding-inline: 8px;
+    }
+
+    .topbar .home-tab {
+        display: none;
+    }
+
+    body.mobile-sections-open .workspace .sidebar {
+        position: fixed;
+        z-index: 1001;
+        inset: 0 auto 0 0;
+        width: min(340px, 88vw);
+        max-height: 100dvh;
+        overflow-y: auto;
+        box-shadow: 12px 0 30px color-mix(in srgb, var(--gg-scrim) 30%, transparent);
+    }
+
+    body.mobile-details-open .tree-inspector,
+    body.mobile-details-open .people-person-sidebar,
+    body.mobile-details-open .albums-detail,
+    body.mobile-details-open .archive-inspector,
+    body.mobile-details-open .places-inspector,
+    body.mobile-details-open .geneo-inspector,
+    body.mobile-details-open .app-review-inspector {
+        border-left: 1px solid var(--border-default);
+        background: var(--surface-sidebar);
+        box-shadow: -12px 0 30px color-mix(in srgb, var(--gg-scrim) 30%, transparent);
+    }
+
+    body.mobile-details-open .geneo-inspector .geneo-inspector-body,
+    body.mobile-details-open .archive-inspector .archive-inspector-scroll {
+        max-height: none;
+        overflow: visible;
+    }
+
+    #mobileSectionsHeader {
+        position: sticky;
+        top: calc(-1 * var(--space-5));
+        z-index: 2;
+        background: var(--surface-sidebar);
+    }
+}
+
+@media (min-width: 901px) and (max-width: 1180px) {
+    .mobile-details-trigger:is([data-mobile-detail-module="People"], [data-mobile-detail-module="Archive"]):not([hidden]) {
+        display: grid;
+    }
+
+    body.mobile-details-open .people-person-sidebar,
+    body.mobile-details-open .albums-detail,
+    body.mobile-details-open .archive-inspector {
+        background: var(--surface-sidebar);
+    }
+}
+
+@media (max-width: 390px) {
+    .topbar [data-topbar-notifications] {
+        display: none;
+    }
+
+    .mobile-menu-trigger .topbar-dot {
+        display: block;
+    }
+
+    .top-actions {
+        gap: 2px;
+    }
+}
+
+@media (max-width: 600px) {
+    body #modalBackdrop.modal-backdrop.open {
+        padding: 0;
+        align-items: stretch;
+        justify-items: stretch;
+    }
+
+    #modalBackdrop > .modal {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        height: 100dvh;
+        min-height: 0;
+        max-height: 100dvh;
+        margin: 0;
+        border-radius: 0;
+    }
+
+    #modalBackdrop > .modal .modal-header {
+        padding-top: max(var(--space-4), env(safe-area-inset-top));
+    }
+
+    #modalBackdrop > .modal .modal-footer {
+        padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+    }
+
+    #modalBackdrop > .modal:has(> form > .modal-body):has(> form > .modal-footer) {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    #modalBackdrop > .modal > form:has(> .modal-body):has(> .modal-footer) {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    #modalBackdrop > .modal > form > .modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #modalBackdrop > .modal > form > .modal-footer {
+        flex: 0 0 auto;
+    }
+
+    #modalBackdrop > .modal:has(> .modal-header + .modal-body + .modal-footer) {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    #modalBackdrop > .modal > .modal-body:has(+ .modal-footer) {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #modalBackdrop > .modal > .modal-footer {
+        flex: 0 0 auto;
+    }
+}
+
+@media (max-width: 390px) {
+    .topbar [data-topbar-help] {
+        display: none;
+    }
+}
+
+
+/* Responsive application and project workspace */
+@media (max-width: 1180px) {
+    .page-grid {
+        gap: var(--space-5);
+    }
+
+    .project-hero-layout {
+        grid-template-columns:
+            minmax(0, 1fr) 172px;
+
+        gap: var(--space-5);
+    }
+
+    .module-shortcuts {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+}
+
+.project-wide-hero-page::before {
+    content: none;
+}
+
+/* A narrow project page gives the header card the full row above both columns. */
+.project-wide-hero-page {
+    container: project-page / inline-size;
+}
+
+@media (min-width: 901px) {
+    @container project-page (max-width: 934px) {
+        .project-wide-hero-page > .main-column {
+            display: contents;
+        }
+
+        .project-wide-hero-page .project-hero {
+            grid-column: 1 / -1;
+            grid-row: 1;
+            height: max-content;
+            margin-bottom: 0;
+        }
+
+        .project-wide-hero-page .overview-grid,
+        .project-wide-hero-page > .main-column > .activity-panel {
+            grid-column: 1;
+            grid-row: 2;
+        }
+
+        .project-wide-hero-page > .main-column > .activity-panel {
+            height: max-content;
+        }
+
+        .project-wide-hero-page .dropzone {
+            grid-column: 1 / -1;
+            grid-row: 3;
+            margin-top: 0;
+        }
+
+        .project-wide-hero-page > .right-column {
+            grid-column: 2;
+            grid-row: 2 / span 2;
+            align-self: start;
+        }
+
+        .project-wide-hero-page:has(.dropzone) > .right-column {
+            grid-row: 2;
+        }
+    }
+}
+
+@media (max-width: 900px) {
+    body {
+        overflow: auto;
+    }
+
+    .app {
+        height: auto;
+        min-height: 100vh;
+    }
+
+    .workspace,
+    .page-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .sidebar {
+        display: none;
+    }
+
+    .topnav {
+        display: none;
+    }
+
+    .brand {
+        min-width: 0;
+    }
+
+    .page-grid {
+        padding: var(--space-5);
+    }
+
+    .startup-page::before {
+        top: 86px;
+        right: -80px;
+        width: 340px;
+        height: 220px;
+        opacity: .12;
+    }
+
+    .startup-page .right-column {
+        padding-top: 0;
+    }
+
+    .startup-page .startup-continue {
+        margin-bottom: var(--space-5);
+    }
+
+    .project-hero-layout {
+        grid-template-columns: 1fr;
+    }
+
+    /* Below the hero copy the actions sit in one compact row. */
+    .project-hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .project-hero-action-button {
+        width: auto;
+    }
+
+    .select {
+        width: 100%;
+    }
+
+    .startup-continue {
+        grid-template-columns: 38px minmax(0, 1fr);
+    }
+
+    .startup-continue-action {
+        grid-column: 1 / -1;
+        justify-content: center;
+    }
+
+    .startup-projects-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .list-card {
+        grid-template-columns: 1fr;
+    }
+
+    .list-card .project-cover,
+    .list-card .project-body,
+    .list-card .project-footer {
+        grid-column: auto;
+        grid-row: auto;
+    }
+
+    .list-card .project-more {
+        position: absolute;
+        margin: 0;
+    }
+
+    .list-card .project-cover {
+        border-right: 0;
+        border-bottom: 1px solid var(--border-default);
+    }
+
+    .list-card .project-footer {
+        padding: 0 var(--space-4) var(--space-4);
+    }
+
+}
+
+@media (max-width: 600px) {
+    .module-shortcuts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

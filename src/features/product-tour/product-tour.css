@@ -563,7 +563,7 @@ body.geneo-tour-tree-relationship-actions .tree-inspector
 }
 
 @media (max-width: 1180px) and (min-width: 601px) {
-    body.geneo-tour-people-preview .people-person-sidebar {
+    body.geneo-tour-people-preview:not(.mobile-details-open) .people-person-sidebar {
         display: block;
         position: fixed;
         top: 60px;
@@ -599,7 +599,7 @@ body.geneo-tour-geneo-focus-canvas .geneo-editor-main {
     grid-template-columns: minmax(0, 1fr);
 }
 
-body.geneo-tour-geneo-focus-canvas .geneo-editor-main > .geneo-inspector {
+body.geneo-tour-geneo-focus-canvas:not(.mobile-details-open) .geneo-editor-main > .geneo-inspector {
     display: none;
 }
 
@@ -608,7 +608,7 @@ body.geneo-tour-geneo-toolbar .geneo-editor-toolbar :is([data-geneo-toolbar-grou
 }
 
 @media (max-width: 1180px) {
-    body.geneo-tour-archive-inspector .archive-shell .archive-inspector {
+    body.geneo-tour-archive-inspector:not(.mobile-details-open) .archive-shell .archive-inspector {
         display: block;
         position: fixed;
         top: 60px;
@@ -621,7 +621,7 @@ body.geneo-tour-geneo-toolbar .geneo-editor-toolbar :is([data-geneo-toolbar-grou
 }
 
 @media (max-width: 900px) {
-    body.geneo-tour-albums-inspector .albums-shell .albums-detail {
+    body.geneo-tour-albums-inspector:not(.mobile-details-open) .albums-shell .albums-detail {
         display: block;
         position: fixed;
         top: 60px;
@@ -776,7 +776,7 @@ body.geneo-tour-geneo-toolbar .geneo-editor-toolbar :is([data-geneo-toolbar-grou
         padding: 0 var(--space-3);
     }
 
-    body.geneo-tour-tree-sidebar .tree-workspace .tree-inspector {
+    body.geneo-tour-tree-sidebar:not(.mobile-details-open) .tree-workspace .tree-inspector {
         display: block;
         position: absolute;
         inset: 0 0 0 auto;
