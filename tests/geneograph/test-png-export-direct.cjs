@@ -544,9 +544,10 @@ async function runTest()
     dialog.choose('png');
     await settle();
     assert.equal(dialog.decorationOptions.hidden, false);
-    assert.equal(dialog.swatch.children[0].tagName, 'svg', 'The frame list shows a swatch of the chosen frame');
+    assert.deepEqual([dialog.swatch.hidden, dialog.swatch.children.length], [true, 0], 'No frame, no swatch');
     dialog.decorate('frame', 'gold');
     await settle();
+    assert.equal(dialog.swatch.hidden, false);
     assert.ok(JSON.stringify(dialog.swatch.children[0].children.map(child => child.tagName)).includes('polygon'), 'A moulding swatch shows its rails');
     dialog.decorate('titleOn', true);
     await settle();

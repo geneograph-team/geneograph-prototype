@@ -513,8 +513,8 @@
 
 .geneo-export-frame-swatch {
     display: block;
-    width: 128px;
-    height: 128px;
+    width: 100%;
+    height: 104px;
     overflow: hidden;
     border: 1px solid var(--border-default);
     border-radius: var(--radius-md);

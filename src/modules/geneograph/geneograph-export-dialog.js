@@ -133,7 +133,7 @@ function renderGeneographExportSelect(name, values, selected, label)
 }
 
 // Every setting sits under the preview and formats, in three groups: the
-// picture (with the PDF pages), its title and its frame.
+// picture (with the PDF pages), its frame and its title.
 function renderGeneographExportSettings(board, pdfHidden)
 {
     const title = geneoExportTitleChoice(board);
@@ -150,6 +150,11 @@ function renderGeneographExportSettings(board, pdfHidden)
                 </span>
             </label>
             ${renderGeneographPdfOptions(pdfHidden)}`)}
+        ${group('frame', `<label class="geneo-field">
+                <span class="geneo-setting-label">${escapeHtml(geneoText('export.frame.style'))}</span>
+                ${renderGeneographExportSelect('frame', GENEO_EXPORT_FRAMES, geneoExportFrame, value => geneoText(`export.frame.kinds.${value}`))}
+            </label>
+            <span class="geneo-export-frame-swatch" data-geneo-export-swatch aria-hidden="true"></span>`)}
         ${group('title', `<label class="geneo-check">
                 <input type="checkbox" name="titleOn" ${title.on ? 'checked' : ''}>
                 <span>${escapeHtml(geneoText('export.heading.add'))}</span>
@@ -170,27 +175,26 @@ function renderGeneographExportSettings(board, pdfHidden)
                         value => geneoText(`export.heading.aligns.${value}`))}
                 </label>
             </div>`)}
-        ${group('frame', `<label class="geneo-field">
-                <span class="geneo-setting-label">${escapeHtml(geneoText('export.frame.style'))}</span>
-                ${renderGeneographExportSelect('frame', GENEO_EXPORT_FRAMES, geneoExportFrame, value => geneoText(`export.frame.kinds.${value}`))}
-            </label>
-            <span class="geneo-export-frame-swatch" data-geneo-export-swatch aria-hidden="true"></span>`)}
     </div>`;
 }
 
-// A close look at the chosen frame's top left corner, drawn by the export itself.
-function drawGeneographExportFrameSwatch(host, frame)
+// A close look at the chosen frame's top left corner on the export's paper,
+// drawn by the export itself. No frame shows nothing.
+function drawGeneographExportFrameSwatch(host, frame, paper)
 {
-    const size = 240;
-    const edge = frame === 'none' ? 0 : 26;
-    const svg = geneoSvgElement('svg', { viewBox: '0 0 96 96', width: '100%', height: '100%' });
+    host.hidden = frame === 'none';
+    if (host.hidden) return host.replaceChildren();
+    const width = 600;
+    const height = 400;
+    const edge = 30;
+    const svg = geneoSvgElement('svg', { viewBox: '0 0 260 104', preserveAspectRatio: 'xMinYMin slice', width: '100%', height: '100%' });
     const { defs, elements } = geneoExportDecoration({
-        frame, edge, title: null, side: 0, band: 0, width: size, height: size,
-        pictureWidth: size - edge * 2, pictureHeight: size - edge * 2, left: edge, top: edge
-    }, GENEO_EXPORT_WHITE_PAINT, 0, 0, 'geneo-export-swatch');
+        frame, edge, title: null, side: 0, band: 0, width, height,
+        pictureWidth: width - edge * 2, pictureHeight: height - edge * 2, left: edge, top: edge
+    }, paper, 0, 0, 'geneo-export-swatch');
     const gradients = geneoSvgElement('defs');
     gradients.append(...defs);
-    svg.append(gradients, geneoSvgElement('rect', { width: size, height: size, fill: '#FFFFFF' }), ...elements);
+    svg.append(gradients, geneoSvgElement('rect', { width, height, fill: paper ? geneoPaintCssColor(paper) : '#FFFFFF' }), ...elements);
     host.replaceChildren(svg);
 }
 
@@ -565,6 +569,8 @@ function openGeneographExportDialog()
         // A transparent choice is kept for PNG and SVG while PDF shows the canvas color it uses.
         backgroundSelect.querySelector('option[value="transparent"]').hidden = format === 'pdf';
         backgroundSelect.value = geneoExportBackgroundFor(format);
+        if (format !== 'ggboard')
+            drawGeneographExportFrameSwatch(swatch, geneoExportFrame, geneoExportBackgroundPaint(board, geneoExportBackgroundFor(format)));
         ['paper', 'orientation'].forEach(name =>
         {
             pdfOptions.querySelector(`[data-geneo-export-pdf-field="${name}"]`).hidden = geneoPdfExportOptions.mode === 'canvas';
@@ -617,11 +623,9 @@ function openGeneographExportDialog()
         geneoExportBackgroundPattern = event.target.checked;
         showFormat();
     });
-    drawGeneographExportFrameSwatch(swatch, geneoExportFrame);
     decorationOptions.querySelector('[name="frame"]').addEventListener('change', event =>
     {
         geneoExportFrame = event.target.value;
-        drawGeneographExportFrameSwatch(swatch, geneoExportFrame);
         showFormat();
     });
     decorationOptions.querySelector('[name="titleOn"]').addEventListener('change', event =>

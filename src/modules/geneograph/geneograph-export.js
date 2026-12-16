@@ -430,18 +430,49 @@ function geneoExportBadgeInk(paper)
 // so they never cover an item; with neither, the export is unchanged.
 const GENEO_EXPORT_FRAMES = Object.freeze(['none', 'line', 'double', 'corners', 'black', 'gold', 'silver', 'oak', 'walnut']);
 const GENEO_EXPORT_TITLE_ALIGNS = Object.freeze(['left', 'center', 'right']);
-// A moulding's color bands, from its outer edge to the picture.
+// A moulding's profile, outer edge first: each band's share of the width, its
+// color and its shape. A round band turns from facing out to facing in, a
+// bevel slopes down to the picture, a flat band faces the viewer. Sheen is how
+// strongly the light shows: metals shine, wood and satin black less.
 const GENEO_EXPORT_MOULDINGS = Object.freeze({
-    black: [[0, '#050505'], [0.15, '#3A3A3A'], [0.3, '#161616'], [0.7, '#111111'], [0.85, '#4A4A4A'], [1, '#0A0A0A']],
-    gold: [[0, '#4A3210'], [0.1, '#A8782A'], [0.25, '#F0CC6A'], [0.42, '#B8862C'], [0.55, '#7A5418'], [0.68, '#E8C062'],
-        [0.84, '#9C6F22'], [1, '#3E2A0D']],
-    silver: [[0, '#2F3134'], [0.1, '#8D9196'], [0.25, '#ECEFF1'], [0.42, '#A6AAAF'], [0.55, '#62666B'], [0.68, '#DDE0E3'],
-        [0.84, '#83878C'], [1, '#26282A']],
-    oak: [[0, '#6E5131'], [0.12, '#A9824F'], [0.3, '#DCB98A'], [0.55, '#C39A69'], [0.75, '#D6B182'], [0.9, '#9A7446'], [1, '#5A4126']],
-    walnut: [[0, '#1E130B'], [0.15, '#5A3A22'], [0.38, '#7C5536'], [0.62, '#4E3320'], [0.78, '#2A1A0F'], [0.84, '#A8822F'],
-        [0.92, '#E2C06A'], [1, '#6B5218']]
+    black: { sheen: 0.36, bands: [[0.24, '#2C2E30', 'round'], [0.56, '#17181A', 'flat'], [0.2, '#2A2C2F', 'bevel']] },
+    gold: { sheen: 0.58, bands: [[0.22, '#B8892E', 'round'], [0.12, '#7C5A1B', 'flat'], [0.18, '#CC9C3C', 'round'],
+        [0.3, '#B58631', 'flat'], [0.18, '#D6AE55', 'bevel']] },
+    silver: { sheen: 0.58, bands: [[0.22, '#9EA4AA', 'round'], [0.12, '#6E7378', 'flat'], [0.18, '#B3B8BD', 'round'],
+        [0.3, '#9FA4A9', 'flat'], [0.18, '#C2C6CA', 'bevel']] },
+    oak: { sheen: 0.3, bands: [[0.3, '#B48A58', 'round'], [0.52, '#C29C6C', 'flat'], [0.18, '#CFAE82', 'bevel']] },
+    walnut: { sheen: 0.32, bands: [[0.3, '#64412A', 'round'], [0.52, '#53361F', 'flat'], [0.18, '#B99245', 'round']] }
 });
 
+// A moulding rail's colors across its width, lit from the top left: surfaces
+// that face the light are lighter, so each rail of the mitred frame differs.
+function geneoExportMouldingStops({ sheen, bands }, side)
+{
+    const toward = side === 'top' || side === 'left' ? 1 : -1;
+    const tone = { top: 0.06, left: 0.03, right: -0.08, bottom: -0.14 }[side];
+    const mix = (hex, amount) =>
+    {
+        const target = amount > 0 ? 255 : 0;
+        const weight = Math.min(1, Math.abs(amount));
+        return '#' + [1, 3, 5].map(index =>
+        {
+            const channel = parseInt(hex.slice(index, index + 2), 16);
+            return Math.round(channel + (target - channel) * weight).toString(16).padStart(2, '0');
+        }).join('');
+    };
+    // How far a point of the band faces outward (1) or toward the picture (-1).
+    const facing = { round: t => 1 - 2 * t, bevel: () => -0.7, flat: () => 0 };
+    const stops = [];
+    let start = 0;
+    for (const [share, color, shape] of bands)
+    {
+        const samples = shape === 'round' ? [0, 0.2, 0.4, 0.7, 1] : [0, 1];
+        for (const t of samples)
+            stops.push([start + share * t, mix(color, tone + sheen * facing[shape](t) * toward + (shape === 'flat' ? -0.04 * t : 0))]);
+        start += share;
+    }
+    return stops;
+}
 // Where the picture, title and frame go, in export pixels. `width` × `height`
 // is the picture with its badge. The title and frame grow with the picture, so
 // a wall chart gets a larger title and a heavier frame; a long title widens it.
@@ -503,39 +534,31 @@ function geneoExportDecoration(layout, paper, x = 0, y = 0, prefix = 'geneo-expo
     const moulding = GENEO_EXPORT_MOULDINGS[layout.frame];
     if (moulding)
     {
-        // The rails cast a soft shadow on the picture; light comes from the top left.
-        const shade = Math.max(3, edge * 0.35);
-        for (let step = 1; step <= 4; step++)
-        {
-            const depth = edge + shade * step / 4;
-            elements.push(geneoSvgElement('polygon', { points: points([[edge, edge], [width - edge, edge], [width - edge, depth], [edge, depth]]),
-                fill: '#000000', 'fill-opacity': 0.07 }));
-            elements.push(geneoSvgElement('polygon', { points: points([[edge, edge], [depth, edge], [depth, height - edge], [edge, height - edge]]),
-                fill: '#000000', 'fill-opacity': 0.045 }));
-        }
         const sides = [
-            ['top', [[0, 0], [width, 0], [width - edge, edge], [edge, edge]], [0, 0, 0, edge], '#FFFFFF', 0.1],
-            ['left', [[0, 0], [edge, edge], [edge, height - edge], [0, height]], [0, 0, edge, 0], '#FFFFFF', 0.04],
-            ['right', [[width, 0], [width, height], [width - edge, height - edge], [width - edge, edge]], [width, 0, width - edge, 0], '#000000', 0.14],
-            ['bottom', [[0, height], [edge, height - edge], [width - edge, height - edge], [width, height]], [0, height, 0, height - edge], '#000000', 0.24]
+            ['top', [[0, 0], [width, 0], [width - edge, edge], [edge, edge]], [0, 0, 0, edge]],
+            ['left', [[0, 0], [edge, edge], [edge, height - edge], [0, height]], [0, 0, edge, 0]],
+            ['right', [[width, 0], [width, height], [width - edge, height - edge], [width - edge, edge]], [width, 0, width - edge, 0]],
+            ['bottom', [[0, height], [edge, height - edge], [width - edge, height - edge], [width, height]], [0, height, 0, height - edge]]
         ];
-        for (const [side, corners, [x1, y1, x2, y2], tone, opacity] of sides)
+        // The rebate shades the picture's top and left edges with one crisp band.
+        const rebate = Math.max(1, edge * 0.12);
+        elements.push(geneoSvgElement('polygon', { fill: '#000000', 'fill-opacity': 0.22, points: points([[edge, edge], [width - edge, edge],
+            [width - edge, edge + rebate], [edge + rebate, edge + rebate], [edge + rebate, height - edge], [edge, height - edge]]) }));
+        for (const [side, corners, [x1, y1, x2, y2]] of sides)
         {
             const id = `${prefix}-${side}`;
             const gradient = geneoSvgElement('linearGradient', {
                 id, gradientUnits: 'userSpaceOnUse', x1: x + x1, y1: y + y1, x2: x + x2, y2: y + y2
             });
-            for (const [offset, color] of moulding) gradient.append(geneoSvgElement('stop', { offset, 'stop-color': color }));
+            for (const [offset, color] of geneoExportMouldingStops(moulding, side))
+                gradient.append(geneoSvgElement('stop', { offset, 'stop-color': color }));
             defs.push(gradient);
             elements.push(geneoSvgElement('polygon', { points: points(corners), fill: `url(#${id})` }));
-            elements.push(geneoSvgElement('polygon', { points: points(corners), fill: tone, 'fill-opacity': opacity }));
         }
-        const seam = Math.max(1, edge / 24);
-        for (const [left, top, dx, dy] of [[0, 0, 1, 1], [width, 0, -1, 1], [0, height, 1, -1], [width, height, -1, -1]])
-            elements.push(geneoSvgElement('line', { x1: x + left, y1: y + top, x2: x + left + dx * edge, y2: y + top + dy * edge,
-                stroke: '#000000', 'stroke-opacity': 0.35, 'stroke-width': seam }));
-        elements.push(geneoSvgElement('rect', { x: x + seam / 2, y: y + seam / 2, width: width - seam, height: height - seam,
-            fill: 'none', stroke: '#000000', 'stroke-opacity': 0.5, 'stroke-width': seam }));
+        const line = Math.max(1, edge / 24);
+        for (const inset of [line / 2, edge - line / 2])
+            elements.push(geneoSvgElement('rect', { x: x + inset, y: y + inset, width: width - inset * 2, height: height - inset * 2,
+                fill: 'none', stroke: '#000000', 'stroke-opacity': 0.4, 'stroke-width': line }));
     }
     else if (edge)
     {
