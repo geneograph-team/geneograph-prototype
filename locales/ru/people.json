@@ -623,9 +623,6 @@
     "createdAndConnectedFallback": "Человек создан и добавлен как родственник.",
     "unlinkNamed": "Удалить родственную связь: {{name}}",
     "onlyNamed": "Только {{name}}",
-    "namesAgree": "Имена совпадают",
-    "datesCompatible": "Даты совместимы",
-    "placesAgree": "Места совпадают",
     "connectSelected": "Связать выбранного",
     "openSelected": "Открыть выбранного",
     "matchPreview": {

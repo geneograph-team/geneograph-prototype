@@ -50,12 +50,9 @@ const UNKNOWN_FATHER_FAMILY_CHOICE = '__unknown_father__';
 const UNKNOWN_MOTHER_FAMILY_CHOICE = '__unknown_mother__';
 const UNKNOWN_PARENTS_FAMILY_CHOICE = '__unknown_parents__';
 const UNKNOWN_SIBLING_PARENT_OPTIONS = Object.freeze([
-    { value: UNKNOWN_FATHER_FAMILY_CHOICE, label: 'Create unknown father',
-        help: 'An unknown father will be created for both siblings.', roles: ['father'] },
-    { value: UNKNOWN_MOTHER_FAMILY_CHOICE, label: 'Create unknown mother',
-        help: 'An unknown mother will be created for both siblings.', roles: ['mother'] },
-    { value: UNKNOWN_PARENTS_FAMILY_CHOICE, label: 'Create unknown parents',
-        help: 'Two unknown parents (father and mother) will be created for both siblings.', roles: ['father', 'mother'] }
+    { value: UNKNOWN_FATHER_FAMILY_CHOICE, labelKey: 'createUnknownFather', helpKey: 'unknownFatherHelp', roles: ['father'] },
+    { value: UNKNOWN_MOTHER_FAMILY_CHOICE, labelKey: 'createUnknownMother', helpKey: 'unknownMotherHelp', roles: ['mother'] },
+    { value: UNKNOWN_PARENTS_FAMILY_CHOICE, labelKey: 'createUnknownParents', helpKey: 'unknownParentsHelp', roles: ['father', 'mother'] }
 ]);
 
 function unknownSiblingParentChoice(selection)
@@ -65,10 +62,7 @@ function unknownSiblingParentChoice(selection)
 
 function siblingParentSelectionHelp(selection)
 {
-    const raw = unknownSiblingParentChoice(selection)?.help
-        || 'The siblings will share the selected parent or parents.';
-    const key = PEOPLE_UNKNOWN_SIBLING_HELP_KEYS[raw] || 'siblingsShareSelectedHelp';
-    return peopleText(`relationships.${key}`, { defaultValue: raw });
+    return peopleText(`relationships.${unknownSiblingParentChoice(selection)?.helpKey || 'siblingsShareSelectedHelp'}`);
 }
 
 function updateSiblingParentSelectionHelp(select)
@@ -92,7 +86,7 @@ function parentFamilyChoices(anchorPersonId, relationshipType, otherPersonId = '
         if (!sourcePersonId)
             return UNKNOWN_SIBLING_PARENT_OPTIONS.map(option => ({
                 value: option.value,
-                label: peopleText(`relationships.${PEOPLE_UNKNOWN_SIBLING_LABEL_KEYS[option.label] || 'createUnknownParents'}`, { defaultValue: option.label }),
+                label: peopleText(`relationships.${option.labelKey}`),
                 family: null, parentIds: [], sourcePersonId: ''
             }));
         return parentFamiliesForPerson(sourcePersonId).flatMap(family =>

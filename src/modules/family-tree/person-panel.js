@@ -1568,7 +1568,7 @@ function bindTimelineSourceControls(
             const projectId = button.dataset.eventProject;
             const event = sourceTargetRecord('event', eventId, projectId);
             if (!event) return showToast(i18nT('tree:inspector.eventUnavailable'));
-            openConnectedFilesModal({ projectId, title: 'Add evidence file',
+            openConnectedFilesModal({ projectId, title: i18nT('tree:inspector.addEvidenceFile'),
                 subtitle: i18nT('tree:inspector.connectFilesToEvent', { event: timelineEventTitle(event, button.dataset.eventPerson) || peopleText('profile.event') }),
                 existingFileIds: timelineEvidenceFiles(event).map(file => file.id),
                 onSave: (ids, context) => archiveSetConnectionsAtomically(context.changes.decisions.flatMap(({ id, linked }) => linked

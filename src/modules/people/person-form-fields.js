@@ -238,14 +238,14 @@ function renderReligionField({
     id,
     value = DEFAULT_RELIGION,
     className = '',
-    label = 'Religion'
+    label = ''
 } = {})
 {
     if (!id) return '';
 
     const selected = normalizeReligionValue(value);
     const options = religionFieldOptions(selected);
-    const fieldLabel = label === 'Religion' ? peopleText('facts.religion') : label;
+    const fieldLabel = label || peopleText('facts.religion');
 
     const fieldClass = [
         'field',

@@ -400,18 +400,18 @@ function resetPeopleFilterFields(
 }
 
 const peopleColumnGroups = [
-    ['Identity & personal', [
+    ['identityPersonal', [
         ['living', 'Living status', 100, true], ['gender', 'Gender', 104],
         ['middle', 'Middle name / Patronymic', 200], ['maiden', 'Maiden name', 145], ['religion', 'Religion', 135]
     ]],
-    ['Life events', [
+    ['lifeEvents', [
         ['birth', 'Birth date', 120, true], ['birthPlace', 'Birth place', 175, true],
         ['death', 'Death date', 120, true], ['deathPlace', 'Death place', 175, true],
         ['age', 'Age / Age at death', 150], ['baptismDate', 'Baptism date', 150],
         ['baptismPlace', 'Baptism place', 175], ['burialPlace', 'Burial place', 175], ['causeOfDeath', 'Cause of death', 160]
     ]],
-    ['Family', [['relationship', 'Relationship', 150], ['children', 'Children count', 130]]],
-    ['Record metadata', [['created', 'Created', 150], ['updated', 'Last updated', 150]]]
+    ['family', [['relationship', 'Relationship', 150], ['children', 'Children count', 130]]],
+    ['recordMetadata', [['created', 'Created', 150], ['updated', 'Last updated', 150]]]
 ];
 const peopleColumns = peopleColumnGroups.flatMap(([, columns]) => columns);
 const defaultPeopleColumns = Object.fromEntries(peopleColumns.map(([key, , , enabled]) => [key, Boolean(enabled)]));

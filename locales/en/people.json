@@ -591,9 +591,6 @@
     "createdAndConnectedFallback": "Person created and connected as relative.",
     "unlinkNamed": "Remove relationship: {{name}}",
     "onlyNamed": "{{name}} only",
-    "namesAgree": "Names agree",
-    "datesCompatible": "Dates compatible",
-    "placesAgree": "Places agree",
     "connectSelected": "Connect selected",
     "openSelected": "Open selected",
     "matchPreview": {

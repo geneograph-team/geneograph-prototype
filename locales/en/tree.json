@@ -163,6 +163,7 @@
     "editFactFor": "Edit fact: {{name}}",
     "editChildBirthFor": "Edit child's birth: {{name}}",
     "connectFilesToEvent": "Connect Archive files to {{event}}.",
+    "addEvidenceFile": "Add evidence file",
     "personUnavailable": "The person is no longer available.",
     "archivePreviewSimulated": "Archive item preview is simulated.",
     "eventUnavailable": "The event is no longer available."

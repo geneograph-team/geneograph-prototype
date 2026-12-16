@@ -1,15 +1,15 @@
 // Relationship editing: vocabularies, the add-person relationship block, managed partner events and person creation.
 
 const PARTNER_RELATIONSHIP_DEFINITIONS = Object.freeze({
-    'Married': Object.freeze({ status: 'active', startTag: 'MARR', startEventType: 'Marriage', startTypeLabel: '', endTag: '', endEventType: '', endTypeLabel: '', hasEnd: false, startLabel: 'Marriage date', startPlaceLabel: 'Marriage place', showsMarriageType: true }),
-    'Partner': Object.freeze({ status: 'active', startTag: 'EVEN', startEventType: 'Partnership', startTypeLabel: 'Partnership began', endTag: '', endEventType: '', endTypeLabel: '', hasEnd: false, startLabel: 'Relationship date', startPlaceLabel: 'Relationship place', showsMarriageType: false }),
-    'Unmarried partner': Object.freeze({ status: 'active', startTag: 'EVEN', startEventType: 'Partnership', startTypeLabel: 'Partnership began', endTag: '', endEventType: '', endTypeLabel: '', hasEnd: false, startLabel: 'Relationship date', startPlaceLabel: 'Relationship place', showsMarriageType: false }),
-    'Former partner': Object.freeze({ status: 'ended', startTag: 'EVEN', startEventType: 'Partnership', startTypeLabel: 'Partnership began', endTag: 'EVEN', endEventType: 'Partnership', endTypeLabel: 'Partnership ended', hasEnd: true, startLabel: 'From', startPlaceLabel: 'From place', endLabel: 'To', endPlaceLabel: 'To place', showsMarriageType: false }),
-    'Separated': Object.freeze({ status: 'separated', startTag: 'MARR', startEventType: 'Marriage', startTypeLabel: '', endTag: 'EVEN', endEventType: 'Separation', endTypeLabel: 'Separation', hasEnd: true, startLabel: 'From', startPlaceLabel: 'From place', endLabel: 'To', endPlaceLabel: 'To place', showsMarriageType: true }),
-    'Divorced': Object.freeze({ status: 'divorced', startTag: 'MARR', startEventType: 'Marriage', startTypeLabel: '', endTag: 'DIV', endEventType: 'Divorce', endTypeLabel: '', hasEnd: true, startLabel: 'From', startPlaceLabel: 'From place', endLabel: 'To', endPlaceLabel: 'To place', showsMarriageType: true }),
-    'Annulled': Object.freeze({ status: 'annulled', startTag: 'MARR', startEventType: 'Marriage', startTypeLabel: '', endTag: 'ANUL', endEventType: 'Annulment', endTypeLabel: '', hasEnd: true, startLabel: 'From', startPlaceLabel: 'From place', endLabel: 'To', endPlaceLabel: 'To place', showsMarriageType: true }),
-    'Engaged': Object.freeze({ status: 'active', startTag: 'ENGA', startEventType: 'Engagement', startTypeLabel: '', endTag: '', endEventType: '', endTypeLabel: '', hasEnd: false, startLabel: 'Engagement date', startPlaceLabel: 'Engagement place', showsMarriageType: false }),
-    'Unknown relationship': Object.freeze({ status: 'unknown', startTag: 'EVEN', startEventType: 'Relationship', startTypeLabel: 'Relationship began', endTag: '', endEventType: '', endTypeLabel: '', hasEnd: false, startLabel: 'Relationship date', startPlaceLabel: 'Relationship place', showsMarriageType: false })
+    'Married': Object.freeze({ status: 'active', startTag: 'MARR', startEventType: 'Marriage', startTypeLabel: '', endTag: '', endEventType: '', endTypeLabel: '', hasEnd: false, startLabel: 'marriageDate', startPlaceLabel: 'marriagePlace', showsMarriageType: true }),
+    'Partner': Object.freeze({ status: 'active', startTag: 'EVEN', startEventType: 'Partnership', startTypeLabel: 'Partnership began', endTag: '', endEventType: '', endTypeLabel: '', hasEnd: false, startLabel: 'relationshipDate', startPlaceLabel: 'relationshipPlace', showsMarriageType: false }),
+    'Unmarried partner': Object.freeze({ status: 'active', startTag: 'EVEN', startEventType: 'Partnership', startTypeLabel: 'Partnership began', endTag: '', endEventType: '', endTypeLabel: '', hasEnd: false, startLabel: 'relationshipDate', startPlaceLabel: 'relationshipPlace', showsMarriageType: false }),
+    'Former partner': Object.freeze({ status: 'ended', startTag: 'EVEN', startEventType: 'Partnership', startTypeLabel: 'Partnership began', endTag: 'EVEN', endEventType: 'Partnership', endTypeLabel: 'Partnership ended', hasEnd: true, startLabel: 'from', startPlaceLabel: 'fromPlace', endLabel: 'to', endPlaceLabel: 'toPlace', showsMarriageType: false }),
+    'Separated': Object.freeze({ status: 'separated', startTag: 'MARR', startEventType: 'Marriage', startTypeLabel: '', endTag: 'EVEN', endEventType: 'Separation', endTypeLabel: 'Separation', hasEnd: true, startLabel: 'from', startPlaceLabel: 'fromPlace', endLabel: 'to', endPlaceLabel: 'toPlace', showsMarriageType: true }),
+    'Divorced': Object.freeze({ status: 'divorced', startTag: 'MARR', startEventType: 'Marriage', startTypeLabel: '', endTag: 'DIV', endEventType: 'Divorce', endTypeLabel: '', hasEnd: true, startLabel: 'from', startPlaceLabel: 'fromPlace', endLabel: 'to', endPlaceLabel: 'toPlace', showsMarriageType: true }),
+    'Annulled': Object.freeze({ status: 'annulled', startTag: 'MARR', startEventType: 'Marriage', startTypeLabel: '', endTag: 'ANUL', endEventType: 'Annulment', endTypeLabel: '', hasEnd: true, startLabel: 'from', startPlaceLabel: 'fromPlace', endLabel: 'to', endPlaceLabel: 'toPlace', showsMarriageType: true }),
+    'Engaged': Object.freeze({ status: 'active', startTag: 'ENGA', startEventType: 'Engagement', startTypeLabel: '', endTag: '', endEventType: '', endTypeLabel: '', hasEnd: false, startLabel: 'engagementDate', startPlaceLabel: 'engagementPlace', showsMarriageType: false }),
+    'Unknown relationship': Object.freeze({ status: 'unknown', startTag: 'EVEN', startEventType: 'Relationship', startTypeLabel: 'Relationship began', endTag: '', endEventType: '', endTypeLabel: '', hasEnd: false, startLabel: 'relationshipDate', startPlaceLabel: 'relationshipPlace', showsMarriageType: false })
 });
 
 const ADD_PERSON_RELATIONSHIP_TYPES = Object.freeze(Object.keys(PARTNER_RELATIONSHIP_DEFINITIONS));
@@ -36,19 +36,6 @@ const PARTNER_MARRIAGE_TYPE_KEYS = Object.freeze({
     'Unknown': 'unknown'
 });
 
-const PARTNER_DATE_LABEL_KEYS = Object.freeze({
-    'Marriage date': 'marriageDate',
-    'Marriage place': 'marriagePlace',
-    'Relationship date': 'relationshipDate',
-    'Relationship place': 'relationshipPlace',
-    'Engagement date': 'engagementDate',
-    'Engagement place': 'engagementPlace',
-    'From': 'from',
-    'From place': 'fromPlace',
-    'To': 'to',
-    'To place': 'toPlace'
-});
-
 const PEOPLE_PARENT_CHILD_TYPE_KEYS = Object.freeze({
     'Biological': 'biological',
     'Adoptive': 'adoptive',
@@ -64,24 +51,6 @@ function peopleParentChildTypeLabel(value)
     return key ? peopleText(`relationships.parentChildTypes.${key}`, { defaultValue: value }) : value;
 }
 
-const PEOPLE_CONNECT_REASON_KEYS = Object.freeze({
-    'Names agree': 'namesAgree',
-    'Dates compatible': 'datesCompatible',
-    'Places agree': 'placesAgree'
-});
-
-const PEOPLE_UNKNOWN_SIBLING_LABEL_KEYS = Object.freeze({
-    'Create unknown father': 'createUnknownFather',
-    'Create unknown mother': 'createUnknownMother',
-    'Create unknown parents': 'createUnknownParents'
-});
-
-const PEOPLE_UNKNOWN_SIBLING_HELP_KEYS = Object.freeze({
-    'An unknown father will be created for both siblings.': 'unknownFatherHelp',
-    'An unknown mother will be created for both siblings.': 'unknownMotherHelp',
-    'Two unknown parents (father and mother) will be created for both siblings.': 'unknownParentsHelp'
-});
-
 function partnerRelationshipTypeLabel(value)
 {
     const key = PARTNER_RELATIONSHIP_TYPE_KEYS[value];
@@ -94,10 +63,10 @@ function partnerMarriageTypeLabel(value)
     return key ? peopleText(`relationships.marriageTypes.${key}`, { defaultValue: value }) : value;
 }
 
-function partnerRelationshipDateLabel(label)
+// Partner definitions name their date and place fields by key (relationships.dateLabels.*).
+function partnerRelationshipDateLabel(key)
 {
-    const key = PARTNER_DATE_LABEL_KEYS[label];
-    return key ? peopleText(`relationships.dateLabels.${key}`, { defaultValue: label }) : label;
+    return peopleText(`relationships.dateLabels.${key}`);
 }
 
 function addPersonRelationshipTypeOptions(selected = 'Married')
@@ -191,12 +160,12 @@ function renderPartnerRelationshipDateFields({ prefix, relationshipType, family 
         })}
       </div>
       <div class="partner-relationship-end" data-partner-relationship-end ${definition.hasEnd ? '' : 'hidden'}>
-        ${renderGenealogyDateField(`${prefix}EndDate`, partnerRelationshipDateLabel(definition.endLabel || 'To'), endEvent?.date || emptyGenealogyDate('Exact date'), {
+        ${renderGenealogyDateField(`${prefix}EndDate`, partnerRelationshipDateLabel(definition.endLabel || 'to'), endEvent?.date || emptyGenealogyDate('Exact date'), {
             inputId: `${prefix}EndDateInput`, typeId: `${prefix}EndDateType`, placeholder: peopleText('relationships.marriageDatePlaceholder'), defaultDateType: 'Exact date', className: 'full genealogy-date-inline-range'
         })}
         ${renderPlaceCombobox({
             id: `${prefix}EndPlace`,
-            label: partnerRelationshipDateLabel(definition.endPlaceLabel || 'To place'),
+            label: partnerRelationshipDateLabel(definition.endPlaceLabel || 'toPlace'),
             value: endPlace,
             selectedPlaceId: endEvent?.placeId || '',
             addressValue: endEvent?.address || '',
@@ -410,7 +379,7 @@ function updatePartnerRelationshipFields(
         endDateLabel.textContent =
             partnerRelationshipDateLabel(
                 definition.endLabel
-            || 'To'
+            || 'to'
             );
     }
 
@@ -419,7 +388,7 @@ function updatePartnerRelationshipFields(
         endPlaceLabel.textContent =
             partnerRelationshipDateLabel(
                 definition.endPlaceLabel
-            || 'To place'
+            || 'toPlace'
             );
     }
 

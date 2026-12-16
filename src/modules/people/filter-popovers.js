@@ -11,14 +11,8 @@ function openPeopleColumnsModal()
     const currentDefaults = () => initialPeopleColumns(wrap?.clientWidth > 0 ? wrap.clientWidth : Infinity);
     let defaults = state.peopleColumnDefaults ?? currentDefaults();
     let draft = { ...(state.peopleVisibleColumns ?? defaults) };
-    const columnGroupKeyMap = {
-        'Identity & personal': 'identityPersonal',
-        'Life events': 'lifeEvents',
-        Family: 'family',
-        'Record metadata': 'recordMetadata'
-    };
-    const groupMarkup = peopleColumnGroups.map(([heading, definitions]) => `<fieldset class="people-columns-group">
-        <legend>${escapeHtml(peopleText(`directory.columnGroups.${columnGroupKeyMap[heading] || ''}`, { defaultValue: heading }))}</legend>
+    const groupMarkup = peopleColumnGroups.map(([groupKey, definitions]) => `<fieldset class="people-columns-group">
+        <legend>${escapeHtml(peopleText(`directory.columnGroups.${groupKey}`))}</legend>
         <div class="people-columns-list">${definitions.map(([key, label]) => `<label class="people-columns-option">
             <input type="checkbox" data-people-column="${key}">
             <span>${escapeHtml(peopleText(`directory.columnHeaders.${key}`, { defaultValue: label }))}</span>

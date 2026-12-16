@@ -175,6 +175,7 @@
     "editFactFor": "Изменить факт: {{name}}",
     "editChildBirthFor": "Изменить рождение ребёнка: {{name}}",
     "connectFilesToEvent": "Связать файлы из Архива с событием «{{event}}».",
+    "addEvidenceFile": "Добавить файл-подтверждение",
     "personUnavailable": "Этот человек больше недоступен.",
     "archivePreviewSimulated": "Предпросмотр элемента Архива имитируется в прототипе.",
     "eventUnavailable": "Это событие больше недоступно."
