@@ -2,7 +2,7 @@
 - [x] 2 Object rail: search, type tabs, groups, tick boxes and difference counts
 - [x] 3 Keep canvas / Keep project for several objects, keeping per-field picks
 - [x] 4 Toolbar Sync button with a count; inspector and context menu open the dialog filtered
-- [x] 5 Joined arrow pill and one grid for every row
+- [x] 5 Quick sync on top; each differing value as two cards; Add to canvas / Add to Family Tree for relatives; best match first for an unlinked person (Round 6 mockup)
 - [x] 6 Confirm before making a linked sticky canvas-only
 - [x] 7 Remove the separate place and note dialogs and their history entries
 - [x] 8 English, Russian and Ukrainian strings, focused tests and source map

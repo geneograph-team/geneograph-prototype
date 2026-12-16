@@ -352,15 +352,20 @@ function renderGeneographNoteSyncField(label, attributes, left, right, source, o
         return `<div class="geneo-note-sync-cell ${sideClass[side]} ${row.changed ? 'is-changed' : ''}">${geneoNoteSyncParagraphHtml(paragraph, tokens, row.numbers[side])}</div>`;
     };
     const visible = geneoNoteSyncVisibleRows(numbered, options.expanded);
-    // 'board' copies the sticky to Notes and 'tree' copies the note to the canvas.
-    const role = side => !source ? '' : (source === 'board') === (side === 0) ? 'source' : 'destination';
-    const heading = (side, name) => `<div class="geneo-note-sync-heading ${sideClass[side]} ${role(side) ? `is-${role(side)}` : ''}"><strong>${escapeHtml(name)}</strong>${role(side)
-        ? `<span>${escapeHtml(geneoText(role(side) === 'source' ? 'noteSync.copiedFrom' : 'noteSync.replaced'))}</span>` : ''}</div>`;
+    // The two headings are the choice: 'board' keeps the sticky, 'tree' keeps the note.
+    const direction = side => side ? 'tree' : 'board';
+    const heading = (side, name, svg) =>
+    {
+        const chosen = source === direction(side);
+        const replaced = source && !chosen;
+        return `<button type="button" class="geneo-note-sync-heading gr-pick ${sideClass[side]} ${chosen ? 'is-selected' : ''} ${replaced ? 'is-destination' : ''}" ${attributes} data-source="${direction(side)}" aria-pressed="${chosen}"
+            aria-label="${escapeHtml(`${label}: ${geneoText(side ? 'sync.useProjectValue' : 'sync.useCanvasValue', { value: name })}`)}">
+            <span class="gr-pick-caption"><span aria-hidden="true">${svg}</span>${escapeHtml(name)}</span>${replaced ? `<span class="geneo-note-sync-replaced">${escapeHtml(geneoText('noteSync.replaced'))}</span>` : ''}${chosen ? `<span class="gr-pick-check" aria-hidden="true">${icon.check}</span>` : ''}</button>`;
+    };
     return `<section class="gr-fact geneo-note-sync-field" aria-label="${escapeHtml(label)}"><h4>${escapeHtml(label)}</h4>
-        <div class="geneo-note-sync-diff" style="--geneo-note-sync-rows: ${visible.length + 1}">
-          ${heading(0, geneoText('recordSync.onCanvas'))}
-          <div class="gr-transfers" role="group" aria-label="${escapeHtml(label)}">${geneoReviewTransfers(label, source, attributes, options)}</div>
-          ${heading(1, geneoText('noteSync.inNotes'))}
+        <div class="geneo-note-sync-diff">
+          ${heading(0, geneoText('sync.canvas'), icon.whiteboard)}
+          ${heading(1, geneoText('noteSync.inNotes'), icon.note)}
           ${visible.map(row => cell(row, 0) + cell(row, 1)).join('')}
           <div class="geneo-note-sync-end is-canvas"></div><div class="geneo-note-sync-end is-notes"></div>
         </div></section>`;

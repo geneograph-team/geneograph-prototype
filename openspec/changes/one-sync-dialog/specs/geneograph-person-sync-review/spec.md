@@ -29,7 +29,7 @@ Sync SHALL preserve fresh detached review and atomic Apply semantics while allow
 
 ### Requirement: Person-first sync review
 
-One Sync dialog SHALL review the people, place cards and note stickies of a canvas against their project records. Its list SHALL group objects as To review, Needs a decision, Not linked and In sync, show each object's number of differences, and offer search and type tabs. Opening it from one object SHALL filter the list to that object.
+One Sync dialog SHALL review the people, place cards and note stickies of a canvas against their project records. Its list SHALL group objects as Needs review, Needs a decision, Not linked and In sync, show each object's number of differences, colour place and note icons by type, and offer search and type tabs. The object pane SHALL show Quick sync first, then the object's name and link state, then Details and Family relationships. Opening it from one object SHALL filter the list to that object.
 
 #### Scenario: Review a board
 
@@ -45,14 +45,25 @@ One Sync dialog SHALL review the people, place cards and note stickies of a canv
 #### Scenario: Review a place or a note
 
 - **WHEN** a user opens a place card or a sticky in the dialog
-- **THEN** only the differing fields are listed as rows of field name, canvas value, a joined → ← choice and project value, with no direction chosen
-- **AND** the value that will change shows the incoming value with the old one struck through, and an unlinked card offers Link to a place or Save as note
+- **THEN** only the differing fields are listed, each as two cards labelled Canvas and Places or Notes, with no card chosen
+- **AND** choosing a card marks it and keeps its value in both places, Quick sync chooses one side for every field of the object, and an unlinked card offers Link to a place or Save as note
+
+#### Scenario: Review a person
+
+- **WHEN** a user opens a linked person
+- **THEN** each differing detail shows a Canvas card and a Family Tree card, and each relative found on only one side shows Add to canvas or Add to Family Tree, which turns into Will be added with Undo
+- **AND** a relative whose type or shared parents cannot be inferred shows those choices only after Add is pressed, and Change link, Move link and Unlink sit in the person's menu
+
+#### Scenario: Review an unlinked person
+
+- **WHEN** a user opens a person who is not linked
+- **THEN** the best eligible match is shown first with Link, followed by Search the Family Tree and Create in Family Tree
 
 ## ADDED Requirements
 
 ### Requirement: Sync several objects at once
 
-With two or more objects ticked, Sync SHALL offer Keep canvas and Keep project. The chosen side SHALL fill only the fields of the ticked objects that have no choice yet, and SHALL include a relationship between two linked people when its type is clear. Unlinked objects and choices that need a decision SHALL never be filled.
+Select multiple SHALL show tick boxes on the objects to review. With two or more objects ticked, Quick sync SHALL offer Keep canvas and Keep project and list what will change. The chosen side SHALL fill only the fields of the ticked objects that have no choice yet, and SHALL include a relationship between two linked people when its type is clear. Unlinked objects and choices that need a decision SHALL never be filled.
 
 #### Scenario: Keep the canvas for several objects
 

@@ -200,7 +200,7 @@ function testReviewRows()
 {
     const { context, resolve, linked } = createContext();
     vm.runInContext(read('modules/geneograph/geneograph-sync-records.js'), context);
-    Object.assign(context, { escapeHtml: String, placeDisplayAlternativeNames: place => place.alternativeNames });
+    Object.assign(context, { escapeHtml: String, placeDisplayAlternativeNames: place => place.alternativeNames, icon: { mapPin: '', note: '' } });
     const node = linked();
     context.saveGeneographPlaceDetails(node.id, { ...townDetails(), name: '<b>Canvas</b>', coordinates: null });
     const rendered = [];

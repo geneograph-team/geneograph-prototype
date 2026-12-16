@@ -1033,7 +1033,7 @@ function geneoReviewDraft(board, anchorId)
     const represented = new Set(diagram.nodes.filter(node => node.type === 'person').map(node => node.personId));
     const people = diagram.people.filter(person => represented.has(person.id));
     const draft = { boardId: board.id, projectId: board.projectId, diagram, people, anchorId, activePersonId: anchorId,
-        scope: 'board', search: '', type: 'all', focus: '', ticked: new Set(), bulkSide: '', bulkFilled: [], summaryOpen: false, mobileDetail: false,
+        scope: 'board', search: '', type: 'all', focus: '', ticked: new Set(), bulkSide: '', bulkFilled: [], selectMode: false, personMenuOpen: false, relationshipExpanded: new Map(), summaryOpen: false, mobileDetail: false,
         recordIds: [], recordFields: new Map(), recordSignatures: new Map(),
         baseline: geneoReviewRecordSnapshot(board), choices: new Map(people.map(person =>
         {

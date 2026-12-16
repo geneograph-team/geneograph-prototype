@@ -214,13 +214,14 @@ function geneoSyncRecordAfterWrite(writes = [])
     }
 }
 
-// The rows of a record's detail: one comparison row per differing field. Note
+// The rows of a record's detail: one pair of cards per differing field. Note
 // content keeps the paragraph comparison of #942.
 function geneoSyncRecordRows(draft, item)
 {
     const choices = draft.recordFields.get(item.id);
     const attributes = field => `data-gr-record-field="${escapeHtml(field)}" data-gr-record-id="${escapeHtml(item.id)}"`;
-    const labels = { board: geneoText(item.type === 'place' ? 'placeSync.copyToPlaces' : 'noteSync.copyToNotes'), tree: geneoText('review.copyToBoard') };
+    const projectLabel = geneoSyncProjectLabel(item);
+    const projectIcon = item.type === 'place' ? icon.mapPin : icon.note;
     return item.differences.map(field =>
     {
         const label = geneoSyncRecordFieldLabel(item, field);
@@ -230,32 +231,33 @@ function geneoSyncRecordRows(draft, item)
             const content = geneoLinkedNoteContent(item.record);
             return renderGeneographNoteSyncField(label, attributes(field),
                 geneoNoteSyncParagraphs(geneoNodeDisplayText(item.node), geneoNodeDisplayDelta(item.node)),
-                geneoNoteSyncParagraphs(content.text, content.textDelta), source, { labels, expanded: draft.expandedNotes?.has(item.id) });
+                geneoNoteSyncParagraphs(content.text, content.textDelta), source, { expanded: draft.expandedNotes?.has(item.id) });
         }
         const [canvas, project] = geneoSyncRecordValues(item, field);
         return geneoReviewComparisonRow(label, canvas, project, source, attributes(field),
-            { labels, boardBlocked: item.type === 'note' && field === 'title' && !item.node.name });
+            { projectLabel, projectIcon, boardBlocked: item.type === 'note' && field === 'title' && !item.node.name });
     }).join('');
 }
 
+// A place card or sticky: Quick sync, its header, then its differing fields,
+// or the way to link it when it is not linked.
 function geneoSyncRecordDetail(draft, item, plan)
 {
     const typeIcon = item.type === 'place' ? icon.mapPin : icon.note;
-    const projectName = item.linked ? item.type === 'place' ? placeLocalizedDisplayText(item.record) : noteDisplayTitle(item.record) : '';
-    const card = (label, svg, body) => `<section class="gr-identity-column"><header class="gr-identity-heading"><h3 class="gr-identity-source"><span aria-hidden="true">${svg}</span>${escapeHtml(label)}</h3></header><div class="gr-identity-card"><div class="gr-identity-card-body">${body}</div></div></section>`;
-    const identity = name => `<div class="gr-identity"><span class="gr-record-icon" aria-hidden="true">${typeIcon}</span><span><strong title="${escapeHtml(name)}">${escapeHtml(name)}</strong></span></div>`;
+    const projectLabel = geneoSyncProjectLabel(item);
+    const status = item.linked ? `<span class="gr-link-state">${icon.link}${escapeHtml(geneoText(item.type === 'place' ? 'sync.linkedToPlaces' : 'sync.savedInNotes'))}</span>`
+        : `<span class="gr-link-state">${escapeHtml(geneoText('sync.canvasOnly'))}</span>`;
     const missing = item.refLinked ? geneoText('sync.unavailable') : geneoText(item.type === 'place' ? 'sync.placeNotLinked' : 'sync.noteNotLinked');
-    const link = item.linked ? '' : `<button type="button" class="button ghost gr-card-search" data-gr-record-link="${escapeHtml(item.id)}">${icon.link}${escapeHtml(geneoText(item.type === 'place' ? 'inspector.linkPlace' : 'inspector.saveAsNote'))}</button>`;
+    const link = item.linked ? '' : `<section class="gr-find"><p>${escapeHtml(missing)}</p><div class="gr-find-actions"><button type="button" class="button primary" data-gr-record-link="${escapeHtml(item.id)}">${icon.link}${escapeHtml(geneoText(item.type === 'place' ? 'inspector.linkPlace' : 'inspector.saveAsNote'))}</button></div></section>`;
     const rows = item.linked ? geneoSyncRecordRows(draft, item) : '';
     const error = plan.errors.find(entry => entry.recordId === item.id);
+    const quick = rows ? geneoReviewQuickBar({ scope: geneoText(`sync.quickScope.${item.type}`),
+        side: geneoReviewObjectSide(item.differences.map(field => draft.recordFields.get(item.id)?.get(field))),
+        attribute: 'data-gr-quick', projectLabel: geneoText(item.type === 'place' ? 'sync.keepPlaces' : 'sync.keepNotes'), projectIcon: typeIcon }) : '';
     return `<div class="gr-detail gr-record-detail"><button type="button" class="gr-text gr-back-list" data-gr-list>${escapeHtml(geneoText('sync.backToList'))}</button>
-        <div class="gr-values gr-identity-comparison">
-            ${card(geneoText('recordSync.onCanvas'), icon.whiteboard, identity(item.name))}
-            <div class="gr-identity-spacer"><span aria-hidden="true">${icon.link}</span></div>
-            ${card(geneoSyncProjectLabel(item), item.type === 'place' ? icon.mapPin : icon.note, item.linked ? identity(projectName) : `<p class="gr-muted">${escapeHtml(missing)}</p>${link}`)}
-        </div>
-        ${error ? `<p class="gr-error">${escapeHtml(error.message)}</p>` : ''}
-        ${rows ? `<section class="gr-section gr-facts">${rows}</section>` : item.linked ? `<p class="gr-review-empty">${escapeHtml(geneoText('sync.noDifferences'))}</p>` : ''}</div>`;
+        ${quick}${geneoReviewHead(`<span class="gr-avatar gr-record-icon is-${item.type}" aria-hidden="true">${typeIcon}</span>`, item.name, item.linked ? projectLabel : '', status)}
+        ${error ? `<p class="gr-error">${escapeHtml(error.message)}</p>` : ''}${link}
+        ${rows ? geneoReviewDetailsSection(rows) : item.linked ? `<p class="gr-review-empty">${escapeHtml(geneoText('sync.noDifferences'))}</p>` : ''}</div>`;
 }
 
 // Opens the linking flow for a record that is not linked, after the review closes.
