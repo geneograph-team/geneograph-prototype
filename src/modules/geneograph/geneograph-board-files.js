@@ -102,16 +102,8 @@ async function buildGeneographBoardFile(board = selectedGeneographBoard())
     const diagram = structuredClone(board.diagram);
     const { title, description } = board;
     const viewport = structuredClone(captureGeneographViewport(board.id) || geneoSavedViewport(board.id) || null);
-    // A Tree photo is embedded with the face region or crop that the Tree card shows.
-    const personPhotos = new Map(diagram.people.map(person =>
-    {
-        if (person.photoId) return [person.id, { photoId: person.photoId }];
-        const treePerson = person.treePersonId ? getPerson(person.treePersonId) : null;
-        if (!treePerson?.primaryPhotoId) return [person.id, null];
-        const region = photoPersonRegion(getPhoto(treePerson.primaryPhotoId, { projectId: board.projectId }), treePerson.id);
-        return [person.id, { photoId: treePerson.primaryPhotoId, tree: true, region,
-            crop: region ? null : structuredClone(treePerson.primaryPhotoCrop || null) }];
-    }));
+    const personPhotoIds = new Map(diagram.people.map(person =>
+        [person.id, person.photoId || (person.treePersonId ? getPerson(person.treePersonId)?.primaryPhotoId : null)]));
     const assetById = new Map(diagram.assets.map(asset => [asset.id, asset]));
     const projectPhotoAssets = new Map();
     for (const asset of diagram.assets)
@@ -175,14 +167,8 @@ async function buildGeneographBoardFile(board = selectedGeneographBoard())
     for (const person of diagram.people)
     {
         if (person.photoAssetId && assetById.has(person.photoAssetId)) continue;
-        const photo = personPhotos.get(person.id);
-        if (!photo) continue;
-        person.photoAssetId = await embedProjectPhoto(photo.photoId);
-        if (photo.tree)
-        {
-            person.photoRegion = photo.region;
-            person.photoCrop = photo.crop;
-        }
+        const photoId = personPhotoIds.get(person.id);
+        if (photoId) person.photoAssetId = await embedProjectPhoto(photoId);
     }
     const payload = {
         format: GENEO_BOARD_FILE_FORMAT, version: GENEO_BOARD_FILE_VERSION,

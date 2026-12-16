@@ -2165,9 +2165,11 @@ function geneoUpdateScenePortraits(scene, demand, scale)
         const sourceKey = isImage ? geneoImageSourceKey(node, imageRequest) : '';
         const cropKey = isImage ? geneoImageCropKey(node) : '';
         const avatar = isImage ? null : geneoPersonAvatarModel(model);
-        const photo = isImage ? imageRequest?.photo : avatar?.photo;
+        const photo = isImage ? imageRequest?.photo
+            : avatar?.embeddedPhoto || getPhoto(avatar?.primaryPhotoId, { projectId: avatar?.projectId });
         const source = photo?.src ? portraitThumbnailSource(photo) : '';
-        const region = !photo?.src ? null : isImage ? imageRequest.region : avatar.photoRegion;
+        const region = !photo?.src ? null : isImage ? imageRequest.region
+            : avatar.photoRegion || (!avatar.hasBoardPhoto ? photoPersonRegion(photo, model.treePersonId) : null);
         const crop = !photo?.src ? null
             : isImage ? imageRequest.crop : region ? null : normalizePersonPhotoCrop(avatar.primaryPhotoCrop);
         const cachedPersonInfo = !isImage ? scene.cardPaintCache?.get(key)?.personInfo : null;
