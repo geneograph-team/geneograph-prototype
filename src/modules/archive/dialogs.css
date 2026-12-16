@@ -1196,15 +1196,6 @@
     grid-template-columns: 48px minmax(0, 1fr);
 }
 
-.archive-move-modal.resource-picker .archive-move-item-summary {
-    gap: var(--space-2);
-}
-
-.archive-move-modal.resource-picker .archive-move-item-action {
-    height: 44px;
-    min-height: 44px;
-}
-
 .archive-create-folder-modal.resource-picker .modal-footer,
 .archive-move-modal.resource-picker .modal-footer {
     flex: none;
@@ -1339,6 +1330,7 @@
 }
 
 .archive-move-modal.resource-picker .archive-move-item-summary {
+    gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
     margin-bottom: 0;
     border: 1px solid var(--border-default);
@@ -1369,11 +1361,6 @@
     .archive-move-modal.resource-picker .archive-move-item-row {
         grid-template-columns: 48px minmax(0, 1fr);
     }
-
-    .archive-move-modal.resource-picker .archive-move-item-action {
-        grid-column: 1 / -1;
-        justify-self: stretch;
-    }
 }
 .archive-move-modal.resource-picker .archive-create-folder-path-row {
     grid-template-columns: minmax(0, 1fr) auto auto;
@@ -1382,6 +1369,8 @@
 }
 
 .archive-move-modal.resource-picker .archive-move-item-action {
+    height: 44px;
+    min-height: 44px;
     margin: 0;
     align-self: center;
 }

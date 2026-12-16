@@ -374,13 +374,19 @@
 }
 
 .place-merge-card {
+    position: relative;
     display: grid;
     gap: 4px;
+    width: 100%;
     min-width: 0;
     padding: var(--space-3);
     border: 1px solid var(--border-default);
     border-radius: var(--radius-sm);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    text-align: start;
     overflow-wrap: anywhere;
+    cursor: pointer;
 }
 
 .place-merge-card small {
@@ -454,14 +460,6 @@
     gap: var(--space-4);
 }
 .place-merge-modal .modal-body > p { margin: 0; color: var(--text-secondary); }
-.place-merge-card {
-    position: relative;
-    width: 100%;
-    background: var(--surface-card);
-    color: var(--text-primary);
-    text-align: start;
-    cursor: pointer;
-}
 .place-merge-card:hover { background: var(--table-row-hover); }
 .place-merge-card.is-selected {
     border-color: var(--brand-green-300);
