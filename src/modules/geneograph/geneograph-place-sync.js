@@ -252,7 +252,7 @@ function openGeneographPlaceDetailsModal(nodeId)
         const changed = saveGeneographPlaceDetails(nodeId, result.details);
         closeModal({ force: true });
         if (!changed) return;
-        geneoRefreshSyncedCanvas();
+        renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
         geneoToast('placeDetails.saved');
     });
     requestAnimationFrame(() => field('name').select());
