@@ -1,5 +1,22 @@
 // Geneograph viewport: canvas bounds, zoom, camera, edge expansion and centering.
 
+// Below this zoom every object's sockets hide together, except with the Connect tool (#957).
+const GENEO_SOCKET_MIN_ZOOM = .25;
+
+// Sockets scale with the canvas but keep at least 10px on screen (14px at 70%), so they stay
+// visible and alike on every object when zoomed out.
+function geneoSocketScale(zoom)
+{
+    return Math.max(1, .7 / Math.max(.03, zoom));
+}
+
+function geneoApplySocketZoom(stage, zoom)
+{
+    const scale = String(Number(geneoSocketScale(zoom).toFixed(3)));
+    if (stage.style.getPropertyValue('--geneo-socket-scale') !== scale) stage.style.setProperty('--geneo-socket-scale', scale);
+    stage.classList.toggle('sockets-zoomed-out', zoom < GENEO_SOCKET_MIN_ZOOM - 1e-6);
+}
+
 function geneoContentBounds(diagram = selectedGeneographDiagram())
 {
     const extents = [];
@@ -563,6 +580,7 @@ function applyGeneographZoomToDom(options = {})
             boardSpace.style.backgroundSize = `${spacing}px ${spacing}px`;
             boardSpace.style.backgroundPosition = `${geneoGridOrigin(bounds.left, zoom, gridStep) + dx}px ${geneoGridOrigin(bounds.top, zoom, gridStep) + dy}px`;
             stage.style.transform = `translate(${dx}px, ${dy}px) scale(${zoom})`;
+            geneoApplySocketZoom(stage, zoom);
             const value = runtime.zoomValueEl?.isConnected ? runtime.zoomValueEl : (runtime.zoomValueEl = main.querySelector('.geneo-zoom-value'));
             if (value) value.textContent = `${geneoDisplayZoom()}%`;
         }));
@@ -633,6 +651,7 @@ function applyGeneographZoomToDom(options = {})
             if (boardSpace.style.backgroundPosition !== position) boardSpace.style.backgroundPosition = position;
             const transform = `scale(${zoom})`;
             if (stage.style.transform !== transform) stage.style.transform = transform;
+            geneoApplySocketZoom(stage, zoom);
         });
         const targetScrollLeft = translation ? (-translation.x - bounds.left * zoom) : desiredLeft;
         const targetScrollTop = translation ? (-translation.y - bounds.top * zoom) : desiredTop;

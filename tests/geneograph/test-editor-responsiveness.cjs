@@ -210,6 +210,7 @@ const captureGeneographViewport = (id, snapshot) =>
 };
 const scheduleGeneographZoomSettle = () => {};
 const GENEO_GRID_SIZE = 20;
+const geneoApplySocketZoom = () => {};
 
 const info = geneoViewportAnchorAtClient(220, 230);
 assert.equal(rectCalls, 1);
@@ -353,6 +354,7 @@ const rememberGeneographSelection = () => { rememberCalls++; };
 const geneoGridStep = () => 1;
 const geneoGridOrigin = () => 0;
 const GENEO_GRID_SIZE = 20;
+const geneoApplySocketZoom = () => {};
 
 refreshGeneographToolChrome({ action: null });
 assert.equal(toolBtnSelect.attrs['aria-pressed'], 'true');

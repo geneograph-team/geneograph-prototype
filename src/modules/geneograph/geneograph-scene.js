@@ -1769,7 +1769,13 @@ function geneoCanvasEdgeAt(scene, event)
 // "Always show connection points", otherwise only the card under the pointer.
 function geneoAllSocketsShown(scene)
 {
-    return geneoEffectiveCanvasTool() === 'connect' || Boolean(scene.diagram?.canvas?.alwaysShowSockets);
+    return geneoEffectiveCanvasTool() === 'connect' || !geneoSocketsZoomedOut() && Boolean(scene.diagram?.canvas?.alwaysShowSockets);
+}
+
+// Zoomed out past the cutoff, only the Connect tool shows sockets (#957).
+function geneoSocketsZoomedOut()
+{
+    return geneoEffectiveCanvasTool() !== 'connect' && state.geneoZoom / 100 < GENEO_SOCKET_MIN_ZOOM - 1e-6;
 }
 
 // The painted socket that the pointer reaches at this point, on a card that shows its
@@ -1778,13 +1784,13 @@ function geneoConnectSocketAt(scene, event)
 {
     if (geneoSceneCurrent() !== scene) return null;
     const all = geneoAllSocketsShown(scene);
-    if (!all && (!scene.socketHoverCard || !['select', 'pan'].includes(geneoEffectiveCanvasTool()))) return null;
+    if (!all && (geneoSocketsZoomedOut() || !scene.socketHoverCard || !['select', 'pan'].includes(geneoEffectiveCanvasTool()))) return null;
     // Holding Ctrl to select leaves sockets alone, as it does the socket buttons.
     if (scene.stage.classList.contains('temporary-select-tool') || !scene.stage.contains(event.target)
         || event.target.closest('[data-geneo-waypoint], [data-geneo-family-junction], [data-geneo-port-node]')) return null;
     const point = geneoPointerToCanvas(event);
     // The reach of a .geneo-port, in canvas units like the socket itself.
-    const reach = 7;
+    const reach = 7 * geneoSocketScale(state.geneoZoom / 100);
     let best = null;
     for (const { key, node } of scene.nodes.query(sceneRect(point.x - reach, point.y - reach, reach * 2, reach * 2)))
     {
@@ -1803,7 +1809,7 @@ function geneoConnectSocketAt(scene, event)
 // sockets do on hover. Nothing when every card already shows them.
 function geneoSocketHoverCardAt(scene, event, socket)
 {
-    if (!event || geneoAllSocketsShown(scene) || !['select', 'pan'].includes(geneoEffectiveCanvasTool())
+    if (!event || geneoAllSocketsShown(scene) || geneoSocketsZoomedOut() || !['select', 'pan'].includes(geneoEffectiveCanvasTool())
         || !scene.stage.contains(event.target)) return null;
     if (socket) return socket.nodeId;
     const nativeCard = event.target.closest('article[data-geneo-node]');

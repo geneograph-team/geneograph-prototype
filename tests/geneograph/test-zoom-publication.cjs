@@ -94,6 +94,7 @@ const geneoGridStep = () => 1;
 const geneoGridOrigin = (v) => v;
 const geneoDisplayZoom = () => state.geneoZoom;
 const GENEO_GRID_SIZE = 20;
+const geneoApplySocketZoom = () => {};
 
 // Button zoom publishes synchronously in the same frame and schedules idle settle timer AFTER flush.
 assert.equal(setGeneographZoom(40, { center: { x: 400, y: 300 } }), true);
@@ -312,6 +313,7 @@ let flushes = 0, captures = 0, restores = 0;
 let state = { activeModule: 'Geneograph', geneoView: 'board', geneoZoom: 100 };
 let geneoPointerState = null;
 const GENEO_GRID_SIZE = 20;
+const geneoApplySocketZoom = () => {};
 const setTimeout = fn => 1;
 const clearTimeout = () => {};
 const cancelGeneographViewportRestore = () => {};
@@ -666,6 +668,7 @@ new Function('assert', runtimeSrc + '\n'
     + section(editorCoreSrc, 'applyGeneographZoomToDom', 'setGeneographZoom') + `
 let state = { activeModule: 'Geneograph', geneoView: 'board', geneoZoom: 100, geneoBoardViewports: {} };
 const GENEO_GRID_SIZE = 20;
+const geneoApplySocketZoom = () => {};
 const geneoDisplayZoom = () => state.geneoZoom;
 const geneoGridStep = () => 1;
 const geneoGridOrigin = v => v;

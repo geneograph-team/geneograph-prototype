@@ -537,7 +537,8 @@ With the Connect tool, sockets and the points in the middle of partner lines SHA
 
 #### Scenario: Zooming and finishing
 - **WHEN** the canvas is zoomed in or out
-- **THEN** sockets and family points SHALL scale with the canvas, the same size as on a selected card
+- **THEN** sockets and family points SHALL scale with the canvas, the same size on every object, and never get smaller than 10px on screen
+- **AND** below 25% zoom the sockets and family points of every object SHALL hide together, unless the Connect tool is on
 - **AND** finishing or cancelling the line SHALL return to the neutral style or, when the tool closes, clear the points
 
 #### Scenario: Large canvases

@@ -65,6 +65,7 @@ let frameId = 0;
 const runtime = { bounds: { left: -1000, top: -1000 } };
 const ctx = vm.createContext({
     stage, runtime, geneoCanvasRuntime: runtime, diagram, state: { geneoZoom: 100 },
+    GENEO_SOCKET_MIN_ZOOM: .25, geneoSocketScale: () => 1,
     document: {
         activeElement: null,
         createElementNS() {

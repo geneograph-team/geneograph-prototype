@@ -326,6 +326,7 @@ const geneoDisplayOwnerStubs = {
 };
 
 const ctx = vm.createContext({
+    GENEO_SOCKET_MIN_ZOOM: .25, geneoSocketScale: () => 1,
     URLSearchParams,
     Path2D: undefined,
     performance: { now: () => 0 },
@@ -909,6 +910,7 @@ function runRealAppearancePixiRegressionTests()
     };
 
     const realCtx = vm.createContext({
+        GENEO_SOCKET_MIN_ZOOM: .25, geneoSocketScale: () => 1,
         assert,
         URLSearchParams,
         Path2D: undefined,
@@ -1324,6 +1326,7 @@ async function runImageLifecyclePixiRegressionTests()
     const perfCounts = {};
     const perfTotals = {};
     const lcCtx = vm.createContext({
+        GENEO_SOCKET_MIN_ZOOM: .25, geneoSocketScale: () => 1,
         assert,
         URLSearchParams,
         Path2D: undefined,
@@ -1861,6 +1864,7 @@ async function runMsdfTypographyRegressionTests()
 
     const fontCache = new Map();
     const msdfCtx = vm.createContext({
+        GENEO_SOCKET_MIN_ZOOM: .25, geneoSocketScale: () => 1,
         assert,
         URLSearchParams,
         Path2D: undefined,
@@ -2149,6 +2153,7 @@ async function runWebgl2GracefulFailureTests()
         }
         const runtime = { bounds: { left: 0, top: 0 }, sceneVisibility: null };
         const ctx = vm.createContext({
+            GENEO_SOCKET_MIN_ZOOM: .25, geneoSocketScale: () => 1,
             assert,
             URLSearchParams,
             performance: { now: () => 0 },
@@ -2309,6 +2314,7 @@ async function runUndoRedoRetentionRegressionTests()
         decode() { return new Promise((resolve, reject) => decodeQueue.push({ resolve, reject })); }
     }
     const retCtx = vm.createContext({
+        GENEO_SOCKET_MIN_ZOOM: .25, geneoSocketScale: () => 1,
         assert,
         URLSearchParams,
         Image: RetImg,
