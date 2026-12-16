@@ -1246,7 +1246,9 @@
     },
     "patternHelp": "Include the canvas dots or grid.",
     "groups": {
-      "picture": "Picture",
+      "format": "File format",
+      "pages": "Pages",
+      "background": "Background",
       "title": "Title",
       "frame": "Frame"
     },

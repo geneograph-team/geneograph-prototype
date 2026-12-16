@@ -95,6 +95,9 @@ function handleModalKeydown(
             return;
         }
 
+        // A popup inside the dialog that is open closes itself first.
+        if (event.target?.closest?.('[data-modal-popup].is-open')) return;
+
         const targetCombobox = event.target?.closest?.('.shared-filter-combobox.is-open');
         const openCombobox = targetCombobox && modalBackdrop.contains(targetCombobox)
             ? targetCombobox

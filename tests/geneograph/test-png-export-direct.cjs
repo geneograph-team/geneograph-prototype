@@ -406,7 +406,23 @@ async function runTest()
             classList: { add() {}, remove() {}, toggle() {} }, addEventListener() {}, removeAttribute() {},
             replaceChildren(...children) { this.children = children; }, querySelector: () => stub() });
         const previewFrame = stub();
-        const swatch = stub();
+        // A picker: its menu's change picks, its button shows the current choice.
+        const picker = () =>
+        {
+            const listeners = {};
+            const current = { innerHTML: '', firstChild: stub(), lastChild: { textContent: '' } };
+            const menu = { hidden: true, addEventListener(type, listener) { listeners[type] = listener; }, querySelector: () => null };
+            const trigger = { dataset: {}, focus() {}, setAttribute() {}, addEventListener() {} };
+            return { current, menu, trigger, pick: value => listeners.change({ target: { value } }),
+                classList: { toggle() {} }, ownerDocument: { addEventListener() {} }, addEventListener() {},
+                querySelector: selector => selector === '[data-geneo-export-picker-trigger]' ? trigger
+                    : selector === '.geneo-export-picker-menu' ? menu : current };
+        };
+        const pickers = { format: picker(), frame: picker() };
+        const swatches = ['none', 'gold'].map(frame => Object.assign(stub(), { dataset: { geneoExportSwatch: frame },
+            closest: () => ({ textContent: frame }) }));
+        const swatch = swatches[1];
+        const pdfGroup = { hidden: true };
         const parts = { preview: part(), details: part(), submit: part() };
         const selects = ['mode', 'paper', 'orientation'].map(name => ({
             name, addEventListener(_type, listener) { this.change = listener; }
@@ -440,11 +456,15 @@ async function runTest()
                 if (selector === '[data-geneo-export-decoration]') return decorationOptions;
                 if (selector === '[data-geneo-export-title]') return titleFields;
                 if (selector === '[data-geneo-export-preview-frame]') return previewFrame;
-                if (selector === '[data-geneo-export-swatch]') return swatch;
+                if (selector === '[data-geneo-export-pdf-group]') return pdfGroup;
+                const pickerName = selector.match(/data-geneo-export-picker="(\w+)"/)?.[1];
+                if (pickerName) return pickers[pickerName];
+                const frame = selector.match(/data-geneo-export-swatch="(\w+)"/)?.[1];
+                if (frame) return swatches.find(item => item.dataset.geneoExportSwatch === frame) || swatches[0];
                 if (selector === '[type="submit"]') return parts.submit;
                 if (selector === 'input[name="format"]:checked') return this.radios.find(input => input.checked);
             },
-            querySelectorAll() { return this.radios; },
+            querySelectorAll(selector) { return selector === '[data-geneo-export-swatch]' ? swatches : this.radios; },
             addEventListener(_type, listener) { this.submit = () => listener({ preventDefault() {} }); }
         };
         ctx.openModal = html =>
@@ -464,11 +484,11 @@ async function runTest()
             select.value = value;
             select.change();
         };
-        const decorate = (name, value) => decorationFields[`[name="${name}"]`].set(value);
-        return { form, ...parts, markup, swatch, decorate, titleFields, decorationOptions, pdfOptions, patternOption, pattern, backgroundOption, backgroundSelect, transparent, choosePdf, choose(value)
+        const decorate = (name, value) => name === 'frame' ? pickers.frame.pick(value) : decorationFields[`[name="${name}"]`].set(value);
+        return { form, ...parts, markup, swatch, pickers, pdfGroup, decorate, titleFields, decorationOptions, pdfOptions, patternOption, pattern, backgroundOption, backgroundSelect, transparent, choosePdf, choose(value)
         {
             form.radios.forEach(input => { input.checked = input.value === value; });
-            form.radios.find(input => input.checked).change();
+            pickers.format.pick(value);
         } };
     };
     const renders = [];
@@ -544,10 +564,12 @@ async function runTest()
     dialog.choose('png');
     await settle();
     assert.equal(dialog.decorationOptions.hidden, false);
-    assert.deepEqual([dialog.swatch.hidden, dialog.swatch.children.length], [true, 0], 'No frame, no swatch');
+    assert.ok(dialog.pickers.format.current.innerHTML.includes('geneo-export-format-icon'), 'The format button shows the chosen format card');
+    assert.equal(dialog.pickers.format.trigger.dataset.geneoExportFormat, 'png');
+    assert.equal(dialog.pickers.frame.current.lastChild.textContent, 'none', 'The frame button names the chosen frame');
     dialog.decorate('frame', 'gold');
     await settle();
-    assert.equal(dialog.swatch.hidden, false);
+    assert.equal(dialog.pickers.frame.current.lastChild.textContent, 'gold');
     assert.ok(JSON.stringify(dialog.swatch.children[0].children.map(child => child.tagName)).includes('polygon'), 'A moulding swatch shows its rails');
     dialog.decorate('titleOn', true);
     await settle();
@@ -636,10 +658,10 @@ async function runTest()
             layout: ctx.geneoPdfLayout(options, 4268, 1478) });
     };
     dialog = openDialog();
-    assert.equal(dialog.pdfOptions.hidden, true, 'PDF options show only for PDF');
+    assert.equal(dialog.pdfGroup.hidden, true, 'PDF options show only for PDF');
     dialog.choose('pdf');
     await settle();
-    assert.equal(dialog.pdfOptions.hidden, false);
+    assert.equal(dialog.pdfGroup.hidden, false);
     assert.equal(dialog.submit.textContent, 'Export PDF');
     assert.match(dialog.details.innerHTML, /112.9 × 39.1 cm/);
     dialog.choosePdf('paper', 'a3');
