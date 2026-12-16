@@ -33,7 +33,7 @@ const SIDE_PANEL_SECTION_ICONS = Object.freeze({
     events: 'calendar',
     // Geneograph inspector sections, keyed without their context prefix.
     appearance: 'palette',
-    cardAppearance: 'palette',
+    cardAppearance: 'cardOutline',
     card: 'profile',
     personCards: 'profile',
     connectionDefaults: 'link',
