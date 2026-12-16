@@ -252,7 +252,7 @@ function geneoSyncRecordDetail(draft, item, plan)
     const rows = item.linked ? geneoSyncRecordRows(draft, item) : '';
     const error = plan.errors.find(entry => entry.recordId === item.id);
     const choices = item.differences.map(field => draft.recordFields.get(item.id)?.get(field));
-    const quick = rows ? geneoReviewQuickBar({ scope: geneoText(`sync.quickScope.${item.type}`),
+    const quick = rows ? geneoReviewQuickBar({
         side: geneoReviewObjectSide(choices), attribute: 'data-gr-quick',
         updateLabel: geneoText(item.type === 'place' ? 'sync.updatePlaces' : 'sync.updateNotes'), projectIcon: typeIcon }) : '';
     return `<div class="gr-detail gr-record-detail"><button type="button" class="gr-text gr-back-list" data-gr-list>${escapeHtml(geneoText('sync.backToList'))}</button>

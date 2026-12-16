@@ -92,6 +92,7 @@
 .gr-quick > p strong { color: var(--text-primary); font-weight: 600; }
 .gr-quick-side { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font-size: 14px !important; font-weight: 500; cursor: pointer; }
 .gr-quick-side:hover { background: var(--surface-card-hover); color: var(--text-primary); }
+.gr-quick-side:disabled { opacity: .45; cursor: not-allowed; background: transparent; color: var(--text-secondary); }
 .gr-quick-side[aria-pressed="true"] { background: var(--surface-selected); color: var(--brand-green-500); }
 .gr-quick-side svg { display: block; width: 18px; height: 18px; }
 .gr-quick-side:first-of-type svg { color: var(--gg-accent-creative-blue-accent); }
@@ -110,7 +111,7 @@
 .gr-section { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-default); }
 .gr-section > h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
 .gr-hint { margin: 0 0 12px; color: var(--text-secondary); font-size: 13px; }
-.gr-section > h3 + .gr-relation, .gr-section > h3 + .gr-change-list { margin-top: 8px; }
+.gr-section > h3 + .gr-relation { margin-top: 8px; }
 
 /* A field that differs: the green card is kept, the amber one changes, and the
    arrow between them points at the change. */
@@ -179,15 +180,16 @@
 .gr-find-actions svg { width: 14px; height: 14px; }
 
 /* Several selected: what will change. */
-.gr-change-list { margin: 0; padding: 0; list-style: none; }
-.gr-change-list li { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(90px, 1fr) minmax(100px, auto) minmax(0, 2fr); align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border-default); font-size: 13px; }
-.gr-change-list li:first-child { border-top: 0; }
-.gr-change-target { display: inline-flex; align-items: center; gap: 6px; color: var(--gg-status-warning-accent); font-weight: 600; }
-.gr-change-target svg { display: block; width: 14px; height: 14px; }
-.gr-change-value { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-width: 0; overflow-wrap: anywhere; }
-.gr-change-value .gr-old, .gr-change-value .gr-pick-value { font-size: 13px; }
-.gr-change-name { color: var(--text-secondary); overflow-wrap: anywhere; }
-.gr-change-list li.is-open > span:last-child { color: var(--text-secondary); }
+/* Several selected: each object keeps its cards, under a compact header. */
+.gr-bulk-object { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-default); }
+.gr-bulk-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.gr-bulk-head > .gr-avatar { width: 32px; height: 38px; flex-basis: 32px; }
+.gr-bulk-head > .gr-record-icon { height: 32px; }
+.gr-bulk-head h3 { flex: 1; min-width: 0; margin: 0; font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
+.gr-bulk-state { color: var(--text-secondary); font-size: 13px; }
+.gr-bulk-state.is-open { color: var(--gg-status-warning-accent); font-weight: 600; }
+.gr-bulk-object .gr-relationships { margin-top: 14px; padding-top: 0; border-top: 0; }
+.gr-bulk-object .gr-relationships > h3 { font-size: 13px; color: var(--text-secondary); }
 
 /* Selected changes, footer and errors. */
 .gr-operation-list { padding-left: 18px; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
@@ -276,5 +278,5 @@
     .gr-direction svg { transform: rotate(90deg); margin: 4px 0; }
     .gr-direction:not([class*="is-to-"]) svg { transform: rotate(90deg); }
     .gr-direction.is-to-project svg { transform: rotate(-90deg); }
-    .gr-change-list li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; }
+    .gr-bulk-head { flex-wrap: wrap; }
 }

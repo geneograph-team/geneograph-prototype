@@ -58,7 +58,7 @@ One Sync dialog SHALL review the people, place cards and note stickies of a canv
 
 - **WHEN** a user chooses a value or a Quick sync side
 - **THEN** the kept card shows a check, the other card turns amber with Will change or Will be cleared and shows its old value struck through before the new one, and an arrow between them points at the side that changes
-- **AND** a line under Quick sync counts the changes to each side and the differences still open, and the footer counts all changes by the place that changes
+- **AND** the footer counts all changes by the place that changes, and a Quick sync button that would change nothing is unavailable
 
 #### Scenario: Review an unlinked person
 
@@ -69,7 +69,7 @@ One Sync dialog SHALL review the people, place cards and note stickies of a canv
 
 ### Requirement: Sync several objects at once
 
-Select multiple SHALL show tick boxes on the objects to review. With two or more objects ticked, Quick sync SHALL offer Update project and Update canvas and list, for each change, the place that changes with its old and new value. The chosen side SHALL fill only the fields of the ticked objects that have no choice yet, and SHALL include a relationship between two linked people when its type is clear. Unlinked objects and choices that need a decision SHALL never be filled.
+Select multiple SHALL show tick boxes on the objects to review. With two or more objects ticked, Quick sync SHALL offer Update project and Update canvas, and each ticked object SHALL show the same value cards and relationship rows as when it is open alone, with how many of its choices are still open. A value picked on a card SHALL override the bulk side for that field only. The chosen side SHALL fill only the fields of the ticked objects that have no choice yet, and SHALL include a relationship between two linked people when its type is clear. Unlinked objects and choices that need a decision SHALL never be filled.
 
 #### Scenario: Keep the canvas for several objects
 

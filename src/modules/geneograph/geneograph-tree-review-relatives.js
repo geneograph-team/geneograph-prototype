@@ -100,12 +100,15 @@ function geneoReviewRelationshipNotice(fields)
 // cards to pick from; a relative on one side only gets Add to canvas or Add to
 // Family Tree. What the app cannot know, such as which parents two siblings
 // share, is asked only after Add is pressed.
-function geneoReviewRelations(draft, person, plan)
+// shown, when given, collects relationships already listed for another ticked person.
+function geneoReviewRelations(draft, person, plan, shown = null)
 {
     const personRelations = plan.index?.relationsByPerson ? (plan.index.relationsByPerson.get(person.id) || []) : plan.relations;
     const errorRelationIds = plan.index?.errorRelationIds;
     const relations = personRelations.filter(relation => relation.ids.includes(person.id) && !geneoReviewAutomaticParentLink(draft, relation, person.id)
-        && (plan.statuses.get(relation.id) !== 'Same relationship' || (errorRelationIds ? errorRelationIds.has(relation.id) : plan.errors.some(error => error.relationId === relation.id))));
+        && (plan.statuses.get(relation.id) !== 'Same relationship' || (errorRelationIds ? errorRelationIds.has(relation.id) : plan.errors.some(error => error.relationId === relation.id)))
+        && !shown?.has(relation.id));
+    for (const relation of relations) shown?.add(relation.id);
     if (!relations.length) return '';
     const familyIndex = typeof acquireProjectReadModel === 'function' ? projectFamilyIndex(acquireProjectReadModel(draft.projectId)) : null;
     const matches = new Map();
