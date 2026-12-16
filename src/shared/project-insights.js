@@ -120,68 +120,19 @@ let insightsRuntime = {
 
 // ---------- Exact Calendar & Interval Arithmetic ----------
 
-function insightMonthDays(year, month, calendar = 'Gregorian')
-{
-    if (typeof genealogyMonthDays === 'function')
-        return genealogyMonthDays(year, month, calendar);
-    if (Number(month) === 2)
-    {
-        if (!year) return 29;
-        const leap = Number(year) % 4 === 0 && (calendar === 'Julian' || Number(year) % 100 !== 0 || Number(year) % 400 === 0);
-        return leap ? 29 : 28;
-    }
-    return [4, 6, 9, 11].includes(Number(month)) ? 30 : 31;
-}
-
-function gregorianToJdn(year, month, day)
-{
-    const a = Math.floor((14 - month) / 12);
-    const y = year + 4800 - a;
-    const m = month + 12 * a - 3;
-    return day + Math.floor((153 * m + 2) / 5) + 365 * y
-        + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
-}
-
-function julianToJdn(year, month, day)
-{
-    const a = Math.floor((14 - month) / 12);
-    const y = year + 4800 - a;
-    const m = month + 12 * a - 3;
-    return day + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - 32083;
-}
-
-function jdnToGregorian(jdn)
-{
-    const a = jdn + 32044;
-    const b = Math.floor((4 * a + 3) / 146097);
-    const c = a - Math.floor((146097 * b) / 4);
-    const d = Math.floor((4 * c + 3) / 1461);
-    const e = c - Math.floor((1461 * d) / 4);
-    const m = Math.floor((5 * e + 2) / 153);
-    const day = e - Math.floor((153 * m + 2) / 5) + 1;
-    const month = m + 3 - 12 * Math.floor(m / 10);
-    const year = 100 * b + d - 4800 + Math.floor(m / 10);
-    return { year, month, day };
-}
-
-function calendarToJdn(year, month, day, calendar = 'Gregorian')
-{
-    return calendar === 'Julian' ? julianToJdn(year, month, day) : gregorianToJdn(year, month, day);
-}
-
 function insightDatePartsRange(parts, calendar = 'Gregorian')
 {
     if (!parts || !Number.isInteger(parts.year) || parts.year < 1 || parts.year > 9999) return null;
     const minMonth = Number.isInteger(parts.month) ? parts.month : 1;
     const maxMonth = Number.isInteger(parts.month) ? parts.month : 12;
     const minDay = Number.isInteger(parts.day) ? parts.day : 1;
-    const maxDay = Number.isInteger(parts.day) ? parts.day : insightMonthDays(parts.year, maxMonth, calendar);
+    const maxDay = Number.isInteger(parts.day) ? parts.day : genealogyMonthDays(parts.year, maxMonth, calendar);
     if (minMonth < 1 || minMonth > 12 || maxMonth < 1 || maxMonth > 12) return null;
-    if (minDay < 1 || minDay > insightMonthDays(parts.year, minMonth, calendar)) return null;
-    if (maxDay < 1 || maxDay > insightMonthDays(parts.year, maxMonth, calendar)) return null;
+    if (minDay < 1 || minDay > genealogyMonthDays(parts.year, minMonth, calendar)) return null;
+    if (maxDay < 1 || maxDay > genealogyMonthDays(parts.year, maxMonth, calendar)) return null;
     return {
-        minJdn: calendarToJdn(parts.year, minMonth, minDay, calendar),
-        maxJdn: calendarToJdn(parts.year, maxMonth, maxDay, calendar)
+        minJdn: genealogyDayNumber(parts.year, minMonth, minDay, calendar),
+        maxJdn: genealogyDayNumber(parts.year, maxMonth, maxDay, calendar)
     };
 }
 
@@ -189,7 +140,7 @@ function shiftGregorianYears(gDate, deltaYears)
 {
     const targetYear = gDate.year + deltaYears;
     if (targetYear < -4000 || targetYear > 12000) return null;
-    const maxDay = insightMonthDays(targetYear, gDate.month, 'Gregorian');
+    const maxDay = genealogyMonthDays(targetYear, gDate.month, 'Gregorian');
     return {
         year: targetYear,
         month: gDate.month,
@@ -202,7 +153,7 @@ function addCalendarMonthsGregorian(gDate, months)
     const totalMonths = (gDate.year * 12) + (gDate.month - 1) + months;
     const nextYear = Math.floor(totalMonths / 12);
     const nextMonth = ((totalMonths % 12) + 12) % 12 + 1;
-    const maxDay = insightMonthDays(nextYear, nextMonth, 'Gregorian');
+    const maxDay = genealogyMonthDays(nextYear, nextMonth, 'Gregorian');
     return {
         year: nextYear,
         month: nextMonth,
@@ -275,13 +226,13 @@ function dateToFeasibleInterval(dateObj, { approxMarginYears = INSIGHTS_APPROX_M
         };
     }
     // About / Circa and Calculated expand by conservative ±approxMarginYears margin.
-    const minG = jdnToGregorian(first.minJdn);
-    const maxG = jdnToGregorian(first.maxJdn);
+    const minG = genealogyCivilFromDay(first.minJdn);
+    const maxG = genealogyCivilFromDay(first.maxJdn);
     const shiftedMin = shiftGregorianYears(minG, -approxMarginYears);
     const shiftedMax = shiftGregorianYears(maxG, approxMarginYears);
     return {
-        minJdn: shiftedMin ? gregorianToJdn(shiftedMin.year, shiftedMin.month, shiftedMin.day) : -Infinity,
-        maxJdn: shiftedMax ? gregorianToJdn(shiftedMax.year, shiftedMax.month, shiftedMax.day) : Infinity,
+        minJdn: shiftedMin ? genealogyDayNumber(shiftedMin.year, shiftedMin.month, shiftedMin.day) : -Infinity,
+        maxJdn: shiftedMax ? genealogyDayNumber(shiftedMax.year, shiftedMax.month, shiftedMax.day) : Infinity,
         dateType: rawType,
         calendar,
         exactYear: Number.isInteger(dateObj.first?.year) ? dateObj.first.year : null,
@@ -292,8 +243,8 @@ function dateToFeasibleInterval(dateObj, { approxMarginYears = INSIGHTS_APPROX_M
 function wholeYearsBetweenJdn(startJdn, endJdn)
 {
     if (!Number.isFinite(startJdn) || !Number.isFinite(endJdn)) return null;
-    const start = jdnToGregorian(startJdn);
-    const end = jdnToGregorian(endJdn);
+    const start = genealogyCivilFromDay(startJdn);
+    const end = genealogyCivilFromDay(endJdn);
     let years = end.year - start.year;
     if (end.month < start.month || (end.month === start.month && end.day < start.day)) years -= 1;
     return years;
@@ -314,9 +265,9 @@ function ageYearsRange(birthInterval, eventInterval)
 function addCalendarMonthsJdn(baseJdn, months)
 {
     if (!Number.isFinite(baseJdn)) return null;
-    const greg = jdnToGregorian(baseJdn);
+    const greg = genealogyCivilFromDay(baseJdn);
     const shifted = addCalendarMonthsGregorian(greg, months);
-    return gregorianToJdn(shifted.year, shifted.month, shifted.day);
+    return genealogyDayNumber(shifted.year, shifted.month, shifted.day);
 }
 
 // ---------- Canonical Fact & Fingerprint Helpers ----------
@@ -1377,32 +1328,6 @@ function refreshInsightsConsumersUi()
     {
         if (typeof syncPersonSidebarInsightsSection === 'function') syncPersonSidebarInsightsSection('tree');
     }
-}
-
-function updatePeopleReviewBadgeElement(badgeEl)
-{
-    if (!badgeEl) return;
-    const snap = getProjectInsightsSnapshot(currentProjectId(), { scheduleIfMissing: false });
-    if (!snap || snap.status === 'idle')
-    {
-        badgeEl.textContent = '';
-        badgeEl.hidden = true;
-        return;
-    }
-    if (snap.status === 'error')
-    {
-        badgeEl.textContent = '!';
-        badgeEl.hidden = false;
-        return;
-    }
-    if (!snap.hasCompletedScan)
-    {
-        badgeEl.textContent = '…';
-        badgeEl.hidden = false;
-        return;
-    }
-    badgeEl.textContent = snap.counts.active > 0 ? String(snap.counts.active) : '';
-    badgeEl.hidden = snap.counts.active <= 0;
 }
 
 // ---------- Cooperative 5-Phase & Incremental Job Runner ----------

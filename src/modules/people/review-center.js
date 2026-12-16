@@ -892,3 +892,31 @@ function bindPeopleReviewCenter(projectId)
 
     bindPeopleReviewInspector(projectId);
 }
+
+// The People sidebar Review badge: the active finding count, … before the first
+// completed scan, ! after a failed one.
+function updatePeopleReviewBadgeElement(badgeEl)
+{
+    if (!badgeEl) return;
+    const snap = getProjectInsightsSnapshot(currentProjectId(), { scheduleIfMissing: false });
+    if (!snap || snap.status === 'idle')
+    {
+        badgeEl.textContent = '';
+        badgeEl.hidden = true;
+        return;
+    }
+    if (snap.status === 'error')
+    {
+        badgeEl.textContent = '!';
+        badgeEl.hidden = false;
+        return;
+    }
+    if (!snap.hasCompletedScan)
+    {
+        badgeEl.textContent = '…';
+        badgeEl.hidden = false;
+        return;
+    }
+    badgeEl.textContent = snap.counts.active > 0 ? String(snap.counts.active) : '';
+    badgeEl.hidden = snap.counts.active <= 0;
+}
