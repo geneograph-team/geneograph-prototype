@@ -115,17 +115,25 @@ function geneoPreviewPersonPhotoId(person, lookup)
     return person?.photoId || linked?.primaryPhotoId || null;
 }
 
-function geneoPreviewImage(node, board, lookup)
+function geneoPreviewImage(node, board)
 {
-    if (node.type === 'image')
-        return resolveGeneographImageSource(node, { board, diagram: board.diagram }).photo?.src || '';
-    if (node.type !== 'person') return '';
+    return node.type === 'image' ? resolveGeneographImageSource(node, { board, diagram: board.diagram }).photo?.src || '' : '';
+}
+
+// A person's photo framed as the card frames it: the face region or crop of a square.
+function geneoPreviewPersonPhoto(node, board, lookup, x, y, size)
+{
     const person = lookup.boardPeople.get(node.personId);
-    if (!person) return '';
-    const photoId = geneoPreviewPersonPhotoId(person, lookup);
-    const photo = photoId ? getPhoto(photoId, { projectId: board.projectId }) : null;
-    return (!photo?.deletedAt && photo?.src)
-        || getGeneographBoardAsset(person.photoAssetId, board.diagram)?.src || '';
+    const avatar = person ? geneoPersonAvatarModel(person, board) : null;
+    const photo = avatar?.photo;
+    if (!photo?.src || photo.deletedAt) return '';
+    const width = Number(photo.width), height = Number(photo.height);
+    const href = escapeHtml(photo.src);
+    if (!(width > 0 && height > 0))
+        return `<image href="${href}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice"/>`;
+    const source = geneoAvatarSourceRect(avatar, width, height, 1);
+    return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="${source.x} ${source.y} ${source.width} ${source.height}" preserveAspectRatio="none">`
+        + `<image href="${href}" width="${width}" height="${height}" preserveAspectRatio="none"/></svg>`;
 }
 
 function geneoPreviewMediaSignature(board, lookup)
@@ -201,7 +209,7 @@ function geneoPreviewNode(node, board, lookup)
         return `<ellipse cx="${x + width / 2}" cy="${y + height / 2}" rx="${width / 2}" ry="${height / 2}" ${outline}/>`;
     const radius = node.type === 'person' ? 10 : node.type === 'sticky' ? 3 : 7;
     let content = '';
-    const image = geneoPreviewImage(node, board, lookup);
+    const image = geneoPreviewImage(node, board);
     if (node.type === 'image')
     {
         content = image ? `<image href="${escapeHtml(image)}" x="${x + 3}" y="${y + 3}"
@@ -213,9 +221,9 @@ function geneoPreviewNode(node, board, lookup)
     {
         const photoSize = Math.min(height - 16, width * .27, 72);
         const avatar = geneoPersonAvatarPaint(appearance, board.diagram);
-        content = `<rect x="${x + 8}" y="${y + 8}" width="${photoSize}" height="${photoSize}" rx="5" fill="${escapeHtml(image ? 'transparent' : avatar.fill)}"/>`
-            + (image ? `<image href="${escapeHtml(image)}" x="${x + 8}" y="${y + 8}"
-                width="${photoSize}" height="${photoSize}" preserveAspectRatio="xMidYMid slice"/>` : '')
+        const photo = geneoPreviewPersonPhoto(node, board, lookup, x + 8, y + 8, photoSize);
+        content = `<rect x="${x + 8}" y="${y + 8}" width="${photoSize}" height="${photoSize}" rx="5" fill="${escapeHtml(photo ? 'transparent' : avatar.fill)}"/>`
+            + photo
             + `<rect x="${x + photoSize + 17}" y="${y + 15}" width="${Math.max(8, width - photoSize - 31)}" height="8" rx="4" fill="${previewInk}" opacity=".40"/>`
             + `<rect x="${x + photoSize + 17}" y="${y + 33}" width="${Math.max(8, (width - photoSize - 31) * .63)}" height="6" rx="3" fill="${previewInk}" opacity=".27"/>`;
     }

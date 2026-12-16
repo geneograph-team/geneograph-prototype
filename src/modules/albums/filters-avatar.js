@@ -444,8 +444,6 @@ function renderPersonAvatar(
         element = 'div',
         attrs = '',
         overlayHtml = '',
-        preferCrop = false,
-        faceRegionOverride = null,
         deferThumbnail = false
     } = {}
 )
@@ -481,8 +479,10 @@ function renderPersonAvatar(
         .filter(Boolean)
         .join(' ');
 
-    const faceRegion = normalizeFaceRegion(faceRegionOverride)
-        || (preferCrop ? null : photoPersonRegion(primaryPhoto, centralPerson?.id));
+    // A canvas avatar model brings the face region it resolved for its own photo.
+    const faceRegion = person && 'photoRegion' in person
+        ? normalizeFaceRegion(person.photoRegion)
+        : photoPersonRegion(primaryPhoto, centralPerson?.id);
     if (faceRegion) scheduleFaceRegionPosition();
     const content = primaryPhoto
         ? `

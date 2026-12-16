@@ -25,6 +25,26 @@ function portraitThumbnailSource(photo)
     return mediaPreviewLocalSource(source);
 }
 
+// The part of a photo, in its own pixels, that a frame of `aspect` (width / height) shows:
+// the face region when there is one, otherwise the crop. Same framing as the thumbnails
+// below; a crop rotation is not applied.
+function portraitSourceRect(width, height, { region = null, crop = null } = {}, aspect = 1)
+{
+    const unitWidth = Math.min(1, aspect), unitHeight = Math.min(1, 1 / aspect);
+    if (region)
+    {
+        const scale = Math.max(unitWidth / (region.width * width), unitHeight / (region.height * height));
+        const sw = unitWidth / scale, sh = unitHeight / scale;
+        return { x: (region.x + region.width / 2) * width - sw / 2,
+            y: (region.y + region.height / 2) * height - sh / 2, width: sw, height: sh };
+    }
+    const { centerX = .5, centerY = .5, zoom = 1 } = crop || {};
+    const scale = Math.max(unitWidth / width, unitHeight / height) * zoom;
+    return { x: (width * scale / 2 - (1 - centerX) * unitWidth) / scale,
+        y: (height * scale / 2 - (1 - centerY) * unitHeight) / scale,
+        width: unitWidth / scale, height: unitHeight / scale };
+}
+
 async function generatePortraitThumbnail({ source, crop, region, aspect, tier, sourcePixels })
 {
     if (sourcePixels > portraitThumbnailLimits.sourcePixels) throw new Error('Portrait source exceeds decode budget');

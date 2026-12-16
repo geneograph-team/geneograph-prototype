@@ -1506,7 +1506,7 @@ async function runImageLifecyclePixiRegressionTests()
     }]]);
     lcCtx.getPhoto = id => (id === 'ph-bad' ? { id: 'ph-bad', src: 'data:image/person-fail', width: 400, height: 400 } : null);
     lcCtx.geneoPersonAvatarModel = () => ({
-        projectId: 'p1', primaryPhotoId: 'ph-bad', primaryPhotoCrop: null,
+        projectId: 'p1', primaryPhotoId: 'ph-bad', primaryPhotoCrop: null, photo: lcCtx.getPhoto('ph-bad'),
         embeddedPhoto: null, photoRegion: null, hasBoardPhoto: false
     });
     lcCtx.normalizePersonPhotoCrop = () => null;
@@ -2395,7 +2395,9 @@ async function runUndoRedoRetentionRegressionTests()
             dispose() { cacheDisposes++; }
         }),
         getPhoto: id => id === 'ph-person' ? { id, src: 'data:image/person-ph', width: 400, height: 400 } : null,
-        geneoPersonAvatarModel: () => ({ projectId: 'pr', primaryPhotoId: 'ph-person', primaryPhotoCrop: null, embeddedPhoto: null, photoRegion: null, hasBoardPhoto: false }),
+        geneoPersonAvatarModel: () => ({ projectId: 'pr', primaryPhotoId: 'ph-person', primaryPhotoCrop: null,
+            photo: { id: 'ph-person', src: 'data:image/person-ph', width: 400, height: 400 },
+            embeddedPhoto: null, photoRegion: null, hasBoardPhoto: false }),
         normalizePersonPhotoCrop: () => null,
         photoPersonRegion: () => null,
         geneoPersonCardEffectiveSettings: () => ({ style: 'standard', fields: { photo: true }, nameFontSize: 16, detailsFontSize: 13 }),

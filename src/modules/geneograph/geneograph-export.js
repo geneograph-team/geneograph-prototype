@@ -75,9 +75,8 @@ function geneoPngRequiredPhotos(board, visibleNodes)
         {
             const model = geneoPersonCardViewModel(node, board.diagram);
             if (!model.showPhoto || !model.person) return;
-            const avatar = geneoPersonAvatarModel(model.person);
-            const photo = getPhoto(avatar.primaryPhotoId, { projectId: board.projectId })
-                || avatar.embeddedPhoto;
+            const avatar = geneoPersonAvatarModel(model.person, board);
+            const photo = avatar.photo;
             if (!photo || photo.deletedAt) return;
             const label = `person ${node.id}, photo ${avatar.primaryPhotoId || model.person.photoAssetId}`;
             if (!photo.src)
@@ -714,22 +713,15 @@ function geneoPngDrawDirectNode(context, node, board, personById, scale, descrip
     }
     else if (node.type === 'person' && info?.personInfo?.showPhoto && person && loadedImages?.size)
     {
-        const avatar = typeof geneoPersonAvatarModel === 'function' ? geneoPersonAvatarModel(person) : null;
-        const photo = avatar
-            ? (typeof getPhoto === 'function' ? getPhoto(avatar.primaryPhotoId, { projectId: board.projectId }) : null)
-                || avatar.embeddedPhoto
-            : null;
+        const avatar = geneoPersonAvatarModel(person, board);
+        const photo = avatar.photo;
         const img = photo?.src ? loadedImages.get(String(photo.src)) : null;
         if (img && info.personInfo.avatarSize > 0)
         {
             const { avatarX, avatarY, avatarSize, avatarHeight, avatarRadius, avatarCorners } = info.personInfo;
             const avatarW = avatarSize;
             const avatarH = avatarHeight || avatarSize;
-            const natW = img.naturalWidth || avatarW;
-            const natH = img.naturalHeight || avatarH;
-            const ratio = Math.max(avatarW / natW, avatarH / natH);
-            const drawW = natW * ratio;
-            const drawH = natH * ratio;
+            const source = geneoAvatarSourceRect(avatar, img.naturalWidth || avatarW, img.naturalHeight || avatarH, avatarW / avatarH);
             context.save();
             context.beginPath?.();
             if (typeof context.roundRect === 'function')
@@ -741,13 +733,7 @@ function geneoPngDrawDirectNode(context, node, board, personById, scale, descrip
                 context.rect?.(avatarX, avatarY, avatarW, avatarH);
             }
             context.clip?.();
-            context.drawImage?.(
-                img,
-                avatarX + (avatarW - drawW) / 2,
-                avatarY + (avatarH - drawH) / 2,
-                drawW,
-                drawH
-            );
+            context.drawImage?.(img, source.x, source.y, source.width, source.height, avatarX, avatarY, avatarW, avatarH);
             context.restore();
         }
     }
@@ -1486,11 +1472,8 @@ async function geneoSvgRenderDirectBoard({
                         x: pi.avatarX, y: pi.avatarY, width: avatarW, height: avatarH, rx: pi.avatarRadius, ...extra
                     });
                 };
-                const avatar = typeof geneoPersonAvatarModel === 'function' ? geneoPersonAvatarModel(person) : null;
-                const photo = avatar
-                    ? (typeof getPhoto === 'function' ? getPhoto(avatar.primaryPhotoId, { projectId: board.projectId }) : null)
-                        || avatar.embeddedPhoto
-                    : null;
+                const avatar = geneoPersonAvatarModel(person, board);
+                const photo = avatar.photo;
                 if (photo?.src && !photo.deletedAt)
                 {
                     const href = await geneoSvgDirectPhotoHref(photo.src, `person ${node.id}`, dataUrlCache);
@@ -1498,10 +1481,19 @@ async function geneoSvgRenderDirectBoard({
                     const clip = geneoSvgElement('clipPath', { id: clipId });
                     clip.append(makeAvatarShape());
                     clips.append(clip);
-                    svg.append(geneoSvgElement('image', {
+                    // The nested viewport shows the face region or crop, as the card does.
+                    const width = Number(photo.width), height = Number(photo.height);
+                    const source = width > 0 && height > 0 ? geneoAvatarSourceRect(avatar, width, height, avatarW / avatarH) : null;
+                    const view = geneoSvgElement('svg', {
                         x: pi.avatarX, y: pi.avatarY, width: avatarW, height: avatarH,
-                        href, preserveAspectRatio: 'xMidYMid slice', 'clip-path': `url(#${clipId})`
-                    }));
+                        ...(source ? { viewBox: `${source.x} ${source.y} ${source.width} ${source.height}` } : {}),
+                        preserveAspectRatio: source ? 'none' : 'xMidYMid slice'
+                    });
+                    view.append(geneoSvgElement('image', source ? { width, height, href, preserveAspectRatio: 'none' }
+                        : { width: '100%', height: '100%', href, preserveAspectRatio: 'xMidYMid slice' }));
+                    const group = geneoSvgElement('g', { 'clip-path': `url(#${clipId})` });
+                    group.append(view);
+                    svg.append(group);
                 }
                 else
                 {

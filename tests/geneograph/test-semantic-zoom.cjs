@@ -24,7 +24,7 @@ const context = installI18n(vm.createContext({
     portraitThumbnailSource: photo => photo.src,
     resolveGeneographImageSource: () => ({ available: true, width: 800, height: 600,
         photo: { src: 'data:image/test', width: 800, height: 600 } }),
-    geneoPersonAvatarModel: person => ({ embeddedPhoto: person, hasBoardPhoto: true, photoRegion: { x: .1 } }),
+    geneoPersonAvatarModel: person => ({ photo: person, embeddedPhoto: person, hasBoardPhoto: true, photoRegion: { x: .1 } }),
     normalizePersonPhotoCrop: () => null,
     geneoPersonCardEffectiveSettings: () => ({}), geneoPersonCardPhotoBaseSize: () => 128
 }), { provenance: false });
@@ -607,7 +607,7 @@ async function run()
     assert.equal(scene.imageMediaState.get('image-card')?.status, 'failed');
     assert.equal(scene.imageMediaState.get('image-card')?.reason, 'missing-source');
 
-    // 2. Person portrait crop (rotation / centerX / centerY) and resolved project region identity
+    // 2. Person portrait crop (rotation / centerX / centerY) and the region the avatar model resolves
     let personCrop = { zoom: 1.5, centerX: 0.5, centerY: 0.5, rotation: 0 };
     let personRegion = null;
     let personPublished = null;
@@ -619,10 +619,9 @@ async function run()
     scene.detailByNode.set('p-crop-card', 'full');
     context.geneoPersonAvatarModel = () => ({
         projectId: 'p1', primaryPhotoId: 'ph-crop', primaryPhotoCrop: personCrop,
-        embeddedPhoto: null, photoRegion: null, hasBoardPhoto: false
+        photo: { id: 'ph-crop', src: 'data:image/person-crop', width: 600, height: 600 },
+        embeddedPhoto: null, photoRegion: personRegion, hasBoardPhoto: false
     });
-    context.getPhoto = id => id === 'ph-crop' ? { id, src: 'data:image/person-crop', width: 600, height: 600 } : null;
-    context.photoPersonRegion = () => personRegion;
     context.normalizePersonPhotoCrop = crop => crop ? { ...crop } : null;
     const personDemand = [{ key: 'p-crop-card', node: personNode }];
     context.geneoUpdateScenePortraits(scene, personDemand, 1);

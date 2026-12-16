@@ -1583,8 +1583,6 @@ function renderGeneographPersonInspectorContent(
     return `
         <div class="geneo-person-inspector-hero${details.length ? ' has-places' : ''}">
           ${renderPersonAvatar(avatar, 'geneo-inspector-person-avatar', {
-            preferCrop: avatar.hasBoardPhoto,
-            faceRegionOverride: avatar.photoRegion,
             overlayHtml: renderGeneographAvatarAction(node, person, 'inspector')
         })}
           <div class="geneo-person-inspector-identity">

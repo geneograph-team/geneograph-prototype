@@ -271,11 +271,8 @@ function renderGeneographConnectionPreview()
         <path class="geneo-connection-preview" data-geneo-connection-preview d="${path}" style="stroke:${color};stroke-width:${style.width};stroke-dasharray:${geneoConnectionDashArray(style.pattern, style.width) || 'none'}" ${arrow('start')} ${arrow('end')}></path>`;
 }
 
-function geneoPersonAvatarModel(person)
+function geneoPersonAvatarModel(person, board = selectedGeneographBoard())
 {
-    const board =
-        selectedGeneographBoard();
-
     const treeCandidate =
         person?.treePersonId
             ? getPerson(person.treePersonId)
@@ -332,6 +329,13 @@ function geneoPersonAvatarModel(person)
             : photoPersonRegion(treePhoto, treePerson?.id),
         hasBoardPhoto
     };
+}
+
+// The part of an avatar's photo, in its own pixels, that a frame of `aspect` shows.
+function geneoAvatarSourceRect(avatar, width, height, aspect)
+{
+    return portraitSourceRect(width, height,
+        { region: avatar.photoRegion, crop: normalizePersonPhotoCrop(avatar.primaryPhotoCrop) }, aspect);
 }
 
 function geneoPersonCardLifeSpan(
@@ -616,8 +620,6 @@ function renderGeneographPersonNode(
     const avatar = model.showPhoto
         ? renderPersonAvatar(avatarModel, 'geneo-person-avatar', {
             deferThumbnail: !snapshot,
-            preferCrop: avatarModel.hasBoardPhoto,
-            faceRegionOverride: avatarModel.photoRegion,
             overlayHtml: renderGeneographAvatarAction(node, person)
         })
         : '';
