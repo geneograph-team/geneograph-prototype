@@ -1110,11 +1110,6 @@
     white-space: nowrap;
 }
 
-.places-map-legend-more {
-    padding-left: 31px;
-    font-size: 12px;
-}
-
 /* Legend pins reuse the map pin colours. */
 .places-map-legend-marker {
     width: 15px;

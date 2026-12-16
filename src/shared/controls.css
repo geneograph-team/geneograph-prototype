@@ -117,7 +117,7 @@
     flex: none;
 }
 
-:is(.text-action, .panel-action):hover:not(:disabled):not(.is-inactive) {
+:is(.text-action, .panel-action):hover:not(:disabled) {
     color: var(--text-primary);
 }
 
@@ -126,7 +126,6 @@
     outline-offset: 2px;
 }
 
-:is(.text-action, .panel-action).is-inactive,
 :is(.text-action, .panel-action):disabled {
     color: var(--gg-disabled-text);
     cursor: default;

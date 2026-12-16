@@ -206,8 +206,6 @@
 .gr-footer-summary { margin-right: auto; color: var(--text-secondary); font-size: 13px !important; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 .gr-back-list { display: none; }
 
-/* The arrow pill, still used by the Places merge. */
-.gr-transfers { display: flex; justify-self: center; align-self: center; height: 32px; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 16px; background: var(--surface-input); }
 /* The joined pill of arrows; the chosen half turns green. */
 .gr-transfer { display: grid; place-items: center; width: 34px; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--text-secondary); cursor: pointer; }
 .gr-transfer + .gr-transfer { border-left: 1px solid var(--border-default); }
@@ -261,7 +259,6 @@
     .geneo-family-review .modal-footer { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
     .gr-footer-summary { width: 100%; }
     .gr-errors { padding: 0 16px; }
-    .gr-transfers { height: 44px; border-radius: 22px; }
     .gr-transfer { width: 44px; }
 }
 @media (max-width: 600px) {

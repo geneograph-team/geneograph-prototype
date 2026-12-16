@@ -46,18 +46,6 @@
     min-width: 0;
 }
 
-.tree-person-hero-leading .people-sidebar-toggle-collapse {
-    margin: 0;
-    width: 30px;
-    height: 30px;
-    color: var(--text-primary);
-}
-
-.tree-person-hero-leading .people-sidebar-toggle-collapse:hover,
-.tree-person-hero-leading .people-sidebar-toggle-collapse:focus-visible {
-    color: var(--text-primary);
-}
-
 .tree-person-hero-actions {
     margin-left: auto;
     display: flex;
@@ -347,12 +335,6 @@ button.timeline-evidence-name:hover, button.timeline-evidence-name:focus-visible
 .timeline-evidence-row .relation-action-button { width: 36px; height: 36px; }
 
 .timeline-evidence-empty { color: var(--text-tertiary); font-size: 12px; }
-
-.fact-evidence { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-default); }
-
-.fact-evidence h3 { margin: 0; font-size: 16px; }
-
-.fact-evidence > p { color: var(--text-secondary); font-size: 13px; }
 
 .timeline-date {
     position: relative;

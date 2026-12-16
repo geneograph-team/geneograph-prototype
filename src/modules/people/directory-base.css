@@ -137,10 +137,6 @@
     line-height: 1;
 }
 
-.filter-spacer {
-    flex: 1;
-}
-
 .active-filter-actions {
     margin-left: auto;
     display: inline-flex;

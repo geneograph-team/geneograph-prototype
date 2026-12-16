@@ -309,20 +309,6 @@
     color: var(--text-secondary);
 }
 
-.fact-row {
-    border: 1px solid var(--border-default);
-    background: color-mix(in srgb, var(--gg-text) 2.5%, transparent);
-    border-radius: var(--radius-sm);
-    padding: var(--space-3);
-    color: var(--text-secondary);
-}
-
-.fact-row strong {
-    display: block;
-    color: var(--text-primary);
-    margin-bottom: 4px;
-}
-
 .profile-hero {
     --text-primary: var(--gg-accent-heritage-green-on-container);
     --text-secondary: var(--gg-accent-heritage-green-on-container);

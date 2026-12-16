@@ -102,13 +102,13 @@
 }
 
 .tree-workspace.has-color-fill .tree-person-card.selected {
-    --tree-avatar-placeholder-fill: #80c5a0;
-    --tree-avatar-placeholder-ink: #153d29;
+    --tree-avatar-placeholder-fill: color-mix(in srgb, var(--gg-primary) 40%, var(--gg-selected));
+    --tree-avatar-placeholder-ink: var(--gg-on-selected);
 }
 
 :root[data-theme="dark"] .tree-workspace.has-color-fill .tree-person-card.selected {
     --tree-avatar-placeholder-fill: var(--gg-selected-border);
-    --tree-avatar-placeholder-ink: #14221c;
+    --tree-avatar-placeholder-ink: var(--gg-on-primary);
 }
 
 .tree-card-avatar-stack {
