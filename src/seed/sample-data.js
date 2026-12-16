@@ -741,12 +741,7 @@ const sampleData = {
         { id: 'al-portraits', projectId: 'p1', name: 'Old portraits', description: 'Identified and unidentified historical portraits.', createdAt: '2026-05-21T10:00:00Z', coverPhotoId: 'photo-pearl-portrait' },
         { id: 'al-scans', projectId: 'p1', name: 'Unsorted scans', description: 'Recently added scans waiting for review.', createdAt: '2026-06-02T10:00:00Z' }
     ],
-    archiveFiles: [
-        { id: 'archive-pawford-household-register', projectId: 'p1', title: 'Pawford household register', placeId: 'place-pawford', dateLabel: '1954', type: 'Register' },
-        { id: 'archive-meowbridge-marriage-record', projectId: 'p1', title: 'Meowbridge marriage record', placeId: 'place-meowbridge', dateLabel: '18 Aug 2023', type: 'Marriage record' },
-        { id: 'archive-old-cattery-burial-index', projectId: 'p1', title: 'Old Cattery burial index', placeId: 'place-old-cattery', dateLabel: '1961-2011', type: 'Burial index' },
-        { id: 'archive-fishmarket-row-census-extract', projectId: 'p1', title: 'Fishmarket Row census extract', placeId: 'place-fishmarket-row', dateLabel: '1921', type: 'Census extract' }
-    ],
+    archiveFiles: [],
     sources: [],
     sourceLinks: [],
     notes: [
