@@ -1475,7 +1475,6 @@
     "showAll": "Показать все ({{count}})",
     "chooseObject": "Выберите объект для проверки.",
     "canvas": "Холст",
-    "project": "Проект",
     "selected_one": "Выбрано: {{count}}",
     "selected_few": "Выбрано: {{count}}",
     "selected_many": "Выбрано: {{count}}",
@@ -1557,16 +1556,11 @@
     "willChange": "Изменится",
     "willClear": "Будет очищено",
     "changesTo": "Изменится на: {{value}}",
+    "willAddToCanvas": "Будет добавлено на холст",
+    "willAddToTree": "Будет добавлено в древо",
     "changes_one": "{{count}} изменение",
     "changes_few": "{{count}} изменения",
     "changes_many": "{{count}} изменений",
-    "changes_other": "{{count}} изменения",
-    "noChanges": "без изменений",
-    "stillOpen_one": "Осталось решить: {{count}} отличие",
-    "stillOpen_few": "Осталось решить: {{count}} отличия",
-    "stillOpen_many": "Осталось решить: {{count}} отличий",
-    "stillOpen_other": "Осталось решить: {{count}} отличия",
-    "willAddToCanvas": "Будет добавлено на холст",
-    "willAddToTree": "Будет добавлено в древо"
+    "changes_other": "{{count}} изменения"
   }
 }

@@ -1403,7 +1403,6 @@
     "showAll": "Show all {{count}}",
     "chooseObject": "Choose an object to review.",
     "canvas": "Canvas",
-    "project": "Project",
     "selected_one": "{{count}} selected",
     "selected_other": "{{count}} selected",
     "review": "Review",
@@ -1473,12 +1472,9 @@
     "willChange": "Will change",
     "willClear": "Will be cleared",
     "changesTo": "Will change to {{value}}",
-    "changes_one": "{{count}} change",
-    "changes_other": "{{count}} changes",
-    "noChanges": "no changes",
-    "stillOpen_one": "{{count}} difference left to decide",
-    "stillOpen_other": "{{count}} differences left to decide",
     "willAddToCanvas": "Will be added to canvas",
-    "willAddToTree": "Will be added to Family Tree"
+    "willAddToTree": "Will be added to Family Tree",
+    "changes_one": "{{count}} change",
+    "changes_other": "{{count}} changes"
   }
 }

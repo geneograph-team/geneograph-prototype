@@ -192,10 +192,11 @@ function geneoReviewOutcome(before, after)
         <span class="gr-to" aria-hidden="true">${icon.arrow}</span><strong class="gr-pick-value">${escapeHtml(after)}</strong>`;
 }
 
-// The arrow between the two sides, pointing at the one that changes.
+// The arrow between the two sides: both ways until a side is chosen, then
+// pointing at the one that changes.
 function geneoReviewDirection(source)
 {
-    return `<span class="gr-direction ${source ? `is-${source === 'board' ? 'to-project' : 'to-canvas'}` : ''}" aria-hidden="true">${source ? icon.arrow : ''}</span>`;
+    return `<span class="gr-direction ${source ? `is-${source === 'board' ? 'to-project' : 'to-canvas'}` : ''}" aria-hidden="true">${source ? icon.arrow : icon.swap}</span>`;
 }
 
 // One differing value: the side that is kept, and what happens to the other one.
@@ -231,18 +232,12 @@ function geneoReviewFactRows(draft, person, tree)
         geneoReviewComparisonRow(geneoReviewDisplay(label), boardValue, treeValue, decisions?.get(key), `data-gr-fact="${key}"`)).join(''));
 }
 
-// Quick sync names the side it changes. The line below it says what the choices
-// made so far do to each side, and how many differences are still open.
-function geneoReviewQuickBar({ scope, side, attribute, projectLabel, updateLabel, projectIcon, choices })
+// Quick sync: each button sits above the side it updates, as the cards below do.
+function geneoReviewQuickBar({ scope, side, attribute, updateLabel, projectIcon })
 {
-    const button = (value, label, from, to) => `<button type="button" class="gr-quick-side" ${attribute}="${value}" aria-pressed="${side === value}"><span class="gr-quick-path" aria-hidden="true">${from}${icon.arrow}${to}</span>${escapeHtml(label)}</button>`;
-    const count = value => choices.filter(choice => choice === value).length;
-    const [toProject, toCanvas] = [count('board'), count('tree')];
-    const open = choices.length - toProject - toCanvas;
-    const result = (label, svg, changes) => `<span class="gr-result ${changes ? 'is-changing' : ''}"><span aria-hidden="true">${svg}</span>${escapeHtml(label)}: <strong>${escapeHtml(changes ? geneoText('sync.changes', { count: changes }) : geneoText('sync.noChanges'))}</strong></span>`;
+    const button = (value, label, svg) => `<button type="button" class="gr-quick-side" ${attribute}="${value}" aria-pressed="${side === value}"><span aria-hidden="true">${svg}</span>${escapeHtml(label)}</button>`;
     return `<div class="gr-quick" role="group" aria-label="${escapeHtml(geneoText('sync.quickSync'))}"><p><strong>${escapeHtml(geneoText('sync.quickSync'))}</strong> · ${escapeHtml(scope)}</p>
-        ${button('board', updateLabel, icon.whiteboard, projectIcon)}${button('tree', geneoText('sync.updateCanvas'), projectIcon, icon.whiteboard)}
-        <div class="gr-results" role="status">${result(geneoText('sync.canvas'), icon.whiteboard, toCanvas)}${result(projectLabel, projectIcon, toProject)}${open ? `<span class="gr-result">${escapeHtml(geneoText('sync.stillOpen', { count: open }))}</span>` : ''}</div></div>`;
+        ${button('tree', geneoText('sync.updateCanvas'), icon.whiteboard)}${button('board', updateLabel, projectIcon)}</div>`;
 }
 
 // The side every differing field of one object takes, or '' while they differ or wait.
@@ -441,10 +436,9 @@ function geneoReviewPersonDetail(draft, plan)
         const addKeys = (plan.index?.relationsByPerson?.get(person.id) || []).filter(relation => !plan.relationshipFields.has(relation.id)
             && plan.statuses.get(relation.id) !== 'Same relationship' && !geneoReviewAutomaticParentLink(draft, relation, person.id))
             .map(relation => draft.relationChoices.get(relation.id));
-        const choices = [...fieldKeys, ...relationKeys, ...addKeys];
-        if (choices.length)
+        if (fieldKeys.length + relationKeys.length + addKeys.length)
             quick = geneoReviewQuickBar({ scope: geneoText('sync.quickScope.person'), side: geneoReviewObjectSide(fieldKeys.length + relationKeys.length ? [...fieldKeys, ...relationKeys] : addKeys),
-                attribute: 'data-gr-quick', projectLabel: geneoReviewDisplay('Family Tree'), updateLabel: geneoText('sync.updateTree'), projectIcon: icon.tree, choices });
+                attribute: 'data-gr-quick', updateLabel: geneoText('sync.updateTree'), projectIcon: icon.tree });
     }
     return `<div class="gr-detail"><button type="button" class="gr-text gr-back-list" data-gr-list>${escapeHtml(geneoReviewDisplay('Back to people'))}</button>
         ${quick}
@@ -610,12 +604,10 @@ function geneoReviewBulkDetail(draft, plan)
     const side = draft.bulkSide;
     const records = new Map(geneoSyncRecords(draft).map(item => [item.id, item]));
     const names = [];
-    const chosen = [];
     const listed = new Set();
     // Each line names the side that changes, then its old and new value.
     const line = (name, label, source, outcome, projectLabel = geneoReviewDisplay('Family Tree'), projectIcon = icon.tree) =>
     {
-        chosen.push(source);
         const target = source === 'board' ? [projectLabel, projectIcon] : [geneoText('sync.canvas'), icon.whiteboard];
         return `<li class="${source ? 'is-set' : 'is-open'}"><span class="gr-change-name">${escapeHtml(name)}</span><span>${escapeHtml(label)}</span>
             <span class="gr-change-target">${source ? `<span aria-hidden="true">${target[1]}</span>${escapeHtml(target[0])}` : ''}</span>
@@ -667,7 +659,7 @@ function geneoReviewBulkDetail(draft, plan)
         return [...facts, ...relations];
     });
     return `<div class="gr-detail gr-bulk">${geneoReviewQuickBar({ scope: geneoText('sync.quickScope.selected', { count: draft.ticked.size }), side,
-        attribute: 'data-gr-bulk', projectLabel: geneoText('sync.project'), updateLabel: geneoText('sync.updateProject'), projectIcon: icon.tree, choices: chosen })}
+        attribute: 'data-gr-bulk', updateLabel: geneoText('sync.updateProject'), projectIcon: icon.tree })}
         <header class="gr-head"><div class="gr-head-name"><h3>${escapeHtml(geneoText('sync.selectedTitle', { count: draft.ticked.size }))}</h3><p>${escapeHtml(names.join(', '))}</p></div></header>
         <section class="gr-section"><h3>${escapeHtml(geneoText('sync.whatWillChange'))}</h3><ul class="gr-change-list">${lines.join('')}</ul></section></div>`;
 }
