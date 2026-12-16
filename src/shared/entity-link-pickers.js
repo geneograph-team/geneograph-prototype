@@ -185,9 +185,6 @@ function openPeopleLinkModalWithDiagnosticsBody({
     selectedHeading =
         'Linked people',
 
-    imageArea =
-        null,
-
     saveLabel =
         'Save people',
 
@@ -252,16 +249,6 @@ function openPeopleLinkModalWithDiagnosticsBody({
         new Set(
             initialSelectedIds
         );
-
-    const initialRegions = imageArea ? { ...(imageArea.regions || {}) } : null;
-    const regions = imageArea ? { ...initialRegions } : null;
-    let activeAreaPersonId = imageArea ? [...selectedIds][0] || null : null;
-
-    const areaChanged = () => imageArea && JSON.stringify(
-        Object.fromEntries([...selectedIds].map(id => [id, normalizeFaceRegion(regions[id])]).filter(([, region]) => region))
-    ) !== JSON.stringify(
-        Object.fromEntries([...selectedIds].map(id => [id, normalizeFaceRegion(initialRegions[id])]).filter(([, region]) => region))
-    );
 
     let query = '';
 
@@ -346,7 +333,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
 
         if (!people.length)
         {
-            return imageArea ? '' : `
+            return `
           <div class="photo-people-selected-head">
             <strong>${escapeHtml(elpSharedLabel(selectedHeading, 'shared:linkModals.linkedPeople'))}</strong>
             <span>0</span>
@@ -400,7 +387,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
 
                     <span class="photo-people-result-copy">
                       <strong class="photo-people-selected-name" data-user-content>${escapeHtml(name)}</strong>
-                      ${imageArea ? '' : `<span data-user-content>${escapeHtml(dates)}</span>`}
+                      <span data-user-content>${escapeHtml(dates)}</span>
                     </span>
 
                     <span
@@ -507,7 +494,6 @@ function openPeopleLinkModalWithDiagnosticsBody({
             modal
             photo-people-modal
             notes-people-modal
-            ${imageArea ? 'archive-person-area-modal' : ''}
           "
 
           role="dialog"
@@ -546,8 +532,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
           </div>
 
           <div class="photo-people-body">
-            ${imageArea ? '<div class="archive-person-area-list">' : ''}
-            ${imageArea ? '' : '<div class="notes-person-search-column">'}
+            <div class="notes-person-search-column">
 
             <div
               class="
@@ -571,17 +556,14 @@ function openPeopleLinkModalWithDiagnosticsBody({
               </div>
             </div>
 
-            ${imageArea ? selectedPanelMarkup : ''}
-
             <section class="photo-people-results-panel">
               <div
                 class="photo-people-results"
                 data-notes-people-choices>
               </div>
             </section>
-            ${imageArea ? '' : '</div>'}
-            ${imageArea ? '' : selectedPanelMarkup}
-            ${imageArea ? '</div><section class="archive-person-area-workspace" data-archive-person-area-workspace></section>' : ''}
+            </div>
+            ${selectedPanelMarkup}
           </div>
 
           <div
@@ -633,37 +615,6 @@ function openPeopleLinkModalWithDiagnosticsBody({
         return;
     }
 
-    const renderAreaWorkspace = () =>
-    {
-        if (!imageArea) return;
-        if (!selectedIds.has(activeAreaPersonId)) activeAreaPersonId = [...selectedIds][0] || null;
-        const workspace = modal.querySelector('[data-archive-person-area-workspace]');
-        const activePerson = activeAreaPersonId ? getPerson(activeAreaPersonId) : null;
-        const otherRegions = [...selectedIds]
-            .filter(id => id !== activeAreaPersonId && regions[id])
-            .map(id => ({ name: personName(getPerson(id)), region: regions[id] }));
-        const areaInstructions = i18nT('shared:linkModals.imageAreaInstructions');
-        workspace.innerHTML = `<div class="archive-person-area-heading">
-            <strong>${escapeHtml(i18nT('shared:linkModals.markAreaInImage'))}</strong>
-            ${activePerson ? `<button class="panel-action" type="button" data-archive-person-area-clear ${regions[activeAreaPersonId] ? '' : 'disabled'}>${escapeHtml(i18nT('shared:linkModals.clearArea'))}</button>` : ''}
-          </div>
-          ${activePerson ? `<label class="archive-person-area-choice"><span>${escapeHtml(i18nT('shared:linkModals.personLabel'))}</span>
-            <span class="common-select-shell"><select class="common-select" data-archive-person-area-person data-user-content>${[...selectedIds].map(id => `<option value="${escapeHtml(id)}" ${id === activeAreaPersonId ? 'selected' : ''}>${escapeHtml(personName(getPerson(id)))}</option>`).join('')}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></span></label>` : `<p>${escapeHtml(i18nT('shared:linkModals.choosePersonMarkArea'))}</p>`}
-          <div class="archive-person-area-stage">${renderFaceRegionSelector(imageArea,
-              activePerson ? regions[activeAreaPersonId] : null,
-              activePerson ? i18nT('shared:linkModals.markedAreaFor', { name: personName(activePerson) }) : i18nT('shared:linkModals.archiveImage'), otherRegions,
-              areaInstructions)}</div>
-          <p class="archive-person-area-hint">${escapeHtml(i18nT('shared:linkModals.dragAreaHint'))}</p>`;
-        if (activePerson) bindFaceRegionSelector(workspace,
-            () => normalizeFaceRegion(regions[activeAreaPersonId]),
-            region => {
-                if (region) regions[activeAreaPersonId] = region;
-                else delete regions[activeAreaPersonId];
-                modal.querySelector('[data-notes-people-save]').disabled = !(selectionChanged() || areaChanged());
-                workspace.querySelector('[data-archive-person-area-clear]').disabled = !region;
-            }, areaInstructions);
-    };
-
     const refresh = () =>
     {
         const selectedHtml =
@@ -681,9 +632,6 @@ function openPeopleLinkModalWithDiagnosticsBody({
             appPerf.count(trace, 'recordsMatched', candidates.total);
             appPerf.count(trace, 'recordsRendered', candidates.people.length);
         }
-
-        selectedPanel.hidden =
-            imageArea && !selectedHtml;
 
         selectedPanel.innerHTML =
             selectedHtml;
@@ -709,9 +657,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
                 '[data-notes-people-save]'
             )
             .disabled =
-                !(selectionChanged() || areaChanged());
-
-        renderAreaWorkspace();
+                !selectionChanged();
     };
 
     modal
@@ -733,12 +679,6 @@ function openPeopleLinkModalWithDiagnosticsBody({
         'change',
         event =>
         {
-            if (event.target.matches('[data-archive-person-area-person]'))
-            {
-                activeAreaPersonId = event.target.value;
-                renderAreaWorkspace();
-                return;
-            }
             const input =
                 event.target.closest(
                     '[data-notes-people-choice]'
@@ -756,8 +696,6 @@ function openPeopleLinkModalWithDiagnosticsBody({
             const restoreKeyboardFocus = lastInteractionWasKeyboard;
 
             selectedIds.add(personId);
-
-            if (imageArea) activeAreaPersonId = personId;
 
             refresh();
 
@@ -789,15 +727,6 @@ function openPeopleLinkModalWithDiagnosticsBody({
                         .notesPeopleRemove
                 );
 
-                if (imageArea) delete regions[remove.dataset.notesPeopleRemove];
-
-                refresh();
-                return;
-            }
-
-            if (event.target.closest('[data-archive-person-area-clear]'))
-            {
-                delete regions[activeAreaPersonId];
                 refresh();
                 return;
             }
@@ -809,7 +738,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
             )
             {
                 if (
-                    !(selectionChanged() || areaChanged())
+                    !selectionChanged()
                 )
                 {
                     return;
@@ -823,9 +752,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
                 const apply = () =>
                 {
                     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed();
-                    const save = () => onSave(nextIds, imageArea
-                        ? Object.fromEntries(nextIds.map(id => [id, normalizeFaceRegion(regions[id])]).filter(([, region]) => region))
-                        : null);
+                    const save = () => onSave(nextIds);
                     const saved = trace ? appPerf.measure(trace, 'evidence', save) : save();
                     if (saved === false) return false;
                     closeModal();
@@ -840,19 +767,14 @@ function openPeopleLinkModalWithDiagnosticsBody({
                 const added = [...selectedIds].filter(id =>
                     !initialSelectedIds.has(id) && !existingPersonIdSet.has(id)).length;
                 const removed = [...initialSelectedIds].filter(id => !selectedIds.has(id)).length;
-                const message = rpLinkChangeMessage('people', added, removed)
-                    || (areaChanged() ? i18nT('shared:links.connectionsUpdated') : '');
+                const message = rpLinkChangeMessage('people', added, removed);
                 if (message) showToast(message);
             }
         }
     );
 
     refresh();
-
-    if (!imageArea)
-    {
-        modal.querySelector('[data-notes-people-search]')?.focus({ preventScroll: true });
-    }
+    modal.querySelector('[data-notes-people-search]')?.focus({ preventScroll: true });
 }
 
 function openNotesPeopleModal()
@@ -988,10 +910,8 @@ function openArchiveFilesPeopleModal(
                 'person'
             );
 
-    const launchPicker = imageArea => openPeopleLinkModal({
+    openPeopleLinkModal({
         projectId,
-
-        imageArea,
 
         title:
           singleFile ? 'Tag person' : 'Add people',
@@ -1027,7 +947,7 @@ function openArchiveFilesPeopleModal(
               : 'Add people',
 
         onSave:
-          (nextPersonIds, nextRegions) =>
+          nextPersonIds =>
           {
               if (singleFile)
               {
@@ -1045,16 +965,11 @@ function openArchiveFilesPeopleModal(
                       return false;
                   }
 
-                  const saved = setArchiveFileConnectionIds(
+                  return setArchiveFileConnectionIds(
                       currentFile.id,
                       'person',
                       nextPersonIds
                   );
-                  if (saved && nextRegions)
-                  {
-                      currentFile.personRegions = nextRegions;
-                  }
-                  return saved;
               }
 
               const result =
@@ -1092,22 +1007,6 @@ function openArchiveFilesPeopleModal(
               },
 
     });
-
-    const imageSource = singleFile && archiveFileKind(singleFile) === 'img'
-        ? singleFile.previewUrl || singleFile.src : '';
-    if (!imageSource)
-    {
-        launchPicker(null);
-        return;
-    }
-    const image = new Image();
-    image.onload = () => {
-        if (archiveFileById(singleFile.id) !== singleFile || currentProjectId() !== projectId) return;
-        launchPicker({ src: imageSource, width: image.naturalWidth,
-            height: image.naturalHeight, regions: singleFile.personRegions || {} });
-    };
-    image.onerror = () => launchPicker(null);
-    image.src = imageSource;
 }
 
 function openArchiveFilePeopleModal(

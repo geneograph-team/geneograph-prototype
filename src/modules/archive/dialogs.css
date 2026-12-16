@@ -117,80 +117,6 @@
     }
 }
 
-#modalBackdrop .archive-person-area-modal {
-    width: min(1100px, calc(100vw - 32px));
-    height: min(820px, calc(100dvh - 32px));
-    grid-template-columns: minmax(0, 1fr);
-}
-
-#modalBackdrop .archive-person-area-modal .photo-people-body {
-    display: grid;
-    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
-    gap: 0;
-    padding: 0;
-    overflow: hidden;
-}
-
-.archive-person-area-list {
-    min-width: 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-4);
-    border-right: 1px solid var(--border-default);
-}
-
-.archive-person-area-list .photo-people-results-panel {
-    flex: 1 1 0;
-    min-height: 0;
-}
-
-.archive-person-area-list .photo-people-results {
-    height: 100%;
-    max-height: none;
-    overflow-y: auto;
-}
-
-.archive-person-area-workspace {
-    min-width: 0;
-    min-height: 0;
-    padding: var(--space-4);
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-3);
-}
-
-.archive-person-area-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    width: 100%;
-}
-
-.archive-person-area-choice {
-    display: flex; align-items: center; gap: var(--space-2); width: 100%;
-}
-
-.archive-person-area-choice .common-select-shell {
-    min-width: 0; flex: 1;
-}
-
-.archive-person-area-stage {
-    width: 100%; display: flex; justify-content: center;
-}
-
-.archive-person-area-modal .face-region-box {
-    box-shadow: none; background: color-mix(in srgb, var(--gg-primary) 12%, transparent);
-}
-
-.archive-person-area-hint {
-    margin: 0; color: var(--text-secondary);
-}
-
 /* Shared Add Sources modal */
 
 .archive-move-modal {
@@ -1175,45 +1101,12 @@
     .archive-mobile-path summary:focus-visible {
         outline: 2px solid var(--brand-green-400); outline-offset: -2px;
     }
-
-    #modalBackdrop .archive-person-area-modal .photo-people-body {
-        display: flex;
-        flex-direction: column;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-    }
-
-    .archive-person-area-list {
-        flex: 0 0 auto; border-right: 0; border-bottom: 1px solid var(--border-default);
-    }
-
-    .archive-person-area-list .photo-people-results-panel {
-        flex: 0 0 auto; min-height: 0;
-    }
-
-    .archive-person-area-list .photo-people-results {
-        height: auto; max-height: 220px; overflow-y: auto;
-    }
-
-    .archive-person-area-workspace {
-        flex: 0 0 auto; overflow: visible;
-    }
 }
 
 @media (max-width: 390px) {
     .archive-table-folder-row .archive-folder-name-line strong {
         white-space: normal;
         overflow-wrap: anywhere;
-    }
-}
-
-@media (max-width: 600px) {
-    body #modalBackdrop.modal-backdrop.open:has(.archive-person-area-modal) {
-        padding: 0;
-    }
-
-    #modalBackdrop .archive-person-area-modal {
-        width: 100%; height: 100dvh; max-height: 100dvh;
     }
 }
 
