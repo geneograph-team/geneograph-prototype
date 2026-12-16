@@ -1465,7 +1465,8 @@
     "willAddToTree": "Will be added to Family Tree",
     "changes_one": "{{count}} change",
     "changes_other": "{{count}} changes",
-    "bulkHint": "Update canvas or Update project fills every difference that has no choice yet. Anything it cannot decide for you, such as a new relative, is marked below: pick it by hand or leave it.",
+    "bulkHint": "The buttons above fill every difference that has no choice yet, without replacing a filled value with an empty one. Anything they cannot decide for you, such as a new relative, is marked below: pick it by hand or leave it.",
+    "createNeedsName": "Add a first name or surname on the canvas to create this person in Family Tree.",
     "leftToChoose_one": "{{count}} left to choose",
     "leftToChoose_other": "{{count}} left to choose",
     "allChosen": "All chosen"

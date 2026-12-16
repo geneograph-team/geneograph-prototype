@@ -253,7 +253,7 @@ function geneoSyncRecordDetail(draft, item, plan)
     const error = plan.errors.find(entry => entry.recordId === item.id);
     const choices = item.differences.map(field => draft.recordFields.get(item.id)?.get(field));
     const quick = rows ? geneoReviewQuickBar({
-        side: geneoReviewObjectSide(choices), attribute: 'data-gr-quick',
+        side: geneoReviewObjectSide(choices), attribute: 'data-gr-quick', ...geneoSyncRecordFills(item),
         updateLabel: geneoText(item.type === 'place' ? 'sync.updatePlaces' : 'sync.updateNotes'), projectIcon: typeIcon }) : '';
     return `<div class="gr-detail gr-record-detail"><button type="button" class="gr-text gr-back-list" data-gr-list>${escapeHtml(geneoText('sync.backToList'))}</button>
         ${quick}${geneoReviewHead(`<span class="gr-avatar gr-record-icon is-${item.type}" aria-hidden="true">${typeIcon}</span>`, item.name, item.linked ? projectLabel : '', status)}
@@ -262,6 +262,15 @@ function geneoSyncRecordDetail(draft, item, plan)
 }
 
 // Opens the linking flow for a record that is not linked, after the review closes.
+// Which quick update would fill something: one that has a value to copy, as an
+// empty value never replaces a filled one.
+function geneoSyncRecordFills(item)
+{
+    const empty = geneoReviewDisplay('Empty');
+    const values = item.differences.map(field => geneoSyncRecordValues(item, field));
+    return { canvasEnabled: values.some(([, project]) => project !== empty), projectEnabled: values.some(([canvas]) => canvas !== empty) };
+}
+
 // Linking a place or saving a note opens over Sync, which comes back with every
 // choice kept and the object's new state once it is done.
 function geneoSyncLinkRecord(item)

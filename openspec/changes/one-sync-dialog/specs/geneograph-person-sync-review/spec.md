@@ -67,19 +67,33 @@ One Sync dialog SHALL review the people, place cards and note stickies of a canv
 
 ## ADDED Requirements
 
+### Requirement: Families created by Sync
+
+A parent, partner or child link between people who are created in the Family Tree by the same Apply SHALL be added with them, without a separate choice. A child drawn under a couple SHALL join one family with both parents: when the Family Tree already holds the child under one of them alone, as after an earlier Sync, that family SHALL gain the other parent and the couple's relationship, and the child SHALL not be left in a second one-parent family. A family made for the couple through their child SHALL take the couple's relationship type and events from the canvas. The toolbar's Sync count SHALL count a linked person whose family differs, as the dialog does.
+
+#### Scenario: Add the parents one at a time
+
+- **WHEN** a user creates a child's mother in the Family Tree, applies, and later creates the father
+- **THEN** the child has one Family Tree family with both parents, their canvas relationship and both parentage types
+
 ### Requirement: Sync several objects at once
 
-Select multiple SHALL show tick boxes on the objects to review. With two or more objects ticked, Quick sync SHALL offer Update project and Update canvas, and each ticked object SHALL show the same value cards and relationship rows as when it is open alone, with how many of its choices are still open. A value picked on a card SHALL override the bulk side for that field only. The chosen side SHALL fill only the fields of the ticked objects that have no choice yet, and SHALL include a relationship between two linked people when its type is clear. Unlinked objects and choices that need a decision SHALL never be filled.
+Select multiple SHALL show tick boxes on the objects to review. With two or more objects ticked, Quick sync SHALL offer Update canvas and Update Family Tree (Update project when places or notes are ticked), and each ticked object SHALL show the same value cards and relationship rows as when it is open alone, with how many of its choices are still open. A value picked on a card SHALL override the bulk side for that field only. The chosen side SHALL fill only the fields of the ticked objects that have no choice yet, and SHALL include a relationship between two linked people when its type is clear. Unlinked objects and choices that need a decision SHALL never be filled. Quick sync, alone or for several objects, SHALL never replace a filled value with an empty one, except the death details of a person whose kept status is not Deceased, and a side that would fill nothing SHALL be unavailable.
+
+#### Scenario: An empty value never clears a filled one
+
+- **WHEN** the canvas has no marriage date or middle name and the Family Tree has one, and a user chooses Update Family Tree
+- **THEN** the Family Tree keeps its value, and the button is unavailable when every difference is of this kind
 
 #### Scenario: Keep the canvas for several objects
 
-- **WHEN** a user ticks several objects and chooses Update project
+- **WHEN** a user ticks several objects and chooses Update Family Tree
 - **THEN** every differing field without a choice takes the canvas value, fields chosen one by one keep their choice, and the footer shows how many objects are selected
 - **AND** Apply stays unavailable until a side is chosen, and one Apply writes every object in one Undo step
 
 #### Scenario: Change the side
 
-- **WHEN** a user switches from Update project to Update canvas, or unticks an object
+- **WHEN** a user switches from Update Family Tree to Update canvas, or unticks an object
 - **THEN** only the choices the bulk side filled change or are cleared
 
 #### Scenario: Objects that need a person's decision

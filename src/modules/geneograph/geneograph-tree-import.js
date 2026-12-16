@@ -255,7 +255,12 @@ function geneoReviewPersonChoices(draft, person, plan)
     const addKeys = relations.filter(relation => !plan.relationshipFields.has(relation.id)
         && plan.statuses.get(relation.id) !== 'Same relationship' && !geneoReviewAutomaticParentLink(draft, relation, person.id))
         .map(relation => draft.relationChoices.get(relation.id));
-    const fills = side => fieldKeys.length + relationKeys.length > 0 || geneoReviewBulkRelations(draft, person, plan, side).length > 0;
+    // A side fills something when one of its values is not empty, or it adds a relationship.
+    const empty = geneoReviewDisplay('Empty');
+    const values = [...geneoTreeImportFields(person, tree).map(([, , canvas, project]) => [canvas, project]),
+        ...relations.flatMap(relation => (plan.relationshipFields.get(relation.id) || []).map(field => [field.boardText, field.treeText]))];
+    const fills = side => values.some(pair => pair[side === 'board' ? 0 : 1] !== empty)
+        || geneoReviewBulkRelations(draft, person, plan, side).some(relation => !plan.relationshipFields.get(relation.id));
     return { tree, fieldKeys, relationKeys, addKeys, canvasEnabled: fills('tree'), projectEnabled: fills('board'),
         open: [...fieldKeys, ...relationKeys, ...addKeys].filter(choice => !choice).length };
 }
@@ -415,13 +420,17 @@ function geneoReviewPersonMenu(draft, person)
 function geneoReviewFindCard(draft, person, canCreate)
 {
     const name = geneoPersonDisplayName(person);
+    // The Family Tree needs a first name or surname, so an unnamed person is
+    // told how to get one instead of being offered a creation that will fail.
+    const named = Boolean(person.names.first || person.names.last);
     const match = geneoTreeImportMatches(person, draft.projectId, draft, { eligibleOnly: true })[0];
     const matchHtml = match ? `<div class="gr-match">${geneoReviewAvatar(match.person)}<span><small>${escapeHtml(geneoReviewDisplay(match.strong ? 'Strong match' : 'Possible match'))}</small>
         <strong>${escapeHtml(personDisplayName(match.person))}</strong><small>${escapeHtml(connectPersonLifeLine(match.person) || '')}</small></span>
         <button type="button" class="button primary" data-gr-link-match="${escapeHtml(match.person.id)}">${escapeHtml(geneoText('sync.link'))}</button></div>` : '';
     return `<section class="gr-find"><h4>${escapeHtml(geneoText('sync.findTitle', { name }))}</h4><p>${escapeHtml(geneoText('sync.findHint'))}</p>${matchHtml}
         <div class="gr-find-actions"><button type="button" class="button secondary" data-gr-link>${icon.search}${escapeHtml(geneoText('sync.searchTree'))}</button>
-        ${canCreate ? `<button type="button" class="button secondary" data-gr-identity-new>${icon.plus}${escapeHtml(geneoText('sync.createInTree'))}</button>` : ''}</div></section>`;
+        ${canCreate && named ? `<button type="button" class="button secondary" data-gr-identity-new>${icon.plus}${escapeHtml(geneoText('sync.createInTree'))}</button>` : ''}</div>
+        ${canCreate && !named ? `<p class="gr-hint">${escapeHtml(geneoText('sync.createNeedsName'))}</p>` : ''}</section>`;
 }
 
 function geneoReviewPersonDetail(draft, plan)
@@ -553,11 +562,16 @@ function geneoReviewRestoreFills(draft, fills)
 // `override`, one object's every field takes the side. Clear relationships
 // between linked people are added too. Any change the review cannot apply is
 // taken back, so it waits for a decision. Returns what was filled.
+// Quick sync copies one side's values over the other, but never an empty value
+// over a filled one: the canvas often holds less than the project, and clearing
+// a field is left to a pick by hand.
 function geneoReviewFillSide(draft, keys, side, override = false)
 {
     const plan = geneoTreeImportPreview(draft);
     const fills = [];
     const records = new Map(geneoSyncRecords(draft).map(item => [item.id, item]));
+    const empty = geneoReviewDisplay('Empty');
+    const keepsValue = (canvas, project) => (side === 'board' ? canvas : project) !== empty;
     const fill = (kind, owner, id, key, allowed = true) =>
     {
         if (!owner.has(id)) owner.set(id, new Map());
@@ -577,17 +591,22 @@ function geneoReviewFillSide(draft, keys, side, override = false)
             const item = records.get(id);
             if (!item?.linked) continue;
             for (const field of item.differences)
-                fill('record', draft.recordFields, id, field, !(side === 'board' && item.type === 'note' && field === 'title' && !item.node.name));
+                fill('record', draft.recordFields, id, field, !(side === 'board' && item.type === 'note' && field === 'title' && !item.node.name)
+                    && keepsValue(...geneoSyncRecordValues(item, field)));
             continue;
         }
         const person = draft.people.find(item => item.id === id);
         const tree = person && getPerson(draft.choices.get(id));
         if (!tree || tree.deleted || tree.projectId !== draft.projectId) continue;
-        for (const [field] of geneoTreeImportFields(person, tree)) fill('fact', draft.fields, id, field);
+        // A living person has no death details, so their empty death date and
+        // place do replace filled ones: keeping them would contradict the status.
+        const living = (side === 'board' ? person : tree).livingStatus !== 'Deceased';
+        for (const [field, , canvas, project] of geneoTreeImportFields(person, tree))
+            fill('fact', draft.fields, id, field, keepsValue(canvas, project) || living && field.startsWith('death.'));
         for (const relation of geneoReviewBulkRelations(draft, person, plan, side))
         {
             const fields = plan.relationshipFields.get(relation.id);
-            if (fields) for (const field of fields) fill('relField', draft.relationshipFields, relation.id, field.key, !field[`${side}Blocked`]);
+            if (fields) for (const field of fields) fill('relField', draft.relationshipFields, relation.id, field.key, !field[`${side}Blocked`] && keepsValue(field.boardText, field.treeText));
             else if (!draft.relationChoices.has(relation.id))
             {
                 geneoStageReviewRelation(draft, relation.id, side);
@@ -628,7 +647,9 @@ function geneoReviewBulkDetail(draft, plan)
         {
             const item = records.get(id);
             if (!item?.linked) return '';
-            canvasEnabled = projectEnabled = true;
+            const fills = geneoSyncRecordFills(item);
+            canvasEnabled ||= fills.canvasEnabled;
+            projectEnabled ||= fills.projectEnabled;
             const open = item.differences.filter(field => !draft.recordFields.get(id)?.get(field)).length;
             return block(`<span class="gr-avatar gr-record-icon is-${item.type}" aria-hidden="true">${item.type === 'place' ? icon.mapPin : icon.note}</span>`,
                 item.name, open, `data-gr-record="${escapeHtml(id)}"`, geneoSyncRecordRows(draft, item));
@@ -642,7 +663,8 @@ function geneoReviewBulkDetail(draft, plan)
             geneoReviewFactRows(draft, person, options.tree, false) + geneoReviewRelations(draft, person, plan, shownRelations));
     }).join('');
     return `<div class="gr-detail gr-bulk">${geneoReviewQuickBar({ side: draft.bulkSide, attribute: 'data-gr-bulk',
-        updateLabel: geneoText('sync.updateProject'), projectIcon: icon.tree, canvasEnabled, projectEnabled })}
+        updateLabel: geneoText([...draft.ticked].every(key => key.startsWith('person:')) ? 'sync.updateTree' : 'sync.updateProject'),
+        projectIcon: icon.tree, canvasEnabled, projectEnabled })}
         <header class="gr-head"><div class="gr-head-name"><h3>${escapeHtml(geneoText('sync.selectedTitle', { count: draft.ticked.size }))}</h3>
         <p>${escapeHtml(geneoText('sync.bulkHint'))}</p></div></header>${blocks}</div>`;
 }

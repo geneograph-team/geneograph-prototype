@@ -226,10 +226,14 @@
 .geneo-note-sync-cell, .geneo-note-sync-fold, .geneo-note-sync-end { border-inline: 1px solid var(--border-default); background: var(--surface-input); }
 .geneo-note-sync-cell { position: relative; min-width: 0; padding: 5px 12px 5px 24px; color: var(--text-primary); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
 .geneo-note-sync-end { min-height: 8px; border-bottom: 1px solid var(--border-default); border-radius: 0 0 5px 5px; }
-.geneo-note-sync-cell.is-changed { background: var(--gg-status-warning-subtle-container); }
-.geneo-note-sync-cell.is-changed::before { content: ''; position: absolute; left: 10px; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--gg-status-warning-accent); }
+/* Before a choice a changed paragraph is marked in neutral; once a side is
+   chosen, the side that will be replaced turns amber and the kept side green. */
+.geneo-note-sync-cell.is-changed::before { content: ''; position: absolute; left: 10px; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--border-strong); }
+.geneo-note-sync-diff:is(.is-to-project, .is-to-canvas) > .is-changed { background: var(--gg-status-warning-subtle-container); }
+.geneo-note-sync-diff:is(.is-to-project, .is-to-canvas) > .is-changed::before { background: var(--gg-status-warning-accent); }
 .geneo-note-sync-cell.is-missing { min-height: 28px; background: repeating-linear-gradient(135deg, transparent 0 6px, var(--border-default) 6px 7px), var(--surface-input); }
-.geneo-note-sync-cell mark { padding: 0 1px; border-radius: 3px; background: var(--gg-status-warning-container); color: var(--gg-status-warning-on-container); }
+.geneo-note-sync-cell mark { padding: 0 1px; border-radius: 3px; background: var(--surface-selected); color: inherit; }
+.geneo-note-sync-diff:is(.is-to-project, .is-to-canvas) > .is-changed mark { background: var(--gg-status-warning-container); color: var(--gg-status-warning-on-container); }
 /* Amber is for the side that changes; the kept side turns green. */
 .geneo-note-sync-diff.is-to-project > .is-canvas.is-changed, .geneo-note-sync-diff.is-to-canvas > .is-notes.is-changed { background: var(--surface-input); }
 .geneo-note-sync-diff.is-to-project > .is-canvas.is-changed::before, .geneo-note-sync-diff.is-to-canvas > .is-notes.is-changed::before { background: var(--brand-green-500); }
