@@ -5,4 +5,4 @@
 - [x] 5 English and Russian strings, focused tests, data contract and source map
 - [x] 6 Compact controls, close on an outside click, consistent empty text
 - [x] 7 GEDCOM notes stay Notes; link-only notes no longer become Sources
-- [ ] 8 Founder browser QA in English and Russian, both themes, phone width
+- [x] 8 Founder browser QA in English and Russian, both themes, phone width (accepted, issue closed 13 Dec 2026)

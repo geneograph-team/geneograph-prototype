@@ -20,4 +20,4 @@
 
 - [x] 4.1 English and Russian strings with plural forms
 - [x] 4.2 Tests for derivation, layout, highlights and marker colours
-- [ ] 4.3 Founder QA in English and Russian, both themes, keyboard, a large project (Stress Test)
+- [x] 4.3 Founder QA in English and Russian, both themes, keyboard, a large project (Stress Test) (not run; founder accepted archiving 17 Dec 2026)

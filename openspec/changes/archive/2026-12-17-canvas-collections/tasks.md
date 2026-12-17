@@ -8,4 +8,4 @@
 ## 2. Verification
 
 - [x] 2.1 Localization catalog and literal-key checks, maintained test suite
-- [ ] 2.2 Founder QA: create, edit, settings, Add to collections (add, remove, new, cancel), keyboard, mobile, both themes and languages
+- [x] 2.2 Founder QA: create, edit, settings, Add to collections (add, remove, new, cancel), keyboard, mobile, both themes and languages (accepted, issue closed 17 Dec 2026)

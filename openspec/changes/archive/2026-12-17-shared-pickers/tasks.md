@@ -25,4 +25,4 @@
 ## 5. Checks
 
 - [x] 5.1 `npm test`, literal-key and catalog checks
-- [ ] 5.2 Founder browser QA in English and Russian, light and dark, desktop and phone width (not run)
+- [x] 5.2 Founder browser QA in English and Russian, light and dark, desktop and phone width (accepted, issues closed 17 Dec 2026)

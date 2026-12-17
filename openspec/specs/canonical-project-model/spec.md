@@ -105,3 +105,12 @@ Computed consistency findings and scan state SHALL remain session-derived and bo
 - **WHEN** a consistency finding is dismissed, unrelated facts change, and the project is later restored under remapped IDs
 - **THEN** the ID-independent `evidenceFingerprint` preserves the dismissal across restore and unrelated edits
 - **AND** changing the finding’s underlying dates or biological parentage reactivates it
+
+### Requirement: Valid person biography
+
+Project validation SHALL accept a missing or null biography, or a record holding nonempty plain text, matching supported rich text and a valid timestamp. Other shapes SHALL be rejected.
+
+#### Scenario: Text does not match its formatting
+
+- **WHEN** a draft biography's plain text differs from its rich text
+- **THEN** validation reports the biography field and prepares no records

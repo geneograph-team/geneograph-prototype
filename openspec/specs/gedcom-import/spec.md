@@ -245,23 +245,6 @@ The importer SHALL preserve plain inline notes on Education, Occupation, and cus
 - **AND** the shared note SHALL retain its independent record and event link
 - **AND** Profile SHALL show the description below any main fact value
 
-### Requirement: Normalize URL-only notes as online Sources
-
-An unambiguous URL-only GEDCOM NOTE SHALL become an online Source under the approved mapping rules.
-
-#### Scenario: Map URL-only notes
-
-- **WHEN** an imported NOTE contains a possible standalone URL
-- **THEN** the following rules apply:
-
-    Across all exporters (including absent or unknown `HEAD.SOUR`), the importer SHALL automatically convert an imported GEDCOM `NOTE` containing only a single complete, unambiguous, valid HTTP(S) URL (after continuation reconstruction and whitespace trimming, without formatting, link-label differences, child records, or citation/source links) into an ordinary online Source without creating a duplicate Note or conversion warning. It SHALL preserve the exact authored URL, derive the initial Source title from its hostname without fetching remote pages, preserve all person/event/place associations (after place consolidation), reuse an identical URL-only Source without merging distinct `SOUR` records, retain mixed/rich/unsafe/source-linked/child-bearing Notes losslessly, preserve fact descriptions and Familio settlement omissions, and reflect resulting canonical records in ordinary counts and `Imported` containers with no dedicated UI controls or conversion messages.
-
-#### Scenario: Import a standalone or shared URL-only note
-
-- **WHEN** an imported GEDCOM contains a plain `NOTE` whose entire trimmed text is a valid HTTP(S) URL attached to supported person, event, or place records
-- **THEN** the importer SHALL create (or reuse) an ordinary online Source with the exact URL and hostname-derived title linked to those records
-- **AND** SHALL omit the converted Note and skip creating an empty `Imported` Notes collection if no other Notes remain.
-
 ### Requirement: Organize imported photos and research notes
 
 GEDCOM import SHALL organize final imported media and Notes in ordinary project-local collections before detached validation.
@@ -331,3 +314,22 @@ Automatic reconciliation SHALL require independently verified compatible identit
 
 - **WHEN** an imported Place has only provisional placement rather than verified shared provider identity
 - **THEN** automatic merge is not authorized and authored records remain reviewable
+
+### Requirement: Keep imported notes as notes
+
+Every GEDCOM `NOTE` that imports as its own record SHALL stay a Note, including one written directly on an `INDI` record and one that holds only a web address. The importer SHALL NOT join Notes, convert them to Sources, or write them to a person's biography. Web addresses in a Note SHALL become links without changing its text.
+
+#### Scenario: A person has several notes
+
+- **WHEN** an `INDI` record has more than one `NOTE`
+- **THEN** each becomes a separate Note linked to that person, and the biography stays empty
+
+#### Scenario: A note is only a web address
+
+- **WHEN** the whole text of a `NOTE` on a person, event or place is a web address
+- **THEN** it becomes a Note with that address as its linked text, linked to the same records, and no Source is created
+
+#### Scenario: A note is shared
+
+- **WHEN** several records refer to one note record
+- **THEN** it stays one Note linked to each of them

@@ -16,4 +16,4 @@
 
 - [x] 2.1 English and Russian strings; catalog and literal-key checks
 - [x] 2.2 Maintained test suite
-- [ ] 2.3 Founder QA at 1920, 1440, 1280 and just above 900 px, English and Russian, both themes, keyboard and reduced motion
+- [x] 2.3 Founder QA at 1920, 1440, 1280 and just above 900 px, English and Russian, both themes, keyboard and reduced motion (accepted, issue closed 15 Dec 2026)

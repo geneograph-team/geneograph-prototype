@@ -5,4 +5,4 @@
 - [x] 5 Same split tools at every width; narrow-only variants and dead densities removed
 - [x] 6 New icons and a tooltip on every toolbar button
 - [x] 7 English and Russian strings, tour copy, focused test, design guide and source map
-- [ ] 8 Founder browser QA in English and Russian, both themes, 1920 to 390 px
+- [x] 8 Founder browser QA in English and Russian, both themes, 1920 to 390 px (accepted, issue closed 16 Dec 2026)
