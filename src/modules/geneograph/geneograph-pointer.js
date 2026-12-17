@@ -2084,7 +2084,7 @@ function endGeneographObjectDragBody(event)
             const connection = getGeneographConnection(stateBefore.connectionId);
             if (connection) Object.assign(connection, stateBefore.previousEnds, { route: stateBefore.previousRoute });
         }
-        if (!stateBefore.deferredHistory) geneoHistoryRuntime.undo.pop();
+        if (!stateBefore.deferredHistory) geneoHistoryPop(geneoHistoryRuntime.undo);
         return;
     }
     if (stateBefore.deferredHistory) geneoPushHistorySnapshot(stateBefore.beforeSnapshot);

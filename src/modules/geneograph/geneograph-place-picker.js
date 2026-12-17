@@ -1110,7 +1110,7 @@ function submitGeneographPlacePickerAdditions(placeModal)
     if (!added.length)
     {
         dropCreated();
-        geneoHistoryRuntime.undo.pop();
+        geneoHistoryPop(geneoHistoryRuntime.undo);
         return;
     }
     setGeneographNodeSelection(added.map(node => node.id), added.at(-1).id);

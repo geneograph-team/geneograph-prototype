@@ -58,20 +58,103 @@ function geneoHistoryCompanionSnapshot(snapshot)
 
 function geneoPushHistory()
 {
-    geneoEnsureHistory();
-    const snapshot = geneoSnapshot();
-    if (geneoHistoryRuntime.undo.at(-1) !== snapshot) geneoHistoryRuntime.undo.push(snapshot);
-    if (geneoHistoryRuntime.undo.length > GENEO_HISTORY_LIMIT) geneoHistoryRuntime.undo.shift();
-    geneoHistoryRuntime.redo = [];
+    geneoPushHistorySnapshot(geneoSnapshot());
 }
 
 function geneoPushHistorySnapshot(snapshot)
 {
     if (!snapshot) return;
     geneoEnsureHistory();
-    if (geneoHistoryRuntime.undo.at(-1) !== snapshot) geneoHistoryRuntime.undo.push(snapshot);
+    if (geneoHistoryRuntime.undo.at(-1) !== snapshot) geneoHistoryPush(geneoHistoryRuntime.undo, snapshot);
     if (geneoHistoryRuntime.undo.length > GENEO_HISTORY_LIMIT) geneoHistoryRuntime.undo.shift();
     geneoHistoryRuntime.redo = [];
+}
+
+// Undo and Redo stacks keep only their top entry as a whole saved canvas. Below it, an entry
+// is shrunk, when the page is idle, to what differs from the entry above it (#1013). The
+// stacks only change at the top, so that entry is always the one it was compared with:
+// popping the top turns the next entry back into a whole canvas from the popped one.
+const geneoHistoryCompaction = { queue: [], scheduled: false };
+
+function geneoHistoryPush(stack, snapshot)
+{
+    const previous = stack.at(-1);
+    stack.push(snapshot);
+    if (typeof previous !== 'string') return;
+    geneoHistoryCompaction.queue.push({ stack, older: previous, newer: snapshot });
+    geneoScheduleHistoryCompaction();
+}
+
+function geneoHistoryPop(stack)
+{
+    const top = stack.pop();
+    const next = stack.at(-1);
+    if (next && typeof next === 'object') stack[stack.length - 1] = geneoExpandHistoryEntry(next, top);
+    return top;
+}
+
+function geneoScheduleHistoryCompaction()
+{
+    if (geneoHistoryCompaction.scheduled || !geneoHistoryCompaction.queue.length) return;
+    geneoHistoryCompaction.scheduled = true;
+    const run = () =>
+    {
+        geneoHistoryCompaction.scheduled = false;
+        // Wait while the person is dragging; one entry is compared per idle moment.
+        if (geneoPointerState) return setTimeout(geneoScheduleHistoryCompaction, 300);
+        const job = geneoHistoryCompaction.queue.shift();
+        if (job) geneoCompactHistoryEntry(job);
+        geneoScheduleHistoryCompaction();
+    };
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 2000 });
+    else if (typeof setTimeout === 'function') setTimeout(run, 50);
+    else geneoHistoryCompaction.scheduled = false;
+}
+
+function geneoCompactHistoryEntry({ stack, older, newer })
+{
+    if (stack !== geneoHistoryRuntime.undo && stack !== geneoHistoryRuntime.redo) return;
+    const index = stack.indexOf(older);
+    if (index < 0 || stack[index + 1] !== newer) return;
+    const delta = geneoHistoryDelta(older, newer);
+    if (delta) stack[index] = delta;
+}
+
+// What `older` has that `newer` does not: its other fields, and the objects and lines that
+// differ, with the order of both lists when it changed. Null for review history entries.
+function geneoHistoryDelta(older, newer)
+{
+    const before = JSON.parse(older);
+    const after = JSON.parse(newer);
+    if (!Array.isArray(before?.nodes) || !Array.isArray(before.connections)
+        || !Array.isArray(after?.nodes) || !Array.isArray(after.connections)) return null;
+    const list = name =>
+    {
+        const kept = new Map(after[name].map(item => [item.id, JSON.stringify(item)]));
+        const changed = {};
+        for (const item of before[name])
+            if (kept.get(item.id) !== JSON.stringify(item)) changed[item.id] = item;
+        const order = before[name].map(item => item.id);
+        const sameOrder = order.length === after[name].length && order.every((id, at) => id === after[name][at].id);
+        return { order: sameOrder ? null : order, changed };
+    };
+    const fields = {};
+    Object.keys(before).forEach(key => { if (key !== 'nodes' && key !== 'connections') fields[key] = before[key]; });
+    return { geneoHistoryDelta: true, keys: Object.keys(before), fields, nodes: list('nodes'), connections: list('connections') };
+}
+
+function geneoExpandHistoryEntry(delta, newer)
+{
+    const after = JSON.parse(newer);
+    const list = name =>
+    {
+        const { order, changed } = delta[name];
+        const byId = new Map(after[name].map(item => [item.id, item]));
+        return (order || after[name].map(item => item.id)).map(id => changed[id] || byId.get(id));
+    };
+    const diagram = {};
+    delta.keys.forEach(key => { diagram[key] = key === 'nodes' || key === 'connections' ? list(key) : delta.fields[key]; });
+    return JSON.stringify(diagram);
 }
 
 function geneoRestoreSnapshot(
@@ -204,8 +287,8 @@ function undoGeneographChangeWithDiagnosticsBody()
     const entry = JSON.parse(snapshot);
     if (entry?.geneoReviewHistory && !geneoReviewHistoryCanRestore(entry))
     { geneoToast('history.reviewUndoBlocked'); return; }
-    geneoHistoryRuntime.undo.pop();
-    geneoHistoryRuntime.redo.push(geneoHistoryCompanionSnapshot(snapshot));
+    geneoHistoryPop(geneoHistoryRuntime.undo);
+    geneoHistoryPush(geneoHistoryRuntime.redo, geneoHistoryCompanionSnapshot(snapshot));
     geneoApplyHistoryEntry(snapshot, 'undo');
 }
 
@@ -224,8 +307,8 @@ function redoGeneographChangeWithDiagnosticsBody()
     const entry = JSON.parse(snapshot);
     if (entry?.geneoReviewHistory && !geneoReviewHistoryCanRestore(entry))
     { geneoToast('history.reviewRedoBlocked'); return; }
-    geneoHistoryRuntime.redo.pop();
-    geneoHistoryRuntime.undo.push(geneoHistoryCompanionSnapshot(snapshot));
+    geneoHistoryPop(geneoHistoryRuntime.redo);
+    geneoHistoryPush(geneoHistoryRuntime.undo, geneoHistoryCompanionSnapshot(snapshot));
     geneoApplyHistoryEntry(snapshot, 'redo');
 }
 
