@@ -65,7 +65,9 @@ function openArchiveFilesPeopleModal(fileIds)
     if (!files.length) return;
     if (files.length === 1 && archiveFileKind(files[0]) === 'img' && archiveCanViewFile(files[0]))
     {
-        openArchiveImagePeopleModal(files[0].id, { start: 'tag' });
+        if (archiveImagesActive() && archiveImageView.host && archiveImageView.files[archiveImageView.index]?.id === files[0].id)
+            archiveImageTag();
+        else openArchiveImagePeopleModal(files[0].id, { start: 'tag' });
         return;
     }
     rpOpenArchiveResourcePicker({ ownerType: 'file', ownerIds: files.map(file => file.id), entityType: 'person',

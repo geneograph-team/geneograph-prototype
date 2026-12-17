@@ -1,7 +1,7 @@
 const archiveImageView = {
     projectId: null, scope: '', files: [], indices: new Map(), index: 0,
     mode: 'fit', zoom: 1, panX: .5, panY: .5, scroll: 0,
-    expanded: false, stripHidden: false, cache: new Map(),
+    areas: false, expanded: false, stripHidden: false, cache: new Map(),
     dispose: null, token: 0, host: null, geometry: null, hoveredPersonId: null
 };
 
@@ -27,7 +27,7 @@ function resetArchiveImageSession()
     Object.assign(archiveImageView, {
         projectId: currentProjectId(), scope: '', files: [], indices: new Map(), index: 0,
         mode: 'fit', zoom: 1, panX: .5, panY: .5, scroll: 0,
-        expanded: false, stripHidden: false, cache: new Map(), geometry: null
+        areas: false, expanded: false, stripHidden: false, cache: new Map(), geometry: null
     });
     document.body.classList.remove('archive-image-expanded');
     archiveImageRecordCache();
@@ -80,14 +80,18 @@ function renderArchiveImageView(files)
         return `<section class="archive-image-empty"><h2>${escapeHtml(archiveText('imageView.empty'))}</h2><p>${escapeHtml(archiveText('imageView.emptyHint'))}</p><button class="button secondary" type="button" data-archive-file-layout="details">${escapeHtml(archiveText('imageView.switchToDetails'))}</button></section>`;
     return `<section class="archive-image-workspace" aria-label="${escapeHtml(archiveText('imageView.workspace'))}">
         <div class="archive-image-stage" tabindex="0" role="region" aria-label="${escapeHtml(archiveText('imageView.viewer'))}">
+          <div data-av-areas hidden aria-hidden="true"></div>
+          <span class="media-viewer-region-name" data-av-name data-user-content hidden></span>
           <span class="archive-person-region-highlight is-active" data-av-person-region hidden aria-hidden="true"></span>
           ${archiveImageButton('previous', 'previous', icon.arrow)}${archiveImageButton('next', 'next', icon.arrow)}
           <div class="archive-image-status" data-av-status role="status"></div>
         </div>
         <div class="archive-image-tools">
           <div class="archive-image-zoom-tools">${archiveImageButton('fit', 'fit', icon.imageFit)}${archiveImageButton('width', 'fitWidth', icon.imageFitWidth)}<span class="archive-image-tool-divider"></span>${archiveImageButton('out', 'zoomOut', icon.zoomOut)}<output data-av-zoom>100%</output>${archiveImageButton('in', 'zoomIn', icon.zoomIn)}</div>
-          <div class="archive-image-position"><label>${escapeHtml(archiveText('imageView.image'))} <input data-av-position type="number" min="1" max="${view.files.length}" value="${view.index + 1}" aria-label="${escapeHtml(archiveText('imageView.imageNumber'))}"></label><span>${escapeHtml(archiveText('imageView.ofTotal', { total: view.files.length.toLocaleString(state.language) }))}</span></div>
-          <div class="archive-image-actions">${archiveImageButton('details', 'details', icon.info)}${archiveImageButton('strip', 'toggleThumbnails', icon.grid, `aria-expanded="${!view.stripHidden}"`)}${archiveImageButton('expand', 'expand', icon.expand, 'aria-pressed="false"')}</div>
+          <div class="archive-image-position"><label><span>${escapeHtml(archiveText('imageView.image'))}</span> <input data-av-position type="number" min="1" max="${view.files.length}" value="${view.index + 1}" aria-label="${escapeHtml(archiveText('imageView.imageNumber'))}"></label><span>${escapeHtml(archiveText('imageView.ofTotal', { total: view.files.length.toLocaleString(state.language) }))}</span></div>
+          <div class="archive-image-actions">
+            ${archiveImageTagTools(view)}
+            ${archiveImageButton('details', 'details', icon.info)}${archiveImageButton('strip', 'toggleThumbnails', icon.grid, `aria-expanded="${!view.stripHidden}"`)}${archiveImageButton('expand', 'expand', icon.expand, 'aria-pressed="false"')}</div>
         </div>
         <div class="archive-image-filmstrip" data-av-strip tabindex="0" role="region" aria-label="${escapeHtml(archiveText('imageView.thumbnails'))}" ${view.stripHidden ? 'hidden' : ''}><div data-av-track></div></div>
         <span class="sr-only" data-av-announcement aria-live="polite" aria-atomic="true"></span>
@@ -180,9 +184,87 @@ function archiveImageLayout()
     const top = h <= height ? (height - h) / 2 : -(h - height) * view.panY;
     Object.assign(image.style, { width: `${w}px`, height: `${h}px`, transform: `translate(${left}px, ${top}px)` });
     view.geometry = { width, height, w, h, scale, fitWidth, left, top };
+    Object.assign(stage.querySelector('[data-av-areas]').style, { width: image.style.width, height: image.style.height, transform: image.style.transform });
     archiveImageHighlight(view.hoveredPersonId);
     view.host.querySelector('[data-av-zoom]').value = `${Math.round(scale * 100)}%`;
     ['fit', 'width'].forEach(mode => view.host.querySelector(`[data-av-action="${mode}"]`)?.setAttribute('aria-pressed', String(view.mode === mode)));
+}
+
+function archiveImageTagTools(view)
+{
+    const button = (action, label, artwork, attrs) =>
+        `<button type="button" class="button ghost" data-av-action="${action}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" ${attrs}>${artwork}<span>${escapeHtml(label)}</span></button>`;
+    return button('areas', mediaViewerText('areas'), icon.eye, `aria-pressed="${view.areas}"`)
+        + button('tag', mediaViewerText('tagPerson'), icon.plus, 'disabled');
+}
+
+function archiveImageAreas()
+{
+    const { host, files, index, areas } = archiveImageView;
+    const layer = host.querySelector('[data-av-areas]');
+    const file = files[index];
+    layer.hidden = !areas;
+    layer.innerHTML = areas ? archiveFilePersonIds(file).map(id => {
+        const region = normalizeFaceRegion(file.personRegions?.[id]);
+        const person = region && getPerson(id);
+        if (!person || person.deleted || person.projectId !== file.projectId) return '';
+        return `<span class="media-viewer-region" data-av-person="${escapeHtml(id)}" style="left:${region.x * 100}%;top:${region.y * 100}%;width:${region.width * 100}%;height:${region.height * 100}%"></span>`;
+    }).join('') : '';
+}
+
+// Keep the existing inspector mounted underneath the temporary tagging surface.
+function archiveImageTag()
+{
+    const { host, files, index, geometry } = archiveImageView;
+    if (!geometry || host.querySelector('[data-av-image]').hidden) return;
+    const item = archiveMediaViewerItem(files[index]);
+    const stage = host.querySelector('.archive-image-stage');
+    const shell = host.closest('.archive-image-shell');
+    const inspector = shell?.querySelector('.archive-inspector');
+    const refresh = item.refreshOwner;
+    let changed = false;
+    item.refreshOwner = () => { changed = true; };
+    openMediaViewer({
+        items: [item], start: 'tag',
+        dock: {
+            initialView: { mode: 'manual', scale: geometry.scale, x: geometry.left, y: geometry.top },
+            mount: modal => archiveImageDock(modal, host, stage, inspector, shell)
+        },
+        onClose()
+        {
+            if (changed && archiveImagesActive() && currentProjectId() === item.projectId) refresh();
+        }
+    });
+}
+
+function archiveImageDock(modal, host, stage, inspector, shell)
+{
+    const layout = () => {
+        const bounds = stage.getBoundingClientRect();
+        const rail = inspector?.getBoundingClientRect();
+        const right = shell?.getBoundingClientRect().right || window.innerWidth;
+        const left = rail?.width >= 300 ? rail.left : right - 360;
+        const width = Math.min(bounds.width, left - bounds.left);
+        const docked = width >= 480 && bounds.height >= 300 && window.innerWidth > 960;
+        modal.classList.toggle('archive-tag-dock', docked);
+        if (!docked) return;
+        const tools = host.querySelector('.archive-image-tools').getBoundingClientRect();
+        const box = (name, x, y, w, h) => {
+            for (const [key, value] of Object.entries({ x, y, w, h }))
+                modal.style.setProperty('--' + name + '-' + key, value + 'px');
+        };
+        box('image', bounds.left, bounds.top, width, tools.bottom - bounds.top);
+        box('rail', left, rail?.height ? rail.top : bounds.top, right - left, rail?.height || host.clientHeight);
+    };
+    layout();
+    const observer = new ResizeObserver(layout);
+    observer.observe(stage);
+    if (inspector) observer.observe(inspector);
+    window.addEventListener('resize', layout);
+    return () => {
+        observer.disconnect();
+        window.removeEventListener('resize', layout);
+    };
 }
 
 function archiveImageHighlight(personId)
@@ -192,16 +274,28 @@ function archiveImageHighlight(personId)
     const overlay = view.host?.querySelector('[data-av-person-region]');
     if (!overlay) return;
     const file = view.files[view.index];
-    const region = normalizeFaceRegion(file?.personRegions?.[personId]);
+    const label = view.host.querySelector('[data-av-name]');
+    const person = personId && getPerson(personId);
+    const region = person && !person.deleted && person.projectId === file?.projectId
+        && normalizeFaceRegion(file?.personRegions?.[personId]);
     const image = view.host.querySelector('[data-av-image]');
     if (!personId || !region || !view.geometry || image?.hidden)
     {
+        label.hidden = true;
         overlay.hidden = true;
         return;
     }
     const { left, top, w, h } = view.geometry;
     Object.assign(overlay.style, { left: `${left + region.x * w}px`, top: `${top + region.y * h}px`, width: `${region.width * w}px`, height: `${region.height * h}px` });
     overlay.hidden = false;
+    const { width, height } = view.geometry;
+    const bottom = top + (region.y + region.height) * h;
+    const right = left + (region.x + region.width) * w;
+    label.hidden = bottom <= 0 || top + region.y * h >= height || right <= 0 || left + region.x * w >= width;
+    if (label.hidden) return;
+    label.textContent = personDisplayName(person);
+    label.style.left = Math.max(4, Math.min(width - 244, left + region.x * w)) + 'px';
+    label.style.top = Math.max(4, bottom + 32 <= height ? bottom + 5 : top + region.y * h - 30) + 'px';
 }
 
 function archiveImageRenderStrip()
@@ -271,6 +365,8 @@ async function archiveImageShow()
     const image = host.querySelector('[data-av-image]');
     const status = host.querySelector('[data-av-status]');
     image.hidden = true;
+    host.querySelector('[data-av-areas]').hidden = true;
+    host.querySelector('[data-av-action="tag"]').disabled = true;
     archiveImageHighlight(null);
     status.textContent = archiveText('imageView.loading');
     status.hidden = false;
@@ -296,6 +392,8 @@ async function archiveImageShow()
         else await image.decode().catch(() => {});
         if (token !== view.token || !host.isConnected) return;
         image.hidden = false;
+        host.querySelector('[data-av-action="tag"]').disabled = false;
+        archiveImageAreas();
         status.hidden = true;
         archiveImageLayout();
 
@@ -379,6 +477,14 @@ function mountArchiveImageView()
         const thumb = event.target.closest('[data-av-index]');
         if (thumb) { archiveImageNavigate(Number(thumb.dataset.avIndex)); return; }
         const action = event.target.closest('[data-av-action]')?.dataset.avAction;
+        if (action === 'tag') archiveImageTag();
+        if (action === 'areas')
+        {
+            archiveImageHighlight(null);
+            view.areas = !view.areas;
+            host.querySelector('[data-av-action="areas"]').setAttribute('aria-pressed', String(view.areas));
+            if (!stage.querySelector('[data-av-image]').hidden) archiveImageAreas();
+        }
         if (action === 'previous') archiveImageNavigate(view.index - 1, false, true);
         if (action === 'next') archiveImageNavigate(view.index + 1, false, true);
         if (action === 'fit' || action === 'width')
@@ -432,6 +538,13 @@ function mountArchiveImageView()
     }
     const pointers = new Map();
     let drag = null;
+    stage.addEventListener('pointerover', event => {
+        const area = event.target.closest('[data-av-person]');
+        if (area) archiveImageHighlight(area.dataset.avPerson);
+    });
+    stage.addEventListener('pointerout', event => {
+        if (event.target.closest('[data-av-person]')) archiveImageHighlight(null);
+    });
     stage.addEventListener('pointerdown', event =>
     {
         if (event.button !== 0 || !view.geometry || event.target.closest('button')) return;

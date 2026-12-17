@@ -25,7 +25,7 @@ function mediaViewerPersonLinked(personId)
         || getPartnerRelationships(personId).length > 0;
 }
 
-function openMediaViewer({ items, index = 0, start = 'view', personId = '', onClose = null } = {})
+function openMediaViewer({ items, index = 0, start = 'view', personId = '', onClose = null, dock = null } = {})
 {
     if (!items?.length) return;
     mediaViewerSession?.dispose();
@@ -97,6 +97,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
 
     const modal = modalBackdrop.querySelector('.media-viewer');
     if (!modal) return;
+    const releaseDock = dock?.mount(modal);
     const stage = modal.querySelector('[data-mv-stage]');
     const plane = modal.querySelector('[data-mv-plane]');
     const image = plane.querySelector('img');
@@ -932,6 +933,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         window.removeEventListener('keydown', onKeyDown, true);
         window.removeEventListener('keyup', onKeyUp);
         resize.disconnect();
+        releaseDock?.();
         track.querySelectorAll('[data-mv-index]').forEach(button => session.items[Number(button.dataset.mvIndex)]?.forgetThumbnail(button));
         if (mediaViewerSession === session) mediaViewerSession = null;
         onClose?.();
@@ -947,6 +949,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
     };
 
     showItem(session.index);
+    if (dock?.initialView) session.view = { ...dock.initialView };
     if (personId && person(personId))
     {
         markPerson(personId);
