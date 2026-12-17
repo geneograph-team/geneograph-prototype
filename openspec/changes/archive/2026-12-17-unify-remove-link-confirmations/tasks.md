@@ -13,4 +13,4 @@
 
 - [x] 3.1 English and Russian strings, type-specific text
 - [x] 3.2 Maintained checks and locale checks
-- [ ] 3.3 Founder QA in English and Russian, both themes, keyboard and Escape, long names, nested picker and photo tagging dialogs (not run)
+- [x] 3.3 Founder QA in English and Russian, both themes, keyboard and Escape, long names, nested picker and photo tagging dialogs (not run; founder accepted and closed 17 Dec 2026)
