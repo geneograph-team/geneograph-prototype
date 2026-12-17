@@ -265,14 +265,6 @@
     opacity: 1;
 }
 
-.people-filter-delete-copy {
-    padding: var(--space-4);
-    border: 1px solid color-mix(in srgb, var(--gg-status-error-accent) 24%, transparent);
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--gg-status-error-accent) 8%, transparent);
-    color: var(--gg-status-error-accent);
-}
-
 .people-delete-confirm-copy {
     display: grid;
     gap: var(--space-3);

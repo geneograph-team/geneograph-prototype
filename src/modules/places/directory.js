@@ -726,14 +726,12 @@ function openDeletePlaceSavedFilterConfirm(savedFilterId)
           <div class="modal-header">
             <div>
               <h2 id="deletePlaceSavedFilterTitle">${escapeHtml(placesText('savedFilters.deleteTitle'))}</h2>
-              <p>${escapeHtml(placesText('savedFilters.deleteMessage'))}</p>
+              <p data-user-content>${escapeHtml(placeSavedFilterDisplayField(savedFilter, 'name'))}</p>
             </div>
             <button class="close-button" type="button" data-close aria-label="${escapeHtml(placesText('editor.close'))}">${icon.close}</button>
           </div>
           <div class="modal-body">
-            <div class="people-filter-delete-copy">
-              <strong data-user-content>${escapeHtml(placeSavedFilterDisplayField(savedFilter, 'name'))}</strong>
-            </div>
+            ${renderDeleteWarning(`<span>${escapeHtml(placesText('savedFilters.deleteMessage'))}</span>`)}
           </div>
           <div class="modal-footer">
             <button class="button secondary" type="button" data-close>${escapeHtml(placesText('directory.cancel'))}</button>

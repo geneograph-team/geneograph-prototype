@@ -173,7 +173,6 @@
     "filterDeleted": "Filter deleted.",
     "filtersCleared": "People filters cleared.",
     "deleteFilterTitle": "Delete filter?",
-    "deleteFilterBody": "This can't be undone.",
     "defaultPersonUpdated": "Default person updated",
     "allBirthYears": "All years",
     "allSurnames": "All surnames",
@@ -194,7 +193,7 @@
     "editFilterSubtitle": "Update the name, description, or filter conditions.",
     "createFilterSubtitle": "Create a reusable filter for the People directory.",
     "saveChanges": "Save changes",
-    "willBeRemovedFromSavedFilters": "will be removed from Saved filters.",
+    "deleteFilterImpact": "It will be removed from Saved filters. People and linked records will not be deleted.",
     "builtInViewNames": {
       "whiskerfield-line": "Whiskerfield surname",
       "meowbridge-places": "Meowbridge place",

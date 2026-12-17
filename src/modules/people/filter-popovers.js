@@ -642,7 +642,7 @@ function openDeletePeopleFilterConfirm(viewId)
           <div class="modal-header">
             <div>
               <h2 id="deletePeopleFilterTitle">${escapeHtml(peopleText('filters.deleteFilterTitle'))}</h2>
-              <p>${escapeHtml(peopleText('filters.deleteFilterBody'))}</p>
+              <p data-user-content>${escapeHtml(viewName)}</p>
             </div>
 
             <button
@@ -655,10 +655,7 @@ function openDeletePeopleFilterConfirm(viewId)
           </div>
 
           <div class="modal-body">
-            <div class="people-filter-delete-copy">
-              <strong data-user-content>${escapeHtml(viewName)}</strong>
-              ${escapeHtml(peopleText('filters.willBeRemovedFromSavedFilters'))}
-            </div>
+            ${renderDeleteWarning(`<span>${escapeHtml(peopleText('filters.deleteFilterImpact'))}</span>`)}
           </div>
 
           <div class="modal-footer">

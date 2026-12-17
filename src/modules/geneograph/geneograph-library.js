@@ -1202,7 +1202,7 @@ function openDeleteGeneographCollectionModal(
               <h2 id="deleteGeneographCollectionTitle">
                 ${escapeHtml(geneoText('collections.deleteTitle'))}
               </h2>
-              <p>${escapeHtml(geneoText('collections.deleteDescription'))}</p>
+              <p data-user-content>${escapeHtml(collectionLabel)}</p>
             </div>
 
             <button
@@ -1215,15 +1215,10 @@ function openDeleteGeneographCollectionModal(
           </div>
 
           <div class="modal-body">
-            <div class="notes-evidence-card">
-              <strong>${escapeHtml(collectionLabel)}</strong>
-              <p>
-                ${escapeHtml(
-                    geneographCanvasCountLabel(affectedBoards.length)
-                )}
-              </p>
-              <p>${escapeHtml(geneoText('collections.deleteImpact'))}</p>
-            </div>
+            ${renderDeleteWarning(
+                `<span>${escapeHtml(geneoText('collections.deleteDescription'))}</span>`
+                + `<span>${escapeHtml(geneographCanvasCountLabel(affectedBoards.length))}</span>`
+                + `<span>${escapeHtml(geneoText('collections.deleteImpact'))}</span>`)}
           </div>
 
           <div class="modal-footer">

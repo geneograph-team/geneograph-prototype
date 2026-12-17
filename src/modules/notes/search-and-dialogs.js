@@ -940,9 +940,7 @@ function openDeleteCollectionModal(
                 ${escapeHtml(notesText('collections.deleteTitle'))}
               </h2>
 
-              <p>
-                ${escapeHtml(notesText('collections.deleteBody'))}
-              </p>
+              <p data-user-content>${escapeHtml(noteCollectionDisplayName(collection))}</p>
             </div>
 
             <button
@@ -955,17 +953,9 @@ function openDeleteCollectionModal(
           </div>
 
           <div class="modal-body">
-            <div class="notes-evidence-card">
-              <strong data-user-content>
-                ${escapeHtml(
-                    noteCollectionDisplayName(collection)
-                )}
-              </strong>
-
-              <span>
-                ${escapeHtml(notesText('collections.deleteKeeps', { count: affectedNotes.length }))}
-              </span>
-            </div>
+            ${renderDeleteWarning(
+                `<span>${escapeHtml(notesText('collections.deleteBody'))}</span>`
+                + `<span>${escapeHtml(notesText('collections.deleteKeeps', { count: affectedNotes.length }))}</span>`)}
           </div>
 
           <div class="modal-footer">

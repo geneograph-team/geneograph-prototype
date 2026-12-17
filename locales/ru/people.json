@@ -189,7 +189,6 @@
     "filterDeleted": "Фильтр удалён.",
     "filtersCleared": "Фильтры людей очищены.",
     "deleteFilterTitle": "Удалить фильтр?",
-    "deleteFilterBody": "Это действие нельзя отменить.",
     "defaultPersonUpdated": "Основной человек обновлён",
     "allBirthYears": "Все годы",
     "allSurnames": "Все фамилии",
@@ -210,7 +209,7 @@
     "editFilterSubtitle": "Обновите название, описание или условия фильтра.",
     "createFilterSubtitle": "Создайте многоразовый фильтр для списка людей.",
     "saveChanges": "Сохранить изменения",
-    "willBeRemovedFromSavedFilters": "будет удалён из сохранённых фильтров.",
+    "deleteFilterImpact": "Фильтр будет удалён из сохранённых фильтров. Люди и связанные записи не будут удалены.",
     "builtInViewNames": {
       "whiskerfield-line": "Фамилия Вискерфильд",
       "meowbridge-places": "Мяубридж",
