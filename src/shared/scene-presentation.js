@@ -73,7 +73,7 @@ function scenePersonCardDates(birth, death, status, language, compact = false, g
         if (date.state !== 'known')
             return { text: date.state === 'unparsed' ? date.originalText : '', detailed: false };
         if (compact) return { text: sceneCompactDateText(date, language), detailed: false };
-        return { text: genealogyDateDisplay(date, language, { padDay: false }),
+        return { text: genealogyDateDisplay(date, language),
             detailed: Boolean(date.first.month || date.second?.month || date.dateType === 'Between') };
     };
     const start = format(birth), end = format(death);
@@ -95,7 +95,7 @@ const SCENE_COMPACT_DATE_QUALIFIERS = Object.freeze({
 function sceneCompactDateText(date, language)
 {
     const compactPart = part => part.year
-        || dateLabelFromParts(null, part.month, part.day, language, { padDay: false });
+        || dateLabelFromParts(null, part.month, part.day, language);
     const year = compactPart(date.first);
     if (date.dateType === 'Between')
         return i18nT('shared:dates.compact.between', { lng: language, first: year, second: compactPart(date.second) });

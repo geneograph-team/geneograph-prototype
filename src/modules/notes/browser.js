@@ -1932,22 +1932,7 @@ function formatNoteInfoDate(
         return notesText('dates.unknown');
     }
 
-    return new Intl
-        .DateTimeFormat(
-            i18nLocale(),
-            {
-                dateStyle:
-              'medium',
-
-                timeStyle:
-              'short'
-            }
-        )
-        .format(
-            new Date(
-                timestamp
-            )
-        );
+    return formatCalendarDate(timestamp, { withTime: true });
 }
 
 function renderNotesPaneNavigation()

@@ -392,7 +392,7 @@ for (const message of ['defaultPersonId must be a record ID', 'desc must be text
     assert.ok(malformedProject.errors.some(error => error.includes(message)));
 const gardenPhoto = authored.media.find(photo => photo.id === 'photo-grandparents-garden');
 assert.equal(context.formatGenealogyDateLabel(gardenPhoto.date), 'Between 1970 and 1975');
-assert.equal(context.formatPhotoDate(gardenPhoto), '1970 - 1975');
+assert.equal(context.formatPhotoDate(gardenPhoto), '1970 – 1975');
 assert.equal(context.photoDateModel({ date: { fromDate: '1970', toDate: '1975' } }).state, 'empty');
 const malformedMedia = JSON.parse(before);
 for (const collection of ['albums', 'archiveFolders', 'noteCollections', 'boardCollections'])

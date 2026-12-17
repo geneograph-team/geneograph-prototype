@@ -1469,14 +1469,7 @@ function formatNoteUpdatedAt(
         return notesText('dates.unknownDate');
     }
 
-    return new Intl.DateTimeFormat(
-        i18nLocale(),
-        {
-            dateStyle: 'medium'
-        }
-    ).format(
-        new Date(timestamp)
-    );
+    return formatCalendarDate(timestamp);
 }
 
 function applyNotesBulkCollections(notes, decisions, projectId)

@@ -48,25 +48,7 @@ function formatProjectDate(
         return fallback;
     }
 
-    const date =
-        new Date(timestamp);
-
-    const locale =
-        i18nLocale();
-
-    return new Intl.DateTimeFormat(
-        locale,
-        {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric'
-        }
-    )
-        .format(date)
-        .replace(
-            /\s?г\.$/u,
-            ''
-        );
+    return formatCalendarDate(timestamp);
 }
 
 function projectModifiedTimestamp(project)

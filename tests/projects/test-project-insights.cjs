@@ -649,7 +649,7 @@ function makePerson(id, overrides = {}, context = null)
     });
     const ruFormatted = context.formatInsightFinding(sampleDeathBeforeBirth);
     assert.ok(ruFormatted.summary.includes('указана раньше рождения') && ruFormatted.summary.includes('Анна Петрова'));
-    assert.ok(ruFormatted.evidenceLines[0].includes('03 августа 1900'), 'Dates are shown in the interface language');
+    assert.ok(ruFormatted.evidenceLines[0].includes('3 августа 1900'), 'Dates are shown in the interface language');
     assert.ok(sampleDeathBeforeBirth.evidence[0].includes('03 Aug 1900'), 'Stored evidence keeps the canonical date');
     assert.equal(context.reviewFindingMatchesQuery(sampleDeathBeforeBirth, 'раньше рождения'), true, 'Search must match localized text');
     assert.equal(context.reviewFindingMatchesQuery(sampleDeathBeforeBirth, 'precedes birth'), true, 'Search must match English/raw text');

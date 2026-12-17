@@ -196,7 +196,7 @@ function geneoFormatDetailsEventDate(vital, compact = false)
     if (date.state !== 'known') return date.state === 'unparsed' ? date.originalText : '';
     const language = typeof state !== 'undefined' ? state.language : 'en';
     if (compact) return sceneCompactDateText(date, language);
-    return typeof genealogyDateDisplay === 'function' ? genealogyDateDisplay(date, language, { padDay: false }) : '';
+    return typeof genealogyDateDisplay === 'function' ? genealogyDateDisplay(date, language) : '';
 }
 
 function geneoDetailsCardDescriptor(node, person, paint, diagram, settings, info, metrics, { unboundedHeight = false } = {})

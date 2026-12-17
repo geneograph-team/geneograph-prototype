@@ -364,7 +364,7 @@ function formatPhotoDate(photo)
     {
         const from = formatGenealogyDateStartLabel(model);
         const to = formatGenealogyDateEndLabel(model);
-        return from && to ? `${from} - ${to}` : from || to || i18nT('shared:mediaPicker.unknownDate');
+        return from && to ? `${from} – ${to}` : from || to || i18nT('shared:mediaPicker.unknownDate');
     }
     return formatGenealogyDateLabel(model) || i18nT('shared:mediaPicker.unknownDate');
 }
@@ -382,8 +382,6 @@ function formatMediaTimestamp(value)
 {
     const timestamp = Date.parse(value || '');
     if (!Number.isFinite(timestamp)) return i18nT('shared:mediaPicker.unknownTimestamp');
-    return new Intl.DateTimeFormat(i18nLocale(), {
-        year: 'numeric', month: 'short', day: 'numeric'
-    }).format(new Date(timestamp));
+    return formatCalendarDate(timestamp);
 }
 

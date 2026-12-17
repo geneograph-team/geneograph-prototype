@@ -287,11 +287,12 @@ function dateValueFromParts(year, month = '', day = '')
 }
 
 // A date's day, month and year as text. Without a language it is the canonical English
-// label that records store; with one it is the display text in that language.
-function dateLabelFromParts(year, month = '', day = '', language = '', { padDay = true } = {})
+// label that records store ("03 Mar 1998"); with one it is the display text in that language,
+// whose day never has a leading zero ("3 Mar 1998", "3 марта 1998") (#1000).
+function dateLabelFromParts(year, month = '', day = '', language = '')
 {
     const y = year ? String(year).padStart(4, '0') : '';
-    const d = day ? y && padDay ? String(day).padStart(2, '0') : String(Number(day)) : '';
+    const d = day ? y && !language ? String(day).padStart(2, '0') : String(Number(day)) : '';
     if (!language)
     {
         const row = GENEALOGY_MONTHS.find(item => Number(item[0]) === Number(month));
@@ -419,14 +420,14 @@ const GENEALOGY_DISPLAY_TYPE_KEYS = Object.freeze({
 
 // A date with its qualifier. Without a language it is the canonical English label that
 // records store; with one it is the display text in that language.
-function genealogyDateDisplay(value, language = '', options)
+function genealogyDateDisplay(value, language = '')
 {
     if (value.state === 'unknown') return language ? i18nT('shared:dates.display.unknown', { lng: language }) : 'Date unknown';
     if (value.state === 'unparsed') return value.originalText;
     if (value.state !== 'known') return '';
-    const label = dateLabelFromParts(value.first.year, value.first.month, value.first.day, language, options);
+    const label = dateLabelFromParts(value.first.year, value.first.month, value.first.day, language);
     const second = value.second || {};
-    const secondLabel = () => dateLabelFromParts(second.year, second.month, second.day, language, options);
+    const secondLabel = () => dateLabelFromParts(second.year, second.month, second.day, language);
     if (!language)
     {
         if (value.dateType === 'Between') return `Between ${label} and ${secondLabel()}`;
@@ -498,6 +499,16 @@ function normalizeGenealogyDateInput(input, fallbackType = 'Exact date')
     const value = parsed.valid ? parsed.value : { ...emptyGenealogyDate(type), state: 'unparsed', calendar, originalText: cleanGenealogyDateText(input.originalText || input.dateLabel || input.date) };
     return { ...input, ...value, originalText: cleanGenealogyDateText(input.originalText || value.originalText),
         placeId: cleanDatePlaceId(input.placeId), reason: input.reason || '' };
+}
+
+// A moment the app recorded (created, updated, modified) as a date in the interface language,
+// written like a genealogy date: "3 Mar 1998", "3 марта 1998" (#1000). '' when it is not a date.
+function formatCalendarDate(value, { withTime = false } = {})
+{
+    const date = value instanceof Date ? value : new Date(typeof value === 'number' ? value : Date.parse(value || ''));
+    if (!Number.isFinite(date.getTime())) return '';
+    const text = dateLabelFromParts(date.getFullYear(), date.getMonth() + 1, date.getDate(), i18nLanguage());
+    return withTime ? `${text}, ${new Intl.DateTimeFormat(i18nLocale(), { timeStyle: 'short' }).format(date)}` : text;
 }
 
 function formatGenealogyDateLabel(input)

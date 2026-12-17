@@ -2021,7 +2021,7 @@ function geneoPersonLifeDates(person)
 {
     const birth = formatGenealogyDateLabel(person?.birth);
     const death = person?.livingStatus === 'Deceased' ? formatGenealogyDateLabel(person?.death) : '';
-    if (birth && death) return `${birth} - ${death}`;
+    if (birth && death) return `${birth} – ${death}`;
     if (birth) return geneoText('person.bornOn', { date: birth });
     if (death) return geneoText('person.diedOn', { date: death });
     return geneoText('person.datesUnknown');
