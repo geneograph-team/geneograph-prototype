@@ -743,6 +743,7 @@ function openArchiveFileEditModal(fileId, { focus = 'name', returnFocus = null }
     const file = archiveFileById(fileId);
     if (!file) return;
     const descriptionSession = createLocalizedFieldSession('archiveFile', file, 'description', { projectId: file.projectId });
+    const hasTranscript = archiveFileKind(file) === 'img';
     openModal(`<div class="modal archive-file-edit-modal" role="dialog" aria-modal="true" aria-labelledby="archiveFileEditTitle">
         <div class="modal-header">
           <div><h2 id="archiveFileEditTitle">${escapeHtml(archiveText('details.editFile'))}</h2><p data-user-content>${escapeHtml(file.name || archiveText('files.untitled'))}</p></div>
@@ -764,6 +765,10 @@ function openArchiveFileEditModal(fileId, { focus = 'name', returnFocus = null }
               <label for="archiveFileDescription">${escapeHtml(archiveText('details.description'))}</label>
               <textarea id="archiveFileDescription" maxlength="1200" placeholder="${escapeHtml(archiveText('details.addDetails'))}">${escapeHtml(descriptionSession.displayedValue || '')}</textarea>
             </div>
+            ${hasTranscript ? `<div class="field">
+              <label for="archiveFileTranscript">${escapeHtml(archiveText('details.transcript'))}</label>
+              <textarea id="archiveFileTranscript" rows="6" placeholder="${escapeHtml(archiveText('details.addTranscript'))}">${escapeHtml(file.transcript || '')}</textarea>
+            </div>` : ''}
           </div>
           <div class="modal-footer">
             <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
@@ -782,19 +787,22 @@ function openArchiveFileEditModal(fileId, { focus = 'name', returnFocus = null }
     {
         const date = collectGenealogyDateField('archiveFileDocumentDate');
         const name = modal.querySelector('#archiveFileNameInput').value.trim();
+        const transcript = hasTranscript ? modal.querySelector('#archiveFileTranscript').value.trim() : (file.transcript || '');
         return {
             name,
             nameChanged: name !== (file.name || ''),
             date,
             dateChanged: !date || dateKey(date) !== originalDate,
             description: resolveLocalizedFieldSession(modal.querySelector('#archiveFileDescription').value, descriptionSession,
-                { clean: text => String(text ?? '').trim() })
+                { clean: text => String(text ?? '').trim() }),
+            transcript,
+            transcriptChanged: transcript !== (file.transcript || '')
         };
     };
     const isDirty = () =>
     {
         const draft = readForm();
-        return draft.nameChanged || draft.dateChanged || draft.description.changed;
+        return draft.nameChanged || draft.dateChanged || draft.description.changed || draft.transcriptChanged;
     };
     modalBackdrop.beforeClose = () =>
     {
@@ -840,7 +848,7 @@ function saveArchiveFileEdit(file, draft, modal)
         return;
     }
 
-    const changed = draft.nameChanged || draft.dateChanged || draft.description.changed;
+    const changed = draft.nameChanged || draft.dateChanged || draft.description.changed || draft.transcriptChanged;
     if (draft.nameChanged) file.name = draft.name;
     // Store the canonical genealogy-date model.
     if (draft.dateChanged) file.documentDate = normalizeGenealogyDateInput(draft.date, draft.date.dateType || 'Exact date');
@@ -848,6 +856,11 @@ function saveArchiveFileEdit(file, draft, modal)
     {
         file.description = draft.description.value || '';
         markBuiltInSampleFieldAuthored(file, 'description');
+    }
+    if (draft.transcriptChanged)
+    {
+        if (draft.transcript) file.transcript = draft.transcript;
+        else delete file.transcript;
     }
     closeModal({ force: true });
     if (!changed) return;
@@ -867,7 +880,7 @@ function saveArchiveFileEdit(file, draft, modal)
     }
     markPrototypeSessionEdited();
     renderArchive();
-    showToast(archiveText(draft.nameChanged && !draft.dateChanged && !draft.description.changed ? 'toasts.fileRenamed' : 'toasts.fileUpdated'));
+    showToast(archiveText(draft.nameChanged && !draft.dateChanged && !draft.description.changed && !draft.transcriptChanged ? 'toasts.fileRenamed' : 'toasts.fileUpdated'));
 }
 
 // Rename from a file's action menu selects the file, then opens the Edit file dialog on its name.

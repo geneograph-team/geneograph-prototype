@@ -669,8 +669,19 @@ function renderArchiveFileDetails(
                 ? `<dd class="archive-file-read-description" data-user-content>${escapeHtml(description)}</dd>`
                 : `<dd class="archive-file-read-description">${escapeHtml(archiveText('details.noDescription'))}</dd>`}
           </div>
+          ${renderArchiveFileTranscriptRow(file)}
         </dl>
       `;
+}
+
+// Image files also keep a transcript of what the image says, edited here or in the media viewer.
+function renderArchiveFileTranscriptRow(file)
+{
+    if (archiveFileKind(file) !== 'img') return '';
+    const transcript = String(file.transcript || '').trim();
+    return `<div class="archive-file-read-row"><dt>${escapeHtml(archiveText('details.transcript'))}</dt>${transcript
+        ? `<dd class="archive-file-read-description" data-user-content>${escapeHtml(transcript)}</dd>`
+        : `<dd class="archive-file-read-description">${escapeHtml(archiveText('details.noTranscript'))}</dd>`}</div>`;
 }
 
 function archiveFilePersonMeta(

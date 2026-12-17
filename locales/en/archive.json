@@ -371,7 +371,10 @@
     "fileName": "File name",
     "noDescription": "No description",
     "saveChanges": "Save changes",
-    "editFile": "Edit file"
+    "editFile": "Edit file",
+    "transcript": "Transcript",
+    "noTranscript": "No transcript",
+    "addTranscript": "Type out the text written on this image"
   },
   "dialogs": {
     "closeSearch": "Close search",

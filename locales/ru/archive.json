@@ -421,7 +421,10 @@
     "fileName": "Имя файла",
     "noDescription": "Нет описания",
     "saveChanges": "Сохранить изменения",
-    "editFile": "Изменить файл"
+    "editFile": "Изменить файл",
+    "transcript": "Расшифровка",
+    "noTranscript": "Нет расшифровки",
+    "addTranscript": "Наберите текст, написанный на изображении"
   },
   "dialogs": {
     "closeSearch": "Закрыть поиск",

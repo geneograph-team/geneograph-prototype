@@ -43,6 +43,11 @@ Albums photos and Archive images SHALL open in one shared viewer. It SHALL brows
 - **THEN** Albums edits the photo's description and Archive edits the file's transcript, with Save, Revert and Copy
 - **AND** closing the viewer with unsaved text or person fields asks before discarding them
 
+#### Scenario: Transcript in Archive image details
+- **WHEN** the user selects an Archive image file
+- **THEN** its Details show the transcript, or No transcript, under Description, and Edit file edits it with the name, date and description
+- **AND** a transcript saved in either place shows in the other; files that are not images have no transcript
+
 ## MODIFIED Requirements
 
 ### Requirement: Albums grid and tagging result continuity
