@@ -306,11 +306,12 @@
 
 .timeline-evidence[hidden] { display: none; }
 
-.timeline-evidence-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0; }
+/* A long heading or action label moves the action onto its own line instead of past the panel edge. */
+.timeline-evidence-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; margin: 2px 0; }
 
 .timeline-evidence-heading:not(:first-child) { margin-top: 10px; }
 
-.timeline-evidence-heading strong { color: var(--text-primary); font-size: 12px; }
+.timeline-evidence-heading strong { min-width: 0; color: var(--text-primary); font-size: 12px; overflow-wrap: anywhere; }
 
 .timeline-evidence-heading button { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: 12px; white-space: nowrap; }
 
