@@ -5,6 +5,9 @@ var GeneoPixiRenderer = (function (global)
 
     const FONT_NAME = 'GeneoPixiBoard';
     const EDGE_CHUNK_SIZE = 128;
+    // Below this zoom, with semantic zoom on, lines are drawn without dashes or arrowheads.
+    // A dash or gap of a usual 2-unit line is then about a pixel on screen (#1012).
+    const SIMPLE_LINE_ZOOM = .15;
     const MAX_OFFSCREEN_RICH_TEXT = 16;
 
     let colorParserCtx = null;
@@ -374,14 +377,16 @@ var GeneoPixiRenderer = (function (global)
             drawShadowOnGraphics(target, shape, w, h, radius, 0, offsetY, spread, alpha);
     }
 
-    function drawStrokeOnGraphics(graphics, stroke, colorInfo)
+    // simple: zoomed out past SIMPLE_LINE_ZOOM with semantic zoom on, where dashes and
+    // arrowheads are about a pixel (#1012); the line is drawn solid and without arrowheads.
+    function drawStrokeOnGraphics(graphics, stroke, colorInfo, simple = false)
     {
         const cmds = parseSvgPathSegments(stroke.path);
         if (!cmds.length)
         {
             return;
         }
-        const dash = stroke.dash
+        const dash = stroke.dash && !simple
             ? String(stroke.dash).trim().split(/\s+/).map(Number).filter(n => n > 0)
             : null;
         if (!dash?.length)
@@ -449,7 +454,7 @@ var GeneoPixiRenderer = (function (global)
             cap: 'round',
             join: 'round'
         });
-        if (stroke.arrows?.length)
+        if (stroke.arrows?.length && !simple)
         {
             const arrowLength = stroke.width * 5;
             const arrowHalfWidth = stroke.width * 2.5;
@@ -2307,8 +2312,90 @@ var GeneoPixiRenderer = (function (global)
         return `${entries.length}:${h1}:${h2}`;
     }
 
-    // Draws lines into chunks of EDGE_CHUNK_SIZE; a chunk whose lines are unchanged is kept.
-    function syncEdgeChunks(shared, entries, sameBoard)
+    const PATH_NUMBER = /-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;
+
+    // Lines are batched by canvas area, so a change redraws only the batches near it (#1009).
+    const EDGE_TILE_SIZE = 2048;
+    const strokeTileCache = new WeakMap();
+
+    const strokeBoxCache = new WeakMap();
+
+    // The bounding box of a line's path (M, L and Q commands, so numbers come in x, y pairs).
+    function strokeBox(stroke)
+    {
+        let box = strokeBoxCache.get(stroke);
+        if (box !== undefined) return box;
+        const numbers = String(stroke.path || '').match(PATH_NUMBER) || [];
+        let left = Infinity;
+        let top = Infinity;
+        let right = -Infinity;
+        let bottom = -Infinity;
+        for (let index = 0; index + 1 < numbers.length; index += 2)
+        {
+            const x = Number(numbers[index]);
+            const y = Number(numbers[index + 1]);
+            if (x < left) left = x;
+            if (x > right) right = x;
+            if (y < top) top = y;
+            if (y > bottom) bottom = y;
+        }
+        box = Number.isFinite(left) ? { left, top, right, bottom } : null;
+        strokeBoxCache.set(stroke, box);
+        return box;
+    }
+
+    // The area of a line: the tile holding the middle of its bounding box.
+    function strokeTile(stroke)
+    {
+        let tile = strokeTileCache.get(stroke);
+        if (tile !== undefined) return tile;
+        const box = strokeBox(stroke);
+        tile = box
+            ? `${Math.floor((box.left + box.right) / 2 / EDGE_TILE_SIZE)},${Math.floor((box.top + box.bottom) / 2 / EDGE_TILE_SIZE)}`
+            : '';
+        strokeTileCache.set(stroke, tile);
+        return tile;
+    }
+
+    // From this many selected objects and lines, selected lines get no outline of their own;
+    // one frame around the whole selection shows it, with the objects' own frames (#1011).
+    const LARGE_SELECTION_ITEMS = 300;
+
+    // The box around every selected object and line, or null for a smaller selection.
+    function largeSelectionBox(scene, selectedNodes, selectedEdges)
+    {
+        if (selectedNodes.size + selectedEdges.size < LARGE_SELECTION_ITEMS) return null;
+        let left = Infinity;
+        let top = Infinity;
+        let right = -Infinity;
+        let bottom = -Infinity;
+        const add = box =>
+        {
+            if (!box) return;
+            if (box.left < left) left = box.left;
+            if (box.top < top) top = box.top;
+            if (box.right > right) right = box.right;
+            if (box.bottom > bottom) bottom = box.bottom;
+        };
+        for (const id of selectedNodes)
+        {
+            const node = scene.nodeById?.get(id);
+            if (node) add({ left: node.x, top: node.y, right: node.x + node.width, bottom: node.y + node.height });
+        }
+        if (selectedEdges.size)
+        {
+            for (const entry of scene.connectionEntries || [])
+            {
+                const active = entry.busIds ? entry.busIds.every(id => selectedEdges.has(id)) : selectedEdges.has(entry.key);
+                if (active && entry.stroke) add(strokeBox(entry.stroke));
+            }
+        }
+        return Number.isFinite(left) ? { left, top, right, bottom } : null;
+    }
+
+    // Draws lines into batches of at most EDGE_CHUNK_SIZE per canvas area, in their stored
+    // order; a batch whose lines are unchanged is kept.
+    function syncEdgeChunks(shared, entries, sameBoard, simple = false)
     {
         const trace = activePerfTrace();
         const perf = trace ? (typeof appPerf !== 'undefined' ? appPerf : global.appPerf) : null;
@@ -2323,40 +2410,55 @@ var GeneoPixiRenderer = (function (global)
             }
             return parsed;
         };
-        for (let i = 0; i < entries.length; i += EDGE_CHUNK_SIZE)
+        const tiles = new Map();
+        entries.forEach((entry, index) =>
         {
-            const slice = entries.slice(i, i + EDGE_CHUNK_SIZE);
-            const previous = shared.edgeChunks.get(i);
-            if (sameBoard && previous?.slice.length === slice.length
-                && slice.every((entry, index) => entry.key === previous.slice[index].key
-                    && entry.stroke === previous.slice[index].stroke))
-                continue;
-            const signature = computeEdgeSignature(slice);
-            if (sameBoard && previous?.signature === signature) continue;
-            previous?.graphics.destroy();
-            const g = new shared.PIXI.Graphics();
-            g.zIndex = i;
-            for (const entry of slice)
+            if (!entry.stroke) return;
+            const tile = strokeTile(entry.stroke);
+            let list = tiles.get(tile);
+            if (!list) tiles.set(tile, list = []);
+            list.push({ entry, index });
+        });
+        const kept = new Set();
+        for (const [tile, list] of tiles)
+        {
+            for (let start = 0; start < list.length; start += EDGE_CHUNK_SIZE)
             {
-                if (!entry.stroke)
+                const part = list.slice(start, start + EDGE_CHUNK_SIZE);
+                const slice = part.map(item => item.entry);
+                const chunkKey = `${tile}#${start}`;
+                kept.add(chunkKey);
+                const previous = shared.edgeChunks.get(chunkKey);
+                if (sameBoard && previous?.simple === simple && previous.slice.length === slice.length
+                    && slice.every((entry, index) => entry.key === previous.slice[index].key
+                        && entry.stroke === previous.slice[index].stroke))
                 {
+                    previous.graphics.zIndex = part[0].index;
                     continue;
                 }
-                drawStrokeOnGraphics(g, entry.stroke, getColor(entry.stroke.color));
+                const signature = computeEdgeSignature(slice);
+                if (sameBoard && previous?.simple === simple && previous.signature === signature)
+                {
+                    previous.slice = slice;
+                    previous.graphics.zIndex = part[0].index;
+                    continue;
+                }
+                previous?.graphics.destroy();
+                const g = new shared.PIXI.Graphics();
+                g.zIndex = part[0].index;
+                for (const entry of slice) drawStrokeOnGraphics(g, entry.stroke, getColor(entry.stroke.color), simple);
+                shared.edgesLayer.addChild(g);
+                shared.edgeChunks.set(chunkKey, { graphics: g, slice, signature, simple });
+                if (trace) perf.count(trace, 'pixiEdgeChunksRebuilt', 1, true);
             }
-            shared.edgesLayer.addChild(g);
-            shared.edgeChunks.set(i, { graphics: g, slice, signature });
-            if (trace) perf.count(trace, 'pixiEdgeChunksRebuilt', 1, true);
         }
-        for (const [offset, chunk] of shared.edgeChunks)
+        for (const [chunkKey, chunk] of shared.edgeChunks)
         {
-            if (offset < entries.length) continue;
+            if (kept.has(chunkKey)) continue;
             chunk.graphics.destroy();
-            shared.edgeChunks.delete(offset);
+            shared.edgeChunks.delete(chunkKey);
         }
     }
-
-    const PATH_NUMBER = /-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;
 
     // True when a line only moved by (dx, dy) since the drag began: same look, and every
     // point of its path shifted by the drag (paths keep two decimals).
@@ -2392,7 +2494,7 @@ var GeneoPixiRenderer = (function (global)
     // While objects are dragged (scene.edgeTranslation), lines that only shift with them are
     // drawn once from where the drag began and the drawing is moved, instead of rebuilding
     // every line on every frame. Lines that change shape are redrawn each frame on their own.
-    function syncTranslatedEdges(st, scene, entries, translation, sameBoard)
+    function syncTranslatedEdges(st, scene, entries, translation, sameBoard, simple)
     {
         const { shared } = st;
         const { PIXI } = shared;
@@ -2418,29 +2520,35 @@ var GeneoPixiRenderer = (function (global)
             gesture.kinds.set(entry.key, kind);
             (kind === 'still' ? still : kind === 'moving' ? moving : changed).push(entry);
         }
-        syncEdgeChunks(shared, still, sameBoard);
-        const movingKey = moving.map(entry => entry.key).join('\n');
+        syncEdgeChunks(shared, still, sameBoard, simple);
+        const movingKey = `${simple}|${moving.map(entry => entry.key).join('\n')}`;
         if (gesture.movingKey !== movingKey)
         {
             gesture.moving?.destroy();
             gesture.moving = new PIXI.Graphics();
             gesture.moving.zIndex = Number.MAX_SAFE_INTEGER - 3;
             for (const entry of moving)
-                drawStrokeOnGraphics(gesture.moving, base.get(entry.key), parseCssColor(entry.stroke.color));
+                drawStrokeOnGraphics(gesture.moving, base.get(entry.key), parseCssColor(entry.stroke.color), simple);
             shared.edgesLayer.addChild(gesture.moving);
             gesture.movingKey = movingKey;
         }
         gesture.moving.position.set(dx, dy);
         gesture.dynamic.clear();
         for (const entry of changed)
-            if (entry.stroke) drawStrokeOnGraphics(gesture.dynamic, entry.stroke, parseCssColor(entry.stroke.color));
+            if (entry.stroke) drawStrokeOnGraphics(gesture.dynamic, entry.stroke, parseCssColor(entry.stroke.color), simple);
     }
 
-    function syncEdgesLayer(st, scene, runs, selected, selectionColor)
+    function syncEdgesLayer(st, scene, runs, selected, selectionColor, camera)
     {
         const { shared } = st;
         const translation = scene.edgeTranslation || null;
+        const simple = Boolean(scene.hideLabels) && camera.k < SIMPLE_LINE_ZOOM;
         if (!translation && endEdgeGesture(shared)) st.edgeConnectionRef = null;
+        if (st.edgeSimple !== simple)
+        {
+            st.edgeSimple = simple;
+            st.edgeConnectionRef = null;
+        }
         if (translation && shared.edgeGesture?.id === translation)
             shared.edgeGesture.moving?.position.set(translation.dx, translation.dy);
         if (st.edgeConnectionRef !== scene.connectionEntries)
@@ -2450,8 +2558,8 @@ var GeneoPixiRenderer = (function (global)
             st.edgeConnectionRef = scene.connectionEntries;
             const sameBoard = shared.edgeBoardId === boardId;
             shared.edgeBoardId = boardId;
-            if (translation) syncTranslatedEdges(st, scene, entries, translation, sameBoard);
-            else syncEdgeChunks(shared, entries, sameBoard);
+            if (translation) syncTranslatedEdges(st, scene, entries, translation, sameBoard, simple);
+            else syncEdgeChunks(shared, entries, sameBoard, simple);
         }
         void runs;
         void selected;
@@ -2530,8 +2638,10 @@ var GeneoPixiRenderer = (function (global)
 
     // Outlines sit under the lines, so a selected line keeps its own colour. They read
     // every line rather than the visible runs, which leave out the line being worked on.
-    function syncEdgeOutlineLayer(st, scene, camera, selectedEdges, selectionColor)
+    function syncEdgeOutlineLayer(st, scene, camera, selectedEdges, selectionColor, largeSelection)
     {
+        // A large selection is shown by its one frame, so its lines get no outlines.
+        if (largeSelection) selectedEdges = new Set();
         const hovered = scene.hoverEdge || '';
         const key = [selectionColor, [...selectedEdges].join(','), hovered, Math.round(camera.k * 100)].join('|');
         const gesture = scene.edgeTranslation && st.shared.edgeGesture?.id === scene.edgeTranslation
@@ -2587,7 +2697,7 @@ var GeneoPixiRenderer = (function (global)
         gesture.outlineMoving.position.set(gesture.id.dx, gesture.id.dy);
     }
 
-    function syncSelectionLayer(st, scene, camera, cardRuns, selectedNodes, selectionColor)
+    function syncSelectionLayer(st, scene, camera, cardRuns, selectedNodes, selectionColor, largeSelection)
     {
         const { shared } = st;
         const drawingFn = getDrawingWorldPointsFn();
@@ -2618,7 +2728,8 @@ var GeneoPixiRenderer = (function (global)
             targetsKey,
             hoverSockets || '',
             [...nativeSockets].join(','),
-            hoverCard?.id || ''
+            hoverCard?.id || '',
+            largeSelection ? Object.values(largeSelection).join(',') : ''
         ].join('|');
         const translation = scene.edgeTranslation;
         const gesture = translation && shared.edgeGesture?.id === translation ? shared.edgeGesture : null;
@@ -2651,6 +2762,13 @@ var GeneoPixiRenderer = (function (global)
         }
         const invScale = 1 / Math.max(0.03, camera.k);
 
+        if (largeSelection)
+        {
+            const pad = 6 * invScale;
+            g.rect(largeSelection.left - pad, largeSelection.top - pad,
+                largeSelection.right - largeSelection.left + 2 * pad, largeSelection.bottom - largeSelection.top + 2 * pad);
+            g.stroke({ color: sel.color, width: 2 * invScale });
+        }
         if (selectedNodes.size && cardRuns.length)
         {
             for (const run of cardRuns)
@@ -3310,10 +3428,24 @@ var GeneoPixiRenderer = (function (global)
         }
         if (edgeRuns.length)
         {
-            measureStage('pixiEdges', () => syncEdgesLayer(st, scene, edgeRuns, selectedEdges, selectionColor));
+            measureStage('pixiEdges', () => syncEdgesLayer(st, scene, edgeRuns, selectedEdges, selectionColor, camera));
         }
-        measureStage('pixiSelection', () => syncSelectionLayer(st, scene, camera, cardRuns, selectedNodes, selectionColor));
-        measureStage('pixiSelection', () => syncEdgeOutlineLayer(st, scene, camera, selectedEdges, selectionColor));
+        // During a group drag the box is worked out once and moved with the drag.
+        const translation = scene.edgeTranslation;
+        const dragGesture = translation && shared.edgeGesture?.id === translation ? shared.edgeGesture : null;
+        let largeSelection;
+        if (dragGesture)
+        {
+            if (!dragGesture.largeSelection)
+                dragGesture.largeSelection = { box: largeSelectionBox(scene, selectedNodes, selectedEdges), dx: translation.dx, dy: translation.dy };
+            const { box, dx, dy } = dragGesture.largeSelection;
+            const shiftX = translation.dx - dx;
+            const shiftY = translation.dy - dy;
+            largeSelection = box && { left: box.left + shiftX, top: box.top + shiftY, right: box.right + shiftX, bottom: box.bottom + shiftY };
+        }
+        else largeSelection = largeSelectionBox(scene, selectedNodes, selectedEdges);
+        measureStage('pixiSelection', () => syncSelectionLayer(st, scene, camera, cardRuns, selectedNodes, selectionColor, largeSelection));
+        measureStage('pixiSelection', () => syncEdgeOutlineLayer(st, scene, camera, selectedEdges, selectionColor, largeSelection));
 
         shared.world.position.set(camera.x, camera.y);
         shared.world.scale.set(camera.k);

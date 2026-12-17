@@ -597,7 +597,7 @@ setImmediate(async () =>
     assert.equal(ctx.geneoPaintConnectorCanvas(scene, { x: 0, y: 0, k: 0.2 }, [{ entries: scene.connectionEntries }]), true);
 
     // Disposing scene keeps PIXI.Application persistent; second board reparents canvas & resets styleCache cleanly.
-    const firstChunkGraphics = scene._pixi.edgeChunks.get(0).graphics;
+    const firstChunkGraphics = scene._pixi.edgeChunks.get('0,0#0').graphics;
     ctx.geneoDisposeSceneVisibility();
     assert.equal(destroyedApps, 0);
     assert.equal(scene._pixi, null);
@@ -610,12 +610,12 @@ setImmediate(async () =>
     assert.equal(canvasEl.style.left, '0px', 'reparenting resets stale styleCache entries');
     assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 0.2 }, [{ entries: scene2.connectionEntries }]), true);
     assert.equal(destroyedApps, 0);
-    assert.equal(scene2._pixi.edgeChunks.get(0).graphics, firstChunkGraphics, 'Unchanged strokes reuse edgeChunk across boardRender');
+    assert.equal(scene2._pixi.edgeChunks.get('0,0#0').graphics, firstChunkGraphics, 'Unchanged strokes reuse edgeChunk across boardRender');
 
     // Changed stroke rebuilds edge chunk cleanly.
     scene2.connectionEntries = [{ key: 'e1', stroke: { path: 'M 0 0 L 80 80', color: '#8899aa', width: 2 } }];
     assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 0.2 }, [{ entries: scene2.connectionEntries }]), true);
-    assert.notEqual(scene2._pixi.edgeChunks.get(0).graphics, firstChunkGraphics);
+    assert.notEqual(scene2._pixi.edgeChunks.get('0,0#0').graphics, firstChunkGraphics);
 
     // Every arrowhead change repaints, including Start to End, which keeps one arrow.
     const arrowEnds = { none: null, start: [{ x: 0, y: 0, ux: -1, uy: 0 }], end: [{ x: 80, y: 0, ux: 1, uy: 0 }] };
@@ -625,7 +625,7 @@ setImmediate(async () =>
         scene2.connectionEntries = [{ key: 'e1', stroke: { path: 'M 0 0 L 80 0', color: '#8899aa', width: 2,
             arrows: arrowEnds[arrowStyle], arrowStyle } }];
         assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 0.2 }, [{ entries: scene2.connectionEntries }]), true);
-        return scene2._pixi.edgeChunks.get(0).graphics;
+        return scene2._pixi.edgeChunks.get('0,0#0').graphics;
     };
     for (const from of Object.keys(arrowEnds))
         for (const to of Object.keys(arrowEnds))
@@ -639,14 +639,23 @@ setImmediate(async () =>
     }));
     scene2.connectionEntries = routes;
     assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 1 }, [{ entries: routes }]), true);
-    const firstBatch = scene2._pixi.edgeChunks.get(0).graphics;
-    const secondBatch = scene2._pixi.edgeChunks.get(128).graphics;
+    const firstBatch = scene2._pixi.edgeChunks.get('0,0#0').graphics;
+    const secondBatch = scene2._pixi.edgeChunks.get('0,0#128').graphics;
     const moved = routes.slice();
     moved[0] = { ...moved[0], stroke: { ...moved[0].stroke, path: 'M 0 0 L 20 20' } };
     scene2.connectionEntries = moved;
     assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 1 }, [{ entries: moved }]), true);
-    assert.notEqual(scene2._pixi.edgeChunks.get(0).graphics, firstBatch);
-    assert.equal(scene2._pixi.edgeChunks.get(128).graphics, secondBatch, 'a local move retains the unrelated connector batch');
+    assert.notEqual(scene2._pixi.edgeChunks.get('0,0#0').graphics, firstBatch);
+    assert.equal(scene2._pixi.edgeChunks.get('0,0#128').graphics, secondBatch, 'a local move retains the unrelated connector batch');
+
+    // Lines are batched by canvas area: a change in one area keeps another area's batch (#1009).
+    const far = { key: 'far', stroke: { path: 'M 5000 5000 L 5010 5010', color: '#666666', width: 2 } };
+    scene2.connectionEntries = [moved[0], far];
+    assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 1 }, [{ entries: scene2.connectionEntries }]), true);
+    const farBatch = scene2._pixi.edgeChunks.get('2,2#0').graphics;
+    scene2.connectionEntries = [{ ...moved[0], stroke: { ...moved[0].stroke, path: 'M 0 0 L 30 30' } }, far];
+    assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 1 }, [{ entries: scene2.connectionEntries }]), true);
+    assert.equal(scene2._pixi.edgeChunks.get('2,2#0').graphics, farBatch, 'a change in one area keeps the batch of another area');
 
     // Selected lines are outlined under the line, including lines the runs leave out
     // because they are being worked on, and follow a changed route.
