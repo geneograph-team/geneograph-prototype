@@ -221,7 +221,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
             : step === 'new' ? button('secondary', 'data-mv-back', mediaViewerText('cancelCreation')) + button('primary', 'data-mv-create-person', mediaViewerText('createAndTag'))
             : step === 'link' && link ? button('secondary', 'data-mv-skip', mediaViewerText(session.createdId === link.personId ? 'skipForNow' : 'notNow'))
                 + button('primary', 'data-mv-link', link.relationshipType ? mediaViewerText('linkAs.' + link.relationshipType) : mediaViewerText('link'), !session.linkValid)
-            : button('primary', 'data-close', mediaViewerText('done'));
+            : button('primary', 'data-mv-done', mediaViewerText('done'));
         modal.dataset.mvStep = step;
         if (host.innerHTML !== markup) host.innerHTML = markup;
     };
@@ -837,7 +837,9 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         const target = event.target.closest('button, [data-mv-region]');
         if (!target || target.disabled) return;
         const data = target.dataset;
-        if ('mvPrevious' in data) showItem(session.index - 1);
+        // The footer is re-rendered per step, so Done closes here rather than through data-close.
+        if ('mvDone' in data) closeModal();
+        else if ('mvPrevious' in data) showItem(session.index - 1);
         else if ('mvNext' in data) showItem(session.index + 1);
         else if ('mvIndex' in data) showItem(Number(data.mvIndex));
         else if ('mvPan' in data) { if (session.tool === 'tag' || session.editingArea) { markPerson(''); if (session.step === 'who') cancelFlow(); else { session.tool = 'pan'; renderPanel(); } } }
@@ -981,5 +983,5 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         renderPanel();
     }
     else if (start === 'tag' && !session.imageError) startTagging();
-    modal.querySelector(start === 'tag' ? '#mediaViewerSearch' : '[data-close]')?.setAttribute('data-modal-initial-focus', '');
+    modal.querySelector(start === 'tag' ? '#mediaViewerSearch' : '[data-mv-done]')?.setAttribute('data-modal-initial-focus', '');
 }
