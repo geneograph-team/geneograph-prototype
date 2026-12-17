@@ -22,17 +22,6 @@ function parentChildRelationshipType(
     );
 }
 
-function treeChildConnectorClass(family, childId)
-{
-    const base = 'tree-line descendant';
-    if (!family?.parentChildTypes || !childId) return base;
-    const types = [family.left, family.right].filter(Boolean)
-        .map(parent => parentChildRelationshipType(family, parent, childId));
-    if (types.length && types.every(type => type === 'Adoptive')) return base + ' is-adoptive';
-    if (types.includes('Biological') && types.includes('Adoptive')) return base + ' is-mixed-parentage';
-    return base;
-}
-
 function parentChildRelationshipTypeFieldLabel()
 {
     return peopleText('relationships.parentChildTypeField');
@@ -1062,14 +1051,7 @@ function bindConnectPersonModalControls()
         state.selectedPeopleId = anchor.id;
         state.treeInspectorCollapsed = false;
 
-        if (state.activeModule === 'Family Tree')
-        {
-            renderFamilyTreePreserveScroll();
-        }
-        else
-        {
-            render();
-        }
+        renderActiveModulePreservingView();
 
         if (result.warning?.message)
         {

@@ -196,6 +196,7 @@ const render = () =>
     assert.equal(sampleData.events.find(event => event.projectId === 'a').description, 'Birth of Saved');
     assert.equal(projectPeopleIndex(acquireProjectReadModel('a')).rawById.get(person.id).names.first, 'Saved');
 };
+const renderActiveModulePreservingView = () => render();
 saveEditPersonModalValues(person.id);
 assert.equal(person.names.first, 'After');
 assert.equal(rendered, 0);

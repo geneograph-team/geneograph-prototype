@@ -219,14 +219,6 @@ function resetTreeViewportHome()
 
 // The inspector's and the toolbar's Focus make a person the focus person, or
 // center them when they already are, always at 100%.
-function focusTreePersonAtFullScale(personId)
-{
-    const runtime = treeRenderRuntime;
-    if (!runtime?.scene || !personId) return;
-    if (treeProjectViewState(runtime.projectId).focusPersonId === personId) centerTreeOnPerson(personId, 1);
-    else setTreeFocusPerson(personId, { scale: 1 });
-}
-
 function zoomTreeViewport(factor)
 {
     const runtime = treeRenderRuntime;

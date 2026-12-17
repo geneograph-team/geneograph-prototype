@@ -782,6 +782,26 @@ function resolveTreeFocusPersonId(people, projectId = currentFamilyTreeProjectId
     return view.focusPersonId;
 }
 
+// People's person inspector and editors reach the Family Tree view only through these core
+// entry points, so People never calls Family Tree internals (#990).
+function focusTreePersonAtFullScale(personId)
+{
+    const runtime = treeRenderRuntime;
+    if (!runtime?.scene || !personId) return;
+    if (treeProjectViewState(runtime.projectId).focusPersonId === personId) centerTreeOnPerson(personId, 1);
+    else setTreeFocusPerson(personId, { scale: 1 });
+}
+
+function captureFamilyTreeCamera()
+{
+    return state.activeModule === 'Family Tree' ? captureTreeCanvasScroll(currentProjectId()) : null;
+}
+
+function restoreFamilyTreeCamera(bookmark)
+{
+    if (bookmark && state.activeModule === 'Family Tree') restoreTreeCanvasScroll(bookmark);
+}
+
 function setTreeFocusPerson(personId, { center = true, scale = null } = {})
 {
     return navigateFamilyTreeToPerson(

@@ -547,14 +547,7 @@ function showAddPersonPossibleMatch(person)
     state.selectedPeopleId = person.id;
     state.treeInspectorCollapsed = false;
 
-    if (state.activeModule === 'Family Tree')
-    {
-        renderFamilyTreePreserveScroll();
-    }
-    else
-    {
-        render();
-    }
+    renderActiveModulePreservingView();
 
     showToast(peopleText('editor.openedPossibleMatch', { name: personDisplayName(person) }));
 }

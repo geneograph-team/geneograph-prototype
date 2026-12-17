@@ -26,7 +26,7 @@ const context = installI18n(vm.createContext({
 }));
 for (const file of [
     'seed/sample-data', 'shared/genealogy-dates', 'shared/person-name-helpers', 'modules/places/place-record-helpers',
-    'core/project-read-model', 'shared/relationships', 'shared/parentage-rules', 'shared/project-read-providers', 'modules/family-tree/relationships', 'shared/tree-seed-model',
+    'core/project-read-model', 'shared/relationships', 'shared/parentage-rules', 'shared/project-read-providers', 'modules/people/relationships', 'shared/tree-seed-model',
     'modules/people/person-form-fields', 'modules/people/person-editor', ...relationshipFiles.files('relationship-editor'),
     'modules/archive/archive-sources', 'shared/filter-fields', 'modules/people/directory', 'core/validation', 'core/project-board-validation', 'shared/file-formats', 'modules/archive/archive-documents',
     ...require('../projects/gedcom-files.cjs').files, 'seed/family-tree-stress-data', 'seed/family-tree-stress-test',

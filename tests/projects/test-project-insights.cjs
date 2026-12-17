@@ -112,7 +112,7 @@ function createInsightsContext()
         'shared/project-read-providers.js',
         'shared/tree-seed-model.js',
         'modules/places/place-record-helpers.js',
-        'modules/family-tree/relationships.js',
+        'modules/people/relationships.js',
         'shared/project-insights.js',
         'core/validation.js'
     ])
@@ -726,7 +726,7 @@ function makePerson(id, overrides = {}, context = null)
     context.projectPlaces = () => [];
     context.placeReviewPlaceCount = () => 0;
     context.currentProject = () => context.validProjectById(context.currentProjectId());
-    load('modules/family-tree/person-panel.js');
+    load('modules/people/person-panel.js');
     load('modules/projects/projects-view.js');
     context.renderOpenProject = () => {};
 

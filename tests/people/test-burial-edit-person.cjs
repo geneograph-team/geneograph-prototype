@@ -68,6 +68,7 @@ const context = vm.createContext({
     closeModal: () => {},
     showToast: () => {},
     render: () => {},
+    renderActiveModulePreservingView: () => {},
     recordProjectActivity: () => {},
     withActivitySuppression: apply => apply(),
     notifyProjectInsightsDirty: () => {}

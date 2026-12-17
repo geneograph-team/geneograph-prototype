@@ -159,7 +159,7 @@ function rerenderPersonSidebarContext(
         }
         else
         {
-            renderFamilyTreePreserveScroll();
+            renderActiveModulePreservingView();
         }
 
         return;
@@ -861,10 +861,7 @@ function bindPersonSidebarViewControls(root, context)
 
                     if (!personId) return;
 
-                    if (state.activeModule === 'Family Tree')
-                    {
-                        captureTreeCanvasScroll(currentProjectId());
-                    }
+                    captureFamilyTreeCamera();
 
                     if (
                         resource === 'photos'

@@ -330,5 +330,5 @@ function refreshAfterRelationshipChange(
 
     state.treeInspectorCollapsed = false;
 
-    renderFamilyTreePreserveScroll();
+    renderActiveModulePreservingView();
 }

@@ -266,12 +266,12 @@ function openTimelinePersonEditor(target)
     const scrollSelector = '.tree-inspector,.profile-compact-timeline-list,.profile-card-panel';
     const scrolls = [...document.querySelectorAll(scrollSelector)].map(element => ({ top: element.scrollTop, left: element.scrollLeft }));
     const mainScroll = { top: main.scrollTop, left: main.scrollLeft };
-    const treeScroll = state.activeModule === 'Family Tree' ? captureTreeCanvasScroll() : null;
+    const treeScroll = captureFamilyTreeCamera();
     openAddPersonModal({ mode: 'edit', personId: target.personId, factTarget: target });
     modalBackdrop.afterClose = () =>
     {
         state.selectedPersonId = selectedPersonId; state.selectedPeopleId = selectedPeopleId;
-        if (treeScroll) restoreTreeCanvasScroll(treeScroll);
+        restoreFamilyTreeCamera(treeScroll);
         requestAnimationFrame(() =>
         {
             main.scrollTop = mainScroll.top; main.scrollLeft = mainScroll.left;

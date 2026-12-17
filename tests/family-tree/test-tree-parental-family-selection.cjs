@@ -11,7 +11,7 @@ const context = vm.createContext({ performance, document: { addEventListener() {
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
     clampNumber: (value, min, max) => Math.min(max, Math.max(min, value)) });
 installI18n(context, { provenance: false });
-for (const file of ['shared/relationships.js', 'modules/family-tree/relationships.js', 'core/state-tree-core.js',
+for (const file of ['shared/relationships.js', 'modules/people/relationships.js', 'core/state-tree-core.js',
     'modules/family-tree/tree-geometry.js', 'modules/family-tree/tree-elk-model.js',
     'modules/family-tree/tree-elk-layout.js', 'modules/family-tree/tree-renderer.js', 'modules/family-tree/tree-view.js'])
 {

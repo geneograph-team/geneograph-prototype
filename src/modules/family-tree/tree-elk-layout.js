@@ -5,6 +5,17 @@ const TREE_ELK_RECENT_MAX_NODES = 12000;
 let treeElkCacheProjectId = null;
 let treeElkCacheGeneration = null;
 
+function treeChildConnectorClass(family, childId)
+{
+    const base = 'tree-line descendant';
+    if (!family?.parentChildTypes || !childId) return base;
+    const types = [family.left, family.right].filter(Boolean)
+        .map(parent => parentChildRelationshipType(family, parent, childId));
+    if (types.length && types.every(type => type === 'Adoptive')) return base + ' is-adoptive';
+    if (types.includes('Biological') && types.includes('Adoptive')) return base + ' is-mixed-parentage';
+    return base;
+}
+
 function disposeTreeElkLayout({ retainRecent = false } = {})
 {
     const previous = treeElkRequest;

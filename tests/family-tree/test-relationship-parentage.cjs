@@ -7,7 +7,7 @@ const { installI18n } = require('../shared/i18n-test-context.cjs');
 const files = [
     "src/shared/person-name-helpers.js",
     "src/shared/relationships.js",
-    "src/modules/family-tree/relationships.js",
+    "src/modules/people/relationships.js",
     "src/shared/parentage-rules.js",
     ...relationshipFiles.files('relationship-editor').map(file => 'src/' + file + '.js'),
     "src/modules/family-tree/tree-branches.js"

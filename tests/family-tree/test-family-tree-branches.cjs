@@ -5,7 +5,7 @@ const context = vm.createContext({ assert, console, performance });
 const path = require('node:path');
 const read = file => fs.readFileSync(path.join(__dirname, '../..', file), 'utf8');
 const roles = read('src/shared/relationships.js').split('function familyFatherId')[0];
-const parentage = read('src/modules/family-tree/relationships.js').split('function parentChildRelationshipTypeFieldLabel')[0];
+const parentage = read('src/modules/people/relationships.js').split('function parentChildRelationshipTypeFieldLabel')[0];
 vm.runInContext(roles + parentage + read('src/modules/family-tree/tree-branches.js'), context);
 vm.runInContext('function normalizeParentChildRelationshipType(value) {return value || "Unknown parentage";}', context);
 vm.runInContext('(' + function ()

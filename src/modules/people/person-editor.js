@@ -311,14 +311,7 @@ function refreshAfterPossibleMatchConnection(anchorPersonId)
     state.selectedPeopleId = anchorPersonId || state.selectedPeopleId;
     state.treeInspectorCollapsed = false;
 
-    if (state.activeModule === 'Family Tree')
-    {
-        renderFamilyTreePreserveScroll();
-    }
-    else
-    {
-        render();
-    }
+    renderActiveModulePreservingView();
 }
 
 function commitAddPersonPossibleMatchAction(options = {})
@@ -1032,14 +1025,7 @@ function saveEditPersonModalValues(personId, initialRelationships = [])
     markPrototypeProjectsEdited(changes);
 
     closeModal({ force: true });
-    if (state.activeModule === 'Family Tree')
-    {
-        renderFamilyTreePreserveScroll();
-    }
-    else
-    {
-        render();
-    }
+    renderActiveModulePreservingView();
     showToast(peopleText('editor.personUpdated'));
 }
 

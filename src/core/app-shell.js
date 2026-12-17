@@ -651,6 +651,13 @@ function render()
 // The window keeps its scroll across renders, so a new page would open part-way down.
 let appShellPageKey = '';
 
+// Redraws the open module after a person edit; the Family Tree keeps its camera.
+function renderActiveModulePreservingView()
+{
+    if (state.activeModule === 'Family Tree') renderFamilyTreePreserveScroll();
+    else render();
+}
+
 function resetWindowScrollOnPageChange()
 {
     const key = !state.projectOpen ? 'library'

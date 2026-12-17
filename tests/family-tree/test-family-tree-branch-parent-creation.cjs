@@ -8,7 +8,7 @@ const read = file => relationshipFiles.groupSource(file) ?? fs.readFileSync(path
 const source = read('src/modules/people/relationship-editor.js');
 const take = (start, end) => source.slice(source.indexOf('function ' + start), source.indexOf('function ' + end));
 const roles = read('src/shared/relationships.js').split('function familyFatherId')[0];
-const parentage = read('src/modules/family-tree/relationships.js').split('function parentChildRelationshipTypeFieldLabel')[0];
+const parentage = read('src/modules/people/relationships.js').split('function parentChildRelationshipTypeFieldLabel')[0];
 const context = vm.createContext({ assert, console });
 vm.runInContext(roles + parentage + read('src/modules/family-tree/tree-branches.js')
     + take('relationshipRoleHintForPerson(', 'uniqueFamilyId(')

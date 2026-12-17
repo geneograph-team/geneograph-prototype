@@ -859,8 +859,8 @@ function openPeopleActionsMenu(
                 project.defaultPersonId = selected.id;
                 touchProjectModified(project, ['projects']);
                 // Relationship labels are worded from the default person.
-                if (state.activeModule === 'Family Tree') renderFamilyTreePreserveScroll();
-                else renderPeople();
+                if (state.activeModule === 'People') renderPeople();
+                else renderActiveModulePreservingView();
                 showToast(peopleText('filters.defaultPersonUpdated'));
             }
 

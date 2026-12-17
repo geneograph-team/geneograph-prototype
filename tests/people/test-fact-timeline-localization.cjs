@@ -42,7 +42,7 @@ const context = vm.createContext({
 });
 const scripts = [...read('index.html').matchAll(/src="(localization\/[^"]+\.js)"/g)].map(match => match[1]);
 for (const file of [...scripts, 'shared/genealogy-dates.js', 'shared/person-name-helpers.js',
-    'shared/scene-presentation.js', 'shared/date-and-place-fields.js', 'shared/tree-seed-model.js', 'modules/family-tree/person-panel.js',
+    'shared/scene-presentation.js', 'shared/date-and-place-fields.js', 'shared/tree-seed-model.js', 'modules/people/person-panel.js',
     'modules/family-tree/tree-view.js', 'modules/people/person-editor.js', 'modules/people/person-repeatable-facts.js'])
     vm.runInContext(read(file), context, { filename: file });
 const treeSettings = read('modules/family-tree/tree-settings.js');

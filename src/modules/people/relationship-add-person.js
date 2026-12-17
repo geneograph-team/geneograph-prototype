@@ -406,12 +406,8 @@ function commitAddPersonModalCreate(options = {})
             : newPerson.id;
         state.treeCenterTargetId = newPerson.id;
         state.treeInspectorCollapsed = false;
-        renderFamilyTreePreserveScroll();
     }
-    else
-    {
-        render();
-    }
+    renderActiveModulePreservingView();
 
     if (connectionIntent.shouldConnect)
     {
