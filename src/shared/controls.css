@@ -1915,10 +1915,6 @@
         grid-template-rows: minmax(0, 1fr);
     }
 
-    body:not(.mobile-details-open) .app-review-inspector {
-        display: none;
-    }
-
     .app-review-active-filters {
         margin-inline: 12px;
     }

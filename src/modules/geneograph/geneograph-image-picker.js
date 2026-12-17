@@ -111,14 +111,6 @@ function geneoImagePickerPendingCount()
     return geneoImagePickerSelectedSources().length;
 }
 
-function geneoImagePickerCountLabel(count)
-{
-    if (state.geneoImagePicker.mode === 'avatar') return count ? geneoText('pickers.photoSelected') : geneoText('pickers.noPhotoSelected');
-    if (!count) return geneoText('pickers.noImagesSelected');
-
-    return geneoText('imagePicker.imagesSelected', { count });
-}
-
 function geneoImagePickerActionLabel(count)
 {
     if (state.geneoImagePicker.mode === 'avatar') return geneoText('pickers.adjustPhoto');
@@ -386,12 +378,7 @@ function refreshGeneographImagePickerSelectionUi()
                 card.closest('.rp-record')?.classList.toggle('is-selected', selected);
             }
 
-            const title =
-                card.querySelector(
-                    '.person-photo-candidate-copy strong'
-                )?.textContent
-                || card.closest('.rp-record')?.querySelector('.rp-record-copy strong')?.textContent
-                || 'image';
+            const title = card.closest('.rp-record')?.querySelector('.rp-record-copy strong')?.textContent || '';
 
             card.setAttribute(
                 'aria-label',
@@ -411,27 +398,6 @@ function refreshGeneographImagePickerSelectionUi()
         });
 
     const count = geneoImagePickerPendingCount();
-
-    const footer =
-        modal.querySelector(
-            '[data-geneo-image-footer]'
-        );
-
-    if (footer)
-    {
-        footer.hidden =
-            count === 0 && !['avatar', 'add'].includes(picker.mode);
-    }
-
-    const countElement = modal.querySelector(
-        '[data-geneo-image-count]'
-    );
-
-    if (countElement)
-    {
-        countElement.textContent =
-            geneoImagePickerCountLabel(count);
-    }
 
     const selectedButton = modal.querySelector('[data-geneo-image-selected]');
     if (selectedButton)
@@ -497,17 +463,6 @@ function bindGeneographImageProjectResultActions(
             * here would reset its internal scroll position.
             */
                 refreshGeneographImagePickerSelectionUi();
-            });
-        });
-
-    root
-        .querySelector('[data-geneo-image-clear-search]')
-        ?.addEventListener('click', () =>
-        {
-            state.geneoImagePicker.search = '';
-
-            renderGeneographImagePickerModal({
-                focusSelector: '[data-geneo-image-search]'
             });
         });
 
@@ -1424,14 +1379,14 @@ function openGeneographAvatarPicker(personId, { nodeId = null, location = 'card'
     Object.assign(state.geneoImagePicker, {
         open: true, mode: 'avatar', boardId: board.id, personId,
         originNodeId: nodeId, originLocation: location,
-        sourceTab: 'project',
+        // The tab that holds the current photo opens, so Adjust photo starts from it.
+        sourceTab: asset || !photos.length ? 'upload' : 'project',
         addView: 'results',
         filters: { favorite: false, person: '', tagged: photos.some(photo => photoIsTaggedWithPerson(photo, person.treePersonId || person.id)) },
         selectedProjectPhotoIds: person.photoId ? [person.photoId] : [],
         uploadDrafts: asset ? [{ ...asset }] : [],
         avatarRegion: normalizeFaceRegion(person.photoRegion, FACE_REGION_MIN)
     });
-    if (!photos.length && !asset) state.geneoImagePicker.sourceTab = 'upload';
     renderGeneographImagePickerModal();
 }
 

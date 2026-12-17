@@ -151,9 +151,8 @@
 .gr-add svg { width: 14px; height: 14px; }
 .gr-added { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--brand-green-500); border-radius: var(--radius-sm); background: var(--surface-selected); color: var(--brand-green-500); font-size: 13px; font-weight: 600; }
 .gr-added svg { width: 14px; height: 14px; }
-.gr-relation-match { margin: 8px 0 0 48px; }
 .gr-relation-fields, .gr-setup, .gr-relation > .gr-relation-notice, .gr-relation > .gr-error { margin: 12px 0 0; }
-.gr-relation-match { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; color: var(--text-secondary); font-size: 13px; }
+.gr-relation-match { margin: 8px 0 0 48px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; color: var(--text-secondary); font-size: 13px; }
 .gr-relation-match strong { color: var(--text-primary); font-weight: 600; }
 .gr-setup { display: grid; gap: 10px; max-width: 420px; padding: 12px; border: 1px solid var(--gg-status-warning-outline); border-radius: var(--radius-sm); background: var(--gg-status-warning-subtle-container); }
 .gr-setup > p { margin: 0; color: var(--text-primary); font-size: 13px; font-weight: 600; }
@@ -257,7 +256,7 @@
     .gr-errors { padding: 0 16px; }
 }
 @media (max-width: 600px) {
-    .gr-picks, .geneo-note-sync-diff { grid-template-columns: minmax(0, 1fr); }
+    .gr-picks { grid-template-columns: minmax(0, 1fr); }
     .geneo-note-sync-diff { display: flex; flex-direction: column; }
     .geneo-note-sync-diff > .geneo-note-sync-heading.is-canvas { order: 0; }
     .geneo-note-sync-diff > .is-canvas { order: 1; }

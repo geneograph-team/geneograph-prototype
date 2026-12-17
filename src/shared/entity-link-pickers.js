@@ -125,62 +125,9 @@ function openNotesPhotosModal()
         onSave:
           (addedIds, context) =>
           {
-              if (context?.changes)
-              {
-                  const current = getNote(note.id, { projectId: note.projectId, includeArchived: true });
-                  return Boolean(current && setNotePhotoLinks(current.id,
-                      rpApplyConnectionChanges(current.linkedPhotoIds || [], context), { projectId: current.projectId }));
-              }
-              const currentNote =
-                  getNote(
-                      note.id,
-                      {
-                          projectId:
-                    note.projectId,
-
-                          includeArchived:
-                    true
-                      }
-                  );
-
-              if (!currentNote)
-              {
-                  return false;
-              }
-
-              const nextIds =
-                  archiveUniqueIds([
-                      ...(
-                          currentNote
-                              .linkedPhotoIds
-                  || []
-                      ),
-
-                      ...addedIds
-                  ]);
-
-              const savedNote =
-                  setNotePhotoLinks(
-                      currentNote.id,
-                      nextIds,
-                      {
-                          projectId:
-                    currentNote.projectId
-                      }
-                  );
-
-              return Boolean(
-                  savedNote
-              )
-            && addedIds.every(
-                photoId =>
-                    (
-                        savedNote.linkedPhotoIds
-                  || []
-                    ).includes(
-                        photoId
-                    )
-            );
+              const current = getNote(note.id, { projectId: note.projectId, includeArchived: true });
+              return Boolean(current && setNotePhotoLinks(current.id,
+                  rpApplyConnectionChanges(current.linkedPhotoIds || [], context), { projectId: current.projectId }));
           },
 
         afterSave:
@@ -782,73 +729,9 @@ function openNoteFilesModal(
         onSave:
           (fileIds, context) =>
           {
-              if (context?.changes)
-              {
-                  const current = getNote(note.id, { projectId: note.projectId, includeArchived: true });
-                  return Boolean(current && setNoteEntityLinks(current.id, 'archiveFile',
-                      rpApplyConnectionChanges(current.linkedArchiveFileIds || [], context), { projectId: current.projectId }));
-              }
-              const currentNote =
-                  getNote(
-                      note.id,
-                      {
-                          projectId:
-                    note.projectId,
-
-                          includeArchived:
-                    true
-                      }
-                  );
-
-              if (!currentNote)
-              {
-                  return {
-                      ok:
-                  false
-                  };
-              }
-
-              const nextIds =
-                  archiveUniqueIds([
-                      ...(
-                          currentNote
-                              .linkedArchiveFileIds
-                  || []
-                      ),
-
-                      ...fileIds
-                  ]);
-
-              setNoteEntityLinks(
-                  currentNote.id,
-                  'archiveFile',
-                  nextIds,
-                  {
-                      projectId:
-                  currentNote.projectId
-                  }
-              );
-
-              const saved =
-                  fileIds.every(fileId =>
-                      (
-                          currentNote
-                              .linkedArchiveFileIds
-                  || []
-                      ).includes(
-                          fileId
-                      )
-                  );
-
-              return {
-                  ok:
-                saved,
-
-                  changedCount:
-                saved
-                    ? fileIds.length
-                    : 0
-              };
+              const current = getNote(note.id, { projectId: note.projectId, includeArchived: true });
+              return Boolean(current && setNoteEntityLinks(current.id, 'archiveFile',
+                  rpApplyConnectionChanges(current.linkedArchiveFileIds || [], context), { projectId: current.projectId }));
           },
 
         afterSave:

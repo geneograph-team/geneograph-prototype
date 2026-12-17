@@ -708,7 +708,7 @@ function geneoEnhanceReviewSelects(container)
 
 function geneoStampReviewFocus(container)
 {
-    container?.querySelectorAll('button, input, select, summary[data-gr-config-summary]').forEach(element =>
+    container?.querySelectorAll('button, input, select').forEach(element =>
     {
         element.dataset.grFocus = [...element.attributes].filter(attribute => attribute.name.startsWith('data-gr-') && attribute.name !== 'data-gr-focus').map(attribute => `${attribute.name}:${attribute.value}`).join('|') + (element.dataset.source || '');
     });

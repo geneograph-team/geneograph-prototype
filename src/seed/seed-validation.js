@@ -1005,8 +1005,6 @@ function validateSampleSources(sampleCheck)
         'notes',
         'noteCollections',
         'boards',
-        'boardObjects',
-        'boardConnectors',
         'publishDrafts',
         'notifications',
         'activity'

@@ -239,43 +239,9 @@ function openNotesRelatedModal()
         onSave:
           (selectedNoteIds, context) =>
           {
-              if (context?.changes)
-              {
-                  const current = getNote(note.id, { projectId: note.projectId, includeArchived: true });
-                  if (!current) return false;
-                  updateRelatedNoteLinks(current.id, rpApplyConnectionChanges(current.relatedNoteIds || [], context));
-                  return true;
-              }
-              const currentNote =
-                  getNote(
-                      note.id,
-                      {
-                          projectId:
-                    note.projectId,
-
-                          includeArchived:
-                    true
-                      }
-                  );
-
-              if (!currentNote)
-              {
-                  return false;
-              }
-
-              updateRelatedNoteLinks(
-                  currentNote.id,
-                  normalizeCentralNoteIdArray([
-                      ...(
-                          currentNote
-                              .relatedNoteIds
-                  || []
-                      ),
-
-                      ...selectedNoteIds
-                  ])
-              );
-
+              const current = getNote(note.id, { projectId: note.projectId, includeArchived: true });
+              if (!current) return false;
+              updateRelatedNoteLinks(current.id, rpApplyConnectionChanges(current.relatedNoteIds || [], context));
               return true;
           },
 
