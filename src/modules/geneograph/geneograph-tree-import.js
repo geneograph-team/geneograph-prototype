@@ -309,7 +309,13 @@ function geneoReviewPersonOperations(draft, person, plan, includeConnections = t
         if (operation.type === 'fact') return `<li><strong>${escapeHtml(geneoReviewText(operation.source === 'board' ? 'familyTree' : 'onBoard'))}</strong> · ${operation.context ? escapeHtml(operation.context) + ' · ' : ''}${escapeHtml(geneoReviewText(operation.label))}: ${escapeHtml(operation.clear ? geneoReviewText('clearValue') : operation.value)}</li>`;
         if (operation.type === 'boardPerson') return `<li>${escapeHtml(geneoReviewText('addPersonToBoard'))}: ${escapeHtml(personDisplayName(getPerson(operation.treeId)))}</li>`;
         const relation = findRelation(operation.relationId);
-        return `<li><strong>${escapeHtml(geneoReviewText(operation.source === 'board' ? 'familyTree' : 'onBoard'))}</strong> · ${escapeHtml(geneoReviewRelativePhrase(draft, relation, person.id))}${operation.canvasOnly ? ` · ${escapeHtml(geneoText('sync.canvasOnly'))}` : ''}${operation.clears?.length ? ` · ${escapeHtml(geneoReviewText('clearValue'))}: ${escapeHtml(operation.clears.map(value => geneoReviewText(value)).join(', '))}` : ''}</li>`;
+        // A line kept on the canvas only: name who it joins, not a relationship being added.
+        if (operation.canvasOnly)
+        {
+            const names = relation ? geneoReviewRelationSubjects(relation, person.id).map(id => geneoPersonDisplayName(geneoReviewPersonById(draft, id))).join(', ') : '';
+            return `<li><strong>${escapeHtml(geneoReviewText('onBoard'))}</strong> · ${escapeHtml(geneoText('sync.willStayCanvasOnly'))}: ${escapeHtml(names)}</li>`;
+        }
+        return `<li><strong>${escapeHtml(geneoReviewText(operation.source === 'board' ? 'familyTree' : 'onBoard'))}</strong> · ${escapeHtml(geneoReviewRelativePhrase(draft, relation, person.id))}${operation.clears?.length ? ` · ${escapeHtml(geneoReviewText('clearValue'))}: ${escapeHtml(operation.clears.map(value => geneoReviewText(value)).join(', '))}` : ''}</li>`;
     }).join('')}</ul>`;
 }
 
