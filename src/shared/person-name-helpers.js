@@ -65,7 +65,7 @@ function personSearchTokens(query)
     return normalizePersonSearch(query).split(' ').filter(Boolean);
 }
 
-function personSearchHaystack(person, additional = [], { localizeSample = true } = {})
+function personSearchHaystack(person, additional = [], { localizeSample = true, places = true } = {})
 {
     const names = person?.names || {};
     const fields = [formatPersonFullName(person), person?.name, names.display,
@@ -82,8 +82,11 @@ function personSearchHaystack(person, additional = [], { localizeSample = true }
         }
         localized.push(localizedBuiltInSampleField('person', person, 'fullName', { projectId: person.projectId }));
         if (isUnnamedFatherPlaceholder(person)) localized.push(peopleText('editor.unknownFather'));
-        for (const placeId of [person.birth?.placeId, person.death?.placeId])
-            localized.push(localizedBuiltInSamplePlaceAlias(placeId, person.projectId));
+        if (places)
+        {
+            for (const placeId of [person.birth?.placeId, person.death?.placeId])
+                localized.push(localizedBuiltInSamplePlaceAlias(placeId, person.projectId));
+        }
     }
     const raw = new Set(fields.map(value => String(value)));
     return normalizePersonSearch([...raw, ...localized.filter(value => value && !raw.has(value))].join(' '));

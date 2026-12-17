@@ -543,7 +543,7 @@ function connectPersonLifeLine(person)
     const birth = formatGenealogyDateLabel(person?.birth);
     const death = formatGenealogyDateLabel(person?.death);
 
-    if (birth && death) return `${birth} - ${death}`;
+    if (birth && death) return `${birth} – ${death}`;
     if (birth) return birth;
     if (death) return i18nT('tree:connect.died', { date: death });
 
