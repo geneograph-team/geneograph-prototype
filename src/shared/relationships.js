@@ -725,6 +725,15 @@ function formatKinshipLabel(descriptor, { lng } = {})
     return kinshipLabelCache.get(cacheKey);
 }
 
+// What two people the same number of generations below a pair of siblings are to each
+// other, as a pair: 1 is "First cousins" («Двоюродные»), 2 "Second cousins".
+function formatKinshipCousinPair(cousin, { lng } = {})
+{
+    const t = (key, values) => i18nT(`people:relationships.kinship.cousinPair.${key}`, lng ? { ...values, lng } : values);
+    const degree = cousin + Number(t('shift'));
+    return degree <= 8 ? t(String(degree)) : t('n', { count: degree, ordinal: true });
+}
+
 // The route behind a relative by marriage, as plain steps such as "First cousin twice
 // removed › husband › mother"; empty for every other relationship, whose label says it all.
 function formatKinshipChain(descriptor, { lng } = {})

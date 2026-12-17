@@ -193,4 +193,10 @@ assert.deepEqual(knot('w', 2, 3), ['Spouse', 'First cousin']);
 assert.deepEqual(knot('x', 1, 5), ['Aunt', 'Mother-in-law']);
 assert.deepEqual(knot('x', 1, 1), ['Aunt'], 'longer lines through links are left out');
 
+// Cousin pairs across a relationship diagram's arch (#1008), worded as a pair.
+assert.deepEqual([1, 2, 3, 21].map(cousin => context.formatKinshipCousinPair(cousin, { lng: 'en' })),
+    ['First cousins', 'Second cousins', 'Third cousins', '21st cousins']);
+assert.deepEqual([1, 2, 3, 21].map(cousin => context.formatKinshipCousinPair(cousin, { lng: 'ru' })),
+    ['Двоюродные', 'Троюродные', '4-юродные', '22-юродные']);
+
 console.log('Kinship engine and English and Russian relationship labels passed.');

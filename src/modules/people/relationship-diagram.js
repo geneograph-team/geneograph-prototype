@@ -80,9 +80,42 @@ function relationshipDiagramLayout(line)
         cards.push({ step, column, row });
         if (!step.move) continue;
         arrows.push({ from, to: { column, row }, step });
-        if (step.move === 'sibling') couples.push({ column: from.column, row: from.row + 1, ids: step.common, caption: step.caption });
+        if (step.move === 'sibling')
+            couples.push({ column: from.column, row: from.row + 1, ids: step.common, caption: step.caption, sibling: cards.length - 1 });
     }
-    return { cards, arrows, couples };
+    return { cards, arrows, couples, cousins: relationshipDiagramCousins(cards, couples) };
+}
+
+// Below a sibling bar, the two cards one generation down are first cousins, two down second
+// cousins, and so on, while every link on both sides is biological. When the arch's two ends
+// are such a pair, their label says what the arch's caption would; otherwise the caption
+// moves to the row below the last pair.
+function relationshipDiagramCousins(cards, couples)
+{
+    const biological = step => step.label?.lineage === 'biological';
+    const cousins = [];
+    for (const couple of couples)
+    {
+        const index = couple.sibling;
+        const side = (direction, move) =>
+        {
+            let depth = 0;
+            while (cards[index + direction * (depth + 1)]?.step.move === move) depth++;
+            return depth;
+        };
+        const left = side(-1, 'up');
+        const right = side(1, 'down');
+        let pairs = 0;
+        if (biological(cards[index].step))
+            while (pairs < Math.min(left, right) && biological(cards[index - 1 - pairs].step) && biological(cards[index + 1 + pairs].step))
+            {
+                pairs++;
+                cousins.push({ column: cards[index - 1].column, row: cards[index].row - pairs, cousin: pairs });
+            }
+        if (pairs && pairs === left && pairs === right) couple.caption = null;
+        couple.captionRow = cards[index].row - pairs - 1;
+    }
+    return cousins;
 }
 
 function renderRelationshipDiagramCard(personId, className, extra = '')
@@ -105,7 +138,7 @@ function renderRelationshipDiagramCard(personId, className, extra = '')
 function renderRelationshipDiagram(line)
 {
     const { width, height, gapX, gapY } = RELATIONSHIP_DIAGRAM_GRID;
-    const { cards, arrows, couples } = relationshipDiagramLayout(line);
+    const { cards, arrows, couples, cousins } = relationshipDiagramLayout(line);
     const top = Math.max(...cards.map(card => card.row), ...couples.map(couple => couple.row));
     const bottom = Math.min(...cards.map(card => card.row));
     const columns = Math.max(...cards.map(card => card.column)) + 1;
@@ -123,8 +156,11 @@ function renderRelationshipDiagram(line)
         const bar = coupleY + height + gapY / 2;
         paths.push(`<path class="relationship-diagram-connector" d="${couple.ids.length > 1 ? `M${left + width} ${coupleY + height / 2}H${x(couple.column + 1)}M${middle} ${coupleY + height / 2}` : `M${middle} ${coupleY + height}`}V${bar}M${left + width / 2} ${y(couple.row - 1)}V${bar}H${x(couple.column + 1) + width / 2}V${y(couple.row - 1)}"/>`);
         if (couple.caption)
-            labels.push(`<span class="relationship-diagram-caption" style="left:${middle}px;top:${y(couple.row - 2) + height / 2}px">${escapeHtml(formatKinshipLabel(couple.caption))}</span>`);
+            labels.push(`<span class="relationship-diagram-caption" style="left:${middle}px;top:${y(couple.captionRow) + height / 2}px">${escapeHtml(formatKinshipLabel(couple.caption))}</span>`);
     }
+    // Cousin pairs are named in the gap between their two cards, with no connector.
+    for (const { column, row, cousin } of cousins)
+        labels.push(`<span class="relationship-diagram-caption" style="left:${x(column) + width + gapX / 2}px;top:${y(row) + height / 2}px">${escapeHtml(formatKinshipCousinPair(cousin))}</span>`);
     for (const { from, to, step } of arrows)
     {
         const text = relationshipDiagramStepLabel(step);

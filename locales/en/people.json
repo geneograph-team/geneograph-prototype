@@ -1013,6 +1013,21 @@
           "shift": "0"
         }
       },
+      "cousinPair": {
+        "1": "First cousins",
+        "2": "Second cousins",
+        "3": "Third cousins",
+        "4": "Fourth cousins",
+        "5": "Fifth cousins",
+        "6": "Sixth cousins",
+        "7": "Seventh cousins",
+        "8": "Eighth cousins",
+        "n_ordinal_one": "{{count}}st cousins",
+        "n_ordinal_two": "{{count}}nd cousins",
+        "n_ordinal_few": "{{count}}rd cousins",
+        "n_ordinal_other": "{{count}}th cousins",
+        "shift": "0"
+      },
       "qualifier": {
         "adoptive": {
           "male": "Adoptive {{label}}",
