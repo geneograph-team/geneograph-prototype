@@ -191,7 +191,7 @@
     },
     "marker": {
       "title": "Map marker",
-      "description": "Optional colour and icon for this place's pin. A colour here wins over Colour places by.",
+      "description": "Choose how this place's pin looks on the map. A colour picked here stays even when the map colours places by event type or country.",
       "color": "Colour",
       "icon": "Icon",
       "none": "Default",
