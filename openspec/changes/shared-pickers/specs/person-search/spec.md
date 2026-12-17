@@ -46,7 +46,7 @@ Tagging a person on a single viewable Archive image SHALL keep its own dialog, w
 
 ### Requirement: One person search for Go to person, Add relative and possible matches
 
-Go to person on the Family Tree and choosing an existing person in Add relative SHALL read people through the project's shared person search, matching names and dates the same way as the people pickers. Places are shown beside people as supporting evidence and are never matched. Go to person SHALL list the best matches first, then by name. Add relative SHALL keep its relationship-aware ranking. The possible-match index of the Add person dialogs SHALL be rebuilt after any edit to people, places or families in the project.
+Go to person on the Family Tree and choosing an existing person in Add relative SHALL read people through the project's shared person search, matching names and dates the same way as the people pickers. Go to person SHALL list the best matches first, then by name. Add relative SHALL keep its relationship-aware ranking. The possible-match index of the Add person dialogs SHALL be rebuilt after any edit to people, places or families in the project.
 
 #### Scenario: Rename a person
 - **WHEN** a person is renamed or given a new date and Add person is opened again
@@ -54,4 +54,4 @@ Go to person on the Family Tree and choosing an existing person in Add relative 
 
 #### Scenario: Type a place in Go to person
 - **WHEN** a user types part of a birth or death place, such as "paw" for Pawford, in Go to person
-- **THEN** only people whose names contain the words are listed
+- **THEN** only people whose names contain the words are listed; places stay beside each person as supporting evidence and are never matched
