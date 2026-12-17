@@ -73,7 +73,10 @@
       "files": "Связанные файлы",
       "notes": "Связанные заметки",
       "sources": "Связанные источники",
-      "places": "Связанные места"
+      "places": "Связанные места",
+      "people": "Связанные люди",
+      "albums": "Альбомы фотографий",
+      "collections": "Коллекции заметки"
     },
     "actions": {
       "photosAdd": "Добавить фотографии",
@@ -120,6 +123,20 @@
       "albumsRemove_few": "Убрать из {{count}} альбомов",
       "albumsRemove_many": "Убрать из {{count}} альбомов",
       "albumsRemove_other": "Убрать из {{count}} альбома"
+    },
+    "alreadyAdded": "Уже добавлено",
+    "partlyAdded": "Добавлено частично",
+    "suggested": "Предлагаемые",
+    "linkedHeading": {
+      "people": "Связанные люди · {{count}}",
+      "photos": "Связанные фотографии · {{count}}",
+      "files": "Связанные файлы · {{count}}",
+      "notes": "Связанные заметки · {{count}}",
+      "sources": "Связанные источники · {{count}}",
+      "places": "Связанные места · {{count}}",
+      "albums": "Уже в альбомах · {{count}}",
+      "collections": "Уже в коллекциях · {{count}}",
+      "choice": "Текущий выбор"
     }
   },
   "links": {

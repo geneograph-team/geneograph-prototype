@@ -376,6 +376,8 @@
 .rp-record.is-already-added .rp-record-select { cursor:default; }
 .rp-uploaded-heading { font-size:14px; margin:0 0 12px; }
 .rp-uploaded-group { flex:none; padding-bottom:24px; margin-bottom:24px; border-bottom:1px solid var(--border-default); }
+.rp-group { flex:none; }
+.rp-group .rp-view-heading:first-child { margin-top:8px; }
 .rp-note-preview,.rp-source-preview { width:100%; min-width:0; margin:0; padding:12px 0 24px; }
 .rp-note-preview>h3,.rp-source-preview h3 { margin:0 0 20px; font-size:18px; line-height:1.4; }
 .rp-note-prose { font-size:14px; line-height:1.65; overflow-wrap:anywhere; }

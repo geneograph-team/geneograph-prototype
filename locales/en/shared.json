@@ -69,7 +69,10 @@
       "files": "Manage files",
       "notes": "Manage notes",
       "sources": "Manage sources",
-      "places": "Manage places"
+      "places": "Manage places",
+      "people": "Manage people",
+      "albums": "Manage albums",
+      "collections": "Manage collections"
     },
     "actions": {
       "photosAdd": "Add photos",
@@ -108,6 +111,20 @@
       "albumsAdd_other": "Add to {{count}} albums",
       "albumsRemove_one": "Remove from {{count}} album",
       "albumsRemove_other": "Remove from {{count}} albums"
+    },
+    "alreadyAdded": "Already added",
+    "partlyAdded": "Partly added",
+    "suggested": "Suggested",
+    "linkedHeading": {
+      "people": "Linked people · {{count}}",
+      "photos": "Linked photos · {{count}}",
+      "files": "Linked files · {{count}}",
+      "notes": "Linked notes · {{count}}",
+      "sources": "Linked sources · {{count}}",
+      "places": "Linked places · {{count}}",
+      "albums": "Already in · {{count}}",
+      "collections": "Already in · {{count}}",
+      "choice": "Current choice"
     }
   },
   "links": {
