@@ -65,20 +65,21 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
           <section class="media-viewer-view" aria-label="${escapeHtml(mediaViewerText('image'))}">
             <div class="media-viewer-tools" role="toolbar" aria-label="${escapeHtml(mediaViewerText('imageTools'))}">
               <button class="button secondary" type="button" data-mv-pan title="${escapeHtml(mediaViewerText('pan'))}">${icon.pan}<span>${escapeHtml(mediaViewerText('pan'))}</span></button>
-              <button class="button secondary" type="button" data-mv-tag title="${escapeHtml(mediaViewerText('tagPerson'))}">${icon.addperson}<span>${escapeHtml(mediaViewerText('tagPerson'))}</span></button>
-              <span class="media-viewer-hint" data-mv-hint aria-live="polite"></span>
               <button class="button secondary" type="button" data-mv-areas title="${escapeHtml(mediaViewerText('areas'))}">${icon.eye}<span>${escapeHtml(mediaViewerText('areas'))}</span></button>
             </div>
             <div class="media-viewer-stage" data-mv-stage tabindex="-1">
               <div class="media-viewer-plane" data-mv-plane><img alt="" draggable="false"><div class="media-viewer-regions" data-mv-regions></div></div>
               <p class="media-viewer-image-error" data-mv-error role="alert" hidden>${escapeHtml(mediaViewerText('imageError'))}</p>
             </div>
-            <div class="media-viewer-zoom" role="toolbar" aria-label="${escapeHtml(mediaViewerText('zoom'))}">
+            <div class="media-viewer-zoom">
+              <span class="media-viewer-hint" data-mv-hint aria-live="polite"></span>
+              <div class="media-viewer-zoom-tools" role="toolbar" aria-label="${escapeHtml(mediaViewerText('zoom'))}">
               <button class="button ghost icon-button" type="button" data-mv-zoom="out" aria-label="${escapeHtml(mediaViewerText('zoomOut'))}" title="${escapeHtml(mediaViewerText('zoomOut'))}">${icon.zoomOut}</button>
               <output data-mv-percent>100%</output>
               <button class="button ghost icon-button" type="button" data-mv-zoom="in" aria-label="${escapeHtml(mediaViewerText('zoomIn'))}" title="${escapeHtml(mediaViewerText('zoomIn'))}">${icon.zoomIn}</button>
               <button class="button ghost" type="button" data-mv-zoom="fit" title="${escapeHtml(mediaViewerText('fit'))}">${icon.imageFit}<span>${escapeHtml(mediaViewerText('fit'))}</span></button>
               <button class="button ghost" type="button" data-mv-zoom="width" title="${escapeHtml(mediaViewerText('fitWidth'))}">${icon.imageFitWidth}<span>${escapeHtml(mediaViewerText('fitWidth'))}</span></button>
+              </div>
             </div>
           </section>
           <aside class="media-viewer-side">
@@ -165,11 +166,8 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
     const renderTools = () => {
         const tagging = session.tool === 'tag';
         const pan = modal.querySelector('[data-mv-pan]');
-        const tag = modal.querySelector('[data-mv-tag]');
         const areas = modal.querySelector('[data-mv-areas]');
         pan.setAttribute('aria-pressed', String(!tagging && !session.editingArea));
-        tag.setAttribute('aria-pressed', String(tagging));
-        tag.disabled = session.imageError || session.tab !== 'people' || flowLocked();
         areas.setAttribute('aria-pressed', String(mediaViewerShowAreas));
         const areasIcon = mediaViewerShowAreas ? 'eye' : 'eyeOff';
         if (areas.dataset.icon !== areasIcon) { areas.querySelector('svg')?.remove(); areas.insertAdjacentHTML('afterbegin', icon[areasIcon]); areas.dataset.icon = areasIcon; }
@@ -812,7 +810,6 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         else if ('mvNext' in data) showItem(session.index + 1);
         else if ('mvIndex' in data) showItem(Number(data.mvIndex));
         else if ('mvPan' in data) { if (session.tool === 'tag' || session.editingArea) { markPerson(''); if (session.step === 'who') cancelFlow(); else { session.tool = 'pan'; renderPanel(); } } }
-        else if ('mvTag' in data) session.tool === 'tag' ? cancelFlow() : startTagging();
         else if ('mvAreas' in data) { mediaViewerShowAreas = !mediaViewerShowAreas; renderTools(); renderRegions(); }
         else if ('mvZoom' in data)
         {
