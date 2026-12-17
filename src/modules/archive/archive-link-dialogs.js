@@ -595,9 +595,6 @@ function openArchiveSourceEventsModal(
         autoFocusSearch:
           false,
 
-        title:
-          'Add events',
-
         subtitle:
           archiveSourceDisplayTitle(source),
 

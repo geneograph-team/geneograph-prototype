@@ -69,7 +69,8 @@
       "places": "Manage places",
       "people": "Manage people",
       "albums": "Manage albums",
-      "collections": "Manage collections"
+      "collections": "Manage collections",
+      "events": "Manage events"
     },
     "actions": {
       "photosAdd": "Add photos",
@@ -297,7 +298,7 @@
     "selectPersonTitle": "Select a person",
     "choosePersonViewEvents": "Choose a Person to view Events that belong to or involve them.",
     "noEventsRecordedFor": "No events recorded for {{name}}",
-    "noEventsCreateHint": "Events must be created from this Person’s profile before they can be linked to the Note.",
+    "noEventsCreateHint": "Events must be created from this person’s profile before they can be linked.",
     "personEventCount_one": "{{count}} event",
     "personEventCount_other": "{{count}} events",
     "personMatchingEventCount_one": "{{count}} matching event",
@@ -309,7 +310,9 @@
     "addFiles": "Add files",
     "addPhotosToNote": "Add photos to note",
     "photosNoteDescription": "Selected and uploaded photos will be linked to {{title}}.",
-    "thisNoteOwner": "this note"
+    "thisNoteOwner": "this note",
+    "linkedEvents": "Linked events",
+    "linkedCount": "{{count}} linked"
   },
   "nameAffixes": {
     "prefixPlaceholder": "e.g. Dr., Sir, Lady",

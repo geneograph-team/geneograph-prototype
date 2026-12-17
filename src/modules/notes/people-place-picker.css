@@ -63,7 +63,7 @@
     display: grid;
 
     grid-template-rows:
-        auto auto minmax(0, 1fr);
+        auto minmax(0, 1fr);
 
     gap: var(--space-3);
 
@@ -75,40 +75,7 @@
 }
 
 .notes-event-search-field {
-    min-width: 0;
-}
-
-.notes-event-search-field .search-input input {
-    padding: 0;
-    text-align: left;
-}
-
-.notes-event-person-results-head {
-    min-width: 0;
-
-    display: flex;
-    align-items: center;
-    justify-content:
-        space-between;
-    gap: var(--space-3);
-}
-
-.notes-event-person-results-head strong {
-    color:
-        var(--text-secondary);
-
-    font-size: 13px;
-    font-weight: 850;
-}
-
-.notes-event-person-results-head span {
-    color:
-        var(--text-tertiary);
-
-    font-size: 12px;
-    font-weight: 750;
-
-    white-space: nowrap;
+    width: 100%;
 }
 
 .notes-event-person-results {
@@ -290,6 +257,33 @@
     --person-avatar-width: 48px;
     --person-avatar-radius: 10px;
     --person-avatar-font-size: 13px;
+}
+
+/* The "Linked events" entry and its header use a link icon in place of an avatar. */
+.notes-event-linked-icon {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: var(--surface-selected);
+    color: var(--text-secondary);
+}
+
+.notes-event-active-avatar.notes-event-linked-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+}
+
+.notes-event-linked-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.notes-event-result-owners {
+    color: var(--text-primary);
+    font-weight: 600;
 }
 
 .notes-event-active-copy {

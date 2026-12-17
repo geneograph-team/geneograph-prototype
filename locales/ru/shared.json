@@ -73,7 +73,8 @@
       "places": "Связанные места",
       "people": "Связанные люди",
       "albums": "Альбомы фотографий",
-      "collections": "Коллекции заметки"
+      "collections": "Коллекции заметки",
+      "events": "Связанные события"
     },
     "actions": {
       "photosAdd": "Добавить фотографии",
@@ -333,7 +334,7 @@
     "selectPersonTitle": "Выберите человека",
     "choosePersonViewEvents": "Выберите человека, чтобы просмотреть события с его участием.",
     "noEventsRecordedFor": "Нет записанных событий для: {{name}}",
-    "noEventsCreateHint": "События нужно создать в профиле этого человека, прежде чем связывать их с заметкой.",
+    "noEventsCreateHint": "События нужно создать в профиле этого человека, прежде чем связывать их.",
     "personEventCount_one": "{{count}} событие",
     "personEventCount_few": "{{count}} события",
     "personEventCount_many": "{{count}} событий",
@@ -353,7 +354,9 @@
     "addFiles": "Добавить файлы",
     "addPhotosToNote": "Добавить фотографии в заметку",
     "photosNoteDescription": "Выбранные и загруженные фотографии будут связаны с заметкой «{{title}}».",
-    "thisNoteOwner": "эта заметка"
+    "thisNoteOwner": "эта заметка",
+    "linkedEvents": "Связанные события",
+    "linkedCount": "связано: {{count}}"
   },
   "nameAffixes": {
     "prefixPlaceholder": "Например, д-р, сэр, леди",
