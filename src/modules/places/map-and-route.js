@@ -284,7 +284,7 @@ function mountPlacesMap(places)
         && placesMapRuntime.status === 'loading')
     {
         placesMapRuntime.currentPlaces = [...(places || [])];
-        setPlacesMapStatus('map.loadingTitle', 'map.loadingMessage', { list: true });
+        setPlacesMapStatus('map.loadingTitle', 'map.loadingMessage', { list: true, loading: true });
         return;
     }
     destroyPlacesMap({ preserveWaiters: true });
@@ -294,7 +294,7 @@ function mountPlacesMap(places)
     placesMapRuntime.status = 'loading';
     placesMapRuntime.diagnosticTrace = typeof appPerf !== 'undefined' ? appPerf.begin('Places', 'mapInitialize', null, 'asynchronous') : null;
     const requestId = placesMapRuntime.requestId;
-    setPlacesMapStatus('map.loadingTitle', 'map.loadingMessage', { list: true });
+    setPlacesMapStatus('map.loadingTitle', 'map.loadingMessage', { list: true, loading: true });
     placesMapAdapter.load()
         .then(() =>
         {
@@ -429,7 +429,7 @@ function handlePlacesMapThemeChange(event)
     try
     {
         placesMapRuntime.styleLoading = true;
-        setPlacesMapStatus('map.loadingTitle', 'map.loadingMessage', { list: true });
+        setPlacesMapStatus('map.loadingTitle', 'map.loadingMessage', { list: true, loading: true });
         clearTimeout(placesMapRuntime.loadTimeout);
         placesMapRuntime.loadTimeout = setTimeout(() =>
         {

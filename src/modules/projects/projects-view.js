@@ -525,7 +525,6 @@ function renderOpenProjectWithDiagnosticsBody()
               </div>
             </div>
             ${renderOpenProjectBody()}
-            ${state.openSide === 'overview' ? renderProjectGedcomDropzone() : ''}
           </section>
           <aside class="right-column">
             ${renderOpenProjectInsightsCard(project)}
@@ -536,13 +535,6 @@ function renderOpenProjectWithDiagnosticsBody()
     const hero = main.querySelector('.project-hero');
     if (hero?.clientWidth && hero?.clientHeight)
         projectCoverPreviewRatio = hero.clientWidth / hero.clientHeight;
-    const gedcomDropzone = document.getElementById('openDropzone');
-    gedcomDropzone?.addEventListener('dragover', event =>
-    {
-        event.preventDefault();
-        event.dataTransfer.dropEffect = 'none';
-    });
-    gedcomDropzone?.addEventListener('drop', event => event.preventDefault());
     main.querySelectorAll('[data-gedcom-activity-report]').forEach(button =>
         button.addEventListener('click', () => showGedcomImportResult(gedcomImportReports.get(project.id))));
     document.getElementById('deleteProject')?.addEventListener('click', () => openDeleteProjectConfirm(project.id));
@@ -581,16 +573,12 @@ function renderOpenProjectBody()
                 ['Geneograph', icon.whiteboard, 'geneograph'],
                 ['Albums', icon.image, 'albums'],
                 ['Archive', icon.file, 'archive'],
-                ['Notes', icon.note, 'notes']
+                ['Notes', icon.note, 'notes'],
+                ['Places', icon.mapPin, 'places']
             ].map(([moduleName, svg, key]) => `<button class="shortcut-card" type="button" data-shortcut="${moduleName}">${svg}<strong>${escapeHtml(appShellModuleLabel(moduleName))}</strong><span>${escapeHtml(projectsText(`overview.shortcuts.${key}`))}</span></button>`).join('')}
           </div>
         </div>
       `;
-}
-
-function renderProjectGedcomDropzone()
-{
-    return `<div class="dropzone project-gedcom-dropzone" id="openDropzone" aria-disabled="true">${icon.import}<div><strong>${escapeHtml(projectsText('overview.importIntoProject'))}</strong><span>${escapeHtml(projectsText('overview.comingSoon'))}</span></div></div>`;
 }
 
 let projectSettingsDraft = null;

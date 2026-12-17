@@ -16,10 +16,13 @@ function selectedPlaceFromList(list)
 }
 
 // Title and message are places: catalog keys.
-function setPlacesMapStatus(titleKey = '', messageKey = '', { retry = false, list = false, add = false } = {})
+function setPlacesMapStatus(titleKey = '', messageKey = '', { retry = false, list = false, add = false, loading = false } = {})
 {
     const status = document.querySelector('[data-places-map-status]');
     if (!status) return;
+    // A neutral placeholder map fills the panel until the tiles arrive.
+    // The status element survives re-renders that keep the map, so it holds the state.
+    status.classList.toggle('is-loading', loading);
     if (!titleKey && !messageKey)
     {
         status.hidden = true;

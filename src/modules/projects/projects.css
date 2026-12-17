@@ -951,18 +951,6 @@
 }
 
 
-
-
-.project-gedcom-dropzone[aria-disabled="true"] {
-    border-color: var(--border-default);
-    color: var(--text-secondary);
-    cursor: not-allowed;
-}
-
-.project-gedcom-dropzone[aria-disabled="true"] svg {
-    color: var(--text-tertiary);
-}
-
 .project-insight-row .startup-action-copy span {
     padding-right: var(--space-2);
 }

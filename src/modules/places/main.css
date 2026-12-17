@@ -743,6 +743,16 @@
     z-index: 0;
 }
 
+/* Placeholder map while tiles load: a quiet grid, not a blank panel. */
+.places-map-panel:has(.places-map-status.is-loading) {
+    background-color: var(--surface-card-hover);
+    background-image:
+        linear-gradient(var(--border-default) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border-default) 1px, transparent 1px);
+    background-size: 64px 64px;
+    background-position: center;
+}
+
 .places-vector-map .maplibregl-ctrl-attrib {
     background: var(--surface-card);
     color: var(--text-tertiary);

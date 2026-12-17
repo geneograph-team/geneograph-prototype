@@ -2012,7 +2012,7 @@ function renderPlacesMapShell(list)
           </div>
 
           <div
-            class="places-map-status"
+            class="places-map-status is-loading"
             data-places-map-status
             hidden>
           </div>

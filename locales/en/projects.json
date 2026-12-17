@@ -354,10 +354,9 @@
       "geneograph": "Visual research canvases",
       "albums": "Photos and albums",
       "archive": "Files and sources",
-      "notes": "Capture research notes"
-    },
-    "importIntoProject": "Import GEDCOM into this project",
-    "comingSoon": "Coming soon"
+      "notes": "Capture research notes",
+      "places": "Places, maps and journeys"
+    }
   },
   "sync": {
     "title": "Sync status",

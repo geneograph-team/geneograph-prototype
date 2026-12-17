@@ -447,6 +447,12 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     background: transparent;
 }
 
+/* A neutral tile stands in until the photo has loaded (#1002). */
+.albums-thumb:not(:has([data-photo-state="loaded"])),
+.albums-list-thumb [data-photo-state="loading"] {
+    background: var(--surface-card-hover);
+}
+
 .person-photo-control {
     position: relative;
     width: max-content;
