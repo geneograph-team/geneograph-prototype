@@ -129,11 +129,15 @@ function showPersonOriginsOnMap(personId)
 
 function placesOriginsPersonCandidates(projectId = currentProjectId())
 {
-    return getPeople(projectId).filter(person => person && !person.deleted).map(person => ({
-        id: person.id,
-        describe: () => ({ name: peopleDisplayPersonName(person), dates: connectPersonLifeLine(person), avatar: person }),
-        searchFields: () => ({ name: peopleDisplayPersonName(person), dates: connectPersonLifeLine(person), avatar: person })
-    }));
+    const collator = new Intl.Collator(i18nLanguage(), { numeric: true });
+    return getPeople(projectId).filter(person => person && !person.deleted)
+        .map(person => ({ person, name: peopleDisplayPersonName(person) }))
+        .sort((a, b) => collator.compare(a.name, b.name))
+        .map(({ person, name }) => ({
+            id: person.id,
+            describe: () => ({ name, dates: connectPersonLifeLine(person), avatar: person }),
+            searchFields: () => ({ name, dates: connectPersonLifeLine(person), avatar: person })
+        }));
 }
 
 // Legend rows while Origins is on: what the pins and lines mean.
@@ -322,6 +326,7 @@ function bindPlacesOriginsControls(root)
         openSinglePersonPicker({
             subtitle: placesText('origins.focus.pickerSubtitle'),
             candidates: placesOriginsPersonCandidates(projectId),
+            currentId: placesOriginsPersonId(projectId),
             onSelect: id =>
             {
                 if (currentProjectId() !== projectId || !placesOriginsActive()) return;

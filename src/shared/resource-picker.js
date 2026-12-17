@@ -345,7 +345,8 @@ function openResourcePicker(adapter, options = {})
         <footer class="modal-footer"><div class="rp-selection-summary"><button type="button" class="rp-selected" data-rp-action="selected"></button><span data-rp-changes></span></div><div class="rp-footer-actions"><button type="button" class="button secondary" data-rp-action="close">${esc(i18nT('common:actions.cancel'))}</button><button type="button" class="button primary" data-rp-action="save">${esc(adapter.saveLabel || (adapter.addOnly ? title : i18nT('shared:picker.saveChanges')))}</button><button type="button" class="button primary" data-rp-action="preview-transfer" hidden></button><button type="button" class="button secondary" data-rp-action="results" hidden>${esc(i18nT('shared:picker.done'))}</button></div><span class="sr-only" data-rp-live aria-live="polite"></span></footer>
     </section>`);
     const root = modalBackdrop.querySelector('[data-resource-picker]');
-    const sortTrigger = rpEnhanceSortControl(root, '[data-rp-sort]');
+    if (adapter.sortable === false) root.querySelector('[data-rp-sort]').remove();
+    const sortTrigger = adapter.sortable === false ? { updateLabel() {} } : rpEnhanceSortControl(root, '[data-rp-sort]');
     if (!adapter.filters) root.querySelector('[data-rp-action="filters"]').remove();
     if ((adapter.scopes?.({}) || []).length < 2) root.querySelector('[data-rp-action="browse"]')?.remove();
     root.querySelector('[data-rp-action="filters"]')?.setAttribute('aria-haspopup', 'dialog');
@@ -444,7 +445,7 @@ function openResourcePicker(adapter, options = {})
         const uploaded = ['photos', 'files'].includes(adapter.kind) && session.createdIds.has(id);
         const partly = session.partialIds.has(id) && !session.decisions.has(id);
         const unavailable = adapter.unavailable?.(record) || '';
-        return `<article class="rp-record ${alreadyAdded ? 'is-already-added' : selected ? 'is-selected' : ''}"><label class="rp-record-select">${detail.imageHtml ? `<div class="rp-thumbnail">${detail.imageHtml}</div>` : `<span class="rp-record-icon">${detail.icon || icon[adapter.kind.slice(0, -1)] || icon.file || ''}</span>`}<span class="rp-record-copy"><span class="rp-record-title"><strong data-user-content title="${esc(name)}">${esc(name)}</strong>${uploaded ? `<span class="rp-uploaded-marker">${esc(i18nT('shared:picker.uploaded'))}</span>` : ''}${alreadyAdded ? `<span class="rp-already-added-marker">${esc(i18nT('shared:picker.alreadyAdded'))}</span>` : partly ? `<span class="rp-already-added-marker">${esc(i18nT('shared:picker.partlyAdded'))}</span>` : ''}</span>${detail.description ? `<span class="rp-description" data-user-content>${esc(detail.description)}</span>` : ''}${detail.meta ? `<small data-user-content>${esc(detail.meta)}</small>` : ''}${unavailable ? `<small>${esc(unavailable)}</small>` : ''}</span><input type="${choose ? 'radio' : 'checkbox'}" ${choose ? 'name="rp-choice"' : ''} data-rp-check="${esc(id)}" value="${esc(id)}" aria-label="${esc(name)}" ${selected ? 'checked' : ''} ${alreadyAdded || unavailable ? 'disabled' : ''}></label>${adapter.preview ? button(`preview:${id}`, icon.eye || icon.search, i18nT('shared:picker.previewNamed', { name })) : ''}</article>`;
+        return `<article class="rp-record ${alreadyAdded ? 'is-already-added' : selected ? 'is-selected' : unavailable ? 'is-unavailable' : ''}"><label class="rp-record-select">${detail.imageHtml ? `<div class="rp-thumbnail">${detail.imageHtml}</div>` : `<span class="rp-record-icon">${detail.icon || icon[adapter.kind.slice(0, -1)] || icon.file || ''}</span>`}<span class="rp-record-copy"><span class="rp-record-title"><strong data-user-content title="${esc(name)}">${esc(name)}</strong>${uploaded ? `<span class="rp-uploaded-marker">${esc(i18nT('shared:picker.uploaded'))}</span>` : ''}${alreadyAdded ? `<span class="rp-already-added-marker">${esc(i18nT('shared:picker.alreadyAdded'))}</span>` : partly ? `<span class="rp-already-added-marker">${esc(i18nT('shared:picker.partlyAdded'))}</span>` : ''}</span>${detail.description ? `<span class="rp-description" data-user-content>${esc(detail.description)}</span>` : ''}${detail.meta ? `<small data-user-content>${esc(detail.meta)}</small>` : ''}${unavailable ? `<small>${esc(unavailable)}</small>` : ''}</span><input type="${choose ? 'radio' : 'checkbox'}" ${choose ? 'name="rp-choice"' : ''} data-rp-check="${esc(id)}" value="${esc(id)}" aria-label="${esc(name)}" ${selected ? 'checked' : ''} ${alreadyAdded || unavailable ? 'disabled' : ''}></label>${adapter.preview ? button(`preview:${id}`, icon.eye || icon.search, i18nT('shared:picker.previewNamed', { name })) : ''}</article>`;
     };
     const emptyHtml = () =>
     {
@@ -479,6 +480,8 @@ function openResourcePicker(adapter, options = {})
         const names = new Map();
         const nameOf = record => { const id = idOf(record); if (!names.has(id)) names.set(id, adapter.name(record)); return names.get(id); };
         const collator = new Intl.Collator(i18nLanguage(), { numeric: true });
+        // Callers with ranked candidates keep their order; a search still puts better matches first.
+        if (adapter.sortable === false) return scores ? items.sort((a, b) => (scores.get(idOf(b)) || 0) - (scores.get(idOf(a)) || 0)) : items;
         items.sort((a, b) =>
         {
             if (session.sort === 'relevance' && query)
@@ -546,7 +549,7 @@ function openResourcePicker(adapter, options = {})
         if (session.filterOpen) { closeFilters(); return false; }
         if (session.view !== 'results') { switchView('results'); return false; }
         const newSourcePending = adapter.kind === 'sources' && session.createdIds.size > 0;
-        if (!session.getChanges().decisions.length && !newSourcePending) return true;
+        if (choose || (!session.getChanges().decisions.length && !newSourcePending)) return true;
         rpConfirmDiscard({ title: i18nT('shared:picker.discardConnectionTitle'),
             message: newSourcePending
                 ? i18nT('shared:picker.discardNewSourceMessage')
@@ -564,8 +567,11 @@ function openResourcePicker(adapter, options = {})
         const searchField = root.querySelector('[data-rp-search]');
         if (searchField.value !== session.query) searchField.value = session.query;
         const sortField = root.querySelector('[data-rp-sort]');
-        sortField.querySelector('[value="relevance"]').hidden = !session.query.trim();
-        sortField.value = session.sort;
+        if (sortField)
+        {
+            sortField.querySelector('[value="relevance"]').hidden = !session.query.trim();
+            sortField.value = session.sort;
+        }
         sortTrigger.updateLabel();
         const allScopes = scopes();
         const currentScope = allScopes.find(scope => scope.id === session.scopeId) || allScopes[0];
@@ -704,8 +710,11 @@ function openResourcePicker(adapter, options = {})
         if (!session.query.trim()) session.sort = session.browseSort;
         else if (!hadQuery) session.sort = 'relevance';
         const sort = root.querySelector('[data-rp-sort]');
-        sort.querySelector('[value="relevance"]').hidden = !session.query.trim();
-        sort.value = session.sort;
+        if (sort)
+        {
+            sort.querySelector('[value="relevance"]').hidden = !session.query.trim();
+            sort.value = session.sort;
+        }
         session.render();
     });
     root.addEventListener('click', async event =>
@@ -736,8 +745,11 @@ function openResourcePicker(adapter, options = {})
             session.query = '';
             session.sort = session.browseSort;
             root.querySelector('[data-rp-search]').value = '';
-            root.querySelector('[data-rp-sort]').value = session.browseSort;
-            root.querySelector('[data-rp-sort] [value="relevance"]').hidden = true;
+            if (root.querySelector('[data-rp-sort]'))
+            {
+                root.querySelector('[data-rp-sort]').value = session.browseSort;
+                root.querySelector('[data-rp-sort] [value="relevance"]').hidden = true;
+            }
             switchView('results');
             if (reopen) openFilters();
         }

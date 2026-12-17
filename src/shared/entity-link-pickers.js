@@ -1,150 +1,42 @@
-function renderPeoplePickerIdentity(person, name, dates, notice = '')
+/* Choose one person (#986): Places origins and the Sync review's "Link to a different person".
+   Candidates keep the caller's order; each is { id, describe(), searchFields(), unavailable }.
+   Opens over the dialog that is open, if any, and returns to it when closed. */
+function openSinglePersonPicker({ subtitle, candidates, onSelect, currentId = '' })
 {
-    return `${renderPersonAvatar(person, 'photo-people-result-avatar', { element: 'span' })}
-        <span class="photo-people-result-copy"><strong data-user-content>${escapeHtml(name)}</strong><span data-user-content>${escapeHtml(dates)}</span>
-        ${notice ? `<span>${escapeHtml(notice)}</span>` : ''}</span>`;
-}
-
-function elpSharedLabel(value, fallbackKey = '')
-{
-    const map = {
-        'Add people': 'shared:linkModals.addPeople',
-        'Tag person': 'shared:linkModals.tagPerson',
-        'Linked people': 'shared:linkModals.linkedPeople',
-        'People to add': 'shared:linkModals.peopleToAdd',
-        'Save people': 'shared:linkModals.savePeople',
-        'Add events': 'shared:linkModals.addEvents'
-    };
-    if (value && Object.hasOwn(map, value)) return i18nT(map[value]);
-    if (value) return String(value);
-    return fallbackKey ? i18nT(fallbackKey) : '';
-}
-
-function openSinglePersonPicker(options)
-{
-    if (typeof appPerf === 'undefined' || !appPerf.enabled(state.activeModule)) return openSinglePersonPickerWithDiagnosticsBody(options);
-    const trace = appPerf.currentDetailed(state.activeModule);
-    if (!trace) return appPerf.run(state.activeModule, 'picker', () =>
-        appPerf.measure(appPerf.currentDetailed(state.activeModule), 'markup', () => openSinglePersonPickerWithDiagnosticsBody(options)));
-    const result = appPerf.measure(trace, 'markup', () => openSinglePersonPickerWithDiagnosticsBody(options));
-    return result;
-}
-
-const SINGLE_PERSON_PICKER_PAGE_SIZE = 50;
-
-// Opens over the dialog that is open, if any, and returns to it when closed.
-function openSinglePersonPickerWithDiagnosticsBody({ subtitle, candidates, onSelect })
-{
-    openNestedModal(`<div class="modal photo-people-modal notes-people-modal single-person-picker" role="dialog" aria-modal="true"
-        aria-labelledby="singlePersonPickerTitle"><header class="modal-header"><div><h2 id="singlePersonPickerTitle">${escapeHtml(i18nT('shared:linkModals.selectPerson'))}</h2>
-        <p data-user-content>${escapeHtml(subtitle)}</p></div><button type="button" class="close-button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></header>
-        <div class="photo-people-body"><div class="notes-person-search-column">
-            <label class="field photo-people-search-field"><span class="search-input">${icon.search}
-                <input type="search" aria-label="${escapeHtml(i18nT('shared:linkModals.searchByNameDatePlace'))}" autocomplete="off" placeholder="${escapeHtml(i18nT('shared:linkModals.searchByNameDatePlace'))}"></span></label>
-            <section class="photo-people-results-panel"><div class="photo-people-results" data-single-person-results></div>
-            <div class="single-person-pages" data-single-person-pages hidden>
-              <button type="button" class="button secondary" data-single-person-page="-1">${escapeHtml(i18nT('shared:picker.previousPage'))}</button>
-              <span data-single-person-count role="status"></span>
-              <button type="button" class="button secondary" data-single-person-page="1">${escapeHtml(i18nT('shared:picker.nextPage'))}</button>
-            </div></section>
-        </div></div>
-        <footer class="modal-footer"><button type="button" class="button secondary" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
-            <button type="button" class="button primary" data-single-person-select disabled>${escapeHtml(i18nT('shared:linkModals.selectPerson'))}</button></footer></div>`);
-    const dialog = modalBackdrop.querySelector('.single-person-picker');
-
-    const search = dialog.querySelector('input[type="search"]');
-    const results = dialog.querySelector('[data-single-person-results]');
-    const select = dialog.querySelector('[data-single-person-select]');
-    let selected = '', page = 0;
     const ordered = candidates.filter(item => !item.unavailable).concat(candidates.filter(item => item.unavailable));
-    let matches = ordered;
-    const searchable = new Map();
-    let language = state.language;
-    const describe = item => item.describe ? { ...item, ...item.describe() } : item;
-    const updateMatches = trace =>
-    {
-        if (language !== state.language)
+    const byId = new Map(ordered.map(item => [String(item.id), item]));
+    const details = new Map();
+    const detail = item => { if (!details.has(item.id)) details.set(item.id, item.describe ? { ...item, ...item.describe() } : item); return details.get(item.id); };
+    const haystacks = new Map();
+    let chosen = '';
+    return openResourcePicker({
+        kind: 'people', mode: 'choose', sortable: false, projectId: currentProjectId(), subtitle,
+        heading: i18nT('shared:linkModals.selectPerson'), saveLabel: i18nT('shared:linkModals.selectPerson'),
+        existingIds: currentId && byId.has(String(currentId)) ? [String(currentId)] : [],
+        records: () => ordered,
+        scopes: () => [{ id: 'all', label: i18nT('shared:recordPicker.allPeople') }],
+        name: item => detail(item).name,
+        search: query =>
         {
-            language = state.language;
-            searchable.clear();
-        }
-        const tokens = personSearchTokens(search.value);
-        if (trace && tokens.length) appPerf.count(trace, 'recordsScanned', ordered.length);
-        matches = tokens.length ? ordered.filter(item =>
-        {
-            if (!searchable.has(item))
+            const tokens = personSearchTokens(query);
+            const scores = new Map();
+            for (const item of ordered)
             {
-                const detail = item.searchFields ? item.searchFields() : describe(item);
-                searchable.set(item, personSearchHaystack(detail.avatar, [detail.name, detail.dates, detail.searchText]));
+                if (!haystacks.has(item.id))
+                {
+                    const fields = item.searchFields ? item.searchFields() : detail(item);
+                    haystacks.set(item.id, personSearchHaystack(fields.avatar, [fields.name, fields.dates, fields.searchText]));
+                }
+                if (personSearchMatches(tokens, haystacks.get(item.id))) scores.set(String(item.id), 1);
             }
-            return personSearchMatches(tokens, searchable.get(item));
-        }) : ordered;
-        if (trace) appPerf.count(trace, 'recordsMatched', matches.length);
-        if (!matches.some(item => item.id === selected)) selected = '';
-        page = 0;
-    };
-    const pages = dialog.querySelector('[data-single-person-pages]');
-    const [previous, next] = pages.querySelectorAll('[data-single-person-page]');
-    const render = () =>
-    {
-        const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed();
-        const start = page * SINGLE_PERSON_PICKER_PAGE_SIZE;
-        const visible = matches.slice(start, start + SINGLE_PERSON_PICKER_PAGE_SIZE).map(describe);
-        if (trace)
-        {
-            appPerf.count(trace, 'recordsPrepared', visible.length);
-            appPerf.count(trace, 'recordsRendered', visible.length);
-        }
-        select.disabled = !selected;
-        previous.disabled = page === 0;
-        next.disabled = start + visible.length >= matches.length;
-        pages.hidden = matches.length <= SINGLE_PERSON_PICKER_PAGE_SIZE;
-        pages.querySelector('[data-single-person-count]').textContent =
-            `${start + 1}–${start + visible.length} / ${matches.length}`;
-        results.innerHTML = visible.map(item => `<label class="photo-people-result" ${item.unavailable ? 'aria-disabled="true"' : ''}>
-            ${renderPeoplePickerIdentity(item.avatar, item.name, item.dates, item.unavailable)}
-            <input type="radio" name="single-person-choice" value="${escapeHtml(item.id)}" ${item.unavailable ? 'disabled' : ''} ${selected === item.id ? 'checked' : ''}
-                aria-label="${escapeHtml(item.name)}">
-        </label>`).join('') || `<p class="single-person-empty" role="status">${escapeHtml(i18nT('shared:linkModals.noPeopleMatchFilters'))}</p>`;
-    };
-    search.addEventListener('input', event =>
-    {
-        event.stopPropagation();
-        const update = () =>
-        {
-            const trace = appPerf.currentDetailed(state.activeModule);
-            appPerf.measure(trace, 'query', () => updateMatches(trace));
-            appPerf.measure(trace, 'markup', render);
-        };
-        if (typeof appPerf !== 'undefined' && appPerf.enabled(state.activeModule))
-            appPerf.run(state.activeModule, 'query', update);
-        else { updateMatches(null); render(); }
-    });
-    for (const button of [previous, next])
-    {
-        button.addEventListener('click', () =>
-        {
-            page += Number(button.dataset.singlePersonPage);
-            render();
-            (button.disabled ? search : button).focus({ preventScroll: true });
-        });
-    }
-    results.addEventListener('change', event =>
-    {
-        event.stopPropagation();
-        selected = event.target.value;
-        select.disabled = !selected;
-    });
-    select.addEventListener('click', () =>
-    {
-        if (!selected) return;
-        closeModal();
-        if (typeof appPerf !== 'undefined' && appPerf.enabled(state.activeModule))
-            appPerf.run(state.activeModule, 'selection', () => onSelect(selected));
-        else onSelect(selected);
-    });
-    render();
-    search.focus();
+            return scores;
+        },
+        describe: item => ({ title: detail(item).name, description: detail(item).dates || i18nT('shared:linkModals.datesUnknown'),
+            imageHtml: renderPersonAvatar(detail(item).avatar, 'rp-person-avatar', { element: 'span' }) }),
+        unavailable: item => item.unavailable || '',
+        commit: ids => { chosen = ids[0] || ''; return Boolean(chosen && byId.has(chosen) && !byId.get(chosen).unavailable); },
+        afterCommit: () => onSelect(chosen)
+    }, { modalOpener: openNestedModal });
 }
 
 function openNotesPeopleModal()

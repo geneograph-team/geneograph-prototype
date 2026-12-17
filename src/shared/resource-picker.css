@@ -375,6 +375,8 @@
 .rp-uploaded-marker { color:var(--brand-green-400); font-size:11px; font-weight:600; flex:none; }
 .rp-already-added-marker { color:var(--text-secondary); font-size:11px; font-weight:600; flex:none; }
 .rp-record.is-already-added .rp-record-select { cursor:default; }
+.rp-record.is-unavailable .rp-record-select { cursor:default; color:var(--text-secondary); }
+.rp-record.is-unavailable .rp-thumbnail { opacity:.6; }
 .rp-uploaded-heading { font-size:14px; margin:0 0 12px; }
 .rp-uploaded-group { flex:none; padding-bottom:24px; margin-bottom:24px; border-bottom:1px solid var(--border-default); }
 .rp-group { flex:none; }
