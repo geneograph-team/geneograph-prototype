@@ -309,7 +309,7 @@ function geneoReviewPersonOperations(draft, person, plan, includeConnections = t
         if (operation.type === 'fact') return `<li><strong>${escapeHtml(geneoReviewText(operation.source === 'board' ? 'familyTree' : 'onBoard'))}</strong> · ${operation.context ? escapeHtml(operation.context) + ' · ' : ''}${escapeHtml(geneoReviewText(operation.label))}: ${escapeHtml(operation.clear ? geneoReviewText('clearValue') : operation.value)}</li>`;
         if (operation.type === 'boardPerson') return `<li>${escapeHtml(geneoReviewText('addPersonToBoard'))}: ${escapeHtml(personDisplayName(getPerson(operation.treeId)))}</li>`;
         const relation = findRelation(operation.relationId);
-        return `<li><strong>${escapeHtml(geneoReviewText(operation.source === 'board' ? 'familyTree' : 'onBoard'))}</strong> · ${escapeHtml(geneoReviewRelativePhrase(draft, relation, person.id))}${operation.clears?.length ? ` · ${escapeHtml(geneoReviewText('clearValue'))}: ${escapeHtml(operation.clears.map(value => geneoReviewText(value)).join(', '))}` : ''}</li>`;
+        return `<li><strong>${escapeHtml(geneoReviewText(operation.source === 'board' ? 'familyTree' : 'onBoard'))}</strong> · ${escapeHtml(geneoReviewRelativePhrase(draft, relation, person.id))}${operation.canvasOnly ? ` · ${escapeHtml(geneoText('sync.canvasOnly'))}` : ''}${operation.clears?.length ? ` · ${escapeHtml(geneoReviewText('clearValue'))}: ${escapeHtml(operation.clears.map(value => geneoReviewText(value)).join(', '))}` : ''}</li>`;
     }).join('')}</ul>`;
 }
 
@@ -527,6 +527,8 @@ function geneoReviewBulkRelations(draft, person, plan, side)
         const status = plan.statuses.get(relation.id);
         if (status === 'sameRelationship' || !relation.ids.every(linked)) return false;
         if (plan.relationshipFields.has(relation.id)) return true;
+        // Update canvas makes a line drawn only on the canvas canvas-only.
+        if (relation.origin !== 'tree' && side === 'tree') return status === 'notConnectedInTree';
         if (relation.type === 'sibling') return false;
         if (relation.origin === 'tree' ? side !== 'tree' : side !== 'board') return false;
         if (!geneoReviewRelationType(draft, relation, side)) return false;

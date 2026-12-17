@@ -1527,6 +1527,7 @@
     "changesTo": "Изменится на: {{value}}",
     "willAddToCanvas": "Будет добавлено на холст",
     "willAddToTree": "Будет добавлено в древо",
+    "willStayCanvasOnly": "Останется только на холсте",
     "changes_one": "{{count}} изменение",
     "changes_few": "{{count}} изменения",
     "changes_many": "{{count}} изменений",

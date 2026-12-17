@@ -1449,6 +1449,7 @@
     "changesTo": "Will change to {{value}}",
     "willAddToCanvas": "Will be added to canvas",
     "willAddToTree": "Will be added to Family Tree",
+    "willStayCanvasOnly": "Will stay on canvas only",
     "changes_one": "{{count}} change",
     "changes_other": "{{count}} changes",
     "bulkHint": "The buttons above fill every difference that has no choice yet, without replacing a filled value with an empty one. Anything they cannot decide for you, such as a new relative, is marked below: pick it by hand or leave it.",

@@ -336,6 +336,43 @@ function geneoReviewHalfFamily(families, projectId, parents, coupleChildren)
         && (family.childIds || []).length && family.childIds.every(id => coupleChildren.has(id))) || null;
 }
 
+// The canvas lines that become canvas-only when Update canvas is chosen for a
+// relationship drawn only on the canvas, or why they cannot. A line shared by a
+// couple changes only when neither parent is related to the child in the Family
+// Tree or being added there, and a partner line takes its children's lines along.
+function geneoReviewCanvasOnlyLines(draft, relation, diagram, mapping, treeFamiliesByChild)
+{
+    const unavailable = { error: 'theSelectedRelationshipChoiceIsUnavailable' };
+    if (relation.type === 'sibling')
+        return { lines: diagram.connections.filter(connection => connection.id === relation.id && connection.kind === 'family-sibling') };
+    const family = diagram.families.find(item => item.id === relation.familyId);
+    // A partner line made canvas-only earlier in this Apply took this line along.
+    if (!family) return { lines: [] };
+    const personOf = nodeId => diagram.nodes.find(node => node.id === nodeId)?.personId || null;
+    const staysFamily = (parentId, childId) =>
+    {
+        const treeParent = mapping.get(parentId), treeChild = mapping.get(childId);
+        if (!treeParent || !treeChild) return true;
+        if (draft.relationChoices.get(`${family.id}:child:${childId}:parent:${parentId}`) === 'board') return true;
+        return [...(treeFamiliesByChild.get(treeChild) || [])].some(item => geneoReviewFamilyParents(item).includes(treeParent));
+    };
+    if (relation.type === 'partner')
+    {
+        const line = geneoPartnerLine(diagram, family.id);
+        if (!line) return { lines: [] };
+        const children = diagram.connections.filter(connection => connection.kind === 'family-child' && connection.familyId === family.id)
+            .map(connection => personOf(connection.target?.nodeId));
+        if (children.some(childId => family.partnerIds.some(parentId => staysFamily(parentId, childId)))) return unavailable;
+        return { lines: [line] };
+    }
+    const childId = relation.ids.at(-1);
+    const line = diagram.connections.find(connection => connection.kind === 'family-child' && connection.familyId === family.id
+        && personOf(connection.target?.nodeId) === childId);
+    if (!line) return { lines: [] };
+    if (family.partnerIds.some(parentId => parentId !== relation.ids[0] && staysFamily(parentId, childId))) return unavailable;
+    return { lines: [line] };
+}
+
 // Whether Sync will add this canvas parent link to the Family Tree: chosen, or
 // automatic because the child is being created there.
 function geneoReviewAddsParentLink(draft, relation)
@@ -1219,6 +1256,7 @@ function createGeneoTreePreviewProjection(previewBuild)
         projectedBoardFamiliesById,
         projectedBoardNodesByPersonId,
         indexBoardFamilyChild,
+        boardFamiliesByChild,
         boardSiblingsFast,
         appendRecord,
         writableRecord,
@@ -1359,6 +1397,7 @@ function stageGeneoTreePreviewRelations(previewBuild)
         projectedBoardFamiliesById,
         projectedBoardNodesByPersonId,
         indexBoardFamilyChild,
+        boardFamiliesByChild,
         boardSiblingsFast,
         appendRecord,
         writableRecord,
@@ -1698,6 +1737,33 @@ function stageGeneoTreePreviewRelations(previewBuild)
         if (!decision || matches) continue;
         if (ambiguousFamily) { fail('chooseTheParentFamilyToUpdate', relation.ids.at(-1), relation.id); continue; }
         if (!complete) { fail('chooseAFamilyTreeRecordFor', relation.ids.at(-1), relation.id); continue; }
+        // Update canvas for a line drawn only on the canvas: the line stays and
+        // becomes canvas-only, so the Family Tree is left as it is.
+        if (decision === 'tree' && !connectionExists)
+        {
+            const diagram = { ...board.diagram, people: projected['board.people'], nodes: projected['board.nodes'],
+                families: projected['board.families'], connections: projected['board.connections'] };
+            const canvasOnly = geneoReviewCanvasOnlyLines(draft, relation, diagram, result.mapping, projectedFamiliesByChild);
+            if (canvasOnly.error) { fail(canvasOnly.error, relation.ids.at(-1), relation.id); continue; }
+            if (!canvasOnly.lines.length) continue;
+            const familiesBefore = diagram.families.map(family => [family, family.children.map(child => child.personId)]);
+            const converted = geneoConvertLinesToVisual(diagram, canvasOnly.lines);
+            if (converted.error) { fail('theSelectedRelationshipChoiceIsUnavailable', relation.ids.at(-1), relation.id); continue; }
+            for (const plan of converted.plans) read('board.connections', plan.connection.id);
+            for (const id of relation.ids) { read('board.people', id); read('people', result.mapping.get(id)); }
+            projected['board.families'] = diagram.families;
+            for (const [family, childIds] of familiesBefore)
+            {
+                const kept = diagram.families.includes(family);
+                const left = childIds.filter(childId => !kept || !family.children.some(child => child.personId === childId));
+                if (!left.length && kept) continue;
+                read('board.families', family.id);
+                if (!kept) projectedBoardFamiliesById.delete(family.id);
+                for (const childId of left) boardFamiliesByChild.get(childId)?.delete(family);
+            }
+            operation(relation.ids.at(-1), 'relationship', 'familyConnections', { relationId: relation.id, ids: relation.ids, source: 'tree', canvasOnly: true, clears });
+            continue;
+        }
         if (decision !== 'board' || connectionExists)
         { fail('theSelectedRelationshipChoiceIsUnavailable', relation.ids.at(-1), relation.id); continue; }
         for (const id of relation.ids) { read('board.people', id); read('people', result.mapping.get(id)); }

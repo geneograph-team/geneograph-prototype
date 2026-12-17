@@ -75,8 +75,13 @@ function createGeneographSiblingRelationship(firstPersonId, secondPersonId, sour
 
 function rebuildGeneographSiblingFamily(familyId)
 {
-    const diagram = selectedGeneographDiagram();
-    const family = getGeneographFamily(familyId);
+    geneoRebuildSiblingFamily(selectedGeneographDiagram(), familyId);
+}
+
+// The sibling family of a diagram lists exactly the people its sibling lines join.
+function geneoRebuildSiblingFamily(diagram, familyId)
+{
+    const family = diagram?.families.find(item => item.id === familyId);
     if (!diagram || !family) return;
     const siblingConnections = diagram.connections.filter(connection => connection.kind === 'family-sibling' && connection.familyId === familyId);
     if (!siblingConnections.length)
@@ -89,7 +94,8 @@ function rebuildGeneographSiblingFamily(familyId)
     {
         [connection.source?.nodeId, connection.target?.nodeId].forEach(nodeId =>
         {
-            const personId = geneoPersonIdForNode(nodeId);
+            const node = diagram.nodes.find(item => item.id === nodeId);
+            const personId = node?.type === 'person' ? node.personId : null;
             if (personId) personIds.add(personId);
         });
     });
@@ -310,67 +316,86 @@ function commitGeneographConnection(source, target)
     touchGeneographBoard(); return true;
 }
 
-// Turns family lines into visual ones that look the same. A partner line takes
-// the rest of its family with it: a line attached to a visual line is visual.
-// Lines of a couple then start from the middle of the line between the parents.
+// Turns family lines into visual ones that look the same.
 function makeGeneographConnectionsVisual(connections)
 {
     const diagram = selectedGeneographDiagram();
-    const selectedIds = new Set(connections.filter(connection => connection.kind !== 'visual').map(connection => connection.id));
-    if (!diagram || !selectedIds.size) return;
-    const coupleIds = new Set(connections.filter(connection => connection.kind === 'family-partner' && connection.familyId)
-        .map(connection => connection.familyId));
-    const converted = diagram.connections.filter(connection => selectedIds.has(connection.id)
-        || connection.kind !== 'visual' && coupleIds.has(connection.familyId));
+    if (!diagram) return;
     const routes = geneoFamilyChildBusGroups();
-    const visualEnd = reference =>
-    {
-        if (!reference.familyId) return { ...reference };
-        const couple = geneoPartnerConnectionForFamily(reference.familyId);
-        if (couple) return { connectionId: couple.id };
-        const parents = geneoFamilyPartnerNodes(getGeneographFamily(reference.familyId), diagram);
-        return parents.length === 1 ? { nodeId: parents[0].id, port: 'bottom' } : null;
-    };
-    const plans = converted.map(connection =>
-    {
-        const ends = geneoConnectionEnds(connection);
-        return { connection, familyId: connection.familyId, kind: connection.kind, points: geneoConnectionPoints(connection, routes),
-            source: visualEnd(ends.source), target: visualEnd(ends.target) };
-    });
-    if (plans.some(plan => !plan.source || !plan.target)) { geneoToast('makeVisual.needsParent'); return; }
-    if (plans.some(plan => geneoConnectionCandidateExists(plan.source, plan.target, 'visual'))) { geneoToast('connect.exists'); return; }
-    geneoPushHistory();
-    for (const { connection, kind, familyId, source, target } of plans)
-    {
-        Object.assign(connection, { kind: 'visual', familyId: null, source, target });
-        if (kind === 'family-child' && familyId) connection.branchId = familyId;
-        if (diagram.connectionDefaults.arrows !== 'none') connection.style.arrows = 'none';
-        delete connection.showRelationshipDates;
-    }
-    diagram.families = diagram.families.filter(family => !coupleIds.has(family.id));
-    for (const family of diagram.families)
-    {
-        const childIds = new Set(plans.filter(plan => plan.kind === 'family-child' && plan.familyId === family.id)
-            .map(plan => geneoPersonIdForNode(plan.target.nodeId)));
-        if (!childIds.size) continue;
-        diagram.connections.filter(connection => connection.kind === 'family-child' && connection.familyId === family.id)
-            .forEach(connection => childIds.delete(geneoPersonIdForNode(connection.target.nodeId)));
-        family.children = family.children.filter(child => !childIds.has(child.personId));
-    }
-    new Set(plans.filter(plan => plan.kind === 'family-sibling').map(plan => plan.familyId)).forEach(rebuildGeneographSiblingFamily);
+    const result = geneoConvertLinesToVisual(diagram, connections,
+        { measure: connection => geneoConnectionPoints(connection, routes), beforeChange: geneoPushHistory });
+    if (result.error) { geneoToast(result.error); return; }
+    if (!result.plans.length) return;
     // A family line may go around cards where a visual one would not: keep its drawn route.
     const visualRoutes = geneoFamilyChildBusGroups();
-    for (const { connection, points } of plans)
+    for (const { connection, points } of result.plans)
     {
         const drawn = geneoConnectionPoints(connection, visualRoutes);
         if (drawn.length === points.length && drawn.every((point, index) =>
             Math.hypot(point.x - points[index].x, point.y - points[index].y) < 1)) continue;
         connection.route = { mode: 'manual', waypoints: points.slice(1, -1).map(point => ({ ...point })) };
     }
-    const alsoConverted = plans.length - selectedIds.size;
-    if (alsoConverted) geneoToast('makeVisual.attachedToo', { count: alsoConverted });
+    if (result.alsoConverted) geneoToast('makeVisual.attachedToo', { count: result.alsoConverted });
     touchGeneographBoard();
     renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
+}
+
+// Turns family lines of a diagram into visual ones, with no history or drawing, so
+// Sync can do the same on the canvas it is about to save. A partner line takes the
+// rest of its family with it: a line attached to a visual line is visual. Lines of
+// a couple then start from the middle of the line between the parents.
+// `measure` records each line's points before it changes; `beforeChange` runs once
+// the lines are known to convert. Returns the converted lines, or why it cannot.
+function geneoConvertLinesToVisual(diagram, connections, { measure = null, beforeChange = null } = {})
+{
+    const selectedIds = new Set(connections.filter(connection => connection.kind !== 'visual').map(connection => connection.id));
+    if (!selectedIds.size) return { plans: [], alsoConverted: 0 };
+    const coupleIds = new Set(connections.filter(connection => connection.kind === 'family-partner' && connection.familyId)
+        .map(connection => connection.familyId));
+    const converted = diagram.connections.filter(connection => selectedIds.has(connection.id)
+        || connection.kind !== 'visual' && coupleIds.has(connection.familyId));
+    const nodeById = id => diagram.nodes.find(node => node.id === id) || null;
+    const personIdForNode = id => { const node = nodeById(id); return node?.type === 'person' ? node.personId : null; };
+    const visualEnd = reference =>
+    {
+        if (!reference.familyId) return { ...reference };
+        const couple = geneoPartnerLine(diagram, reference.familyId);
+        if (couple) return { connectionId: couple.id };
+        const parents = geneoFamilyPartnerNodes(diagram.families.find(family => family.id === reference.familyId), diagram);
+        return parents.length === 1 ? { nodeId: parents[0].id, port: 'bottom' } : null;
+    };
+    const plans = converted.map(connection =>
+    {
+        const ends = geneoConnectionEnds(connection, nodeById);
+        return { connection, familyId: connection.familyId, kind: connection.kind, points: measure ? measure(connection) : null,
+            source: visualEnd(ends.source), target: visualEnd(ends.target) };
+    });
+    if (plans.some(plan => !plan.source || !plan.target)) return { error: 'makeVisual.needsParent' };
+    const exists = (source, target) => diagram.connections.some(connection => connection.kind === 'visual'
+        && (geneoConnectionReferencesMatch(connection.source, source) && geneoConnectionReferencesMatch(connection.target, target)
+        || geneoConnectionReferencesMatch(connection.source, target) && geneoConnectionReferencesMatch(connection.target, source)));
+    if (plans.some(plan => exists(plan.source, plan.target))) return { error: 'connect.exists' };
+    beforeChange?.();
+    for (const { connection, kind, familyId, source, target } of plans)
+    {
+        Object.assign(connection, { kind: 'visual', familyId: null, source, target });
+        if (kind === 'family-child' && familyId) connection.branchId = familyId;
+        if (diagram.connectionDefaults?.arrows !== 'none') connection.style = { ...connection.style, arrows: 'none' };
+        delete connection.showRelationshipDates;
+    }
+    diagram.families = diagram.families.filter(family => !coupleIds.has(family.id));
+    for (const family of diagram.families)
+    {
+        const childIds = new Set(plans.filter(plan => plan.kind === 'family-child' && plan.familyId === family.id)
+            .map(plan => personIdForNode(plan.target.nodeId)));
+        if (!childIds.size) continue;
+        diagram.connections.filter(connection => connection.kind === 'family-child' && connection.familyId === family.id)
+            .forEach(connection => childIds.delete(personIdForNode(connection.target.nodeId)));
+        family.children = family.children.filter(child => !childIds.has(child.personId));
+    }
+    new Set(plans.filter(plan => plan.kind === 'family-sibling').map(plan => plan.familyId))
+        .forEach(familyId => geneoRebuildSiblingFamily(diagram, familyId));
+    return { plans, alsoConverted: plans.length - selectedIds.size };
 }
 
 function geneoConnectionPersonNodes(connection)

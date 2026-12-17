@@ -78,7 +78,7 @@ A parent, partner or child link between people who are created in the Family Tre
 
 ### Requirement: Sync several objects at once
 
-Select multiple SHALL show tick boxes on the objects to review. With two or more objects ticked, Quick sync SHALL offer Update canvas and Update Family Tree (Update project when places or notes are ticked), and each ticked object SHALL show the same value cards and relationship rows as when it is open alone, with how many of its choices are still open. A value picked on a card SHALL override the bulk side for that field only. The chosen side SHALL fill only the fields of the ticked objects that have no choice yet, and SHALL include a relationship between two linked people when its type is clear. Unlinked objects and choices that need a decision SHALL never be filled. Quick sync, alone or for several objects, SHALL never replace a filled value with an empty one, except the death details of a person whose kept status is not Deceased, and a side that would fill nothing SHALL be unavailable.
+Select multiple SHALL show tick boxes on the objects to review. With two or more objects ticked, Quick sync SHALL offer Update canvas and Update Family Tree (Update project when places or notes are ticked), and each ticked object SHALL show the same value cards and relationship rows as when it is open alone, with how many of its choices are still open. A value picked on a card SHALL override the bulk side for that field only. The chosen side SHALL fill only the fields of the ticked objects that have no choice yet, and SHALL include a relationship between two linked people when its type is clear. Update canvas SHALL keep a relationship line drawn only on the canvas between two linked people as a canvas-only (visual) line in the same place, never delete it and never change the Family Tree for it; a partner line SHALL take its children's lines along, and a line SHALL wait for a decision while the Family Tree relates the child to one of its parents or that link is being added there. Unlinked objects and choices that need a decision SHALL never be filled. Quick sync, alone or for several objects, SHALL never replace a filled value with an empty one, except the death details of a person whose kept status is not Deceased, and a side that would fill nothing SHALL be unavailable.
 
 #### Scenario: An empty value never clears a filled one
 
@@ -100,3 +100,9 @@ Select multiple SHALL show tick boxes on the objects to review. With two or more
 
 - **WHEN** a ticked person is not linked, has two possible matches, or a relationship would need a family or break parentage rules
 - **THEN** it is left for review one by one and nothing is created or linked in bulk
+
+#### Scenario: Update canvas for a line drawn only on the canvas
+
+- **WHEN** two linked people are joined by a parent, partner or sibling line on the canvas that the Family Tree does not have, and a user chooses Update canvas
+- **THEN** the line stays where it is as a canvas-only line, the row reads "Will stay on canvas only", and Apply changes no Family Tree record
+- **AND** a partner line whose child the Family Tree already links to one of the parents is left for review one by one

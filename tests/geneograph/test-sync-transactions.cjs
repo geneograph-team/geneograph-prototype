@@ -33,7 +33,7 @@ const files = [
     'assets/boards/whiskerfield-tree-research', 'seed/seed-boards', 'core/validation', 'core/project-board-validation',
     ...relationshipFiles.files('relationship-editor'), 'modules/people/controls',
     'core/project-read-model', 'shared/project-read-providers', 'modules/geneograph/geneograph-tree-review-model',
-    'modules/geneograph/geneograph-sync-records', 'modules/geneograph/geneograph-tree-import', 'modules/geneograph/geneograph-relationships', 'modules/geneograph/geneograph-canvas-render'
+    'modules/geneograph/geneograph-sync-records', 'modules/geneograph/geneograph-tree-import', 'modules/geneograph/geneograph-relationships', 'modules/geneograph/geneograph-canvas-render', 'modules/geneograph/geneograph-layout', 'modules/geneograph/geneograph-pointer'
 ];
 const sourceDirectory = path.join(__dirname, '../../src');
 const indexHtml = fs.readFileSync(path.join(sourceDirectory, 'index.html'), 'utf8');
@@ -231,6 +231,75 @@ geneoReviewWritePatches(treeSide.board, [{ key: 'sourceLinks', id: linksBefore[0
 for (const restore of journal.reverse()) restore();
 assert.deepEqual(sampleData.sourceLinks, linksBefore);
 assert.equal(sampleData.sourceLinks[0], linksBefore[0]);
+
+{
+    // Update canvas for a line drawn only on the canvas keeps the line as a
+    // canvas-only one, and leaves the Family Tree as it is.
+    const canvasOnly = fixture(false, 'canvas-only');
+    const canvasOnlyChild = { ...structuredClone(canonicalTemplate), id: 'sync-test-canvas-only-child' };
+    sampleData.people.push(canvasOnlyChild);
+    canvasOnly.child.treePersonId = canvasOnlyChild.id;
+    const [parentNode, childNode] = canvasOnly.board.diagram.nodes;
+    const boardFamily = canvasOnly.board.diagram.families[0];
+    canvasOnly.board.diagram.connections.push({ id: 'sync-test-child-line', kind: 'family-child', familyId: boardFamily.id,
+        source: { nodeId: parentNode.id, port: 'bottom' }, target: { nodeId: childNode.id, port: 'top' },
+        visible: true, style: {}, route: { mode: 'auto', waypoints: [] } });
+    invalidateProjectReadModel('p1', ['people']);
+    draft = geneoTreeImportDraft = geneoReviewDraft(canvasOnly.board, canvasOnly.child.id);
+    const drawnId = boardFamily.id + ':child:' + canvasOnly.child.id + ':parent:' + canvasOnly.parent.id;
+    assert.equal(geneoTreeImportPreview(draft).statuses.get(drawnId), 'notConnectedInTree');
+    const canvasOnlyBefore = snapshot();
+    const filled = geneoReviewFillSide(draft, ['person:' + canvasOnly.child.id], 'tree');
+    assert.ok(filled.some(item => item.kind === 'relation' && item.id === drawnId), 'Update canvas picks the line drawn only on the canvas');
+    const kept = geneoTreeImportPreview(draft);
+    assert.equal(kept.error, '');
+    assert.ok(!kept.patches.some(patch => !patch.key.startsWith('board.')), 'the Family Tree does not change');
+    const lineAfter = kept.patches.find(patch => patch.key === 'board.connections').after;
+    assert.deepEqual(JSON.parse(serialize([lineAfter.kind, lineAfter.familyId, lineAfter.source, lineAfter.branchId])),
+        ['visual', null, { nodeId: parentNode.id, port: 'bottom' }, boardFamily.id], 'the line stays where it was, as a visual line');
+    assert.equal(kept.patches.find(patch => patch.key === 'board.families').after.children.length, 0);
+    assert.ok(kept.operations.some(operation => operation.relationId === drawnId && operation.canvasOnly && operation.source === 'tree'));
+    assert.equal(snapshot(), canvasOnlyBefore, 'Preview changed live data');
+    assert.equal(geneoTreeImportCommit(), true);
+    assert.equal(canvasOnly.board.diagram.connections.find(item => item.id === 'sync-test-child-line').kind, 'visual');
+    assert.equal(sampleData.families.some(family => family.childIds?.includes(canvasOnlyChild.id)), false);
+
+    // A line the Family Tree still has for another parent waits for a decision.
+    const couple = fixture(false, 'canvas-only-couple');
+    const coupleChild = { ...structuredClone(canonicalTemplate), id: 'sync-test-couple-child' };
+    const otherParent = { ...structuredClone(canonicalTemplate), id: 'sync-test-other-parent' };
+    sampleData.people.push(coupleChild, otherParent);
+    couple.child.treePersonId = coupleChild.id;
+    const secondParent = { ...structuredClone(couple.parent), id: 'sync-test-board-other', treePersonId: otherParent.id };
+    const secondNode = { ...structuredClone(couple.board.diagram.nodes[0]), id: 'sync-test-other-node', personId: secondParent.id, x: couple.board.diagram.nodes[0].x + 400 };
+    couple.board.diagram.people.push(secondParent);
+    couple.board.diagram.nodes.push(secondNode);
+    const coupleFamily = couple.board.diagram.families[0];
+    coupleFamily.partnerIds.push(secondParent.id);
+    couple.board.diagram.connections.push(
+        { id: 'sync-test-couple-line', kind: 'family-partner', familyId: coupleFamily.id, source: { nodeId: couple.board.diagram.nodes[0].id, port: 'right' },
+            target: { nodeId: secondNode.id, port: 'left' }, visible: true, style: {}, route: { mode: 'auto', waypoints: [] } },
+        { id: 'sync-test-couple-child-line', kind: 'family-child', familyId: coupleFamily.id, source: { familyId: coupleFamily.id, port: 'bottom' },
+            target: { nodeId: couple.board.diagram.nodes[1].id, port: 'top' }, visible: true, style: {}, route: { mode: 'auto', waypoints: [] } });
+    sampleData.families.push(geneoReviewNewFamily('sync-test-other-family', 'p1', [otherParent.id]));
+    sampleData.families.at(-1).childIds = [coupleChild.id];
+    invalidateProjectReadModel('p1', ['people', 'families']);
+    draft = geneoTreeImportDraft = geneoReviewDraft(couple.board, couple.child.id);
+    draft.relationChoices.set(coupleFamily.id + ':partner', 'tree');
+    let waiting = geneoTreeImportPreview(draft);
+    assert.ok(waiting.errors.some(error => error.relationId === coupleFamily.id + ':partner'), 'the partner line would take a Family Tree child line along');
+    sampleData.families.pop();
+    invalidateProjectReadModel('p1', ['families']);
+    draft = geneoTreeImportDraft = geneoReviewDraft(couple.board, couple.child.id);
+    draft.relationChoices.set(coupleFamily.id + ':partner', 'tree');
+    waiting = geneoTreeImportPreview(draft);
+    assert.equal(waiting.error, '');
+    const lines = waiting.patches.filter(patch => patch.key === 'board.connections').map(patch => patch.after);
+    assert.equal(serialize(lines.map(line => line.kind)), serialize(['visual', 'visual']), 'the partner line takes its child line along');
+    assert.deepEqual(JSON.parse(serialize(lines.find(line => line.id === 'sync-test-couple-child-line').source)), { connectionId: 'sync-test-couple-line' });
+    assert.equal(waiting.patches.find(patch => patch.key === 'board.families').after, null);
+    closeModal();
+}
 
 `, context);
 // Board copies of sample Tree people follow the Tree person's localized name
