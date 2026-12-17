@@ -137,7 +137,7 @@ body.archive-image-expanded:not(.mobile-details-open) .archive-image-shell > :is
 }
 .archive-tag-dock .media-viewer-body { display: contents; }
 .archive-tag-dock .media-viewer-bar { height: 48px; padding-block: 4px; }
-.archive-tag-dock .media-viewer-hint { overflow: hidden; max-height: 40px; }
+.archive-tag-dock .media-viewer-hint { max-width: none; flex: 1 1 auto; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .archive-tag-dock :is(.media-viewer-header, .media-viewer-strip, .media-viewer-tabs, .media-viewer-caption) { display: none; }
 /* Until its own copy is decoded, the docked viewer lets the Archive image show through. */
 .archive-tag-dock .media-viewer-view:has(> .media-viewer-stage > [data-mv-plane][hidden]) { background: transparent; }

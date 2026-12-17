@@ -192,22 +192,21 @@
 
 .media-viewer-bar {
     min-width: 0;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    display: flex;
+    justify-content: space-between;
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-2) var(--space-3);
     border-top: 1px solid var(--border-default);
 }
 
-.media-viewer-tools {
+.media-viewer-zoom-group {
     flex: 0 0 auto;
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
 }
 
-.media-viewer-tools .button,
 .media-viewer-bar .button {
     min-height: 36px;
     flex: 0 0 auto;
@@ -218,22 +217,23 @@
     letter-spacing: 0;
 }
 
-.media-viewer-tools .button[aria-pressed="true"] {
+.media-viewer-bar .button[aria-pressed="true"] {
     border-color: var(--brand-green-600);
     background: var(--surface-selected);
     color: var(--text-on-selected);
 }
 
-.media-viewer-tools .button:disabled {
+.media-viewer-bar .button:disabled {
     cursor: not-allowed;
     opacity: .5;
 }
 
 .media-viewer-hint {
     min-width: 0;
-    text-align: center;
+    max-width: 50%;
+    flex: 0 1 auto;
     overflow: hidden;
-    color: var(--text-secondary);
+    color: var(--text-tertiary);
     font-size: 13px;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -851,7 +851,7 @@
 }
 
 @media (max-width: 600px) {
-    .media-viewer-tools .button span {
+    .media-viewer-bar .button span {
         position: absolute;
         width: 1px;
         height: 1px;

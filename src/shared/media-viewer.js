@@ -67,16 +67,15 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
               <div class="media-viewer-plane" data-mv-plane><img alt="" draggable="false"><div class="media-viewer-regions" data-mv-regions></div></div>
               <p class="media-viewer-image-error" data-mv-error role="alert" hidden>${escapeHtml(mediaViewerText('imageError'))}</p>
             </div>
-            <div class="media-viewer-bar">
-              <div class="media-viewer-tools" role="toolbar" aria-label="${escapeHtml(mediaViewerText('imageTools'))}">
-                <button class="button secondary" type="button" data-mv-pan title="${escapeHtml(mediaViewerText('pan'))}">${icon.pan}<span>${escapeHtml(mediaViewerText('pan'))}</span></button>
+            <div class="media-viewer-bar" role="toolbar" aria-label="${escapeHtml(mediaViewerText('imageTools'))}">
+              <button class="button secondary" type="button" data-mv-pan title="${escapeHtml(mediaViewerText('pan'))}">${icon.pan}<span>${escapeHtml(mediaViewerText('pan'))}</span></button>
+              <div class="media-viewer-zoom-group">
                 <button class="button ghost icon-button" type="button" data-mv-zoom="out" aria-label="${escapeHtml(mediaViewerText('zoomOut'))}" title="${escapeHtml(mediaViewerText('zoomOut'))}">${icon.zoomOut}</button>
                 <output data-mv-percent>100%</output>
                 <button class="button ghost icon-button" type="button" data-mv-zoom="in" aria-label="${escapeHtml(mediaViewerText('zoomIn'))}" title="${escapeHtml(mediaViewerText('zoomIn'))}">${icon.zoomIn}</button>
-                <button class="button ghost" type="button" data-mv-zoom="fit" title="${escapeHtml(mediaViewerText('fit'))}">${icon.imageFit}<span>${escapeHtml(mediaViewerText('fit'))}</span></button>
-                <button class="button ghost" type="button" data-mv-zoom="width" title="${escapeHtml(mediaViewerText('fitWidth'))}">${icon.imageFitWidth}<span>${escapeHtml(mediaViewerText('fitWidth'))}</span></button>
               </div>
-              <span class="media-viewer-hint" data-mv-hint aria-live="polite"></span>
+              <button class="button ghost" type="button" data-mv-zoom="fit" title="${escapeHtml(mediaViewerText('fit'))}">${icon.imageFit}<span>${escapeHtml(mediaViewerText('fit'))}</span></button>
+              <button class="button ghost" type="button" data-mv-zoom="width" title="${escapeHtml(mediaViewerText('fitWidth'))}">${icon.imageFitWidth}<span>${escapeHtml(mediaViewerText('fitWidth'))}</span></button>
               <button class="button secondary" type="button" data-mv-areas title="${escapeHtml(mediaViewerText('areas'))}">${icon.eye}<span>${escapeHtml(mediaViewerText('areas'))}</span></button>
             </div>
           </section>
@@ -90,6 +89,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         </div>
         <div class="modal-footer media-viewer-footer">
           <p class="media-viewer-caption" data-mv-caption data-user-content></p>
+          <span class="media-viewer-hint" data-mv-hint aria-live="polite"></span>
           <span class="media-viewer-status" data-mv-status role="status"></span>
           <button class="button primary" type="button" data-close>${escapeHtml(mediaViewerText('done'))}</button>
         </div>
