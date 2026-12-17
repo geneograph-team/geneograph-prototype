@@ -136,7 +136,7 @@ function albumTagCandidateResults(photo, selectedIds, archiveMode, query)
 {
     const ranked = rankAlbumTagCandidates(photo, selectedIds, archiveMode, query);
     prepareProjectPersonSearch(photo.projectId);
-    return { shown: ranked.slice(0, query.trim() ? 50 : 20), total: ranked.length };
+    return { shown: ranked.slice(0, query.trim() ? 10 : 8), total: ranked.length };
 }
 
 function bindPersonPhotoUnlinkButtons(

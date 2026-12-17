@@ -68,14 +68,16 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
               <p class="media-viewer-image-error" data-mv-error role="alert" hidden>${escapeHtml(mediaViewerText('imageError'))}</p>
             </div>
             <div class="media-viewer-bar" role="toolbar" aria-label="${escapeHtml(mediaViewerText('imageTools'))}">
-              <button class="button secondary" type="button" data-mv-pan title="${escapeHtml(mediaViewerText('pan'))}">${icon.pan}<span>${escapeHtml(mediaViewerText('pan'))}</span></button>
+              <div class="media-viewer-bar-start">
+                <button class="button secondary" type="button" data-mv-pan title="${escapeHtml(mediaViewerText('pan'))}">${icon.pan}<span>${escapeHtml(mediaViewerText('pan'))}</span></button>
+                <button class="button ghost" type="button" data-mv-zoom="fit" title="${escapeHtml(mediaViewerText('fit'))}">${icon.imageFit}<span>${escapeHtml(mediaViewerText('fit'))}</span></button>
+                <button class="button ghost" type="button" data-mv-zoom="width" title="${escapeHtml(mediaViewerText('fitWidth'))}">${icon.imageFitWidth}<span>${escapeHtml(mediaViewerText('fitWidth'))}</span></button>
+              </div>
               <div class="media-viewer-zoom-group">
                 <button class="button ghost icon-button" type="button" data-mv-zoom="out" aria-label="${escapeHtml(mediaViewerText('zoomOut'))}" title="${escapeHtml(mediaViewerText('zoomOut'))}">${icon.zoomOut}</button>
                 <output data-mv-percent>100%</output>
                 <button class="button ghost icon-button" type="button" data-mv-zoom="in" aria-label="${escapeHtml(mediaViewerText('zoomIn'))}" title="${escapeHtml(mediaViewerText('zoomIn'))}">${icon.zoomIn}</button>
               </div>
-              <button class="button ghost" type="button" data-mv-zoom="fit" title="${escapeHtml(mediaViewerText('fit'))}">${icon.imageFit}<span>${escapeHtml(mediaViewerText('fit'))}</span></button>
-              <button class="button ghost" type="button" data-mv-zoom="width" title="${escapeHtml(mediaViewerText('fitWidth'))}">${icon.imageFitWidth}<span>${escapeHtml(mediaViewerText('fitWidth'))}</span></button>
               <button class="button secondary" type="button" data-mv-areas title="${escapeHtml(mediaViewerText('areas'))}">${icon.eye}<span>${escapeHtml(mediaViewerText('areas'))}</span></button>
             </div>
           </section>
@@ -88,10 +90,9 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
           </aside>
         </div>
         <div class="modal-footer media-viewer-footer">
-          <p class="media-viewer-caption" data-mv-caption data-user-content></p>
-          <span class="media-viewer-hint" data-mv-hint aria-live="polite"></span>
+          <div class="media-viewer-footer-text"><p class="media-viewer-caption" data-mv-caption data-user-content></p><span class="media-viewer-hint" data-mv-hint aria-live="polite"></span></div>
           <span class="media-viewer-status" data-mv-status role="status"></span>
-          <button class="button primary" type="button" data-close>${escapeHtml(mediaViewerText('done'))}</button>
+          <div class="media-viewer-actions" data-mv-actions></div>
         </div>
       </div>`);
 
@@ -188,6 +189,21 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         const dirty = session.textDrafts.has(item().id) && session.textDrafts.get(item().id) !== item().text.read();
         modal.querySelector('[data-mv-status]').textContent = dirty ? mediaViewerText('unsaved') : session.status;
         modal.querySelector('[data-mv-caption]').textContent = item().caption() || '';
+        renderActions();
+    };
+    // The footer holds the step's own actions; Done shows only outside a tagging step.
+    const renderActions = () => {
+        const host = modal.querySelector('[data-mv-actions]');
+        const button = (kind, attr, label, disabled = false) => `<button class="button ${kind}" type="button" ${attr}${disabled ? ' disabled' : ''}>${escapeHtml(label)}</button>`;
+        const step = session.tab === 'people' ? session.step : 'list';
+        const link = session.link;
+        const markup = step === 'who' ? button('secondary', 'data-mv-cancel', mediaViewerText('cancelTagging'))
+            : step === 'new' ? button('secondary', 'data-mv-back', mediaViewerText('cancelCreation')) + button('primary', 'data-mv-create-person', mediaViewerText('createAndTag'))
+            : step === 'link' && link ? button('secondary', 'data-mv-skip', mediaViewerText(session.createdId === link.personId ? 'skipForNow' : 'notNow'))
+                + button('primary', 'data-mv-link', link.relationshipType ? mediaViewerText('linkAs.' + link.relationshipType) : mediaViewerText('link'), !session.linkValid)
+            : button('primary', 'data-close', mediaViewerText('done'));
+        modal.dataset.mvStep = step;
+        if (host.innerHTML !== markup) host.innerHTML = markup;
     };
 
     const renderHeader = () => {
@@ -204,7 +220,6 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
             tab.tabIndex = tab.dataset.mvTab === session.tab ? 0 : -1;
             tab.disabled = flowLocked() && tab.dataset.mvTab !== session.tab;
         });
-        modal.classList.toggle('is-wide', session.tab === 'text' || flowLocked());
         modal.classList.toggle('has-strip', total > 1);
         renderStrip();
     };
@@ -302,12 +317,11 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
     const searchField = (id, label, value) => `<div class="search-input app-search-field media-viewer-search">${icon.search}<input id="${id}" type="search" value="${escapeHtml(value)}" aria-label="${escapeHtml(label)}" placeholder="${escapeHtml(mediaViewerText('searchPlaceholder'))}" autocomplete="off"></div>`;
 
     const renderWho = () => {
-        panel.innerHTML = `<div class="media-viewer-panel-title"><h3>${escapeHtml(mediaViewerText(session.draft ? 'whoIsThis' : 'tagAPerson'))}</h3><p>${escapeHtml(mediaViewerText(session.draft ? 'whoHintArea' : 'whoHint'))}</p></div>
-            ${searchField('mediaViewerSearch', mediaViewerText('searchPeople'), session.query)}
-            <button class="button primary media-viewer-wide-button" type="button" data-mv-create>${icon.addperson}<span>${escapeHtml(mediaViewerText('createPerson'))}</span></button>
+        const create = mediaViewerText('createPerson');
+        panel.innerHTML = `<div class="media-viewer-panel-title"><h3>${escapeHtml(mediaViewerText(session.draft ? 'whoIsThis' : 'tagAPerson'))}</h3></div>
+            <div class="media-viewer-search-row">${searchField('mediaViewerSearch', mediaViewerText('searchPeople'), session.query)}<button class="button primary icon-button media-viewer-create" type="button" data-mv-create aria-label="${escapeHtml(create)}" title="${escapeHtml(create)}">${icon.addperson}</button></div>
             <div class="media-viewer-results-head"><strong data-mv-candidates-title></strong><span data-mv-candidates-status role="status"></span></div>
-            <div class="media-viewer-list" data-mv-candidates></div>
-            <div class="media-viewer-panel-footer"><button class="button secondary" type="button" data-mv-cancel>${escapeHtml(i18nT('common:actions.cancel'))}</button></div>`;
+            <div class="media-viewer-list" data-mv-candidates></div>`;
         renderCandidates();
     };
 
@@ -336,8 +350,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
                 birth: emptyGenealogyDate('Exact date'), death: emptyGenealogyDate('Exact date'),
                 place: () => ({ value: '', selectedPlaceId: '', showAddress: false, inputAttrs: `data-place-project-id="${escapeHtml(item().projectId)}"` })
             })}</div>
-            ${renderPersonPossibleMatchesCard({ initial: true })}
-            <div class="media-viewer-panel-footer"><button class="button secondary" type="button" data-mv-back>${escapeHtml(mediaViewerText('back'))}</button><button class="button primary" type="button" data-mv-create-person>${escapeHtml(mediaViewerText('createAndTag'))}</button></div>`;
+            ${renderPersonPossibleMatchesCard({ initial: true })}`;
         bindPersonBasicFields();
         bindPersonPossibleMatches();
         updateAddPersonConditionalFields();
@@ -423,8 +436,9 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
             </div>
             ${options ? `<div class="media-viewer-link-options">${options}</div>` : ''}
             ${searchField('mediaViewerLinkSearch', mediaViewerText('searchPeople'), link.query)}
-            <div data-mv-targets></div>
-            <div class="media-viewer-panel-footer"><button class="button secondary" type="button" data-mv-skip>${escapeHtml(mediaViewerText(created ? 'skipForNow' : 'notNow'))}</button><button class="button primary" type="button" data-mv-link ${valid ? '' : 'disabled'}>${escapeHtml(link.relationshipType ? mediaViewerText('linkAs.' + link.relationshipType) : mediaViewerText('link'))}</button></div>`;
+            <div data-mv-targets></div>`;
+        session.linkValid = valid;
+        renderActions();
         renderLinkTargets();
     };
 

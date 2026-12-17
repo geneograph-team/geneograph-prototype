@@ -117,9 +117,9 @@ context.invalidateProjectReadModel('p1', ['people']);
 for (const archive of [false, true])
 {
     for (const [query, cap, expectedTotal] of [
-        [' ', 20, ranks('', archive).length],
-        ['bulk', 50, 52], ['bulk exact', 50, 50], ['bulk overflow', 50, 2],
-        ['bulk-51', 50, 1], ['deleted', 50, 0], ['foreign', 50, 0], ['tagged', 50, 0]
+        [' ', 8, ranks('', archive).length],
+        ['bulk', 10, 52], ['bulk exact', 10, 50], ['bulk overflow', 10, 2],
+        ['bulk-51', 10, 1], ['deleted', 10, 0], ['foreign', 10, 0], ['tagged', 10, 0]
     ])
     {
         const { shown, total } = context.albumTagCandidateResults(selected, new Set(selected.personIds), archive, query);

@@ -562,8 +562,6 @@
     "searchPeople": "Search people",
     "whoIsThis": "Who is this?",
     "tagAPerson": "Tag a person",
-    "whoHintArea": "Choose the person in the marked area, or create a new one.",
-    "whoHint": "Choose a person, or draw a box around a face on the image first.",
     "createPerson": "Create new person",
     "tagMatch": "Tag this person",
     "stepOne": "Step 1 of 2",
@@ -571,7 +569,6 @@
     "newPerson": "New person",
     "newPersonArea": "This person will be tagged in the marked area.",
     "newPersonNoArea": "This person will be tagged without an area. You can mark it later.",
-    "back": "Back",
     "createAndTag": "Create and tag",
     "onThisPhoto": "On this photo",
     "onThisFile": "On this file",
@@ -625,6 +622,8 @@
     "discardPerson": "Unsaved changes to this person will be lost.",
     "discardText": "Unsaved changes to the text will be lost.",
     "hintDrawFor": "Draw a box around {{name}}'s face.",
-    "drawArea": "Draw a box around {{name}}'s face on the image."
+    "drawArea": "Draw a box around {{name}}'s face on the image.",
+    "cancelTagging": "Cancel tagging",
+    "cancelCreation": "Cancel creation"
   }
 }
