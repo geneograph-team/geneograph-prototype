@@ -197,7 +197,7 @@
     },
     "geneograph-create-modal": {
       "title": "Set up a canvas",
-      "body": "Give the canvas a name, add an optional description, and choose its collections."
+      "body": "Give the canvas a name and add an optional description. Add it to collections later from the canvas menu."
     },
     "geneograph-card": {
       "title": "Open the sample canvas",

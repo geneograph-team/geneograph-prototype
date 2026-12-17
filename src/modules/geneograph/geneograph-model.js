@@ -2403,6 +2403,7 @@ function setGeneographBoardArchived(
 }
 
 function createGeneographCollection({
+    id = createRuntimeId('board-col'),
     name,
     description = '',
     projectId =
@@ -2421,10 +2422,7 @@ function createGeneographCollection({
     }
 
     const collection = {
-        id:
-          createRuntimeId(
-              'board-col'
-          ),
+        id,
 
         projectId,
 

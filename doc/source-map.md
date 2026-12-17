@@ -71,7 +71,7 @@ Notes bulk selection is transient in `modules/notes/editor.js`, reconciled again
     - `geneograph-link-indicator.js`: the link indicator setting, its overrides and the status shared by person cards, place cards and note stickies.
   - After `geneograph-library.js`:
     - `geneograph-toolbar.js`: toolbar markup, split-tool menus, the More menu and the width fit that drops labels and moves groups into More.
-    - `geneograph-board-dialogs.js`: board details and settings dialogs.
+    - `geneograph-board-dialogs.js`: canvas create, edit and settings dialogs (title and description) and the Add to collections picker.
     - `geneograph-editor-core.js`: vocabularies, runtime state and image crop.
     - `geneograph-board-records.js`: paint, appearance, assets and record normalization.
     - `geneograph-history-selection.js`: touch, history and selection.
