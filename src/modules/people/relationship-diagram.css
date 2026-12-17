@@ -311,16 +311,20 @@
     overflow-wrap: anywhere;
 }
 
+/* The switcher and All lines side by side, always in one row and the same size. */
 .relationship-line-bar {
     position: relative;
-    display: flex;
-    align-items: center;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
 }
 
 .relationship-line-switcher {
-    display: inline-flex;
+    min-width: 0;
+    min-height: 44px;
+    display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 2px;
     padding: 2px;
     border: 1px solid var(--border-default);
@@ -328,16 +332,19 @@
     background: var(--surface-card);
     font-size: 13px;
     font-weight: 600;
-    white-space: nowrap;
 }
 
 .relationship-line-switcher > span {
+    flex: 1;
+    min-width: 0;
     padding: 0 var(--space-2);
+    text-align: center;
 }
 
 .relationship-line-switch {
-    width: 30px;
-    height: 30px;
+    flex: none;
+    width: 36px;
+    height: 36px;
     display: grid;
     place-items: center;
     border: 0;
@@ -366,6 +373,8 @@
 }
 
 .relationship-lines-toggle {
+    min-width: 0;
+    justify-content: center;
     white-space: nowrap;
 }
 
@@ -562,27 +571,24 @@
     padding-inline: var(--space-6);
 }
 
-/* Three columns: title and description, the two people centered, the relationship. */
+/* Three columns: the relationship, the two people centered, the line switcher. The
+   switcher's column never shrinks below its controls; the relationship's column gives way. */
 .relationship-view-head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+    grid-template-areas: "label pair outcome";
     align-items: center;
     gap: var(--space-3) var(--space-6);
     padding: var(--space-4) var(--space-6) 0;
 }
 
 .relationship-view-outcome {
-    grid-column: 3;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
+    grid-area: outcome;
+    justify-self: end;
 }
 
 .relationship-view-pair {
-    grid-column: 2;
+    grid-area: pair;
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -691,28 +697,27 @@
 }
 
 .relationship-view-label {
+    grid-area: label;
+    min-width: 0;
     margin: 0;
-    font-size: 18px;
+    /* Smaller as the page narrows, so it gives way before it meets the people. */
+    font-size: clamp(15px, 1.4cqi, 18px);
     font-weight: 700;
-    text-align: right;
+    line-height: 1.25;
+    overflow-wrap: break-word;
 }
 
-/* Too narrow for three columns: the relationship takes the first row and the two
-   people sit centered below it. */
-@container relationship-view (max-width: 1080px) {
+/* Too narrow for three columns: the relationship and the line switcher share the first
+   row and the two people sit centered below them. */
+@container relationship-view (max-width: 1280px) {
     .relationship-view-head {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas:
-            "outcome"
-            "pair";
-    }
-
-    .relationship-view-outcome {
-        grid-area: outcome;
+            "label outcome"
+            "pair pair";
     }
 
     .relationship-view-pair {
-        grid-area: pair;
         justify-self: center;
     }
 }
@@ -805,15 +810,18 @@
     }
 }
 
-/* Phone width: the relationship and people stack in one column. */
-@container relationship-view (max-width: 560px) {
-    .relationship-view-outcome {
-        max-width: none;
-        justify-content: flex-start;
+/* Phone width: the relationship, the line switcher and the people stack in one column. */
+@container relationship-view (max-width: 640px) {
+    .relationship-view-head {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "label"
+            "outcome"
+            "pair";
     }
 
-    .relationship-view-label {
-        text-align: left;
+    .relationship-view-outcome {
+        justify-self: stretch;
     }
 
     .relationship-view-pair {

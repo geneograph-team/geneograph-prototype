@@ -343,7 +343,9 @@ function openRelationshipDiagramModal(fromId, toId, { line = 0, focus = '' } = {
     const { closest, lines } = relationshipDiagramPair(fromId, toId, projectId);
     const selected = Math.min(Math.max(line, 0), Math.max(lines.length - 1, 0));
     const fromIsDefault = fromId === peopleReferenceId(projectId);
-    const label = closest ? formatKinshipLabel(closest) : relationshipDiagramText('notRelatedShort');
+    // The selected line's relationship, so the label always matches the diagram.
+    const descriptor = lines[selected]?.descriptor || closest;
+    const label = descriptor ? formatKinshipLabel(descriptor) : relationshipDiagramText('notRelatedShort');
     openModal(`<div class="modal relationship-diagram-modal" role="dialog" aria-modal="true" aria-labelledby="relationshipDiagramTitle">
         <div class="modal-header relationship-modal-header">
             <h2 id="relationshipDiagramTitle" class="relationship-modal-title">${escapeHtml(relationshipDiagramText('title'))}</h2>
@@ -489,19 +491,18 @@ function renderPeopleRelationshipView({ focus = '' } = {})
     else if (!lines.length) result = renderRelationshipViewMessage(relationshipDiagramText('notRelatedShort'), relationshipDiagramText('notRelated',
         { from: relationshipDiagramName(relationshipDiagramPerson(fromId, projectId)), to: relationshipDiagramName(relationshipDiagramPerson(toId, projectId)) }));
     else result = renderRelationshipDiagram(lines[selected]);
-    // Both people in the center and the relationship with its line switcher on the
-    // right. Narrow pages stack them.
+    // The selected line's relationship on the left, both people in the center and the line
+    // switcher on the right. Narrow pages move the people, then the switcher, to rows of
+    // their own.
     main.innerHTML = `<section class="relationship-view" aria-label="${escapeHtml(relationshipDiagramText('viewTitle'))}">
         <header class="relationship-view-head">
+          ${lines.length ? `<p class="relationship-view-label" aria-live="polite">${escapeHtml(formatKinshipLabel(lines[selected].descriptor))}</p>` : ''}
           <div class="relationship-view-pair">
             ${renderRelationshipViewSlot('from', fromPicker, fromId, projectId)}
             <button class="relationship-swap" type="button" data-relationship-view-swap aria-label="${escapeHtml(relationshipDiagramText('swap'))}" title="${escapeHtml(relationshipDiagramText('swap'))}">${icon.swap}</button>
             ${renderRelationshipViewSlot('to', toPicker, toId, projectId)}
           </div>
-          <div class="relationship-view-outcome">
-            ${lines.length ? `<p class="relationship-view-label" aria-live="polite">${escapeHtml(formatKinshipLabel(pair.closest))}</p>` : ''}
-            ${renderRelationshipDiagramLineBar(lines, selected)}
-          </div>
+          ${lines.length > 1 ? `<div class="relationship-view-outcome">${renderRelationshipDiagramLineBar(lines, selected)}</div>` : ''}
         </header>
         <div class="relationship-view-result" aria-live="polite">${result}</div>
       </section>`;
