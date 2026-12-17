@@ -367,6 +367,7 @@ new Function('assert', [
     sourceSection(controls, 'bindGeneographLayoutActions', 'bindGeneographPersonAndPlaceActions')
 ].join('\n') + `
 const GENEO_WORLD_LIMIT = 100000;
+const geneoWithDiagramIndex = run => run();
 const geneoNumber = (value, fallback, min = -Infinity, max = Infinity) =>
     Number.isFinite(Number(value)) ? Math.min(max, Math.max(min, Number(value))) : fallback;
 let diagram, selectedId;

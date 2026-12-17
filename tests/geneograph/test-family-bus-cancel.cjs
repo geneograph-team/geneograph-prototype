@@ -25,6 +25,7 @@ const geneoPushHistorySnapshot = snapshot => { geneoHistoryRuntime.undo.push(sna
 const setGeneographSelection = () => {};
 const geneoPointerToCanvas = () => ({x:0, y:0});
 const geneoRequestSceneVisibility = () => {}, geneoClearAlignmentGuides = () => {};
+const geneoEndSceneTranslation = () => {}, geneoWithDiagramIndex = run => run();
 const renderGeneographEditorPreserveScroll = () => { renders++; };
 const requestAnimationFrame = callback => callback();
 const getGeneographNode = () => null;

@@ -110,6 +110,85 @@ function geneoRestoreSnapshot(
     }
 }
 
+// Undo and Redo of a move or resize change only where objects are and how lines run. Those
+// are written into the current objects, so the scene is updated as after a drag instead of
+// the editor being rebuilt from the saved copy (#975). Returns the changed objects, or null
+// when the saved copy differs in anything else and has to be restored whole.
+function geneoRestoreGeometryInPlace(parsed)
+{
+    const diagram = selectedGeneographDiagram();
+    if (!diagram || !parsed || parsed.geneoReviewHistory || !Array.isArray(parsed.nodes) || !Array.isArray(parsed.connections)
+        || parsed.nodes.length !== diagram.nodes.length || parsed.connections.length !== diagram.connections.length)
+        return null;
+    const without = (item, fields) =>
+    {
+        const copy = { ...item };
+        fields.forEach(field => delete copy[field]);
+        return JSON.stringify(copy);
+    };
+    if (without(diagram, ['nodes', 'connections']) !== without(parsed, ['nodes', 'connections'])) return null;
+    const geometry = ['x', 'y', 'width', 'height'];
+    const restored = [...geometry, 'parentPanelId'];
+    const nodes = [];
+    const connections = [];
+    for (let index = 0; index < diagram.nodes.length; index++)
+    {
+        const node = diagram.nodes[index];
+        const saved = parsed.nodes[index];
+        if (restored.every(field => (node[field] ?? null) === (saved[field] ?? null))) continue;
+        if (without(node, restored) !== without(saved, restored)) return null;
+        nodes.push([node, saved]);
+    }
+    const reference = value => without(value || {}, ['port']);
+    for (let index = 0; index < diagram.connections.length; index++)
+    {
+        const connection = diagram.connections[index];
+        const saved = parsed.connections[index];
+        const lineFields = ['route', 'source', 'target'];
+        if (without(connection, lineFields) !== without(saved, lineFields)
+            || reference(connection.source) !== reference(saved.source) || reference(connection.target) !== reference(saved.target))
+            return null;
+        if (lineFields.some(field => JSON.stringify(connection[field]) !== JSON.stringify(saved[field])))
+            connections.push([connection, saved]);
+    }
+    const resized = nodes.some(([node, saved]) => node.width !== saved.width || node.height !== saved.height);
+    const rejoined = nodes.filter(([node, saved]) => (node.parentPanelId ?? null) !== (saved.parentPanelId ?? null))
+        .map(([node]) => node);
+    const effective = node => `${geneoNodeEffectiveVisible(node)}:${geneoNodeEffectiveLocked(node)}`;
+    const before = rejoined.map(effective);
+    nodes.forEach(([node, saved]) => restored.forEach(field => { node[field] = saved[field]; }));
+    connections.forEach(([connection, saved]) => Object.assign(connection,
+        { route: saved.route, source: saved.source, target: saved.target }));
+    return {
+        nodes: nodes.map(([node]) => node),
+        resized,
+        membershipChanged: rejoined.length > 0,
+        // A node that joins or leaves a hidden or locked panel changes how it draws: rebuild the editor.
+        needsRender: rejoined.some((node, index) => effective(node) !== before[index])
+    };
+}
+
+function geneoApplyHistoryEntry(snapshot, action)
+{
+    const board = selectedGeneographBoard();
+    const parsed = JSON.parse(snapshot);
+    const changed = board && geneoSceneCurrent() ? geneoRestoreGeometryInPlace(parsed) : null;
+    if (!changed || changed.needsRender)
+    {
+        if (geneoRestoreSnapshot(snapshot)) renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
+        return;
+    }
+    touchGeneographBoard(board);
+    geneoWithDiagramIndex(() => updateGeneographLiveGeometry(null, changed.nodes, { moved: !changed.resized }));
+    geneoGrowCanvasBoundsToContent();
+    if (changed.membershipChanged) refreshGeneographSidebarOnly({ listOnly: true });
+    refreshGeneographSelection(action, { force: true });
+    const undo = main.querySelector('[data-geneo-undo]');
+    const redo = main.querySelector('[data-geneo-redo]');
+    if (undo) undo.disabled = !geneoHistoryRuntime.undo.length;
+    if (redo) redo.disabled = !geneoHistoryRuntime.redo.length;
+}
+
 function undoGeneographChange()
 {
     if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return undoGeneographChangeWithDiagnosticsBody();
@@ -127,7 +206,7 @@ function undoGeneographChangeWithDiagnosticsBody()
     { geneoToast('history.reviewUndoBlocked'); return; }
     geneoHistoryRuntime.undo.pop();
     geneoHistoryRuntime.redo.push(geneoHistoryCompanionSnapshot(snapshot));
-    if (geneoRestoreSnapshot(snapshot)) renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
+    geneoApplyHistoryEntry(snapshot, 'undo');
 }
 
 function redoGeneographChange()
@@ -147,7 +226,7 @@ function redoGeneographChangeWithDiagnosticsBody()
     { geneoToast('history.reviewRedoBlocked'); return; }
     geneoHistoryRuntime.redo.pop();
     geneoHistoryRuntime.undo.push(geneoHistoryCompanionSnapshot(snapshot));
-    if (geneoRestoreSnapshot(snapshot)) renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
+    geneoApplyHistoryEntry(snapshot, 'redo');
 }
 
 function geneoSelectedNodeIdSet()

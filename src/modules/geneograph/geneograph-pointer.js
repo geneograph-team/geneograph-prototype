@@ -521,7 +521,13 @@ function geneoConnectionMoveSnapshot(nodes, connections = selectedGeneographConn
     });
 }
 
+// Runs with the shared id lookups, so a large selection is not searched once per object.
 function applyGeneographSelectionTranslation(pointerState, dx, dy)
+{
+    geneoWithDiagramIndex(() => geneoTranslateSelection(pointerState, dx, dy));
+}
+
+function geneoTranslateSelection(pointerState, dx, dy)
 {
     pointerState.nodes.forEach(item =>
     {
@@ -550,6 +556,35 @@ function applyGeneographSelectionTranslation(pointerState, dx, dy)
             })
         };
     });
+}
+
+// Tells the renderer how far a group drag has moved its objects, so lines that only shift
+// with them are moved as drawn rather than redrawn (#975). The lines as they were when the
+// drag began are kept for that; the object stays the same for the whole drag.
+function geneoTrackSceneTranslation(pointerState, dx, dy)
+{
+    const scene = geneoSceneCurrent();
+    if (!scene) return;
+    if (!pointerState.sceneTranslation || scene.edgeTranslation !== pointerState.sceneTranslation)
+    {
+        pointerState.sceneTranslation = {
+            base: new Map((geneoCanvasRuntime.sceneConnectionEntries || []).map(entry => [entry.key, entry.stroke])),
+            nodeIds: new Set(pointerState.nodes.map(item => item.id)),
+            dx: 0,
+            dy: 0
+        };
+        scene.edgeTranslation = pointerState.sceneTranslation;
+    }
+    pointerState.sceneTranslation.dx = dx;
+    pointerState.sceneTranslation.dy = dy;
+}
+
+function geneoEndSceneTranslation()
+{
+    const scene = geneoCanvasRuntime.sceneVisibility;
+    if (!scene?.edgeTranslation) return;
+    scene.edgeTranslation = null;
+    scene.frame?.request();
 }
 
 function geneoClearAlignmentGuides()
@@ -1458,8 +1493,13 @@ function moveGeneographObjectBody(event)
         }
         else geneoClearAlignmentGuides();
         if (geneoPointerState.moved) clearGeneographConnectionClick();
-        applyGeneographSelectionTranslation(geneoPointerState, deltaX, deltaY);
-        updateGeneographLiveGeometry(node, geneoPointerState.nodes.map(item => getGeneographNode(item.id)).filter(Boolean), { moved: true });
+        geneoTrackSceneTranslation(geneoPointerState, deltaX, deltaY);
+        const movedNodes = geneoWithDiagramIndex(() =>
+        {
+            applyGeneographSelectionTranslation(geneoPointerState, deltaX, deltaY);
+            return geneoPointerState.nodes.map(item => getGeneographNode(item.id)).filter(Boolean);
+        });
+        updateGeneographLiveGeometry(node, movedNodes, { moved: true });
         return;
     }
     else
@@ -1770,16 +1810,12 @@ function updateGeneographLiveGeometry(
         };
 
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
+    // Mounted cards are in the scene's map; searching the page per object is slow for large moves.
+    const cards = geneoSceneCurrent()?.cards;
     nodes.forEach(item =>
     {
-        const element =
-            main.querySelector(
-                `article[data-geneo-node="${
-                    CSS.escape(
-                        item.id
-                    )
-                }"]`
-            );
+        const element = cards ? cards.get(item.id)
+            : main.querySelector(`article[data-geneo-node="${CSS.escape(item.id)}"]`);
 
         if (!element) return;
         if (trace) appPerf.count(trace, 'objectsUpdated', 1, true);
@@ -1873,6 +1909,7 @@ function endGeneographObjectDragBody(event)
     if (geneoPointerState?.pointerId !== undefined && event.pointerId !== geneoPointerState.pointerId) return;
     if (geneoPointerState?.kind === 'pencil' && event?.type === 'pointerup' && (event.buttons & 1)) return;
     if (!geneoPointerState) return; const stateBefore = geneoPointerState; geneoPointerState = null;
+    geneoEndSceneTranslation();
     geneoRequestSceneVisibility();
     geneoClearAlignmentGuides();
     if (event?.type === 'pointercancel' && stateBefore.kind === 'pencil')
@@ -2065,9 +2102,12 @@ function endGeneographObjectDragBody(event)
     }
     else if (stateBefore.kind === 'move-group')
     {
-        movedNodes = stateBefore.nodes.map(item => getGeneographNode(item.id)).filter(Boolean);
+        movedNodes = geneoWithDiagramIndex(() => stateBefore.nodes.map(item => getGeneographNode(item.id)).filter(Boolean));
         movedPanels = movedNodes.filter(item => item.type === 'panel');
-        movedPanels.forEach(panel => reconcileGeneographPanelMembership(panel.id));
+        movedPanels.forEach(panel =>
+        {
+            if (reconcileGeneographPanelMembership(panel.id)) membershipChanged = true;
+        });
         if (movedNodes.length === 1 && movedNodes[0].type !== 'panel')
         {
             const parentId = geneoContainingPanelForNode(movedNodes[0])?.id || null;
@@ -2091,25 +2131,12 @@ function endGeneographObjectDragBody(event)
             return;
         }
     }
-    const pointInBounds = (bounds, x, y) => x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
-    const nodeInBounds = (bounds, item) => item.x >= bounds.left && item.y >= bounds.top
-        && item.x + item.width <= bounds.right && item.y + item.height <= bounds.bottom;
     const canRetainResize = stateBefore.kind === 'resize' && node && node.type !== 'panel';
-    const canRetainMoveGroup = stateBefore.kind === 'move-group' && !movedPanels.length && !membershipChanged
+    const canRetainMoveGroup = stateBefore.kind === 'move-group'
         && (movedNodes.length > 0 || stateBefore.connections.length > 0);
     if ((canRetainResize || canRetainMoveGroup) && geneoSceneCurrent())
     {
-        const bounds = geneoCanvasRuntime.bounds;
-        const resizeOk = !canRetainResize || nodeInBounds(bounds, node);
-        const moveOk = !canRetainMoveGroup || (
-            movedNodes.every(item => nodeInBounds(bounds, item))
-            && stateBefore.connections.every(item =>
-            {
-                const waypoints = getGeneographConnection(item.id)?.route?.waypoints;
-                return !waypoints || waypoints.every(point => pointInBounds(bounds, point.x, point.y));
-            })
-        );
-        if (bounds && resizeOk && moveOk)
+        if (geneoGrowCanvasBoundsToContent())
         {
             if (stateBefore.kind === 'resize' && node.type === 'person' && typeof syncGeneographPersonCardTextFit === 'function')
             {
@@ -2118,6 +2145,8 @@ function endGeneographObjectDragBody(event)
                 if (card) syncGeneographPersonCardTextFit(stage, state.geneoZoom / 100, [card]);
             }
             refreshGeneographSelection('canvasSelection');
+            // A panel that gained or lost members changes only the layer list.
+            if (membershipChanged) refreshGeneographSidebarOnly({ listOnly: true });
             if (node && (stateBefore.kind === 'resize' || movedNodes.length === 1))
             {
                 const fields = stateBefore.kind === 'resize' ? ['x', 'y', 'width', 'height'] : ['x', 'y'];

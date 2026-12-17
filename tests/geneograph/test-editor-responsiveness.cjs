@@ -50,7 +50,8 @@ const ctxPanel = geneoMoveAlignmentContextWithDiagnosticsBody({ nodes: [{ id: 'i
 assert.deepEqual(ctxPanel.targets.map(t => t.id), ['other'], 'panel descendants and parent panels excluded');
 `)(assert);
 
-// B2: Multi-node move-group stays on retained fast-commit path inside bounds and falls back outside bounds.
+// B2: Multi-node move-group stays on the retained fast-commit path, growing the canvas in place,
+// and falls back to a full render only when the canvas cannot grow in place.
 new Function('assert', section(pointerSrc, 'endGeneographObjectDragBody', 'commitGeneoInlineEdit') + `
 let fullRenders = 0;
 let selectionRefreshes = 0;
@@ -92,16 +93,20 @@ const touchGeneographBoard = () => { touches++; };
 const geneoSceneCurrent = () => ({});
 const refreshGeneographSelection = () => { selectionRefreshes++; };
 const renderGeneographEditorPreserveScroll = () => { fullRenders++; };
+const geneoWithDiagramIndex = run => run();
+const geneoEndSceneTranslation = () => {};
+let growsInPlace = true;
+const geneoGrowCanvasBoundsToContent = () => growsInPlace;
 
 endGeneographObjectDragBody({ pointerId: 1, type: 'pointerup' });
-assert.equal(fullRenders, 0, 'in-bounds multi-node move-group skips full boardRender');
+assert.equal(fullRenders, 0, 'multi-node move-group skips full boardRender');
 assert.equal(selectionRefreshes, 1);
 assert.equal(touches, 1);
 assert.equal(pushes, 1);
 assert.equal(undoBtn.disabled, false);
 
-// Out-of-bounds waypoint still falls back to full boardRender to expand bounds.
-conns.get('c1').route.waypoints[1].x = 1200;
+// A canvas that cannot grow in place falls back to full boardRender.
+growsInPlace = false;
 geneoPointerState = {
     kind: 'move-group',
     pointerId: 1,
@@ -113,7 +118,7 @@ geneoPointerState = {
     connections: [{ id: 'c1' }]
 };
 endGeneographObjectDragBody({ pointerId: 1, type: 'pointerup' });
-assert.equal(fullRenders, 1, 'out-of-bounds waypoint falls back to full boardRender');
+assert.equal(fullRenders, 1, 'canvas that cannot grow in place falls back to full boardRender');
 `)(assert);
 
 // B4: Semantic ownership does not query photo records on camera frames.

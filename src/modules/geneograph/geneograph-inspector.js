@@ -1456,21 +1456,13 @@ function renderGeneographMultiSelectionInspector(
     connections = []
 )
 {
-    const labels = [
-        ...nodes.map(
-            geneoNodeTitle
-        ),
-
-        ...connections.map(
-            geneoConnectionLabel
-        )
-    ];
-
+    const selectedCount = nodes.length + connections.length;
     const mixed = Boolean(nodes.length && connections.length);
-    const selectionGroup = (title, names) => `<div class="geneo-selection-group">
-        <strong class="geneo-setting-label">${escapeHtml(title)} (${names.length})</strong>
-        <ul class="geneo-selection-list">${names.slice(0, 6).map(name => `<li>${escapeHtml(name)}</li>`).join('')}</ul>
-        ${names.length > 6 ? `<p class="geneo-selection-more">${escapeHtml(geneoText('inspector.andCountMore', { count: names.length - 6 }))}</p>` : ''}
+    // Only the first six names are shown, so only they are worked out.
+    const selectionGroup = (title, items, name) => `<div class="geneo-selection-group">
+        <strong class="geneo-setting-label">${escapeHtml(title)} (${items.length})</strong>
+        <ul class="geneo-selection-list">${items.slice(0, 6).map(item => `<li>${escapeHtml(name(item))}</li>`).join('')}</ul>
+        ${items.length > 6 ? `<p class="geneo-selection-more">${escapeHtml(geneoText('inspector.andCountMore', { count: items.length - 6 }))}</p>` : ''}
       </div>`;
 
     const peopleOnly =
@@ -1480,8 +1472,8 @@ function renderGeneographMultiSelectionInspector(
                 node.type === 'person'
         );
     const selectionContent = `
-        ${nodes.length ? selectionGroup(geneoText('inspector.objects'), nodes.map(geneoNodeTitle)) : ''}
-        ${connections.length ? selectionGroup(geneoText('itemFilter.connections'), connections.map(geneoConnectionLabel)) : ''}
+        ${nodes.length ? selectionGroup(geneoText('inspector.objects'), nodes, geneoNodeTitle) : ''}
+        ${connections.length ? selectionGroup(geneoText('itemFilter.connections'), connections, geneoConnectionLabel) : ''}
         <p class="geneo-selection-help">
           ${escapeHtml(geneoText('inspector.dragASelectedObjectOrConnector'))}
         </p>
@@ -1507,7 +1499,7 @@ function renderGeneographMultiSelectionInspector(
         <aside class="geneo-inspector side-panel">
           <div class="geneo-inspector-body">
             ${renderGeneographInspectorHeader(
-                geneoText('inspector.countItemsSelected', { count: labels.length }),
+                geneoText('inspector.countItemsSelected', { count: selectedCount }),
                 geneoText('inspector.multipleSelection'),
                 icon.cursorSelect,
                 null,

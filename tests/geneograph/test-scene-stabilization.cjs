@@ -102,6 +102,9 @@ const geneoPushHistorySnapshot = snapshot => {
 };
 const geneoEffectiveCanvasTool = () => 'select';
 const geneoSceneCurrent = () => ({});
+const geneoEndSceneTranslation = () => {}, geneoWithDiagramIndex = run => run();
+let growsInPlace = true;
+const geneoGrowCanvasBoundsToContent = () => growsInPlace;
 const geneoSelectedConnectionIdSet = () => new Set();
 const geneoConnectionPoints = () => [{x:0,y:0},{x:10,y:0},{x:10,y:20},{x:30,y:20}];
 const snapGeneographPoint = p => ({...p});
@@ -179,22 +182,25 @@ assert.equal(renders, 2, 'committing a live route retains the editor; cancel reb
 movedNode = {id:'node', type:'person', x:10, y:20, width:30, height:40, parentPanelId:null};
 geneoPointerState = {kind:'move-group', pointerId:1, moved:true, nodeId:'node', nodes:[{id:'node'}], connections:[]};
 finish('pointerup');
-assert.equal(renders, 2, 'in-bounds single-node movement retains the editor');
+assert.equal(renders, 2, 'single-node movement retains the editor');
 assert.equal(touched, 2);
 movedNode.x = 90;
+growsInPlace = false;
 geneoPointerState = {kind:'move-group', pointerId:1, moved:true, nodeId:'node', nodes:[{id:'node'}], connections:[]};
 finish('pointerup');
-assert.equal(renders, 3, 'out-of-bounds movement recomputes the canvas');
+assert.equal(renders, 3, 'movement that cannot grow the canvas in place recomputes the canvas');
+growsInPlace = true;
 movedNode.x = 10;
 movedNode.width = 50;
 geneoPointerState = {kind:'resize', pointerId:1, moved:true, nodeId:'node'};
 finish('pointerup');
-assert.equal(renders, 3, 'in-bounds single-node resize retains the editor');
+assert.equal(renders, 3, 'single-node resize retains the editor');
 assert.equal(touched, 4);
 movedNode.width = 120;
+growsInPlace = false;
 geneoPointerState = {kind:'resize', pointerId:1, moved:true, nodeId:'node'};
 finish('pointerup');
-assert.equal(renders, 4, 'out-of-bounds resize recomputes the canvas');
+assert.equal(renders, 4, 'resize that cannot grow the canvas in place recomputes the canvas');
 `)(assert);
 
 // In-place canvas edge expansion updates bounds, scroll, SVG viewBox and mounted card
@@ -252,6 +258,7 @@ const element = { style: {}, querySelector: sel => sel === '.geneo-image-node-me
 const main = { querySelector: sel => sel.includes('article[data-geneo-node') ? element : null };
 const CSS = { escape: v => v };
 const geneoCanvasRuntime = { bounds: { left: 0, top: 0 } };
+const geneoSceneCurrent = () => null;
 const geneoUpdateSceneGeometry = () => {};
 const resolveGeneographImageSource = () => ({ width: 1466, height: 1000 });
 const geneoImageCropStyle = (node, src, crop) => \`--crop-w:\${node.width}px;--crop-h:\${node.height}px;--crop-z:\${crop.zoom}\`;

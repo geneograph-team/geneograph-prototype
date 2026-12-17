@@ -495,6 +495,7 @@ var GeneoPixiRenderer = (function (global)
             fontWarmedBoardId: null,
             cardContexts: new Map(),
             edgeChunks: new Map(),
+            edgeGesture: null,
             edgeBoardId: null,
             lastWidth: 0,
             lastHeight: 0,
@@ -2306,9 +2307,142 @@ var GeneoPixiRenderer = (function (global)
         return `${entries.length}:${h1}:${h2}`;
     }
 
+    // Draws lines into chunks of EDGE_CHUNK_SIZE; a chunk whose lines are unchanged is kept.
+    function syncEdgeChunks(shared, entries, sameBoard)
+    {
+        const trace = activePerfTrace();
+        const perf = trace ? (typeof appPerf !== 'undefined' ? appPerf : global.appPerf) : null;
+        const colorCache = new Map();
+        const getColor = css =>
+        {
+            let parsed = colorCache.get(css);
+            if (!parsed)
+            {
+                parsed = parseCssColor(css);
+                colorCache.set(css, parsed);
+            }
+            return parsed;
+        };
+        for (let i = 0; i < entries.length; i += EDGE_CHUNK_SIZE)
+        {
+            const slice = entries.slice(i, i + EDGE_CHUNK_SIZE);
+            const previous = shared.edgeChunks.get(i);
+            if (sameBoard && previous?.slice.length === slice.length
+                && slice.every((entry, index) => entry.key === previous.slice[index].key
+                    && entry.stroke === previous.slice[index].stroke))
+                continue;
+            const signature = computeEdgeSignature(slice);
+            if (sameBoard && previous?.signature === signature) continue;
+            previous?.graphics.destroy();
+            const g = new shared.PIXI.Graphics();
+            g.zIndex = i;
+            for (const entry of slice)
+            {
+                if (!entry.stroke)
+                {
+                    continue;
+                }
+                drawStrokeOnGraphics(g, entry.stroke, getColor(entry.stroke.color));
+            }
+            shared.edgesLayer.addChild(g);
+            shared.edgeChunks.set(i, { graphics: g, slice, signature });
+            if (trace) perf.count(trace, 'pixiEdgeChunksRebuilt', 1, true);
+        }
+        for (const [offset, chunk] of shared.edgeChunks)
+        {
+            if (offset < entries.length) continue;
+            chunk.graphics.destroy();
+            shared.edgeChunks.delete(offset);
+        }
+    }
+
+    const PATH_NUMBER = /-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;
+
+    // True when a line only moved by (dx, dy) since the drag began: same look, and every
+    // point of its path shifted by the drag (paths keep two decimals).
+    function isTranslatedStroke(stroke, base, dx, dy)
+    {
+        if (!stroke || !base || stroke.color !== base.color || stroke.width !== base.width
+            || stroke.dash !== base.dash || (stroke.arrowStyle || 'none') !== (base.arrowStyle || 'none'))
+            return false;
+        if (stroke.path.replace(PATH_NUMBER, '#') !== base.path.replace(PATH_NUMBER, '#')) return false;
+        const now = stroke.path.match(PATH_NUMBER) || [];
+        const before = base.path.match(PATH_NUMBER) || [];
+        if (now.length !== before.length) return false;
+        for (let index = 0; index < now.length; index++)
+        {
+            const shift = index % 2 ? dy : dx;
+            if (Math.abs(Number(now[index]) - Number(before[index]) - shift) > .05) return false;
+        }
+        return true;
+    }
+
+    function endEdgeGesture(shared)
+    {
+        const gesture = shared?.edgeGesture;
+        if (!gesture) return false;
+        gesture.moving?.destroy();
+        gesture.dynamic?.destroy();
+        gesture.outlineMoving?.destroy();
+        shared.edgeGesture = null;
+        if (shared.selectionLayer) shared.selectionLayer.position.set(0, 0);
+        return true;
+    }
+
+    // While objects are dragged (scene.edgeTranslation), lines that only shift with them are
+    // drawn once from where the drag began and the drawing is moved, instead of rebuilding
+    // every line on every frame. Lines that change shape are redrawn each frame on their own.
+    function syncTranslatedEdges(st, scene, entries, translation, sameBoard)
+    {
+        const { shared } = st;
+        const { PIXI } = shared;
+        let gesture = shared.edgeGesture;
+        if (!gesture || gesture.id !== translation)
+        {
+            endEdgeGesture(shared);
+            gesture = shared.edgeGesture = { id: translation, movingKey: null, moving: null, dynamic: new PIXI.Graphics(),
+                kinds: new Map(), outlineMoving: null, outlineKey: null, selectionKey: null, selectionOffset: null };
+            gesture.dynamic.zIndex = Number.MAX_SAFE_INTEGER - 2;
+            shared.edgesLayer.addChild(gesture.dynamic);
+        }
+        const { base, dx, dy } = translation;
+        const still = [];
+        const moving = [];
+        const changed = [];
+        gesture.kinds.clear();
+        for (const entry of entries)
+        {
+            const before = base.get(entry.key);
+            const kind = entry.stroke === before ? 'still'
+                : isTranslatedStroke(entry.stroke, before, dx, dy) ? 'moving' : 'changed';
+            gesture.kinds.set(entry.key, kind);
+            (kind === 'still' ? still : kind === 'moving' ? moving : changed).push(entry);
+        }
+        syncEdgeChunks(shared, still, sameBoard);
+        const movingKey = moving.map(entry => entry.key).join('\n');
+        if (gesture.movingKey !== movingKey)
+        {
+            gesture.moving?.destroy();
+            gesture.moving = new PIXI.Graphics();
+            gesture.moving.zIndex = Number.MAX_SAFE_INTEGER - 3;
+            for (const entry of moving)
+                drawStrokeOnGraphics(gesture.moving, base.get(entry.key), parseCssColor(entry.stroke.color));
+            shared.edgesLayer.addChild(gesture.moving);
+            gesture.movingKey = movingKey;
+        }
+        gesture.moving.position.set(dx, dy);
+        gesture.dynamic.clear();
+        for (const entry of changed)
+            if (entry.stroke) drawStrokeOnGraphics(gesture.dynamic, entry.stroke, parseCssColor(entry.stroke.color));
+    }
+
     function syncEdgesLayer(st, scene, runs, selected, selectionColor)
     {
         const { shared } = st;
+        const translation = scene.edgeTranslation || null;
+        if (!translation && endEdgeGesture(shared)) st.edgeConnectionRef = null;
+        if (translation && shared.edgeGesture?.id === translation)
+            shared.edgeGesture.moving?.position.set(translation.dx, translation.dy);
         if (st.edgeConnectionRef !== scene.connectionEntries)
         {
             const entries = scene.connectionEntries || [];
@@ -2316,50 +2450,8 @@ var GeneoPixiRenderer = (function (global)
             st.edgeConnectionRef = scene.connectionEntries;
             const sameBoard = shared.edgeBoardId === boardId;
             shared.edgeBoardId = boardId;
-            const trace = activePerfTrace();
-            const perf = trace ? (typeof appPerf !== 'undefined' ? appPerf : global.appPerf) : null;
-            const colorCache = new Map();
-            const getColor = css =>
-            {
-                let parsed = colorCache.get(css);
-                if (!parsed)
-                {
-                    parsed = parseCssColor(css);
-                    colorCache.set(css, parsed);
-                }
-                return parsed;
-            };
-            for (let i = 0; i < entries.length; i += EDGE_CHUNK_SIZE)
-            {
-                const slice = entries.slice(i, i + EDGE_CHUNK_SIZE);
-                const previous = shared.edgeChunks.get(i);
-                if (sameBoard && previous?.slice.length === slice.length
-                    && slice.every((entry, index) => entry.key === previous.slice[index].key
-                        && entry.stroke === previous.slice[index].stroke))
-                    continue;
-                const signature = computeEdgeSignature(slice);
-                if (sameBoard && previous?.signature === signature) continue;
-                previous?.graphics.destroy();
-                const g = new shared.PIXI.Graphics();
-                g.zIndex = i;
-                for (const entry of slice)
-                {
-                    if (!entry.stroke)
-                    {
-                        continue;
-                    }
-                    drawStrokeOnGraphics(g, entry.stroke, getColor(entry.stroke.color));
-                }
-                shared.edgesLayer.addChild(g);
-                shared.edgeChunks.set(i, { graphics: g, slice, signature });
-                if (trace) perf.count(trace, 'pixiEdgeChunksRebuilt', 1, true);
-            }
-            for (const [offset, chunk] of shared.edgeChunks)
-            {
-                if (offset < entries.length) continue;
-                chunk.graphics.destroy();
-                shared.edgeChunks.delete(offset);
-            }
+            if (translation) syncTranslatedEdges(st, scene, entries, translation, sameBoard);
+            else syncEdgeChunks(shared, entries, sameBoard);
         }
         void runs;
         void selected;
@@ -2442,26 +2534,57 @@ var GeneoPixiRenderer = (function (global)
     {
         const hovered = scene.hoverEdge || '';
         const key = [selectionColor, [...selectedEdges].join(','), hovered, Math.round(camera.k * 100)].join('|');
+        const gesture = scene.edgeTranslation && st.shared.edgeGesture?.id === scene.edgeTranslation
+            ? st.shared.edgeGesture : null;
+        if (gesture?.outlineMoving) gesture.outlineMoving.position.set(gesture.id.dx, gesture.id.dy);
         if (st.edgeOutlineKey === key && st.edgeOutlineRef === scene.connectionEntries) return;
         st.edgeOutlineKey = key;
         st.edgeOutlineRef = scene.connectionEntries;
         const g = st.shared.edgeOutlineLayer;
         g.clear();
         const { color, alpha } = parseCssColor(selectionColor);
-        if (!alpha || (!selectedEdges.size && !hovered)) return;
+        if (!alpha || (!selectedEdges.size && !hovered))
+        {
+            if (gesture?.outlineMoving) gesture.outlineMoving.visible = false;
+            return;
+        }
         const hoveredIds = new Set(hovered ? [hovered] : []);
         for (const entry of hovered && scene.connectionEntries || [])
             if (entry.key === hovered) entry.busIds?.forEach(id => hoveredIds.add(id));
         const margin = 6 / Math.max(0.03, camera.k);
+        const moving = [];
         for (const entry of scene.connectionEntries || [])
         {
             const active = entry.busIds
                 ? entry.busIds.every(id => selectedEdges.has(id))
                 : selectedEdges.has(entry.key);
             if (!entry.stroke || !active && !hoveredIds.has(entry.key)) continue;
+            // During a drag, outlines of lines that only shift are drawn once and moved too.
+            if (gesture && active && gesture.kinds.get(entry.key) === 'moving')
+            {
+                moving.push(entry.key);
+                continue;
+            }
             drawStrokeOnGraphics(g, { path: entry.stroke.path, width: entry.stroke.width + margin },
                 { color, alpha: active ? 1 : .5 });
         }
+        if (!gesture) return;
+        const outlineKey = [color, margin, moving.join('\n')].join('|');
+        if (gesture.outlineKey !== outlineKey)
+        {
+            gesture.outlineMoving?.destroy();
+            gesture.outlineMoving = new st.shared.PIXI.Graphics();
+            for (const entryKey of moving)
+            {
+                const stroke = gesture.id.base.get(entryKey);
+                drawStrokeOnGraphics(gesture.outlineMoving, { path: stroke.path, width: stroke.width + margin }, { color, alpha: 1 });
+            }
+            const world = st.shared.world;
+            world.addChildAt(gesture.outlineMoving, world.getChildIndex(st.shared.edgeOutlineLayer) + 1);
+            gesture.outlineKey = outlineKey;
+        }
+        gesture.outlineMoving.visible = true;
+        gesture.outlineMoving.position.set(gesture.id.dx, gesture.id.dy);
     }
 
     function syncSelectionLayer(st, scene, camera, cardRuns, selectedNodes, selectionColor)
@@ -2497,6 +2620,23 @@ var GeneoPixiRenderer = (function (global)
             [...nativeSockets].join(','),
             hoverCard?.id || ''
         ].join('|');
+        const translation = scene.edgeTranslation;
+        const gesture = translation && shared.edgeGesture?.id === translation ? shared.edgeGesture : null;
+        // During a drag that moves every selected object, the frames are drawn once and shifted.
+        const steadyKey = gesture && !hoverCard && !allSockets && !hoverSockets
+            && [...selectedNodes].every(id => translation.nodeIds.has(id))
+            ? [selectionColor, [...selectedNodes].join(','), Math.round(camera.k * 100)].join('|') : null;
+        if (steadyKey && gesture.selectionKey === steadyKey)
+        {
+            shared.selectionLayer.position.set(translation.dx - gesture.selectionOffset.dx, translation.dy - gesture.selectionOffset.dy);
+            return;
+        }
+        if (gesture)
+        {
+            gesture.selectionKey = steadyKey;
+            gesture.selectionOffset = { dx: translation.dx, dy: translation.dy };
+        }
+        shared.selectionLayer.position.set(0, 0);
         if (st.selectionKey === selKey)
         {
             return;
@@ -2757,6 +2897,7 @@ var GeneoPixiRenderer = (function (global)
         st.edgeOutlineKey = null;
         st.edgeOutlineRef = null;
         st.selectionKey = null;
+        endEdgeGesture(shared);
         shared.edgeOutlineLayer?.clear();
         shared.selectionLayer?.clear();
     }

@@ -912,6 +912,33 @@ function shrinkGeneographCanvasBounds()
     });
 }
 
+// Grows the canvas, keeping the view still, when moved or resized objects reach past its
+// edge, so finishing a drag never needs the whole editor rebuilt for that.
+function geneoGrowCanvasBoundsToContent()
+{
+    const bounds = geneoCanvasRuntime.bounds;
+    const wrap = main.querySelector('[data-geneo-canvas-wrap]');
+    if (!bounds || !wrap || !geneoSceneCurrent()) return false;
+    const content = geneoContentBounds(selectedGeneographDiagram());
+    const step = GENEO_GRID_SIZE;
+    const next = {
+        left: Math.min(bounds.left, Math.floor((content.left - GENEO_CANVAS_MARGIN) / step) * step),
+        top: Math.min(bounds.top, Math.floor((content.top - GENEO_CANVAS_MARGIN) / step) * step),
+        right: Math.max(bounds.right, Math.ceil((content.right + GENEO_CANVAS_MARGIN) / step) * step),
+        bottom: Math.max(bounds.bottom, Math.ceil((content.bottom + GENEO_CANVAS_MARGIN) / step) * step)
+    };
+    if (next.left === bounds.left && next.top === bounds.top && next.right === bounds.right && next.bottom === bounds.bottom)
+        return true;
+    next.width = next.right - next.left;
+    next.height = next.bottom - next.top;
+    const zoom = state.geneoZoom / 100;
+    const deltaLeftWorld = bounds.left - next.left;
+    const deltaTopWorld = bounds.top - next.top;
+    return geneoApplyCanvasBounds({ next, deltaLeftWorld, deltaTopWorld,
+        deltaScrollX: deltaLeftWorld * zoom, deltaScrollY: deltaTopWorld * zoom },
+    { wrap, zoom, flushScene: true, captureViewport: true });
+}
+
 function scheduleGeneographBoundsShrink(delayMs = typeof GENEO_BOUNDS_SHRINK_IDLE_MS === 'number' ? GENEO_BOUNDS_SHRINK_IDLE_MS : 220)
 {
     const runtime = geneoCanvasRuntime;
@@ -925,6 +952,14 @@ function scheduleGeneographBoundsShrink(delayMs = typeof GENEO_BOUNDS_SHRINK_IDL
         if (geneoCanvasRuntime === runtime) shrinkGeneographCanvasBounds();
     }, Math.max(0, Number(delayMs) || 0));
     return true;
+}
+
+// Whether Focus has a visible selected item to go to; stops at the first one.
+function geneoSelectionHasFocusTarget()
+{
+    return geneoWithDiagramIndex(() =>
+        [...geneoSelectedNodeIdSet()].some(id => geneoNodeEffectiveVisible(getGeneographNode(id)))
+        || [...geneoSelectedConnectionIdSet()].some(id => geneoConnectionEffectiveVisible(getGeneographConnection(id))));
 }
 
 function geneoSelectionFocusCenter(diagram = selectedGeneographDiagram())

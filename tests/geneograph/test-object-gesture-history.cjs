@@ -27,6 +27,7 @@ const geneoGroupMoveSnapshot = nodes => nodes.map(node => ({...node}));
 const geneoConnectionMoveSnapshot = () => [];
 const selectedGeneographBoard = () => board;
 const geneoRequestSceneVisibility = () => {}, geneoClearAlignmentGuides = () => {};
+const geneoEndSceneTranslation = () => {}, geneoWithDiagramIndex = run => run();
 const renderGeneographEditorPreserveScroll = () => {};
 const geneoPushHistorySnapshot = snapshot => { geneoHistoryRuntime.undo.shift(); geneoHistoryRuntime.undo.push(snapshot); geneoHistoryRuntime.redo = []; };
 const requestAnimationFrame = callback => callback();
