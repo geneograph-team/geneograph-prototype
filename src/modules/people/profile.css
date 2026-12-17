@@ -61,10 +61,9 @@
 .person-profile .profile-full-card {
     width: 100%;
     min-width: 0;
-    height: var(--profile-primary-card-min-h);
+    /* At least 450 px, and as tall as the open tab needs, so no fact is cut off. */
     min-height:
         var(--profile-primary-card-min-h);
-    max-height: var(--profile-primary-card-min-h);
     align-self: stretch;
     display: flex;
     flex-direction: column;
@@ -81,7 +80,7 @@
     overflow: hidden;
 }
 
-/* Panels share a fixed viewport. Main information can scroll independently. */
+/* The open tab sets the card's height; the others are not shown. */
 .profile-card-panel-stack {
     flex: 1 1 auto;
     min-width: 0;
@@ -107,6 +106,10 @@
 
 .profile-card-panel[data-profile-card-panel="main"] {
     overflow-y: auto;
+}
+
+.profile-card-panel:not(.active) {
+    display: none;
 }
 
 .profile-card-panel.active {
