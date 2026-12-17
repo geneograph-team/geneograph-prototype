@@ -92,10 +92,11 @@ A relationship line SHALL be drawn as person cards on the Family Tree's dotted c
 #### Scenario: Second cousin
 - **WHEN** the diagram compares a person with their second cousin
 - **THEN** it climbs Father, Father on the left, labels the sibling bar under the shared grandparents Brother, and descends Daughter, Daughter to the cousin
+- **AND** "First cousins" sits between the two parents and "Second cousins" between the two people
 
 #### Scenario: Relative by marriage
 - **WHEN** the diagram compares a person with their first cousin's husband's mother
-- **THEN** the cousin arch is captioned "First cousin", a Husband connector crosses to him, and a Mother connector climbs to her
+- **THEN** the cousin arch shows "First cousins" between the person and the cousin instead of a caption, a Husband connector crosses to him, and a Mother connector climbs to her
 
 #### Scenario: Zoom and pan
 - **WHEN** a long line opens in the modal or the Relationships view
@@ -103,11 +104,23 @@ A relationship line SHALL be drawn as person cards on the Family Tree's dotted c
 
 #### Scenario: Phone width
 - **WHEN** the diagram is shown in a container narrower than 560 pixels
-- **THEN** the cards form one column with each step named between them
+- **THEN** the cards form one column with each step named between them, without cousin labels
+
+### Requirement: Cousin pairs in the diagram
+
+Below a sibling bar, the two cards one generation down SHALL be named as a pair "First cousins" («Двоюродные»), two down "Second cousins" («Троюродные»), and so on, between the cards with no connector, while every link on both sides is biological; half-sibling branches are named the same. An arch whose ends are such a pair SHALL show no caption; otherwise its caption sits below the last pair.
+
+#### Scenario: Arch ends at different depths
+- **WHEN** an arch of a longer line ends at a first cousin once removed
+- **THEN** "First cousins" sits between the first pair and the arch's "First cousin once removed" caption sits on the row below it
+
+#### Scenario: Adoptive branch
+- **WHEN** either side of an arch, or its sibling bar, passes through an adoptive or foster link
+- **THEN** the pairs below that link get no cousin label
 
 ### Requirement: Several relationship lines
 
-When two people are related more than once, every line SHALL be offered, at most 10, the relationship the labels show first. Lines SHALL differ in the common ancestors of a blood stretch or in a partner, step or guardian link; a couple counts once. Every blood line SHALL be kept. Other lines SHALL cross at most one more link and take at most two more steps than the closest.
+When two people are related more than once, every line SHALL be offered, at most 10, the relationship the labels show first. Lines SHALL differ in the common ancestors of a blood stretch or in a partner, step or guardian link; a couple counts once. Every blood line SHALL be kept. Other lines SHALL cross at most one more link and take at most two more steps than the closest. The relationship shown beside the diagram SHALL be the selected line's.
 
 #### Scenario: Cousin who is also a wife
 - **WHEN** a person's wife is also their first cousin
@@ -120,10 +133,15 @@ When two people are related more than once, every line SHALL be offered, at most
 #### Scenario: Choosing a line
 - **WHEN** a modal has several lines
 - **THEN** a "Line 1 of N" switcher beside the two people steps through them, and All lines opens a menu listing each with its route or shared ancestors
+- **AND** the switcher and All lines sit side by side at the same width and height
+
+#### Scenario: The label follows the line
+- **WHEN** the user moves from "Spouse" to the "First cousin" line by Next or from All lines
+- **THEN** the modal or the Relationships view names "First cousin"
 
 ### Requirement: Relationships view
 
-People SHALL offer a Relationships view under Review center comparing any two people. The top SHALL have three columns (narrow: people below): the title and description, the two people as tiles with a swap in the center, and the relationship label with any line switcher; removing a person SHALL turn its tile into a search. The first starts as the default person. The diagram SHALL fill the rest of the page. It SHALL explain when a person is missing, both are the same, or they are not connected.
+People SHALL offer a Relationships view under Review center comparing any two people. The top SHALL have three columns: the selected line's relationship, the two people as tiles with a swap in the center, and any line switcher; removing a person SHALL turn its tile into a search. The first starts as the default person. The diagram SHALL fill the rest of the page. It SHALL explain when a person is missing, both are the same, or they are not connected.
 
 #### Scenario: Pick two people
 - **WHEN** the user picks a second person in Relationships
@@ -136,3 +154,7 @@ People SHALL offer a Relationships view under Review center comparing any two pe
 #### Scenario: Not connected
 - **WHEN** the two people have no family connection
 - **THEN** the view says they are not connected by any family link in this project
+
+#### Scenario: Narrower page
+- **WHEN** the page is too narrow for three columns
+- **THEN** the relationship label gets smaller and wraps before it meets the controls, the people move to a second row, and at phone width the relationship, the line controls and the people stack, with the two line controls still side by side

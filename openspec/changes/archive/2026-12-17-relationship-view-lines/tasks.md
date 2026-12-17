@@ -1,4 +1,4 @@
 - [x] 1 Selected line's relationship in the Relationships view and the modal (#1007)
 - [x] 2 Header layout: relationship left, people center, line controls right; responsive label size and rows
 - [x] 3 Line switcher and All lines side by side at the same size
-- [ ] 4 Founder browser QA in English and Russian, both themes, wide, mid and phone widths
+- [x] 4 Founder browser QA in English and Russian, both themes, wide, mid and phone widths (accepted 17 Dec 2026)

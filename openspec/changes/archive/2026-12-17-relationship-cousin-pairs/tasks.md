@@ -1,4 +1,4 @@
 - [x] 1 Cousin pairs from the selected line, biological links only (#1008)
 - [x] 2 Pair labels between the cards; arch captions left out or moved below the pairs
 - [x] 3 English and Russian strings and the kinship check
-- [ ] 4 Founder browser QA in English and Russian, both themes, switching lines and swapping people
+- [x] 4 Founder browser QA in English and Russian, both themes, switching lines and swapping people (accepted 17 Dec 2026)
