@@ -41,64 +41,114 @@ function geneoPersonDiffersFromTree(person, treePerson)
     return differs;
 }
 
-// Whether a linked person's family differs between the canvas and the Family
-// Tree, as the Sync dialog counts it: a canvas partner, parent or child the
-// Family Tree does not connect, a partner relationship with other details, or
-// a Family Tree partner, parent or child who is not linked on the canvas.
-function geneoPersonFamilyDiffers(diagram, person, treeId, linkedTreeIds, familyIndex)
+// The canvas families each person belongs to, built once per count instead of once per person.
+function geneoSyncCanvasFamilyIndex(diagram)
 {
-    const treeOf = id => linkedTreeIds.get(id) || '';
-    const treeFamilies = [...familyIndex.partnerFamilies(treeId), ...familyIndex.parentFamilies(treeId)];
-    const connected = (parents, child) => treeFamilies.some(family => (family.childIds || []).includes(child)
-        && parents.every(id => geneoReviewFamilyParents(family).includes(id)));
+    const partnerOf = new Map(), childOf = new Map();
+    const add = (map, id, family) => { if (!map.has(id)) map.set(id, []); map.get(id).push(family); };
     for (const family of diagram.families)
     {
-        if (family.partnerIds.includes(person.id))
-        {
-            const other = family.partnerIds.find(id => id !== person.id);
-            if (other)
-            {
-                const otherTree = treeOf(other);
-                const treeFamily = otherTree && treeFamilies.find(item => geneoReviewEqual(geneoReviewFamilyParents(item).sort(), [treeId, otherTree].sort()));
-                if (!treeFamily || geneoReviewRelationshipFields({ type: 'partner', ids: [person.id, other] }, family, treeFamily, [treeId, otherTree]).length) return true;
-            }
-            if (family.children.some(child => !treeOf(child.personId) || !connected([treeId], treeOf(child.personId)))) return true;
-        }
-        if (family.children.some(child => child.personId === person.id)
-            && family.partnerIds.some(id => !treeOf(id) || !connected([treeOf(id)], treeId))) return true;
+        for (const id of family.partnerIds) add(partnerOf, id, family);
+        for (const child of family.children) add(childOf, child.personId, family);
     }
-    const onCanvas = new Set(linkedTreeIds.values());
-    return treeFamilies.some(family => [...geneoReviewFamilyParents(family), ...(family.childIds || [])]
-        .some(id => id !== treeId && !onCanvas.has(id)));
+    return { partnerOf: id => partnerOf.get(id) || [], childOf: id => childOf.get(id) || [] };
 }
+
+// Whether a linked person's family differs between the canvas and the Family
+// Tree, as the Sync dialog counts it: a canvas partner, parent or child the
+// Family Tree does not connect, a partner relationship or parentage type with
+// other details, a Family Tree partner, parent or child who is not on the
+// canvas, or one who is on the canvas without a line to this person.
+function geneoPersonFamilyDiffers(person, treeId, links, familyIndex, canvasFamilies)
+{
+    const treeOf = id => links.treeOf.get(id) || '';
+    const treeFamilies = [...familyIndex.partnerFamilies(treeId), ...familyIndex.parentFamilies(treeId)];
+    const treeFamilyFor = (parents, child) => treeFamilies.find(family => (family.childIds || []).includes(child)
+        && parents.every(id => geneoReviewFamilyParents(family).includes(id)));
+    // A canvas child line that the Family Tree lacks, or records with another parentage type.
+    const childDiffers = (family, parentId, childId) =>
+    {
+        const parentTree = treeOf(parentId), childTree = treeOf(childId);
+        const treeFamily = parentTree && childTree && treeFamilyFor([parentTree], childTree);
+        return !treeFamily || geneoReviewRelationshipFields({ type: 'child', ids: [parentId, childId] }, family, treeFamily, [parentTree, childTree]).length > 0;
+    };
+    for (const family of canvasFamilies.partnerOf(person.id))
+    {
+        const other = family.partnerIds.find(id => id !== person.id);
+        if (other)
+        {
+            const otherTree = treeOf(other);
+            const treeFamily = otherTree && treeFamilies.find(item => geneoReviewEqual(geneoReviewFamilyParents(item).sort(), [treeId, otherTree].sort()));
+            if (!treeFamily || geneoReviewRelationshipFields({ type: 'partner', ids: [person.id, other] }, family, treeFamily, [treeId, otherTree]).length) return true;
+        }
+        if (family.children.some(child => childDiffers(family, person.id, child.personId))) return true;
+    }
+    for (const family of canvasFamilies.childOf(person.id))
+        if (family.partnerIds.some(id => childDiffers(family, id, person.id))) return true;
+    const joined = (boardIds, test) => boardIds.some(id => test(id));
+    return treeFamilies.some(family =>
+    {
+        const parents = geneoReviewFamilyParents(family);
+        const isParent = parents.includes(treeId);
+        return [...parents, ...(family.childIds || [])].some(id =>
+        {
+            if (id === treeId) return false;
+            const boardIds = links.boardOf.get(id);
+            if (!boardIds) return true;
+            // On the canvas: the relationship needs a canvas line between the two people.
+            if (parents.includes(id) && isParent)
+                return !joined(boardIds, other => canvasFamilies.partnerOf(person.id).some(item => item.partnerIds.includes(other)));
+            if (parents.includes(id))
+                return !joined(boardIds, other => canvasFamilies.childOf(person.id).some(item => item.partnerIds.includes(other)));
+            return isParent && !joined(boardIds, other => canvasFamilies.partnerOf(person.id).some(item => item.children.some(child => child.personId === other)));
+        });
+    });
+}
+
+const geneoSyncDifferenceCache = new WeakMap();
 
 // How many linked people, place cards and note stickies on the canvas differ
 // from their project records, for the toolbar's Sync button (#908). People
 // count their family as well as their own details, as the Sync dialog does.
+// The toolbar and its overflow menu ask on every render, so the count is kept
+// until the canvas or the project's records change.
 function geneographSyncDifferenceCount(board = selectedGeneographBoard())
 {
     if (!board) return 0;
     const read = acquireProjectReadModel(board.projectId);
+    const revision = read.revisionToken(['people', 'families', 'events', 'places', 'notes']);
+    const key = revision === null ? null : `${board.modifiedAt}|${read.generation}:${revision}`;
+    const cached = geneoSyncDifferenceCache.get(board.diagram);
+    if (key && cached?.key === key) return cached.count;
     const people = projectPeopleIndex(read).eligibleById;
     const familyIndex = projectFamilyIndex(read);
+    const canvasFamilies = geneoSyncCanvasFamilyIndex(board.diagram);
     const boardPeople = new Map(board.diagram.people.map(person => [person.id, person]));
     const represented = new Set(board.diagram.nodes.filter(node => node.type === 'person').map(node => node.personId));
-    const linkedTreeIds = new Map(board.diagram.people.filter(person => represented.has(person.id) && people.has(person.treePersonId))
-        .map(person => [person.id, person.treePersonId]));
-    return board.diagram.nodes.filter(node =>
+    const links = { treeOf: new Map(), boardOf: new Map() };
+    for (const person of board.diagram.people)
+    {
+        if (!represented.has(person.id) || !people.has(person.treePersonId)) continue;
+        links.treeOf.set(person.id, person.treePersonId);
+        if (!links.boardOf.has(person.treePersonId)) links.boardOf.set(person.treePersonId, []);
+        links.boardOf.get(person.treePersonId).push(person.id);
+    }
+    const count = board.diagram.nodes.filter(node =>
     {
         if (node.type === 'person')
         {
             const person = boardPeople.get(node.personId);
             const tree = person?.treePersonId ? people.get(person.treePersonId) : null;
             return Boolean(tree) && (geneoPersonDiffersFromTree(person, tree)
-                || geneoPersonFamilyDiffers(board.diagram, person, tree.id, linkedTreeIds, familyIndex));
+                || geneoPersonFamilyDiffers(person, tree.id, links, familyIndex, canvasFamilies));
         }
         if (node.type === 'place') return node.placeRef?.scope === 'project' && resolveGeneographPlace(node, board).differences.length > 0;
         if (node.type !== 'sticky') return false;
         const note = geneoLinkedNote(node, board);
         return Boolean(note) && geneoNoteDifferences(node, note).length > 0;
     }).length;
+    if (key) geneoSyncDifferenceCache.set(board.diagram, { key, count });
+    return count;
 }
 
 // 'board' (canvas only), 'linked' (linked and matching), 'differs' or
