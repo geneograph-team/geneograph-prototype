@@ -8,7 +8,8 @@
 // - afterClose(): runs after a real close, not when a nested frame returns.
 // A popup opened over a dialog (a date editor, a color picker) registers with
 // setModalPopup; an overlay confirm appended to the page carries
-// data-modal-overlay, and its data-modal-overlay-cancel button answers Escape.
+// data-modal-overlay, and its data-modal-overlay-cancel button answers Escape;
+// Tab stays inside it while it is open.
 // A dialog marked data-modal-keep-on-backdrop is not closed by the backdrop.
 
 const INTENTIONAL_BACKDROP_DRAG_THRESHOLD = 6;
@@ -215,10 +216,12 @@ const MODAL_FOCUSABLE_SELECTOR = [
     '[tabindex]:not([tabindex="-1"])'
 ].join(',');
 
+// The focus trap's elements: an overlay confirm's while one is open, otherwise the dialog's.
 function modalFocusableElements()
 {
+    const overlay = document.querySelector('[data-modal-overlay]');
     return [
-        ...modalBackdrop.querySelectorAll(
+        ...(overlay || modalBackdrop).querySelectorAll(
             MODAL_FOCUSABLE_SELECTOR
         )
     ].filter(element =>
@@ -706,6 +709,21 @@ function openModal(
 
         initial.focus();
     });
+}
+
+// Closes every open dialog, nested ones included, each with its own cleanup, before a
+// dialog that replaces them all opens. False when a dialog keeps itself open (unsaved changes).
+function closeAllModals(options = {})
+{
+    while (modalBackdrop.classList.contains('open'))
+    {
+        const depth = nestedModalFrames.length;
+        const content = modalBackdrop.firstElementChild;
+        closeModal(options);
+        if (modalBackdrop.classList.contains('open') && nestedModalFrames.length === depth
+            && modalBackdrop.firstElementChild === content) return false;
+    }
+    return true;
 }
 
 function closeModal(options = {})

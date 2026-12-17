@@ -1823,7 +1823,7 @@ function openPlaceModalForCoordinateReview(placeId)
         (invalidInput || modalBackdrop.querySelector('#placeLatitudeInput'))?.focus({ preventScroll: true });
     });
 }
-function openDeletePlaceModal(placeId, { returnToEditor = false, unlinkedOnly = false } = {})
+function openDeletePlaceModal(placeId, { unlinkedOnly = false } = {})
 {
     const place = getPlace(placeId);
     if (!place || place.projectId !== currentProjectId()) return;
@@ -1834,22 +1834,15 @@ function openDeletePlaceModal(placeId, { returnToEditor = false, unlinkedOnly = 
         renderPlaces();
         return;
     }
-    const returnAttribute = returnToEditor && placeEditorDraft ? ' data-return-to-place-editor' : '';
+    if (!closeAllModals()) return;
     const text = key => escapeHtml(placesText(`deletePlace.${key}`));
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePlaceTitle" data-place-delete-confirm${returnAttribute}>
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePlaceTitle" data-place-delete-confirm>
         <div class="modal-header"><div><h2 id="deletePlaceTitle">${text('title')}</h2><p>${escapeHtml(i18nT('common:delete.cannotUndo'))}</p></div>
           <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
         <div class="modal-body place-delete-confirm"><strong data-user-content>${escapeHtml(placeLocalizedDisplayText(place))}</strong>
           <ul><li>${text('links')}</li><li>${text('recordsRemain')}</li><li>${text('mentions')}</li></ul></div>
         <div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
           <button class="button danger" type="button" data-confirm-delete-place>${escapeHtml(i18nT('common:delete.confirm'))}</button></div></div>`);
-    // Cancelling a delete started in the editor goes back to the editor.
-    if (returnAttribute) modalBackdrop.beforeClose = () =>
-    {
-        if (!placeEditorDraft) return true;
-        openPlaceModal(placeEditorDraft.placeId, { draft: placeEditorDraft });
-        return false;
-    };
     modalBackdrop.querySelector('[data-confirm-delete-place]')?.addEventListener('click', () =>
     {
         if (!deleteSavedPlace(placeId, { unlinkedOnly, projectId }))

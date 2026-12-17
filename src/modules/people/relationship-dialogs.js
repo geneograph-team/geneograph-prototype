@@ -87,9 +87,10 @@ function openManageRelationshipsDiscardConfirm(onDiscard, { message = '' } = {})
     const overlay = document.createElement('div');
     overlay.id = 'manageRelationshipsDiscardOverlay';
     overlay.className = 'add-person-mini-backdrop';
+    overlay.dataset.modalOverlay = '';
     overlay.innerHTML = `<div class="add-person-mini-card" role="alertdialog" aria-modal="true" aria-labelledby="manageRelationshipsDiscardTitle">
         <div class="add-person-mini-head"><h3 id="manageRelationshipsDiscardTitle">${escapeHtml(peopleText('editor.discardTitle'))}</h3><p>${escapeHtml(bodyMessage)}</p></div>
-        <div class="add-person-mini-footer"><button class="button secondary" type="button" data-manage-continue-editing>${escapeHtml(peopleText('editor.continueEditing'))}</button><button class="button danger" type="button" data-manage-discard>${escapeHtml(peopleText('editor.discardChanges'))}</button></div>
+        <div class="add-person-mini-footer"><button class="button secondary" type="button" data-manage-continue-editing data-modal-overlay-cancel>${escapeHtml(peopleText('editor.continueEditing'))}</button><button class="button danger" type="button" data-manage-discard>${escapeHtml(peopleText('editor.discardChanges'))}</button></div>
       </div>`;
     const returnFocus = document.activeElement;
     document.body.appendChild(overlay);
@@ -103,8 +104,10 @@ function openManageRelationshipsDiscardConfirm(onDiscard, { message = '' } = {})
         overlay.remove();
         onDiscard();
     });
+    // With no dialog open under it, the overlay answers Escape and Tab itself.
     overlay.addEventListener('keydown', event =>
     {
+        if (modalBackdrop.classList.contains('open')) return;
         if (event.key === 'Escape')
         {
             event.preventDefault(); event.stopPropagation();

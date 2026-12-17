@@ -534,10 +534,12 @@ function openAddPersonPossibleMatch(personId)
 {
     const person = getPerson(personId);
     if (!person) return;
-    // With unsaved changes the person opens only once the user discards them.
-    if (modalBackdrop.beforeClose?.(() => showAddPersonPossibleMatch(person)) === false) return;
+    // With unsaved changes the person opens only once the user discards them. The
+    // dialog this one came from (Manage relationships) does not come back over the person.
+    const closeOptions = { skipAfterClose: true };
+    if (modalBackdrop.beforeClose?.(() => showAddPersonPossibleMatch(person), closeOptions) === false) return;
 
-    closeModal({ force: true });
+    closeModal({ ...closeOptions, force: true });
     showAddPersonPossibleMatch(person);
 }
 

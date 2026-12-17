@@ -1,4 +1,5 @@
-function closeGenealogyDateEditor()
+// restoreFocus false: the dialog under the editor is closing, so focus stays where it is.
+function closeGenealogyDateEditor({ restoreFocus = true } = {})
 {
     clearModalPopup(genealogyDatePopover);
     genealogyDatePopover?.remove();
@@ -11,7 +12,7 @@ function closeGenealogyDateEditor()
     const returnField = genealogyDateReturnFocus?.dataset.genealogyDateDetails;
     const target = genealogyDateReturnFocus?.isConnected ? genealogyDateReturnFocus
         : returnField ? document.querySelector(`[data-genealogy-date-details="${CSS.escape(returnField)}"]`) : null;
-    target?.focus({ preventScroll: true });
+    if (restoreFocus) target?.focus({ preventScroll: true });
     genealogyDateReturnFocus = null;
 }
 

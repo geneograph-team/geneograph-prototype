@@ -596,9 +596,10 @@
     }
 }
 
-/* If fixed chrome would consume the viewport, use one outer scroll owner. */
+/* If fixed chrome would consume the viewport, use one outer scroll owner. The
+   selector matches the phone dialog layout's own (mobile-shell.css), so it wins there. */
 @media (max-height: 360px), (max-width: 900px) and (max-height: 480px) {
-    #modalBackdrop > .modal.global-settings-modal {
+    #modalBackdrop > .modal.global-settings-modal:has(> .modal-header + .modal-body + .modal-footer) {
         display: block;
         overflow-y: auto;
         overscroll-behavior: contain;

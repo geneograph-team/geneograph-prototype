@@ -9,7 +9,7 @@ function addPersonModalSnapshot(modal)
     return JSON.stringify({ controls, attachments });
 }
 
-function openAddPersonDiscardConfirm(onDiscard)
+function openAddPersonDiscardConfirm(onDiscard, closeOptions = {})
 {
     if (document.getElementById('addPersonDiscardOverlay')) return;
     const overlay = document.createElement('div');
@@ -31,23 +31,23 @@ function openAddPersonDiscardConfirm(onDiscard)
     overlay.querySelector('[data-add-person-discard]').addEventListener('click', () =>
     {
         overlay.remove();
-        closeModal({ force: true });
+        closeModal({ ...closeOptions, force: true });
         onDiscard?.();
     });
     overlay.querySelector('[data-add-person-continue-editing]').focus();
 }
 
 // Closing the window asks first once something in it has changed; onDiscard runs
-// only if the user then discards.
+// only if the user then discards, and closeOptions go to the close that follows.
 function guardAddPersonDiscard()
 {
     const modal = modalBackdrop.querySelector('.add-person-modal');
     const initialSnapshot = addPersonModalSnapshot(modal);
-    modalBackdrop.beforeClose = onDiscard =>
+    modalBackdrop.beforeClose = (onDiscard, closeOptions) =>
     {
         if (!modalBackdrop.querySelector('.add-person-modal')) return true;
         if (addPersonModalSnapshot(modal) === initialSnapshot) return true;
-        openAddPersonDiscardConfirm(onDiscard);
+        openAddPersonDiscardConfirm(onDiscard, closeOptions);
         return false;
     };
 }
@@ -553,6 +553,9 @@ function confirmRemoveAddPersonFact(
     backdrop.dataset.addPersonFactConfirm =
         'true';
 
+    backdrop.dataset.modalOverlay =
+        '';
+
     backdrop.innerHTML = `
         <div class="add-person-fact-confirm-card" role="dialog" aria-modal="true" aria-labelledby="removeFactTitle">
           <div class="add-person-fact-confirm-header">
@@ -565,7 +568,7 @@ function confirmRemoveAddPersonFact(
           </div>
 
           <div class="add-person-fact-confirm-actions">
-            <button class="button secondary" type="button" data-cancel-remove-fact>${escapeHtml(peopleText('common.cancel'))}</button>
+            <button class="button secondary" type="button" data-cancel-remove-fact data-modal-overlay-cancel>${escapeHtml(peopleText('common.cancel'))}</button>
             <button class="button primary" type="button" data-confirm-remove-fact>${escapeHtml(peopleText('facts.removeFact'))}</button>
           </div>
         </div>

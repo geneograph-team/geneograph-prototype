@@ -622,11 +622,12 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
         const overlay = document.createElement('div');
         overlay.id = 'photoPeoplePreviewRemovalOverlay';
         overlay.className = 'add-person-mini-backdrop';
+        overlay.dataset.modalOverlay = '';
         overlay.innerHTML = `<div class="add-person-mini-card" role="alertdialog" aria-modal="true" aria-labelledby="photoPeoplePreviewRemovalTitle">
             <div class="add-person-mini-head"><h3 id="photoPeoplePreviewRemovalTitle">${escapeHtml(albumsText('lightbox.removeTagTitle'))}</h3></div>
             <div class="add-person-mini-body"><p>${escapeHtml(albumsText('lightbox.removeTagQuestion', { name: personName(person) }))}</p>
             ${isPrimary ? `<p>${escapeHtml(albumsText('lightbox.removeTagPrimary'))}</p>` : ''}</div>
-            <div class="add-person-mini-footer"><button type="button" class="button secondary" data-keep>${escapeHtml(i18nT('common:actions.cancel'))}</button><button type="button" class="button danger" data-remove>${escapeHtml(albumsText('lightbox.removeTag'))}</button></div>
+            <div class="add-person-mini-footer"><button type="button" class="button secondary" data-keep data-modal-overlay-cancel>${escapeHtml(i18nT('common:actions.cancel'))}</button><button type="button" class="button danger" data-remove>${escapeHtml(albumsText('lightbox.removeTag'))}</button></div>
         </div>`;
         const close = () => {
             overlay.remove();
@@ -649,9 +650,6 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
                 refresh();
                 modal.querySelector('[data-lightbox-tag]')?.focus({ preventScroll: true });
             }
-        });
-        overlay.addEventListener('keydown', event => {
-            if (event.key === 'Escape') { event.stopPropagation(); close(); }
         });
         document.body.appendChild(overlay);
         overlay.querySelector('[data-keep]')?.focus();

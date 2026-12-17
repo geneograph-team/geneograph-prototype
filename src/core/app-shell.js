@@ -1290,7 +1290,7 @@ function normalizeGlobalSettingsSection(section)
 function openGlobalSettingsModal(section = state.globalSettingsSection)
 {
     closeTopbarPopover();
-    if (modalBackdrop.classList.contains('open')) closeModal();
+    if (!closeAllModals()) return;
     state.globalSettingsSection = normalizeGlobalSettingsSection(section);
     const closeLabel = escapeHtml(i18nT('common:actions.close'));
     openModal(`<div class="modal global-settings-modal" role="dialog" aria-modal="true" aria-labelledby="globalSettingsTitle"><div class="modal-header"><div><h2 id="globalSettingsTitle">${escapeHtml(i18nT('settings:modal.title'))}</h2><p>${escapeHtml(i18nT('settings:modal.subtitle'))}</p></div><button class="close-button" type="button" data-close aria-label="${closeLabel}">${icon.close}</button></div><div class="modal-body"><div class="global-settings-layout"><nav class="global-settings-nav" aria-label="${escapeHtml(i18nT('settings:modal.navAriaLabel'))}">${renderGlobalSettingsNav()}</nav><section class="global-settings-panel" aria-labelledby="globalSettingsPanelTitle" tabindex="0">${renderGlobalSettingsPanel(state.globalSettingsSection)}</section></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${closeLabel}</button></div></div>`);
