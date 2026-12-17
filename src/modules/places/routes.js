@@ -1,15 +1,15 @@
 /*
- * Places Origins: where a person's ancestors were born.
+ * Places Routes: where a person's ancestors were born.
  * Walks recorded parentage from one person, takes each ancestor's birth place
  * (else baptism) and joins parent to child. Lines follow recorded families
  * only; parentage is never inferred. This file renders nothing.
  */
 
 // Deeper trees are cut here; 2^10 ancestors is already past any readable map.
-const PLACES_ORIGINS_MAX_GENERATIONS = 10;
-const PLACES_ORIGINS_DEFAULT_GENERATIONS = 4;
+const PLACES_ROUTES_MAX_GENERATIONS = 10;
+const PLACES_ROUTES_DEFAULT_GENERATIONS = 4;
 // Birthplaces this close together read as one area in the highlights.
-const PLACES_ORIGINS_LOCAL_KM = 50;
+const PLACES_ROUTES_LOCAL_KM = 50;
 
 function placesPersonInProject(personId, projectId)
 {
@@ -36,19 +36,19 @@ function placesEventsByPerson(projectId)
     }, [sampleData.events]);
 }
 
-function placesOriginsView(projectId = currentProjectId())
+function placesRoutesView(projectId = currentProjectId())
 {
-    if (!state.placesOriginsViews[projectId])
-        state.placesOriginsViews[projectId] = { personId: '', generations: 0, branch: 0, placeId: '' };
-    const view = state.placesOriginsViews[projectId];
+    if (!state.placesRoutesViews[projectId])
+        state.placesRoutesViews[projectId] = { personId: '', generations: 0, branch: 0, placeId: '' };
+    const view = state.placesRoutesViews[projectId];
     if (view.personId && !placesPersonInProject(view.personId, projectId)) view.personId = '';
     return view;
 }
 
-// The person Origins starts from: the one chosen here, else the Family Tree focus person.
-function placesOriginsPersonId(projectId = currentProjectId())
+// The person Routes starts from: the one chosen here, else the Family Tree focus person.
+function placesRoutesPersonId(projectId = currentProjectId())
 {
-    const view = placesOriginsView(projectId);
+    const view = placesRoutesView(projectId);
     if (view.personId) return view.personId;
     const people = getPeople(projectId).filter(person => person && !person.deleted);
     const focusId = typeof resolveTreeFocusPersonId === 'function' ? resolveTreeFocusPersonId(people, projectId) : '';
@@ -56,7 +56,7 @@ function placesOriginsPersonId(projectId = currentProjectId())
 }
 
 // Birth place, else baptism place, of a person's own events; mapped places win.
-function placesOriginsBirth(personId, byPerson, projectId)
+function placesRoutesBirth(personId, byPerson, projectId)
 {
     const own = (byPerson.get(personId) || []).filter(event => event.personIds?.[0] === personId);
     const candidates = ['birth', 'baptism'].map(type => own.find(event => event.type === type)).filter(Boolean)
@@ -71,7 +71,7 @@ function placesOriginsBirth(personId, byPerson, projectId)
     return candidates.find(item => item.mapped) || candidates[0] || { event: null, place: null, mapped: false, year: null };
 }
 
-function placesOriginsParents(personId, projectId)
+function placesRoutesParents(personId, projectId)
 {
     const order = { father: 0, mother: 1 };
     return getParents(personId)
@@ -83,7 +83,7 @@ function placesOriginsParents(personId, projectId)
 // Every recorded ancestor up to the generation cap, breadth first. A person
 // reached twice (pedigree collapse) keeps its first position but every
 // parent-child link is kept as a line.
-function derivePlacesOriginsTree(personId, projectId)
+function derivePlacesRoutesTree(personId, projectId)
 {
     const { byPerson } = placesEventsByPerson(projectId);
     const nodes = new Map();
@@ -91,7 +91,7 @@ function derivePlacesOriginsTree(personId, projectId)
     const branches = [];
     const add = (id, generation, branch, childId, roles) =>
     {
-        const birth = placesOriginsBirth(id, byPerson, projectId);
+        const birth = placesRoutesBirth(id, byPerson, projectId);
         const node = { personId: id, generation, branch, childId, roles, ...birth };
         nodes.set(id, node);
         return node;
@@ -99,11 +99,11 @@ function derivePlacesOriginsTree(personId, projectId)
     if (!placesPersonInProject(personId, projectId))
         return { personId: '', nodes, edges, branches, maxGeneration: 0 };
     let level = [add(personId, 0, 0, '', [])];
-    for (let generation = 1; generation <= PLACES_ORIGINS_MAX_GENERATIONS && level.length; generation++)
+    for (let generation = 1; generation <= PLACES_ROUTES_MAX_GENERATIONS && level.length; generation++)
     {
         const next = [];
         for (const child of level)
-            for (const parent of placesOriginsParents(child.personId, projectId))
+            for (const parent of placesRoutesParents(child.personId, projectId))
             {
                 const known = nodes.get(parent.id);
                 edges.push({ parentId: parent.id, childId: child.personId, generation: known?.generation ?? generation });
@@ -124,24 +124,24 @@ function derivePlacesOriginsTree(personId, projectId)
 }
 
 // One derived tree per starting person, kept until people, families, events or places change.
-function derivePlacesOrigins(personId, projectId = currentProjectId())
+function derivePlacesRoutes(personId, projectId = currentProjectId())
 {
-    const cache = acquireProjectReadModel(projectId).read('places:origins', ['people', 'families', 'events', 'places'],
+    const cache = acquireProjectReadModel(projectId).read('places:routes', ['people', 'families', 'events', 'places'],
         () => new Map(), [sampleData.events]);
-    if (!cache.has(personId)) cache.set(personId, derivePlacesOriginsTree(personId, projectId));
+    if (!cache.has(personId)) cache.set(personId, derivePlacesRoutesTree(personId, projectId));
     return cache.get(personId);
 }
 
-function placesOriginsGenerations(tree, view = placesOriginsView())
+function placesRoutesGenerations(tree, view = placesRoutesView())
 {
     const deepest = Math.max(1, tree.maxGeneration);
-    const wanted = view.generations || PLACES_ORIGINS_DEFAULT_GENERATIONS;
+    const wanted = view.generations || PLACES_ROUTES_DEFAULT_GENERATIONS;
     return Math.min(deepest, Math.max(1, wanted));
 }
 
 // The nearest descendant on the line with a mapped birthplace, and whether
 // an ancestor without one was skipped on the way.
-function placesOriginsMappedChild(tree, childId)
+function placesRoutesMappedChild(tree, childId)
 {
     let current = tree.nodes.get(childId);
     let skipped = false;
@@ -154,7 +154,7 @@ function placesOriginsMappedChild(tree, childId)
 }
 
 // What the map and the panel show for a number of generations.
-function placesOriginsLayout(tree, generations)
+function placesRoutesLayout(tree, generations)
 {
     const ancestors = [...tree.nodes.values()].filter(node => node.generation >= 1 && node.generation <= generations);
     const focus = tree.nodes.get(tree.personId) || null;
@@ -163,7 +163,7 @@ function placesOriginsLayout(tree, generations)
     {
         const parent = tree.nodes.get(edge.parentId);
         if (!parent?.mapped || parent.generation > generations) continue;
-        const { node: child, skipped } = placesOriginsMappedChild(tree, edge.childId);
+        const { node: child, skipped } = placesRoutesMappedChild(tree, edge.childId);
         if (!child || child.place.id === parent.place.id) continue;
         lines.push({ from: parent, to: child, branch: parent.branch, skipped });
     }
@@ -184,56 +184,56 @@ function placesOriginsLayout(tree, generations)
     };
 }
 
-function placesOriginsBranchSlot(tree, branch)
+function placesRoutesBranchSlot(tree, branch)
 {
     return tree.branches[branch - 1]?.slot || 'neutral';
 }
 
-function placesOriginsLatLng(node)
+function placesRoutesLatLng(node)
 {
     const point = placeLatLng(node.place);
     return point ? { lat: Number(point[0]), lng: Number(point[1]) } : null;
 }
 
-function placesOriginsDistanceKm(one, two)
+function placesRoutesDistanceKm(one, two)
 {
-    const meters = placeDistanceMeters(placesOriginsLatLng(one), placesOriginsLatLng(two));
+    const meters = placeDistanceMeters(placesRoutesLatLng(one), placesRoutesLatLng(two));
     return Number.isFinite(meters) ? meters / 1000 : null;
 }
 
 // A rounded distance for prose: whole kilometres below 10, then tens.
-function placesOriginsRoundKm(km)
+function placesRoutesRoundKm(km)
 {
     return km < 10 ? Math.max(1, Math.ceil(km)) : Math.round(km / 10) * 10;
 }
 
 // Plain findings, most telling first, worked out from birthplaces only.
-function placesOriginsHighlights(tree, layout)
+function placesRoutesHighlights(tree, layout)
 {
     const found = [];
     const focus = layout.focus?.mapped ? layout.focus : null;
     if (focus && layout.mapped.length)
     {
-        const distances = layout.mapped.map(node => ({ node, km: placesOriginsDistanceKm(focus, node) }))
+        const distances = layout.mapped.map(node => ({ node, km: placesRoutesDistanceKm(focus, node) }))
             .filter(item => Number.isFinite(item.km));
         const farthest = distances.sort((left, right) => right.km - left.km)[0];
         if (farthest && farthest.km < 1)
             found.push({ key: 'samePlace', count: layout.mapped.length, place: focus.place });
-        else if (farthest && farthest.km <= PLACES_ORIGINS_LOCAL_KM)
-            found.push({ key: 'allNear', count: layout.mapped.length, km: placesOriginsRoundKm(farthest.km), place: focus.place });
+        else if (farthest && farthest.km <= PLACES_ROUTES_LOCAL_KM)
+            found.push({ key: 'allNear', count: layout.mapped.length, km: placesRoutesRoundKm(farthest.km), place: focus.place });
         else if (farthest)
         {
             const local = tree.branches.map((branch, index) =>
             {
                 const root = tree.nodes.get(branch.personId);
                 const members = layout.mapped.filter(node => node.branch === index + 1);
-                const spread = root?.mapped ? Math.max(0, ...members.map(node => placesOriginsDistanceKm(root, node) || 0)) : Infinity;
+                const spread = root?.mapped ? Math.max(0, ...members.map(node => placesRoutesDistanceKm(root, node) || 0)) : Infinity;
                 const generations = new Set(members.map(node => node.generation)).size;
                 return { root, members, spread, generations };
-            }).find(item => item.root?.mapped && item.generations >= 2 && item.members.length >= 3 && item.spread <= PLACES_ORIGINS_LOCAL_KM);
-            if (local) found.push({ key: 'branchNear', personId: local.root.personId, km: placesOriginsRoundKm(Math.max(1, local.spread)),
+            }).find(item => item.root?.mapped && item.generations >= 2 && item.members.length >= 3 && item.spread <= PLACES_ROUTES_LOCAL_KM);
+            if (local) found.push({ key: 'branchNear', personId: local.root.personId, km: placesRoutesRoundKm(Math.max(1, local.spread)),
                 place: local.root.place, generations: local.generations });
-            found.push({ key: 'farthest', place: farthest.node.place, km: placesOriginsRoundKm(farthest.km), personId: farthest.node.personId });
+            found.push({ key: 'farthest', place: farthest.node.place, km: placesRoutesRoundKm(farthest.km), personId: farthest.node.personId });
         }
     }
     const countries = [...new Set(layout.mapped.map(node => placeCountryId(node.place)))].filter(id => id !== 'unknown');

@@ -6,15 +6,15 @@
 
 ## 2. Places map and panel
 
-- [x] 2.1 Origins on/off toggle in the Places toolbar; the toolbar stays as it is
-- [x] 2.2 Short Origins side panel: starting person and Change, generations stepper, one highlight, family lines
+- [x] 2.1 Routes on/off toggle in the Places toolbar; the toolbar stays as it is
+- [x] 2.2 Short Routes side panel: starting person and Change, generations stepper, one highlight, family lines
 - [x] 2.3 Pins with counts and focus marker; branch-coloured curved lines with arrows, dashed gaps and dimming; legend entries
 - [x] 2.4 Selected birthplace lists who was born there with Open in Places
 
 ## 3. Remove Journeys
 
 - [x] 3.1 Delete the Journeys model, modal, panel, stop badges and saved journeys; keep marker styles and Colour by
-- [x] 3.2 Profile entry point and product tour step point at Origins
+- [x] 3.2 Profile entry point and product tour step point at Routes
 
 ## 4. Strings and checks
 

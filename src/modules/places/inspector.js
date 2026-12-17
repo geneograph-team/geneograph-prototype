@@ -684,7 +684,7 @@ function rerenderPlacesInspector({
         ? getPlaceDuplicatePairs().find(item => item.key === state.selectedPlaceReviewPairKey) : null;
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Places');
     const render = () => pair ? renderPlacesDuplicateInspector(pair)
-        : placesOriginsActive() ? renderPlacesOriginsInspector() : renderPlacesInspector(getPlace(state.selectedPlaceId));
+        : placesRoutesActive() ? renderPlacesRoutesInspector() : renderPlacesInspector(getPlace(state.selectedPlaceId));
     const markup = trace ? appPerf.measure(trace, 'evidence', render) : render();
     const mount = () => { inspector.innerHTML = markup; };
     if (trace) appPerf.measure(trace, 'dom', mount);
@@ -693,7 +693,7 @@ function rerenderPlacesInspector({
     bindPlacesInspectorControls(
         inspector
     );
-    bindPlacesOriginsControls(inspector);
+    bindPlacesRoutesControls(inspector);
 
     if (preserveScroll)
     {
@@ -775,7 +775,7 @@ function renderPlaceAttention({
     </div>`;
 }
 
-// The collapsed Places details panel, shared by the place inspector and Origins.
+// The collapsed Places details panel, shared by the place inspector and Routes.
 function renderPlacesInspectorRestoreButton()
 {
     return `

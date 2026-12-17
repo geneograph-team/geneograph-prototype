@@ -423,9 +423,9 @@
       "title": "Explore places on the map",
       "body": "See where your family story unfolded and open a location to view its details."
     },
-    "places-origins": {
+    "places-routes": {
       "title": "See where the family came from",
-      "body": "Turn on Origins to map where a person's ancestors were born, with one colour for each grandparent's line."
+      "body": "Turn on Routes to map where a person's ancestors were born, with one colour for each grandparent's line."
     },
     "places-list": {
       "title": "Switch to the list",

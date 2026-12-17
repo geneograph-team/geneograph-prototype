@@ -944,11 +944,11 @@ function renderPlacesInspectorAside(place, pair, owners)
 
 function renderPlacesInspectorAsideWithDiagnosticsBody(place, pair = null, owners)
 {
-    const origins = !pair && placesOriginsActive();
-    const label = pair ? 'directory.possibleDuplicate' : origins ? 'origins.title' : 'inspector.selectedPlace';
+    const routes = !pair && placesRoutesActive();
+    const label = pair ? 'directory.possibleDuplicate' : routes ? 'routes.title' : 'inspector.selectedPlace';
     return `<aside class="places-inspector ${state.placesInspectorCollapsed ? 'collapsed' : 'side-panel'}" data-places-inspector
         aria-label="${escapeHtml(placesText(label))}">${pair
-            ? renderPlacesDuplicateInspector(pair) : origins ? renderPlacesOriginsInspector() : renderPlacesInspector(place, owners)}</aside>`;
+            ? renderPlacesDuplicateInspector(pair) : routes ? renderPlacesRoutesInspector() : renderPlacesInspector(place, owners)}</aside>`;
 }
 
 // Search matches stored and displayed names, so either language finds a translated sample place.
@@ -1448,13 +1448,13 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
         return;
     }
 
-    const origins = placesOriginsActive();
+    const routes = placesRoutesActive();
     list ??= filteredPlaces();
     if (list.length) owners ??= projectPlaceReferenceOwners(currentProjectId());
 
     const selected =
         selectedPlaceFromVisibleList(list);
-    const mapPlaces = origins ? placesOriginsPlaces() : list;
+    const mapPlaces = routes ? placesRoutesPlaces() : list;
 
     const isPlacesListView =
         state.placesViewMode === 'list';
@@ -1521,7 +1521,7 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
                   </button>
                 </div>
                 <div class="module-toolbar-actions">
-                  ${renderPlacesOriginsToggle()}
+                  ${renderPlacesRoutesToggle()}
                   <button
                     class="button primary module-toolbar-primary"
                     type="button"
@@ -1555,7 +1555,7 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
     bindPlacesControls(list);
     mountPlacesMobileDetailsClose();
     if (state.placesViewMode === 'map') schedulePlacesMapMount(mapPlaces);
-    fitPlacesMapToOriginsWhenReady();
+    fitPlacesMapToRoutesWhenReady();
 }
 
 function replacePlacesMainMarkup(markup)
@@ -2240,7 +2240,7 @@ function flushPlacesMatchingRefresh()
         }
         else
         {
-            const mapPlaces = placesOriginsActive() ? placesOriginsPlaces() : list;
+            const mapPlaces = placesRoutesActive() ? placesRoutesPlaces() : list;
             if (placesMapRuntime.scheduledMount && !placesMapRuntime.host)
                 schedulePlacesMapMount(mapPlaces);
             else updatePlacesMapAfterMatching(mapPlaces);

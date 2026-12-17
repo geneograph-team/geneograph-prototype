@@ -296,7 +296,7 @@
     "sourcesCount_other": "{{count}} sources",
     "factsCount_one": "{{count}} fact",
     "factsCount_other": "{{count}} facts",
-    "showOrigins": "Show origins on map"
+    "showRoutes": "Show routes on map"
   },
   "editor": {
     "unknownFather": "Unknown father",

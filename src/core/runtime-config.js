@@ -49,8 +49,8 @@ const placesMapRuntime = {
     mountedListKey: '',
     currentPlaces: [],
     pendingFocusPlaceId: null,
-    // Origins fits the camera to its birthplaces once the map is ready.
-    pendingOriginsFit: false,
+    // Routes fits the camera to its birthplaces once the map is ready.
+    pendingRoutesFit: false,
     suppressViewCapture: false,
     mode: 'browse',
     draftMarker: null,

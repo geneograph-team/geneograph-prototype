@@ -17,4 +17,4 @@ Founder (17 Dec 2026), after mockups: linked records first in every picker, no N
 
 ## Impact
 
-`src/shared/resource-picker*.js`, `entity-link-pickers.js`, Archive link dialogs, Albums and Notes membership dialogs, Places origins, Sync review, picker CSS, English and Russian strings.
+`src/shared/resource-picker*.js`, `entity-link-pickers.js`, Archive link dialogs, Albums and Notes membership dialogs, Places routes, Sync review, picker CSS, English and Russian strings.

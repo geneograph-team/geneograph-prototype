@@ -929,12 +929,12 @@ function selectPlaceWithDiagnosticsBody(
         return;
     }
 
-    // Choosing one place turns Origins off and shows that place.
-    if (placesOriginsActive())
+    // Choosing one place turns Routes off and shows that place.
+    if (placesRoutesActive())
     {
-        state.placesOriginsShown = false;
+        state.placesRoutesShown = false;
         state.selectedPlaceId = place.id;
-        placesMapRuntime.pendingOriginsFit = false;
+        placesMapRuntime.pendingRoutesFit = false;
         placesMapRuntime.pendingFocusPlaceId = focusMap && placeHasCoordinates(place) ? place.id : null;
         renderPlacesMain();
         return;

@@ -310,8 +310,8 @@ const state = {
         dismissed: false
     },
     placesViewMode: 'map',
-    // Origins on the Places map: where one person's ancestors were born, instead of the project's places.
-    placesOriginsShown: false,
+    // Routes on the Places map: where one person's ancestors were born, instead of the project's places.
+    placesRoutesShown: false,
     placesInspectorCollapsed: false,
     placesInspectorSections: {
         names: true,
@@ -328,8 +328,8 @@ const state = {
         userMoved: false,
         lastFitKey: ''
     },
-    // Origins per project: chosen person, generations, isolated branch and selected birthplace.
-    placesOriginsViews: {},
+    // Routes per project: chosen person, generations, isolated branch and selected birthplace.
+    placesRoutesViews: {},
     placesMarkerColorBy: 'none',
     placesMapInfoExpanded: false,
     placesFilters: {

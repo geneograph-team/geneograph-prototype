@@ -1,5 +1,5 @@
 /*
- * Places map colours: palette slots for place markers and Origins lines,
+ * Places map colours: palette slots for place markers and Routes lines,
  * resolved per theme from the project's shared graph palette, and the
  * automatic marker colours for Colour by. Renders nothing.
  */

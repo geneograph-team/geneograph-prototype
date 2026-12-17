@@ -830,7 +830,7 @@ function renderProfileConnectedContent(person, records = profileConnectedRecords
                         ${icon.chevron}${escapeHtml(peopleText(titleKey))}<span>${records[key].length}</span>
                     </button>
                     ${action ? `<button type="button" class="panel-action" data-profile-resource-action="${action}" aria-label="${escapeHtml(peopleText(addKey))}">${renderPanelButtonLabel(icon.plus, peopleText('common.add'))}</button>` : ''}
-                    ${expanded && key === 'places' ? `<button type="button" class="panel-action profile-show-origins" data-profile-show-origins>${icon.pedigreeView}${escapeHtml(peopleText('profile.showOrigins'))}</button>` : ''}
+                    ${expanded && key === 'places' ? `<button type="button" class="panel-action profile-show-routes" data-profile-show-routes>${icon.route}${escapeHtml(peopleText('profile.showRoutes'))}</button>` : ''}
                 </div>
                 <div id="profile-connected-${key}" ${expanded ? '' : 'hidden'}>
                 ${records[key].length ? `<div class="profile-connected-records${key === 'photos' ? ' is-photo-grid' : ''}">
@@ -1094,9 +1094,9 @@ function bindProfileConnectedExplorer(person)
         if (!button) return;
         const view = profileConnectedView;
         const { profileCategory, profileRecordKind, profileRecordId, profileMoreRecords, profileResourceAction } = button.dataset;
-        if (button.hasAttribute('data-profile-show-origins'))
+        if (button.hasAttribute('data-profile-show-routes'))
         {
-            showPersonOriginsOnMap(person.id);
+            showPersonRoutesOnMap(person.id);
             return;
         }
         if (button.hasAttribute('data-profile-view-place'))

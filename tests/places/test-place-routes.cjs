@@ -1,6 +1,6 @@
 'use strict';
 
-// Places Origins: ancestor walk from recorded parentage, branches, birthplace
+// Places Routes: ancestor walk from recorded parentage, branches, birthplace
 // choice, parent-to-child lines with honest gaps, generation cap and highlights,
 // plus place marker styles and Colour by, which share the map palette.
 const assert = require('node:assert/strict');
@@ -46,7 +46,7 @@ const parents = {
     dadMum: [['ggDad', 'father'], ['ggMum', 'mother']],
     mumMum: [['ggMum', 'mother'], ['gone', 'father']]
 };
-const state = { language: 'en', placesFilters: {}, placesOriginsViews: {} };
+const state = { language: 'en', placesFilters: {}, placesRoutesViews: {} };
 const context = vm.createContext({
     sampleData, state, console, structuredClone,
     validProjectById: id => id === project.id ? project : null,
@@ -67,20 +67,20 @@ const context = vm.createContext({
     document: { documentElement: { dataset: {} } }
 });
 for (const file of ['core/project-read-model.js', 'shared/project-read-providers.js', 'shared/genealogy-dates.js',
-    'modules/places/place-record-helpers.js', 'modules/places/filters.js', 'modules/places/map-colors.js', 'modules/places/origins.js'])
+    'modules/places/place-record-helpers.js', 'modules/places/filters.js', 'modules/places/map-colors.js', 'modules/places/routes.js'])
     vm.runInContext(fs.readFileSync(path.join(src, file), 'utf8'), context, { filename: file });
 context.setProjectReadModelActive(project.id);
 const same = (actual, expected, message) => assert.deepEqual(JSON.parse(JSON.stringify(actual ?? null)), expected, message);
 
 // Starting person: the Family Tree focus unless one is chosen here.
-assert.equal(context.placesOriginsPersonId(project.id), 'me');
-context.placesOriginsView(project.id).personId = 'dad';
-assert.equal(context.placesOriginsPersonId(project.id), 'dad');
-context.placesOriginsView(project.id).personId = 'missing';
-assert.equal(context.placesOriginsPersonId(project.id), 'me', 'an unknown chosen person falls back to the tree focus');
+assert.equal(context.placesRoutesPersonId(project.id), 'me');
+context.placesRoutesView(project.id).personId = 'dad';
+assert.equal(context.placesRoutesPersonId(project.id), 'dad');
+context.placesRoutesView(project.id).personId = 'missing';
+assert.equal(context.placesRoutesPersonId(project.id), 'me', 'an unknown chosen person falls back to the tree focus');
 
-const tree = context.derivePlacesOrigins('me', project.id);
-assert.equal(context.derivePlacesOrigins('me', project.id), tree, 'the derived tree is cached');
+const tree = context.derivePlacesRoutes('me', project.id);
+assert.equal(context.derivePlacesRoutes('me', project.id), tree, 'the derived tree is cached');
 assert.equal(tree.maxGeneration, 3);
 assert.equal(tree.nodes.has('gone'), false, 'deleted people are not ancestors');
 
@@ -102,12 +102,12 @@ assert.equal(tree.nodes.get('ggMum').childId, 'dadMum');
 same(tree.edges.filter(edge => edge.parentId === 'ggMum').map(edge => edge.childId), ['dadMum', 'mumMum']);
 
 // Generations: default 4 is capped by the deepest generation.
-assert.equal(context.placesOriginsGenerations(tree, { generations: 0 }), 3);
-assert.equal(context.placesOriginsGenerations(tree, { generations: 1 }), 1);
+assert.equal(context.placesRoutesGenerations(tree, { generations: 0 }), 3);
+assert.equal(context.placesRoutesGenerations(tree, { generations: 1 }), 1);
 
 const line = item => `${item.from.personId}>${item.to.personId}${item.skipped ? ' skipped' : ''}`;
 // Two generations: same-place links draw nothing (dad and me both York).
-let layout = context.placesOriginsLayout(tree, 2);
+let layout = context.placesRoutesLayout(tree, 2);
 same(layout.lines.map(line).sort(), ['dadDad>dad', 'mum>me', 'mumDad>mum'].sort());
 assert.equal(layout.ancestors.length, 6);
 same(layout.missing.map(node => node.personId), ['dadMum']);
@@ -115,30 +115,30 @@ same([...layout.byPlace.keys()].sort(), ['leeds', 'paris', 'selby', 'york']);
 same(layout.byPlace.get('leeds').people.map(node => node.personId).sort(), ['mum', 'mumMum']);
 
 // Three generations: lines through dadMum skip her and end at dad; ggMum also links to mumMum.
-layout = context.placesOriginsLayout(tree, 3);
+layout = context.placesRoutesLayout(tree, 3);
 same(layout.lines.map(line).sort(), ['dadDad>dad', 'ggDad>dad skipped', 'ggMum>dad skipped', 'ggMum>mumMum', 'mum>me', 'mumDad>mum'].sort());
 same(layout.lines.filter(item => item.from.personId === 'ggMum').map(item => item.branch), [2, 2]);
 
 // Highlights: far spread names the farthest birthplace, then several countries.
-const highlights = context.placesOriginsHighlights(tree, layout);
+const highlights = context.placesRoutesHighlights(tree, layout);
 same(highlights.map(item => item.key), ['farthest', 'countries']);
 assert.equal(highlights[0].place.id, 'paris');
 
 // A close family reads as one area.
-const near = context.placesOriginsLayout(tree, 1);
-const nearHighlights = context.placesOriginsHighlights(tree, near);
+const near = context.placesRoutesLayout(tree, 1);
+const nearHighlights = context.placesRoutesHighlights(tree, near);
 assert.equal(nearHighlights[0].key, 'allNear');
 assert.equal(nearHighlights[0].count, 2);
 assert.ok(nearHighlights[0].km >= 1 && nearHighlights[0].km <= 50);
 
 // Rounding for prose.
-same([0, 0.2, 7.4, 14, 236].map(km => context.placesOriginsRoundKm(km)), [1, 1, 8, 10, 240]);
+same([0, 0.2, 7.4, 14, 236].map(km => context.placesRoutesRoundKm(km)), [1, 1, 8, 10, 240]);
 
 // A person with no recorded parents still has a tree with only themselves.
-const alone = context.derivePlacesOrigins('other', project.id);
+const alone = context.derivePlacesRoutes('other', project.id);
 assert.equal(alone.nodes.size, 1);
 assert.equal(alone.maxGeneration, 0);
-assert.equal(context.placesOriginsLayout(alone, 1).lines.length, 0);
+assert.equal(context.placesRoutesLayout(alone, 1).lines.length, 0);
 
 // Marker styles and Colour by.
 assert.equal(context.normalizePlaceMarker({ color: '', icon: '' }), null);
@@ -151,4 +151,4 @@ const byCountry = context.placeMarkerColorAssignments(sampleData.places, 'countr
 assert.notEqual(byCountry.assignments.get('york').slot, byCountry.assignments.get('paris').slot, 'each country has its own colour');
 assert.equal(context.placeMarkerColorAssignments(sampleData.places, 'none', project.id).assignments.size, 0);
 
-console.log('Places origins and marker colour checks passed.');
+console.log('Places routes and marker colour checks passed.');

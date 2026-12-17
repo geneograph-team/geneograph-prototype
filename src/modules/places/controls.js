@@ -125,16 +125,16 @@ function bindPlacesControls(list)
                 placeHasCoordinates(selected) ? selected.id : null;
         }
         state.placesViewMode = nextMode;
-        // Origins is a map; the list always shows the project's places.
-        if (state.placesViewMode === 'list') state.placesOriginsShown = false;
+        // Routes is a map; the list always shows the project's places.
+        if (state.placesViewMode === 'list') state.placesRoutesShown = false;
         if (state.placesViewMode === 'list') destroyPlacesMap();
         renderPlacesMain();
     }));
     bindPlacesListContent(main);
     bindPlacesMapLegend(main.querySelector('#placesMapInfoPanel'));
     bindPlacesInspectorControls(main.querySelector('[data-places-inspector]') || main);
-    bindPlacesOriginsToggle(main);
-    bindPlacesOriginsControls(main.querySelector('[data-places-inspector]'));
+    bindPlacesRoutesToggle(main);
+    bindPlacesRoutesControls(main.querySelector('[data-places-inspector]'));
     if (state.placesViewMode === 'map')
     {
         bindPlacesMapEditingControls();
@@ -142,9 +142,9 @@ function bindPlacesControls(list)
         main.querySelector('[data-map-zoom-out]')?.addEventListener('click', () => placesMapRuntime.map?.zoomOut());
         main.querySelector('[data-map-fit]')?.addEventListener('click', () =>
         {
-            if (placesOriginsActive())
+            if (placesRoutesActive())
             {
-                fitPlacesMap(placesOriginsPlaces());
+                fitPlacesMap(placesRoutesPlaces());
                 return;
             }
             const selected = getPlace(state.selectedPlaceId);

@@ -354,11 +354,11 @@ function updatePlacesMapToolControls()
     const centerSelected = main.querySelector('[data-map-fit]');
     if (centerSelected)
     {
-        // In Origins the button fits the map to every birthplace shown.
-        const origins = placesOriginsActive();
+        // In Routes the button fits the map to every birthplace shown.
+        const routes = placesRoutesActive();
         centerSelected.disabled = !placesMapReady()
-            || (origins ? !placesOriginsPlaces().length : !placeHasCoordinates(getPlace(state.selectedPlaceId)));
-        const label = placesText(origins ? 'origins.fitMap' : 'directory.centreMapOnSelectedPlace');
+            || (routes ? !placesRoutesPlaces().length : !placeHasCoordinates(getPlace(state.selectedPlaceId)));
+        const label = placesText(routes ? 'routes.fitMap' : 'directory.centreMapOnSelectedPlace');
         centerSelected.setAttribute('aria-label', label);
         centerSelected.title = label;
     }

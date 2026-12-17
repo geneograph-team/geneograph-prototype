@@ -100,7 +100,7 @@ const geneoTourSteps = [
     { id: 'places-navigation', module: 'Places' },
     { id: 'places-countries', module: 'Places' },
     { id: 'places-map', module: 'Places' },
-    { id: 'places-origins', module: 'Places' },
+    { id: 'places-routes', module: 'Places' },
     { id: 'places-list', module: 'Places' },
     { id: 'places-filters', module: 'Places' },
     { id: 'places-save-filter', module: 'Places' },
@@ -876,7 +876,7 @@ function geneoTourTarget(index)
         'places-add-coordinates': '#modalBackdrop [data-place-choose-map]',
         'places-add-map': '.places-map-marker-icon.draft',
         'places-add-create': '#modalBackdrop [data-place-editor] [type="submit"]',
-        'places-origins': '#placesOriginsButton',
+        'places-routes': '#placesRoutesButton',
         'places-inspector': '[data-places-inspector]',
         'places-actions': '[data-places-inspector-edit]',
         'tour-navigation-intro': '#topbarPopover [data-help-tour]',
@@ -1595,7 +1595,7 @@ function geneoTourRenderOverlay(target = null)
         : [['back', 'back'], ['next', index === geneoTourSteps.length - 1 ? 'finish' : 'next']];
     const arrow = '<span class="geneo-tour-arrow" aria-hidden="true">' + icon.arrow + '</span>';
     const root = document.createElement('div');
-    root.className = `geneo-tour${centered ? ' is-centered' : ''}${index < 0 ? ' is-welcome' : ''}${index >= geneoTourSteps.length ? ' is-finish' : ''}${projectIntro ? ' is-project-intro' : ''}${geneoTourSteps[index]?.id === 'tour-navigation-intro' ? ' is-navigation-intro' : ''}${geneoTourSteps[index]?.id === 'places-origins' ? ' is-places-origins' : ''}${geneoTourSteps[index]?.id === 'places-filters' ? ' is-places-filters' : ''}${geneoTourSteps[index]?.id === 'places-add-map' ? ' is-places-add-map' : ''}${geneoTourSteps[index]?.id === 'places-add-modal' ? ' is-places-add-modal' : ''}${['tree-quick-edit-modal', 'geneograph-create-modal', 'albums-tag-person-modal', 'albums-add-to-album', 'archive-folder-modal', 'notes-add-events', 'places-add-modal', 'places-add-coordinates', 'places-add-create'].includes(geneoTourSteps[index]?.id) ? ' is-modal-stop' : ''}`;
+    root.className = `geneo-tour${centered ? ' is-centered' : ''}${index < 0 ? ' is-welcome' : ''}${index >= geneoTourSteps.length ? ' is-finish' : ''}${projectIntro ? ' is-project-intro' : ''}${geneoTourSteps[index]?.id === 'tour-navigation-intro' ? ' is-navigation-intro' : ''}${geneoTourSteps[index]?.id === 'places-routes' ? ' is-places-routes' : ''}${geneoTourSteps[index]?.id === 'places-filters' ? ' is-places-filters' : ''}${geneoTourSteps[index]?.id === 'places-add-map' ? ' is-places-add-map' : ''}${geneoTourSteps[index]?.id === 'places-add-modal' ? ' is-places-add-modal' : ''}${['tree-quick-edit-modal', 'geneograph-create-modal', 'albums-tag-person-modal', 'albums-add-to-album', 'archive-folder-modal', 'notes-add-events', 'places-add-modal', 'places-add-coordinates', 'places-add-create'].includes(geneoTourSteps[index]?.id) ? ' is-modal-stop' : ''}`;
     root.dataset.geneoTour = '';
     root.innerHTML = `
         <div class="geneo-tour-scrim" data-geneo-tour-scrim></div>
@@ -1860,7 +1860,7 @@ function geneoTourPosition()
     }
     const rect = geneoTourTargetRect(target);
     const padding = stepId === 'places-add-modal' ? 2 : ['people-columns', 'people-filters', 'albums-filters', 'archive-filters',
-        'notes-filters', 'places-filters', 'places-origins', 'places-actions',
+        'notes-filters', 'places-filters', 'places-routes', 'places-actions',
         'places-add-coordinates'].includes(stepId) ? 2 : 8;
     const toHole = bounds => ({
         left: Math.max(8, Math.min(innerWidth - 8, bounds.left - padding)),
@@ -1950,7 +1950,7 @@ function geneoTourPosition()
         preferred.push([x - width - 12, Math.max(12, Math.min(y, innerHeight - height - 12))]);
     if (stepId === 'places-filters' && innerWidth > BREAKPOINTS.narrow)
         preferred.push([x - width - 12, Math.max(12, Math.min(y, innerHeight - height - 12))]);
-    if (stepId === 'places-origins' && innerWidth > BREAKPOINTS.narrow)
+    if (stepId === 'places-routes' && innerWidth > BREAKPOINTS.narrow)
         preferred.push([x - width - 12, Math.max(12, Math.min(y, innerHeight - height - 12))]);
     if (stepId === 'places-add-coordinates' && innerWidth > BREAKPOINTS.narrow)
     {

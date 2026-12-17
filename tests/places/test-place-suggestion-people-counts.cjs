@@ -63,14 +63,14 @@ assert.equal(edited.get('a'), context.getPeopleForPlace('a', { projectId: projec
 assert.equal(personPasses, 1, 'event edits retain the person index');
 assert.equal(context.placeSuggestionPeopleCounts('other').size, 0);
 
-// Events by person for Origins: canonical order, one derivation, freshness after edits.
+// Events by person for Routes: canonical order, one derivation, freshness after edits.
 Object.assign(context, {
     window: { addEventListener() {} },
     getPerson: id => people.find(person => person.id === id) || null,
     localizedBuiltInSampleField: () => ''
 });
-vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/places/origins.js'), 'utf8'), context,
-    { filename: 'modules/places/origins.js' });
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/places/routes.js'), 'utf8'), context,
+    { filename: 'modules/places/routes.js' });
 const scannedPersonEvents = personIds => sampleData.events.filter(event => event.projectId === project.id
     && (event.personIds || []).some(id => personIds.includes(id)));
 const personEvents = id => Array.from(context.placesEventsByPerson(project.id).byPerson.get(id) || []);

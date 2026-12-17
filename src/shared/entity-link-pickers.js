@@ -1,4 +1,4 @@
-/* Choose one person (#986): Places origins and the Sync review's "Link to a different person".
+/* Choose one person (#986): Places routes and the Sync review's "Link to a different person".
    Candidates keep the caller's order; each is { id, describe(), searchFields(), unavailable }.
    Opens over the dialog that is open, if any, and returns to it when closed. */
 function openSinglePersonPicker({ subtitle, candidates, onSelect, currentId = '' })

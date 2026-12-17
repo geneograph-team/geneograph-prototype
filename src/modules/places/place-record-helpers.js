@@ -11,7 +11,7 @@ function normalizePlaceLookupText(value)
         .toLowerCase();
 }
 
-// Palette slots shared by Origins lines and place marker colours (the shared graph palette).
+// Palette slots shared by Routes lines and place marker colours (the shared graph palette).
 const PLACE_COLOR_SLOTS = Object.freeze(Array.from({ length: 16 }, (_, index) => String(index + 1)));
 // Stored place marker icon key -> shared icon name. Only icons already in the app's icon set.
 const PLACE_MARKER_ICONS = Object.freeze({

@@ -484,9 +484,9 @@
     "prussia": "Prussia",
     "ddr": "East Germany"
   },
-  "origins": {
-    "title": "Origins",
-    "toggle": "Origins",
+  "routes": {
+    "title": "Routes",
+    "toggle": "Routes",
     "toggleHint": "Show where a person's ancestors were born",
     "noPeople": "Add people to see where their ancestors were born.",
     "noParents": "No parents are recorded for {{name}} yet.",
@@ -495,7 +495,7 @@
       "bornPlace": "Born in {{place}}",
       "noBirthplace": "No birthplace on the map",
       "change": "Change",
-      "pickerSubtitle": "Origins shows where this person's ancestors were born.",
+      "pickerSubtitle": "Routes shows where this person's ancestors were born.",
       "useTree": "Use the Family Tree person"
     },
     "generations": "Generations",

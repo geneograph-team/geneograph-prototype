@@ -1,5 +1,5 @@
 /*
- * Renderer boundary for Places. No place-record or Origins derivation logic here.
+ * Renderer boundary for Places. No place-record or Routes derivation logic here.
  * MapLibre is imported only when a hosted Places map is requested.
  */
 const placesMapAdapter = (function ()

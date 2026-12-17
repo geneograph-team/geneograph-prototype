@@ -311,7 +311,7 @@ function deleteProject(projectId)
     if (state.projectContinuation?.projectId === project.id) clearProjectContinuation();
 
     delete state.treeProjectViews[project.id];
-    delete state.placesOriginsViews[project.id];
+    delete state.placesRoutesViews[project.id];
     deletedBoardIds.forEach(boardId =>
     {
         delete state.geneoBoardViewports[boardId];

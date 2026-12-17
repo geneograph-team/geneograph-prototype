@@ -42,29 +42,29 @@ function createPlaceMapMarker(place, context = placesMapMarkerContext())
 {
     const latLng = placeLatLng(place);
     if (!latLng || !placesMapReady()) return null;
-    // Pins outlive a switch between Places and Origins, so the mode is read on use.
+    // Pins outlive a switch between Places and Routes, so the mode is read on use.
     const marker = placesMapAdapter.createMarker(placesMapRuntime.map, latLng, {
         className: 'places-map-marker-icon',
         selected: place.id === placesMapSelectedPlaceId(),
-        onSelect: () => placesOriginsActive() ? selectPlacesOriginsPlace(place.id)
+        onSelect: () => placesRoutesActive() ? selectPlacesRoutesPlace(place.id)
             : selectPlace(place.id, { source: 'map', focusMap: false }),
-        tooltipHtml: () => placesOriginsActive() ? placesOriginsMarkerTooltipHtml(getPlace(place.id) || place)
+        tooltipHtml: () => placesRoutesActive() ? placesRoutesMarkerTooltipHtml(getPlace(place.id) || place)
             : placeMapMarkerTooltipHtml(getPlace(place.id) || place)
     });
     if (context) paintPlaceMapMarker(marker, place, context);
     return marker;
 }
 
-// The highlighted pin: the selected place, or in Origins the selected birthplace.
+// The highlighted pin: the selected place, or in Routes the selected birthplace.
 function placesMapSelectedPlaceId()
 {
-    return placesOriginsActive() ? placesOriginsView().placeId : state.selectedPlaceId;
+    return placesRoutesActive() ? placesRoutesView().placeId : state.selectedPlaceId;
 }
 
 // What every pin needs from Colour by, computed once per paint pass.
 function placesMapMarkerContext()
 {
-    if (placesOriginsActive()) return placesOriginsMarkerContext();
+    if (placesRoutesActive()) return placesRoutesMarkerContext();
     return {
         palette: placeMapPalette(),
         colors: placeMarkerColorAssignments(placesMapRuntime.currentPlaces || []).assignments
@@ -78,9 +78,9 @@ function placeMapMarkerColorSlot(place, context)
 
 function paintPlaceMapMarker(marker, place, context)
 {
-    if (context.origins)
+    if (context.routes)
     {
-        paintPlacesOriginsMarker(marker, place, context);
+        paintPlacesRoutesMarker(marker, place, context);
         return;
     }
     const element = marker?.getElement();
@@ -90,7 +90,7 @@ function paintPlaceMapMarker(marker, place, context)
     const slot = placeMapMarkerColorSlot(place, context);
     const iconName = style?.icon ? PLACE_MARKER_ICONS[style.icon] : '';
     element.classList.toggle('is-selected', selected);
-    element.classList.remove('is-origins-focus', 'is-ancestor-place', 'is-dimmed');
+    element.classList.remove('is-routes-focus', 'is-ancestor-place', 'is-dimmed');
     const html = `<span class="map-place-marker${selected ? ' selected' : ''}${slot ? ' has-color' : ''}"
             ${slot ? `style="${placeMapColorStyle(slot, 'pin', context.palette)}"` : ''} aria-hidden="true">
             <span class="map-place-marker-glyph">${iconName ? icon[iconName] : ''}</span>
@@ -238,7 +238,7 @@ function destroyPlacesMap({ preserveWaiters = false } = {})
     if (!preserveWaiters)
     {
         placesMapRuntime.pendingFocusPlaceId = null;
-        placesMapRuntime.pendingOriginsFit = false;
+        placesMapRuntime.pendingRoutesFit = false;
     }
     placesMapRuntime.suppressViewCapture = false;
     if (!preserveWaiters) resolvePlacesMapWaiters(false);
@@ -346,11 +346,11 @@ function mountPlacesMap(places)
                 setPlacesMapStatus();
                 updatePlacesMapData(placesMapRuntime.currentPlaces, { force: true });
 
-                // Turning Origins on is explicit navigation: its fit wins over the saved camera.
+                // Turning Routes on is explicit navigation: its fit wins over the saved camera.
                 let cameraFocused = false;
-                if (placesOriginsActive() && placesMapRuntime.pendingOriginsFit)
+                if (placesRoutesActive() && placesMapRuntime.pendingRoutesFit)
                 {
-                    placesMapRuntime.pendingOriginsFit = false;
+                    placesMapRuntime.pendingRoutesFit = false;
                     fitPlacesMap(placesMapRuntime.currentPlaces);
                     cameraFocused = true;
                 }
@@ -579,7 +579,7 @@ function repaintPlacesMapMarkers(context = placesMapMarkerContext())
     });
 }
 
-// Origins draws parent-to-child lines; Places mode draws none.
+// Routes draws parent-to-child lines; Places mode draws none.
 function renderPlacesMapLines()
 {
     if (!placesMapReady() || placesMapRuntime.styleLoading) return;
@@ -587,13 +587,13 @@ function renderPlacesMapLines()
     const context = placesMapMarkerContext();
     renderPlaceAreaOverlays();
     repaintPlacesMapMarkers(context);
-    if (!context.origins)
+    if (!context.routes)
     {
         placesMapAdapter.clearLines(map);
         return;
     }
     const theme = placeMapCurrentTheme();
-    placesMapAdapter.setLines(map, placesOriginsLineFeatures(context, theme), placeMapCasing(theme));
+    placesMapAdapter.setLines(map, placesRoutesLineFeatures(context, theme), placeMapCasing(theme));
 }
 
 function fitPlacesMap(places = placesMapRuntime.currentPlaces || [], { markUserMoved = true } = {})
