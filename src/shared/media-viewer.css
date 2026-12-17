@@ -192,15 +192,15 @@
 
 .media-viewer-bar {
     min-width: 0;
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-2) var(--space-3);
     border-top: 1px solid var(--border-default);
 }
 
-.media-viewer-tools,
-.media-viewer-zoom-tools {
+.media-viewer-tools {
     flex: 0 0 auto;
     display: flex;
     align-items: center;
@@ -231,7 +231,7 @@
 
 .media-viewer-hint {
     min-width: 0;
-    flex: 1 1 auto;
+    text-align: center;
     overflow: hidden;
     color: var(--text-secondary);
     font-size: 13px;
