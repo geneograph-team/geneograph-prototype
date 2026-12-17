@@ -18,7 +18,11 @@ Every shared linking picker SHALL open with the records already linked, partly l
 
 #### Scenario: Tick a record
 - **WHEN** a user ticks a person or an event below the linked section, or in a person's events
-- **THEN** it appears in the linked section (or "Linked events") straight away, before saving; ticked rows stay neutral and show the tick, with no green fill and no focus ring after a click
+- **THEN** it appears in the linked section (or "Linked events") straight away, before saving, and also keeps its place in the list under the pointer, with focus on the clicked row; ticked rows stay neutral and show the tick, with no green fill and no focus ring after a click
+
+#### Scenario: Untick a shared event in Linked events
+- **WHEN** an event ticked under two people is unticked in "Linked events"
+- **THEN** one click unticks it for both people
 
 #### Scenario: Several files
 - **WHEN** a person is linked to some but not all selected files

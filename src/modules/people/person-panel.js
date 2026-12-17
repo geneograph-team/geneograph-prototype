@@ -376,67 +376,24 @@ function openPersonNotesModal(
               ),
 
         onSave:
-          selectedNoteIds =>
+          (selectedNoteIds, { changes } = {}) =>
           {
-              const currentPerson =
-                  getPerson(
-                      person.id
-                  );
-
+              const currentPerson = getPerson(person.id);
               if (!currentPerson)
               {
-                  showToast(
-                      i18nT('tree:inspector.personUnavailable')
-                  );
-
+                  showToast(i18nT('tree:inspector.personUnavailable'));
                   return false;
               }
-
-              selectedNoteIds.forEach(
-                  noteId =>
-                  {
-                      const note =
-                          getNote(
-                              noteId,
-                              {
-                                  projectId:
-                        person.projectId
-                        || currentProjectId(),
-
-                                  includeArchived:
-                        false
-                              }
-                          );
-
-                      if (!note)
-                      {
-                          return;
-                      }
-
-                      const currentPersonIds =
-                          Array.isArray(
-                              note.linkedPersonIds
-                          )
-                              ? note.linkedPersonIds
-                              : [];
-
-                      setNoteEntityLinks(
-                          note.id,
-                          'person',
-                          [
-                              ...new Set([
-                                  ...currentPersonIds,
-                                  currentPerson.id
-                              ])
-                          ],
-                          {
-                              projectId:
-                      note.projectId
-                          }
-                      );
-                  }
-              );
-
+              const removed = new Set(changes?.removedIds || []);
+              // Ticked notes gain this person; unticked ones lose it.
+              [...selectedNoteIds, ...removed].forEach(noteId =>
+              {
+                  const note = getNote(noteId, { projectId: person.projectId || currentProjectId(), includeArchived: false });
+                  if (!note) return;
+                  const others = (note.linkedPersonIds || []).filter(id => id !== currentPerson.id);
+                  setNoteEntityLinks(note.id, 'person', removed.has(noteId) ? others : [...others, currentPerson.id],
+                      { projectId: note.projectId });
+              });
               return true;
           },
 

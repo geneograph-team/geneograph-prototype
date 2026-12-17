@@ -661,6 +661,20 @@
     background:var(--surface-card-hover)
 }
 
+/* A single choice marks its row quietly; ticked rows in a list stay plain. */
+.rp-results:not(.rp-photo-grid) .rp-record.is-selected:has(input[type=radio])
+{
+    background:var(--surface-card-hover)
+}
+
+.rp-record.is-selected:has(input[type=radio]) .rp-record-title strong { font-weight:700; }
+
+.rp-photo-grid .rp-record:hover { border-color:var(--border-strong); }
+.rp-photo-grid .rp-record:has(:focus-visible) { outline:2px solid var(--gg-primary); outline-offset:2px; }
+
+.rp-record input:disabled,
+.rp-record:has(input:disabled) .rp-record-select { cursor:default; }
+
 .rp-record-select
 {
     display:flex;
@@ -719,6 +733,18 @@
     line-height:1.5;
 }
 .resource-picker[data-resource-picker=notes] .rp-record-copy small { font-size:11px; opacity:.8; }
+
+/* Album covers in list rows. */
+.resource-picker[data-resource-picker=albums] .rp-thumbnail
+{
+    position:relative;
+    width:56px;
+    height:56px;
+    flex:none;
+    border:1px solid var(--border-default);
+    border-radius:var(--radius-sm);
+    overflow:hidden
+}
 
 .rp-record-icon
 {

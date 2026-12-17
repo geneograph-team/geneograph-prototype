@@ -235,7 +235,8 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
         if (!decision) return initiallyLinkedIds.has(eventId);
         return decision.linked && (partialIds.has(eventId) || initiallyLinkedIds.has(eventId) || decision.personIds.has(personId));
     };
-    const decideEvent = (eventId, personId, linked) =>
+    // `whole` is a row of Linked events, which speaks for the event under every person it was ticked for.
+    const decideEvent = (eventId, personId, linked, whole = false) =>
     {
         if (initiallyLinkedIds.has(eventId))
         {
@@ -245,7 +246,14 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
         }
         if (partialIds.has(eventId))
         {
-            decisions.set(eventId, { linked, personIds: new Set(linked ? [personId] : []) });
+            // Mixed, then linked to all, then removed from all, then mixed again.
+            if (linked && decisions.get(eventId)?.linked === false) decisions.delete(eventId);
+            else decisions.set(eventId, { linked, personIds: new Set() });
+            return;
+        }
+        if (whole && !linked)
+        {
+            decisions.delete(eventId);
             return;
         }
         const personIds = new Set(decisions.get(eventId)?.personIds);
@@ -388,7 +396,7 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
                 // A newly ticked event speaks for the person it was ticked for.
                 rows: events.map(event => renderEventRow(event, [...(decisions.get(event.id)?.personIds || [])][0]
                     || ownersById.get(event.id)[0], true)).join(''),
-                empty: emptyHtml(i18nT('shared:linkModals.noPeopleMatchSearch'), i18nT('shared:linkModals.tryAnotherEventSearch'), true) });
+                empty: emptyHtml(i18nT('shared:linkModals.noEventsMatchSearch'), i18nT('shared:linkModals.tryAnotherEventSearch'), true) });
         }
         const person = peopleById.get(activeId);
         if (!person) return `<div class="notes-event-timeline-empty"><span class="notes-event-timeline-empty-icon" aria-hidden="true">${icon.calendar}</span>
@@ -466,8 +474,13 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
         const input = event.target.closest('[data-notes-event-choice]');
         if (!input) return;
         const index = [...modal.querySelectorAll('[data-notes-event-choice]')].indexOf(input);
-        decideEvent(input.value, input.dataset.notesEventChoicePerson, input.checked);
+        decideEvent(input.value, input.dataset.notesEventChoicePerson, input.checked, activeId === LINKED);
+        // Ticking keeps the event list where it was.
+        const scroller = timelineHost.querySelector('.notes-event-results');
+        const scrollTop = scroller?.scrollTop || 0;
         refresh();
+        const nextScroller = timelineHost.querySelector('.notes-event-results');
+        if (nextScroller) nextScroller.scrollTop = scrollTop;
         restoreModalChoiceFocus({ modal, selector: '[data-notes-event-choice]', value: input.value, index, fallbackSelector: '[data-notes-event-search]' });
     });
     modal.addEventListener('click', event =>

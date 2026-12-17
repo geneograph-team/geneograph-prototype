@@ -256,6 +256,7 @@ function openResourcePicker(adapter, options = {})
         // Linked records open at the top (#986). Ticking adds a record here; unticking leaves it in
         // place until the dialog closes, so an accidental untick stays in view.
         pinnedIds: new Set([...(adapter.existingIds || []), ...(adapter.partialIds || []), ...(adapter.alreadyAddedIds || [])].map(String)),
+        tickedIds: new Set(),
         suggestedIds: new Set((adapter.suggestedIds || []).map(String)),
         scopeId: 'all', query: '', filters: {}, view: 'results', sort: 'name', browseSort: 'name', limit: adapter.kind === 'photos' ? 36 : 100,
         scrolls: new Map(), busy: false
@@ -317,14 +318,13 @@ function openResourcePicker(adapter, options = {})
             session.selectedIds.add(String(id));
             session.decisions.set(String(id), true);
             session.createdIds.add(String(id));
+            if (!choose) session.tickedIds.add(String(id));
         });
         session.view = 'results';
-        if (adapter.kind === 'files')
-        {
-            session.query = '';
-            root.querySelector('[data-rp-search]').value = '';
-            session.sort = session.browseSort;
-        }
+        // A search or sort could hide the new record, so the list goes back to browsing.
+        session.query = '';
+        root.querySelector('[data-rp-search]').value = '';
+        session.sort = session.browseSort;
         session.scrolls.set(key(), 0);
         session.render();
         content.scrollTop = 0;
@@ -354,20 +354,25 @@ function openResourcePicker(adapter, options = {})
         bind?.(editor);
         return editor;
     }, editorOptions);
-    const toggle = id =>
+    const toggle = (id, source) =>
     {
         const linked = choose || (session.partialIds.has(id) && !session.decisions.has(id) ? true : !session.selectedIds.has(id));
         if (choose) { session.selectedIds.clear(); session.decisions.clear(); }
         if (linked) session.selectedIds.add(id);
         else session.selectedIds.delete(id);
         session.decisions.set(id, linked);
-        // A ticked record joins the linked section at once; an unticked one stays there until the dialog closes.
-        if (linked && !choose) session.pinnedIds.add(id);
+        // A ticked record joins the linked section at once and keeps its place in the list until the
+        // dialog closes, so it can be unticked where it was clicked.
+        if (linked && !choose) session.tickedIds.add(id);
+        const inLinked = Boolean(source?.closest('.rp-linked-group'));
+        const top = source?.getBoundingClientRect().top;
         remember();
         session.render();
-        const field = [...root.querySelectorAll('[data-rp-check]')].find(check => check.dataset.rpCheck === id);
-        if (field?.offsetParent) field.focus({ preventScroll: true });
-        else root.querySelector('[data-rp-action="toggle-linked"]')?.focus({ preventScroll: true });
+        const field = [...root.querySelectorAll('[data-rp-check]')]
+            .find(check => check.dataset.rpCheck === id && Boolean(check.closest('.rp-linked-group')) === inLinked);
+        // The row stays under the pointer when the linked section grows above it.
+        if (field && top !== undefined) content.scrollTop += field.getBoundingClientRect().top - top;
+        field?.focus({ preventScroll: true });
         root.querySelector('[data-rp-live]').textContent = i18nT('shared:picker.selectedLive', { count: session.selectedIds.size });
     };
     const rowHtml = record =>
@@ -544,9 +549,10 @@ function openResourcePicker(adapter, options = {})
             // Linked records come first on the top level of every picker (#986), whatever folder or
             // category they are filed in; inside a folder or category the list is plain.
             const topLevel = session.view === 'results' && session.scopeId === allScopes[0]?.id;
-            const pinned = topLevel && session.pinnedIds.size
-                ? results({ ignoreScope: true }).filter(record => session.pinnedIds.has(idOf(record)) && !uploadIds.has(idOf(record))) : [];
-            const pinnedIds = new Set(pinned.map(idOf));
+            const linkedId = record => session.pinnedIds.has(idOf(record)) || session.tickedIds.has(idOf(record));
+            const pinned = topLevel ? results({ ignoreScope: true }).filter(record => linkedId(record) && !uploadIds.has(idOf(record))) : [];
+            // Records ticked in this dialog are listed in both places; records linked before it opened only under Linked.
+            const pinnedIds = new Set(pinned.filter(record => session.pinnedIds.has(idOf(record))).map(idOf));
             let items = results().filter(record => !uploadIds.has(idOf(record)) && !pinnedIds.has(idOf(record)));
             // Suggestions follow the linked records while nothing is typed.
             const suggested = topLevel && !session.query.trim() && session.suggestedIds.size
@@ -633,7 +639,7 @@ function openResourcePicker(adapter, options = {})
     session.refresh = session.render;
     root.addEventListener('change', event =>
     {
-        if (event.target.matches('[data-rp-check]')) toggle(event.target.dataset.rpCheck);
+        if (event.target.matches('[data-rp-check]')) toggle(event.target.dataset.rpCheck, event.target);
         if (event.target.matches('[data-rp-sort]'))
         {
             session.sort = event.target.value;

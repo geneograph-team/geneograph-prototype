@@ -449,62 +449,19 @@ function openAlbumsPhotoNotesModal(
               ),
 
         onSave:
-          selectedNoteIds =>
+          (selectedNoteIds, { changes } = {}) =>
           {
-              const currentPhoto =
-                  getPhoto(
-                      photo.id,
-                      {
-                          projectId:
-                    photo.projectId
-                      }
-                  );
-
-              if (!currentPhoto)
+              const currentPhoto = getPhoto(photo.id, { projectId: photo.projectId });
+              if (!currentPhoto) return false;
+              const removed = new Set(changes?.removedIds || []);
+              // Ticked notes gain this photo; unticked ones lose it.
+              [...selectedNoteIds, ...removed].forEach(noteId =>
               {
-                  return false;
-              }
-
-              selectedNoteIds.forEach(
-                  noteId =>
-                  {
-                      const note =
-                          getNote(
-                              noteId,
-                              {
-                                  projectId:
-                        photo.projectId,
-
-                                  includeArchived:
-                        false
-                              }
-                          );
-
-                      if (!note)
-                      {
-                          return;
-                      }
-
-                      setNotePhotoLinks(
-                          note.id,
-                          [
-                              ...new Set([
-                                  ...(
-                                      note.linkedPhotoIds
-                        || []
-                                  ),
-
-                                  photo.id
-                              ])
-                          ],
-                          {
-                              projectId:
-                      photo.projectId
-                          }
-                      );
-                  }
-              );
-
+                  const note = getNote(noteId, { projectId: photo.projectId, includeArchived: false });
+                  if (!note) return;
+                  const others = (note.linkedPhotoIds || []).filter(id => id !== photo.id);
+                  setNotePhotoLinks(note.id, removed.has(noteId) ? others : [...others, photo.id], { projectId: photo.projectId });
+              });
               return true;
           },
 
