@@ -49,6 +49,21 @@ function saveGeneographPartnerRelationship(editor)
     return true;
 }
 
+// The message blocking these parents from all being the child's biological parents, or ''.
+function geneoParentageLineConflict(childId, parentIds)
+{
+    const result = geneoBiologicalParentIds(childId).filter(id => !parentIds.includes(id));
+    for (const parentId of parentIds)
+    {
+        const parents = result.map(id => getGeneographPerson(id)).filter(Boolean)
+            .map(parent => ({ name: geneoPersonDisplayName(parent), gender: parent.gender }));
+        const text = biologicalParentRecordedText(parents, getGeneographPerson(parentId)?.gender);
+        if (text) return text;
+        result.push(parentId);
+    }
+    return '';
+}
+
 function saveGeneographParentageType(select)
 {
     const connection = selectedGeneographConnection();
@@ -56,9 +71,9 @@ function saveGeneographParentageType(select)
     const childId = geneoPersonIdForNode(connection?.target.nodeId);
     const child = family?.children.find(item => item.personId === childId);
     if (!child) return false;
-    // One type for every parent the line comes from.
-    const conflict = select.value === 'Biological' ? family.partnerIds.map(parentId => geneoChildParentageType(child, parentId) !== 'biological'
-        ? geneoBiologicalParentText(childId, getGeneographPerson(parentId)?.gender, parentId) : '').find(Boolean) : '';
+    // One type for every parent the line comes from, checked against the result for the whole
+    // line: the partners count against each other as well as the child's other biological parents.
+    const conflict = select.value === 'Biological' ? geneoParentageLineConflict(childId, family.partnerIds) : '';
     if (conflict)
     {
         renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });

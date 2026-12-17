@@ -323,4 +323,16 @@ diagram.nodes.push({ ...card('note', 0, 900), type: 'sticky', personId: null });
 diagram.connections.push(line('noteLine', 'visual', { nodeId: 'note', port: 'top' }, { nodeId: 'kid', port: 'bottom' }),
     line('toSisters', 'visual', { nodeId: 'one', port: 'bottom' }, { connectionId: 'sisters' }));
 for (const ids of [['noteLine'], ['toSisters'], ['sisters'], ['noteLine', 'again'], []]) assert.deepEqual(choices(ids), [], ids.join());
+// A parentage line checks its partners against each other as well as the other biological parents (#995).
+{
+    const lineContext = vm.createContext({ getGeneographPerson: id => ({ id, gender: { mum: 'female', mum2: 'female', dad: 'male' }[id] || 'unknown' }),
+        geneoPersonDisplayName: person => person.id, biologicalParentRecordedText: (parents, gender) =>
+            parents.length > 1 || parents.some(parent => parent.gender === gender) ? 'recorded' : '', geneoBiologicalParentIds: () => [] });
+    vm.runInContext(section(read('geneograph-person-controls.js'), 'geneoParentageLineConflict', 'saveGeneographParentageType'), lineContext);
+    const conflict = (existing, partners) => { lineContext.geneoBiologicalParentIds = () => existing; return lineContext.geneoParentageLineConflict('kid', partners); };
+    assert.equal(conflict([], ['mum', 'dad']), '', 'a mother and a father');
+    assert.equal(conflict(['mum'], ['mum', 'dad']), '', 'the line already holds one of its parents');
+    assert.equal(conflict([], ['mum', 'mum2']), 'recorded', 'two biological mothers');
+    assert.equal(conflict(['x'], ['y', 'z']), 'recorded', 'three biological parents');
+}
 console.log('Geneograph lines attach to other lines.');
