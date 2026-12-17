@@ -1010,7 +1010,7 @@ function validateProjectDraftArchiveFiles(validation)
         const owner = 'archiveFiles/' + file.id;
         const referenceFields = Object.keys(references.archiveFiles);
         rejectUnknownFields(owner, file, ['id', 'projectId', 'name', 'originalName', 'kind', 'type', 'mimeType',
-            'width', 'height', 'sizeBytes', 'favorite', 'description', 'documentDate', 'personRegions',
+            'width', 'height', 'sizeBytes', 'favorite', 'description', 'transcript', 'documentDate', 'personRegions',
             'assetUrl', 'previewUrl', 'thumbnailUrl', 'addedAt', 'updatedAt',
             'size', 'added', 'updated', 'linkedSourceIds', ...referenceFields]);
         for (const field of referenceFields)
@@ -1020,7 +1020,7 @@ function validateProjectDraftArchiveFiles(validation)
         if (typeof file.favorite !== 'boolean') errors.push(owner + '.favorite must be boolean.');
         for (const field of ['type', 'mimeType', 'description'])
             if (typeof file[field] !== 'string') errors.push(owner + '.' + field + ' must be text.');
-        for (const field of ['originalName', 'assetUrl', 'previewUrl', 'thumbnailUrl'])
+        for (const field of ['originalName', 'transcript', 'assetUrl', 'previewUrl', 'thumbnailUrl'])
             if (Object.hasOwn(file, field) && typeof file[field] !== 'string')
                 errors.push(owner + '.' + field + ' must be text when set.');
         if (!Number.isSafeInteger(file.sizeBytes) || file.sizeBytes < 0)

@@ -301,7 +301,7 @@
     },
     "albums-tag-person-modal": {
       "title": "Tag people in a photo",
-      "body": "Choose a person to tag them immediately. You can mark their area directly in the photo preview."
+      "body": "Choose a person to tag them, or draw a box around a face first. A new person can be created and linked to the family here too."
     },
     "albums-add-to-album-action": {
       "title": "Albums for this photo",

@@ -254,6 +254,41 @@ function applyAddPersonAttachmentDrafts(personId, changes = null)
     }
 }
 
+// Records a person just created from the Add person fields: new places, rebuilt events, the
+// first person of a project as its default, activity and the saved-edits marker. The Add
+// person window and the media viewer both create people this way.
+function recordAddedPerson(newPerson, changes, { placesBefore, peopleBefore })
+{
+    if (sampleData.places.length !== placesBefore) recordProjectMutation(changes, newPerson.projectId, 'places');
+    rebuildSampleEventsAndPruneSourceLinks(changes);
+
+    if (peopleBefore === 0)
+    {
+        const project = validProjectById(newPerson.projectId);
+        if (project)
+        {
+            project.defaultPersonId = newPerson.id;
+            project.modifiedAt = new Date().toISOString();
+            recordProjectMutation(changes, project.id, 'projects');
+        }
+        const treeView = treeProjectViewState(newPerson.projectId);
+        treeView.focusPersonId = newPerson.id;
+        treeView.recentPersonIds = [newPerson.id];
+        state.treeCenterTargetId = newPerson.id;
+    }
+
+    recordProjectActivity({
+        projectId: newPerson.projectId,
+        category: 'person',
+        action: 'added',
+        module: 'People',
+        targetId: newPerson.id,
+        targetType: 'person',
+    });
+    notifyProjectInsightsDirty(newPerson.projectId, { personIds: [newPerson.id] });
+    markPrototypeProjectsEdited(changes);
+}
+
 function commitAddPersonModalCreate(options = {})
 {
     const createAnother = modalBackdrop.querySelector('#addPersonCreateAnother')?.checked;
@@ -359,34 +394,7 @@ function commitAddPersonModalCreate(options = {})
 
     const applyAttachments = () => applyAddPersonAttachmentDrafts(newPerson.id, changes);
     withActivitySuppression(applyAttachments);
-    if (sampleData.places.length !== placesBeforeCreate) recordProjectMutation(changes, newPerson.projectId, 'places');
-    rebuildSampleEventsAndPruneSourceLinks(changes);
-
-    if (projectPeopleBeforeCreate === 0)
-    {
-        const project = validProjectById(newPerson.projectId);
-        if (project)
-        {
-            project.defaultPersonId = newPerson.id;
-            project.modifiedAt = new Date().toISOString();
-            recordProjectMutation(changes, project.id, 'projects');
-        }
-        const treeView = treeProjectViewState(newPerson.projectId);
-        treeView.focusPersonId = newPerson.id;
-        treeView.recentPersonIds = [newPerson.id];
-        state.treeCenterTargetId = newPerson.id;
-    }
-
-    recordProjectActivity({
-        projectId: newPerson.projectId,
-        category: 'person',
-        action: 'added',
-        module: 'People',
-        targetId: newPerson.id,
-        targetType: 'person',
-    });
-    notifyProjectInsightsDirty(newPerson.projectId, { personIds: [newPerson.id] });
-    markPrototypeProjectsEdited(changes);
+    recordAddedPerson(newPerson, changes, { placesBefore: placesBeforeCreate, peopleBefore: projectPeopleBeforeCreate });
     clearPeopleSelection();
 
     const selectedAfterCreateId = newPerson.id;

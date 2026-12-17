@@ -810,6 +810,44 @@ function renderConnectPersonResults()
       </div>`;
 }
 
+// The choices under the relationship: its kind, the partner's children, which parents and
+// any warning. The Connect relative window and the media viewer's link step both show them.
+function renderConnectPersonOptions()
+{
+    const anchor = getPerson(connectPersonModalState.anchorPersonId);
+    const relationshipType = connectPersonModalState.relationshipType;
+    const selectedPerson = getPerson(connectPersonModalState.selectedPersonId);
+    const selectedValidation = connectPersonSelectedValidation();
+    return `${renderConnectPersonDetailSelector()}
+
+        ${relationshipType ? renderPartnerChildrenSelector({
+            anchorPersonId: anchor?.id || '',
+            relationshipType,
+            selectedPersonId: connectPersonModalState.selectedPersonId,
+            selectedValue: connectPersonModalState.partnerChildrenMode,
+            controlId: 'connectPersonPartnerChildrenMode'
+        }) : ''}
+
+        ${relationshipType && (relationshipType !== 'parent' || selectedPerson)
+            && (relationshipType !== 'sibling' || selectedPerson
+                || parentIdsForPerson(anchor?.id || '').length)
+            ? renderParentFamilySelector({
+            anchorPersonId: anchor?.id || '',
+            relationshipType,
+            otherPersonId: selectedPerson?.id || '',
+            selectedValue:
+            connectPersonModalState
+                .parentFamilySelection,
+            controlId:
+            'connectPersonParentFamily',
+            showSelectionLabel:
+            false,
+            reconcilesExistingParent: Boolean(selectedValidation?.ok && selectedValidation?.mode === 'reconcile-single-parent')
+        }) : ''}
+
+        ${connectPersonWarningHtml()}`;
+}
+
 function renderConnectPersonModalHtml()
 {
     const anchor = getPerson(connectPersonModalState.anchorPersonId);
@@ -842,35 +880,7 @@ function renderConnectPersonModalHtml()
               <span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>
             </div>
 
-            ${renderConnectPersonDetailSelector()}
-
-            ${relationshipType ? renderPartnerChildrenSelector({
-                anchorPersonId: anchor?.id || '',
-                relationshipType,
-                selectedPersonId: connectPersonModalState.selectedPersonId,
-                selectedValue: connectPersonModalState.partnerChildrenMode,
-                controlId: 'connectPersonPartnerChildrenMode'
-            }) : ''}
-
-
-            ${relationshipType && (relationshipType !== 'parent' || selectedPerson)
-                && (relationshipType !== 'sibling' || selectedPerson
-                    || parentIdsForPerson(anchor?.id || '').length)
-                ? renderParentFamilySelector({
-                anchorPersonId: anchor?.id || '',
-                relationshipType,
-                otherPersonId: selectedPerson?.id || '',
-                selectedValue:
-                connectPersonModalState
-                    .parentFamilySelection,
-                controlId:
-                'connectPersonParentFamily',
-                showSelectionLabel:
-                false,
-                reconcilesExistingParent: Boolean(selectedValidation?.ok && selectedValidation?.mode === 'reconcile-single-parent')
-            }) : ''}
-
-            ${connectPersonWarningHtml()}
+            ${renderConnectPersonOptions()}
           </aside>
 
           <section class="connect-person-main">

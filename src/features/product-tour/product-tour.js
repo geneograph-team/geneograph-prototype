@@ -840,7 +840,7 @@ function geneoTourTarget(index)
         'albums-filters': '#albumsFilterModal',
         'albums-summary': '.albums-detail-toolbar',
         'albums-connections': '[data-albums-section-toggle="people"]',
-        'albums-tag-person-modal': '#modalBackdrop .photo-people-modal',
+        'albums-tag-person-modal': '#modalBackdrop .media-viewer',
         'albums-add-to-album-action': '#albumsLinkAlbum',
         'albums-add-to-album': '#modalBackdrop .resource-picker[data-resource-picker="albums"]',
         'albums-to-archive': '.topnav [data-module="Archive"]',

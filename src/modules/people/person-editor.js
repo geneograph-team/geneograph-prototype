@@ -9,7 +9,7 @@ function addPersonModalSnapshot(modal)
     return JSON.stringify({ controls, attachments });
 }
 
-function openAddPersonDiscardConfirm(onDiscard, closeOptions = {})
+function openAddPersonDiscardConfirm(onDiscard, closeOptions = {}, body = peopleText('editor.discardBody'))
 {
     if (document.getElementById('addPersonDiscardOverlay')) return;
     const overlay = document.createElement('div');
@@ -18,7 +18,7 @@ function openAddPersonDiscardConfirm(onDiscard, closeOptions = {})
     overlay.dataset.modalOverlay = '';
     overlay.innerHTML = `<div class="add-person-mini-card" role="alertdialog" aria-modal="true" aria-labelledby="addPersonDiscardTitle">
         <div class="add-person-mini-head"><div><h3 id="addPersonDiscardTitle">${escapeHtml(peopleText('editor.discardTitle'))}</h3>
-        <p>${escapeHtml(peopleText('editor.discardBody'))}</p></div></div>
+        <p>${escapeHtml(body)}</p></div></div>
         <div class="add-person-mini-footer"><button class="button secondary" type="button" data-add-person-continue-editing data-modal-overlay-cancel>${escapeHtml(peopleText('editor.continueEditing'))}</button>
         <button class="button danger" type="button" data-add-person-discard>${escapeHtml(peopleText('editor.discardChanges'))}</button></div></div>`;
     const returnFocus = document.activeElement;

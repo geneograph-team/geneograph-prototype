@@ -152,6 +152,7 @@ function archiveSearchText(file)
         file.name,
         file.description,
         archiveFileDisplayField(file, 'description'),
+        file.transcript || '',
         archiveFolderPath(
             file.folderId,
             { canonical: true }

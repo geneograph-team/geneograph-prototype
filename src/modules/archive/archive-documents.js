@@ -3,7 +3,6 @@ const archiveDocumentExtensions = fileFormatExtensions('document');
 const archiveImageExtensions = fileFormatExtensions('image');
 const archiveUploadedImageUrls = new Map();
 const archiveDocumentMaxBytes = FILE_UPLOAD_MAX_BYTES;
-let archiveShowMarkedAreas = true;
 
 function archiveImageSource(file) {
     return file?.assetUrl || file?.previewUrl || file?.src || file?.thumbnailUrl || '';
@@ -431,14 +430,69 @@ function archiveDocumentRenderXlsx(sheets, host, modal) {
     show(0);
 }
 
-function openArchiveImagePeopleModal(fileId, { mode = 'preview' } = {}) {
+function openArchiveImagePeopleModal(fileId, { start = 'view' } = {}) {
     const file = archiveFileById(fileId);
     if (!file || !archiveCanViewFile(file)) return;
-    openUnifiedImagePeopleModal(file.id, {
-        mode,
-        archiveFile: file,
-        imageSrc: archiveImageSource(file)
-    });
+    const listed = state.activeModule === 'Archive'
+        ? archiveVisibleFiles().filter(item => archiveFileKind(item) === 'img' && archiveCanViewFile(item)) : [];
+    const files = listed.some(item => item.id === file.id) ? listed : [file];
+    openMediaViewer({ items: files.map(archiveMediaViewerItem), index: files.findIndex(item => item.id === file.id), start });
+}
+
+// An Archive image in the shared media viewer (#909): its tagged people and areas, and the
+// transcript of what the image says. The short description stays in the file details.
+function archiveMediaViewerItem(file) {
+    const current = () => archiveFileById(file.id) || file;
+    const editable = () => currentProjectId() === file.projectId && Boolean(archiveFileById(file.id));
+    return {
+        id: file.id,
+        projectId: file.projectId,
+        kind: 'file',
+        title: () => archiveFileDisplayField(current(), 'name') || current().name || '',
+        subtitle: () => [archiveFileTypeLabel(current()), formatGenealogyDateLabel(archiveDocumentDateModel(current()))].filter(Boolean).join(' · '),
+        caption: () => archiveFileDisplayField(current(), 'description') || '',
+        src: () => archiveImageSource(current()),
+        personIds: () => current().linkedPersonIds || [],
+        region: personId => (current().linkedPersonIds || []).includes(personId) ? normalizeFaceRegion(current().personRegions?.[personId]) : null,
+        savePeople: ids => editable() && setArchiveFileConnectionIds(file.id, 'person', ids),
+        saveRegion: (personId, region) => {
+            if (!editable()) return false;
+            const target = current();
+            const next = { ...(target.personRegions || {}) };
+            const normalized = normalizeFaceRegion(region);
+            if (normalized) next[personId] = normalized;
+            else delete next[personId];
+            target.personRegions = next;
+            target.updatedAt = new Date().toISOString();
+            markPrototypeSessionEdited(target.projectId, ['archive'], { placeReferences: false });
+            return true;
+        },
+        candidates: (selectedIds, query) => albumTagCandidateResults({ id: file.id, projectId: file.projectId }, selectedIds, true, query),
+        refreshOwner: () => state.activeModule === 'Archive' ? renderArchivePreservingFileInspectorScroll() : render(),
+        thumbnail: element => {
+            element.innerHTML = icon.image;
+            archiveThumbnailTrack(element, current(), 'image');
+        },
+        forgetThumbnail: element => archiveThumbnailForget(element),
+        text: {
+            label: mediaViewerText('transcript'),
+            hint: mediaViewerText('transcriptHint'),
+            read: () => current().transcript || '',
+            save: value => {
+                if (!editable()) return false;
+                const target = current();
+                const next = String(value ?? '').trim();
+                if (next === (target.transcript || '')) return true;
+                if (next) target.transcript = next;
+                else delete target.transcript;
+                target.updatedAt = new Date().toISOString();
+                recordProjectActivity({ projectId: target.projectId, category: 'archive-file', action: 'updated', module: 'Archive',
+                    targetId: target.id, targetType: 'archive-file', label: target.name });
+                markPrototypeSessionEdited(target.projectId, ['archive'], { placeReferences: false });
+                return true;
+            }
+        }
+    };
 }
 
 async function openArchiveDocumentViewer(fileId) {
