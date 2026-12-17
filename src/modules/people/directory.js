@@ -404,22 +404,23 @@ function resetPeopleFilterFields(
         ?.reset();
 }
 
+// [key, width, shown by default]; the header is people:directory.columnHeaders.<key>.
 const peopleColumnGroups = [
     ['identityPersonal', [
-        ['living', 'Living status', 100, true], ['gender', 'Gender', 104],
-        ['middle', 'Middle name / Patronymic', 200], ['maiden', 'Maiden name', 145], ['religion', 'Religion', 135]
+        ['living', 100, true], ['gender', 104],
+        ['middle', 200], ['maiden', 145], ['religion', 135]
     ]],
     ['lifeEvents', [
-        ['birth', 'Birth date', 120, true], ['birthPlace', 'Birth place', 175, true],
-        ['death', 'Death date', 120, true], ['deathPlace', 'Death place', 175, true],
-        ['age', 'Age / Age at death', 150], ['baptismDate', 'Baptism date', 150],
-        ['baptismPlace', 'Baptism place', 175], ['burialPlace', 'Burial place', 175], ['causeOfDeath', 'Cause of death', 160]
+        ['birth', 120, true], ['birthPlace', 175, true],
+        ['death', 120, true], ['deathPlace', 175, true],
+        ['age', 150], ['baptismDate', 150],
+        ['baptismPlace', 175], ['burialPlace', 175], ['causeOfDeath', 160]
     ]],
-    ['family', [['relationship', 'Relationship', 150], ['children', 'Children count', 130]]],
-    ['recordMetadata', [['created', 'Created', 150], ['updated', 'Last updated', 150]]]
+    ['family', [['relationship', 150], ['children', 130]]],
+    ['recordMetadata', [['created', 150], ['updated', 150]]]
 ];
 const peopleColumns = peopleColumnGroups.flatMap(([, columns]) => columns);
-const defaultPeopleColumns = Object.fromEntries(peopleColumns.map(([key, , , enabled]) => [key, Boolean(enabled)]));
+const defaultPeopleColumns = Object.fromEntries(peopleColumns.map(([key, , enabled]) => [key, Boolean(enabled)]));
 const peopleFixedColumnWidth = 48 + 220 + 52;
 
 let peopleSavedViews = [
@@ -561,7 +562,7 @@ function peopleDirectoryContext(projectId = currentProjectId())
             if (!sourceStatuses.has(record.sourceCount)) sourceStatuses.set(record.sourceCount, getPeopleSourceStatus(record));
             const sourceStatus = sourceStatuses.get(record.sourceCount);
             // The relationship is searchable in English as well as the interface language.
-            const localizedMeta = [formatKinshipLabel(record.relation), peopleLivingStatusLabel(record.living), sourceStatus].filter(Boolean);
+            const localizedMeta = [formatKinshipLabel(record.relation), peopleLivingStatusLabel(record.living, person.gender), sourceStatus].filter(Boolean);
             record.personSearchText = personSearchHaystack(person, [
                 baseRecord.name,
                 displayName,
@@ -828,7 +829,7 @@ function renderPeopleHeroLifeSummary(
 
 function peopleTableMinimumWidth(columns)
 {
-    return peopleFixedColumnWidth + peopleColumns.reduce((total, [key, , width]) =>
+    return peopleFixedColumnWidth + peopleColumns.reduce((total, [key, width]) =>
         total + (columns[key] ? width : 0), 0);
 }
 
@@ -901,12 +902,9 @@ function getPeopleSourceCount(
     ).length;
 }
 
-function peopleLivingStatusLabel(value)
+function peopleLivingStatusLabel(value, gender)
 {
-    if (value === 'Living') return peopleText('common.living');
-    if (value === 'Deceased') return peopleText('common.deceased');
-    if (value === 'Unknown') return peopleText('common.unknown');
-    return '';
+    return personLivingStatusText(value, gender);
 }
 
 function getPeopleSourceStatus(
@@ -1096,7 +1094,7 @@ function peopleRecordsMatchingFilters(
             const haystack = person.personSearchText || (() =>
             {
                 const sourceStatus = getPeopleSourceStatus(person);
-                const localizedMeta = [formatKinshipLabel(person.relation), peopleLivingStatusLabel(person.living)].filter(Boolean);
+                const localizedMeta = [formatKinshipLabel(person.relation), peopleLivingStatusLabel(person.living, person.gender)].filter(Boolean);
                 return personSearchHaystack(person, [
                     person.name, person.birthPlace, formatKinshipLabel(person.relation, { lng: 'en' }), person.living, sourceStatus, ...localizedMeta
                 ]);
@@ -2060,15 +2058,9 @@ function peopleTableColumnValue(key, row, person, familyIndex)
     switch (key)
     {
         case 'living':
-            return row.living === 'Living'
-                ? peopleText('common.living')
-                : row.living === 'Deceased'
-                    ? peopleText('common.deceased')
-                    : row.living === 'Unknown'
-                        ? peopleText('common.unknown')
-                        : row.living;
+            return peopleLivingStatusLabel(row.living, person?.gender) || row.living;
         case 'gender':
-            return peopleText(row.gender === 'female' ? 'common.female' : row.gender === 'male' ? 'common.male' : 'common.unknown', { defaultValue: row.gender === 'female' ? 'Female' : row.gender === 'male' ? 'Male' : 'Unknown' });
+            return peopleText(row.gender === 'female' ? 'common.female' : row.gender === 'male' ? 'common.male' : 'common.unknown');
         case 'middle': return peopleDisplayPersonSegment(person, 'middle', person?.names?.middle || '');
         case 'maiden': return peopleDisplayPersonSegment(person, 'maiden', person?.names?.maiden || '');
         case 'religion': return personAttributeByTag(person, 'RELI')?.value;
@@ -2142,9 +2134,9 @@ function renderPeopleTable(rows, peopleById)
     const headers = [
         `<th class="people-select-column"><input class="people-select-checkbox" type="checkbox" data-people-select-visible aria-label="${escapeHtml(peopleText('directory.selectAllVisible'))}" ${rows.length ? '' : 'disabled'}></th>`,
         `<th>${escapeHtml(peopleText('common.name'))}</th>`,
-        ...enabledColumns.map(([key, label, width]) =>
+        ...enabledColumns.map(([key, width]) =>
         {
-            const headerLabel = peopleText(`directory.columnHeaders.${key}`, { defaultValue: label });
+            const headerLabel = peopleText(`directory.columnHeaders.${key}`);
             return `<th data-people-table-column="${key}" style="width:${width}px" title="${escapeHtml(headerLabel)}">${escapeHtml(headerLabel)}</th>`;
         }),
         `<th class="people-actions-column"><span class="sr-only">${escapeHtml(peopleText('common.actions'))}</span></th>`
@@ -2213,7 +2205,7 @@ function renderPeopleMobileList(rows)
         ${rows.map(person =>
         {
             const relationText = formatKinshipLabel(person.relation);
-            const livingText = peopleLivingStatusLabel(person.living) || person.living;
+            const livingText = peopleLivingStatusLabel(person.living, person.gender) || person.living;
             return `<article class="people-mobile-row ${person.id === state.selectedPeopleId ? 'is-previewed' : ''} ${selectedIds.has(person.id) ? 'is-selected' : ''}" data-people-row="${escapeHtml(person.id)}" ${person.id === state.selectedPeopleId ? 'aria-current="true"' : ''}>
             <input class="people-select-checkbox" type="checkbox" data-people-select-id="${escapeHtml(person.id)}" aria-label="${escapeHtml(`${peopleText('directory.select')} ${person.name}`)}" ${selectedIds.has(person.id) ? 'checked' : ''}>
             <button class="people-mobile-open" type="button" data-people-open-profile="${escapeHtml(person.id)}">

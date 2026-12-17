@@ -751,6 +751,7 @@
   },
   "imagePicker": {
     "removeUpload": "Удалить загруженную фотографию",
+    "removeUploadNamed": "Удалить {{name}}",
     "chooseDifferentImage": "Выбрать другое изображение",
     "chooseImage": "Выбрать изображение",
     "replaceDescription": "Выберите фотографию проекта или загрузите новое изображение.",

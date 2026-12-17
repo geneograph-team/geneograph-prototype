@@ -73,7 +73,7 @@ function renderGeneographEditorSidebar(board, { listOnly = false } = {})
             || (personTitleCounts.get(geneoNodeTitle(node)) || 0) < 2) return '';
         const person = peopleById.get(node.personId);
         const sex = ['male', 'female'].includes(person?.gender) ? i18nT('people:common.' + person.gender) : '';
-        const life = geneoPersonCardLifeSpan(person) || geneoLivingStatusLabel(person?.livingStatus);
+        const life = geneoPersonCardLifeSpan(person) || geneoLivingStatusLabel(person?.livingStatus, person?.gender);
         return [sex, life].filter(Boolean).join(' · ');
     };
     if (!geneoConnectionDisclosureState.has(board.id)) geneoConnectionDisclosureState.set(board.id, new Set());

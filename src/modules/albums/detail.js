@@ -427,15 +427,6 @@ function openAlbumsPhotoNotesModal(
         includeArchived:
           false,
 
-        existingStatus:
-          'Already linked',
-
-        existingMetaLabel:
-          'already linked',
-
-        createLabel:
-          'Create linked note',
-
         /*
           Retains the existing Albums capability
           to create a new Note already connected

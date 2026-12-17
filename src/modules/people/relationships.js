@@ -470,7 +470,8 @@ function livingStatusChipTone(
 }
 
 function renderLivingStatusChip(
-    status
+    status,
+    gender
 )
 {
     const safeStatus =
@@ -500,7 +501,7 @@ function renderLivingStatusChip(
 
           <span>
             ${escapeHtml(
-                peopleLivingStatusLabel(safeStatus)
+                peopleLivingStatusLabel(safeStatus, gender)
                 || safeStatus
             )}
           </span>
@@ -545,7 +546,7 @@ function connectPersonLifeLine(person)
 
     if (birth && death) return `${birth} – ${death}`;
     if (birth) return birth;
-    if (death) return i18nT('tree:connect.died', { date: death });
+    if (death) return i18nT('tree:connect.died', { date: death, ...personGenderContext(person?.gender) });
 
     return i18nT('tree:connect.datesUnknown');
 }

@@ -380,17 +380,6 @@ function openArchiveFilesNoteModal(
         includeArchived:
           false,
 
-        existingStatus:
-          'Already linked',
-
-        existingMetaLabel:
-          singleFile
-              ? 'already linked'
-              : 'linked to all selected files',
-
-        createLabel:
-          'Create linked note',
-
         /*
           Creating a Note from an Archive context
           currently accepts one owner only. Preserve
@@ -668,15 +657,6 @@ function openArchiveSourceNotesModal(
 
         includeArchived:
           false,
-
-        existingStatus:
-          'Already linked',
-
-        existingMetaLabel:
-          'already linked',
-
-        createLabel:
-          'Create linked note',
 
         onCreate:
           () =>

@@ -794,7 +794,7 @@ function renderTreePersonCard(person)
     const identityWords = identitySurname
         ? renderTreeNameWords(identityGiven) + ' ' + renderTreeNameWords(identitySurname, true)
         : renderTreeNameWords(identityName);
-    const dates = treeCardDatePresentation(person.birthFact, person.deathFact, person.status, state.language);
+    const dates = treeCardDatePresentation(person.birthFact, person.deathFact, person.status, state.language, false, person.gender);
     const editLabel = i18nT('tree:card.editNamed', { name: displayName });
     const label = repeated
         ? i18nT('tree:card.occurrences', { name: displayName, count: person.occurrenceCount })
@@ -926,14 +926,14 @@ function treeCardInitials(person)
     return { single, pair: given && family ? given + family : single };
 }
 
-function treeCardDatePresentation(birth, death, status, language, compact = false)
+function treeCardDatePresentation(birth, death, status, language, compact = false, gender = '')
 {
-    return scenePersonCardDates(birth, death, status, language, compact);
+    return scenePersonCardDates(birth, death, status, language, compact, gender);
 }
 
 function renderTreeCardDateLines(person)
 {
-    const dates = compact => treeCardDatePresentation(person.birthFact, person.deathFact, person.status, state.language, compact)
+    const dates = compact => treeCardDatePresentation(person.birthFact, person.deathFact, person.status, state.language, compact, person.gender)
         .map(line => '<span>' + escapeHtml(line) + '</span>').join('');
     return '<div class="tree-dates tree-dates-full" aria-hidden="true">' + dates(false) + '</div>'
         + '<div class="tree-dates tree-dates-compact" aria-hidden="true">' + dates(true) + '</div>';

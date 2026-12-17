@@ -218,6 +218,7 @@
     "archived": "Archived",
     "connectSourcesSubtitle": "Connect existing sources to this record.",
     "linkNotesToNamed": "Link existing notes to “{{name}}”.",
+    "linkSourcesToNamed": "Link existing sources to “{{name}}”.",
     "linkRelatedNotesToNamed": "Link notes to “{{name}}”.",
     "linkNotesToFiles_one": "Link existing notes to {{count}} selected file.",
     "linkNotesToFiles_other": "Link existing notes to {{count}} selected files.",
@@ -384,6 +385,8 @@
     },
     "cardStatus": {
       "deceased": "Deceased",
+      "deceased_male": "Deceased",
+      "deceased_female": "Deceased",
       "unknown": "Unknown"
     },
     "weekdaysShort": {

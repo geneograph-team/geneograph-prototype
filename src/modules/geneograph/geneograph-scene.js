@@ -693,7 +693,7 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     const secondary = typeof geneoPersonSecondaryInk === 'function'
         ? geneoPersonSecondaryInk(paint, diagram, true) : info.textColor;
     const dateLines = dated && settings.fields.dates
-        ? scenePersonCardDates(person.birth, person.death, person.livingStatus, state.language, !full || settings.dateFormat === 'years') : [];
+        ? scenePersonCardDates(person.birth, person.death, person.livingStatus, state.language, !full || settings.dateFormat === 'years', person.gender) : [];
     const measure = (size, weight) => value => geneoChartMeasureText(value, size, weight);
     const lineHeight = detail === 'label' ? 1.45 : 1.3;
     const budget = isPortrait

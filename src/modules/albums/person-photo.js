@@ -1062,7 +1062,6 @@ function removeCurrentPersonPhoto()
             module: 'People',
             targetId: person.id,
             targetType: 'person',
-            label: formatPersonFullName(person) || 'Unknown'
         });
     }
     resetPersonPhotoPickerState();

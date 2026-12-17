@@ -65,7 +65,7 @@ function scenePersonCardUsesInitials(detail, projectedWidth)
     return detail === 'label' && projectedWidth < 64;
 }
 
-function scenePersonCardDates(birth, death, status, language, compact = false)
+function scenePersonCardDates(birth, death, status, language, compact = false, gender = '')
 {
     const format = input =>
     {
@@ -83,7 +83,7 @@ function scenePersonCardDates(birth, death, status, language, compact = false)
     if (end.text) return ['? – ' + end.text];
     if (start.text) return [start.text + (living === 'Living' ? '' : ' – ?')];
     if (living === 'Living') return [];
-    return [i18nT(living === 'Deceased' ? 'shared:dates.cardStatus.deceased' : 'shared:dates.cardStatus.unknown', { lng: language })];
+    return [i18nT(living === 'Deceased' ? 'shared:dates.cardStatus.deceased' : 'shared:dates.cardStatus.unknown', { lng: language, ...personGenderContext(gender) })];
 }
 
 const SCENE_COMPACT_DATE_QUALIFIERS = Object.freeze({

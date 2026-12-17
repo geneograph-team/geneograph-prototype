@@ -645,15 +645,6 @@ function bindAddPersonSideCards(editPerson = null)
                 includeArchived:
               false,
 
-                existingStatus:
-              'Already selected',
-
-                existingMetaLabel:
-              'already selected',
-
-                createLabel:
-              'Create note',
-
                 modalOpener:
               openNestedModal,
 

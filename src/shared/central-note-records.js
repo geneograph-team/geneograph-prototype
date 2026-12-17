@@ -66,12 +66,12 @@ function normalizeCentralNoteRecord(
             note.projectId || ''
         ).trim();
 
+    // An empty title stays empty; each language shows its own "Untitled note".
     note.title =
         String(
             note.title
-          || 'Untitled note'
-        ).trim()
-        || 'Untitled note';
+          || ''
+        ).trim();
 
     note.body =
         typeof note.body === 'string'

@@ -1786,11 +1786,12 @@ function bindNoteTitleAndHeaderControls(note)
             event =>
             {
                 const resolved = resolveTitle(event.target.value);
-                const title = resolved.value || notesText('untitledNote');
+                // An empty title stays empty: every language shows its own "Untitled note".
+                const title = resolved.value || '';
                 if (resolved.changed) markBuiltInSampleFieldAuthored(note, 'title');
                 const changed = note.title !== title;
                 note.title = title;
-                event.target.value = noteDisplayTitle(note);
+                event.target.value = title ? noteDisplayTitle(note) : '';
                 if (changed) touchNote(note);
             }
         );

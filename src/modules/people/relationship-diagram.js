@@ -89,7 +89,7 @@ function renderRelationshipDiagramCard(personId, className, extra = '')
 {
     const person = relationshipDiagramPerson(personId) || getPerson(personId);
     const name = relationshipDiagramName(person);
-    const dates = person ? scenePersonCardDates(person.birth, person.death, person.livingStatus, state.language, true).join(' ') : '';
+    const dates = person ? scenePersonCardDates(person.birth, person.death, person.livingStatus, state.language, true, person.gender).join(' ') : '';
     return `<button class="relationship-card ${className}" type="button" data-relationship-person="${escapeHtml(personId)}"
         aria-label="${escapeHtml([extra, name, dates].filter(Boolean).join(', '))}">
         ${renderPersonAvatar(person, 'relationship-card-avatar', { element: 'span' })}

@@ -124,7 +124,8 @@ function renderPeopleProfile(person, centralPerson, context)
                 ">
 
                 ${renderLivingStatusChip(
-                    person.living
+                    person.living,
+                    person.gender
                 )}
 
                 ${connected.photos.length ? `<span
@@ -266,14 +267,10 @@ function renderProfileInfoRowRaw(label, html)
       `;
 }
 
-function renderProfileStatusValue(status)
+function renderProfileStatusValue(status, gender)
 {
     const safeStatus = status || 'Unknown';
-    const label = safeStatus === 'Living'
-        ? peopleText('common.living')
-        : safeStatus === 'Deceased'
-            ? peopleText('common.deceased')
-            : peopleText('common.unknown');
+    const label = personLivingStatusText(safeStatus, gender) || personLivingStatusText('Unknown', gender);
 
     return `
         <span class="profile-status-inline">
@@ -444,7 +441,7 @@ function renderProfileReadOnlyPanelContent(
             )}
 
             ${renderProfileInfoRow(
-                peopleText('profile.patronym'),
+                peopleText('editor.middleNamePatronym'),
                 patronymDisplay, { fullValue: true, userContent: true }
             )}
 
@@ -472,7 +469,8 @@ function renderProfileReadOnlyPanelContent(
             ${renderProfileInfoRowRaw(
                 peopleText('profile.livingStatus'),
                 renderProfileStatusValue(
-                    person.living || 'Unknown'
+                    person.living || 'Unknown',
+                    person.gender
                 )
             )}
             

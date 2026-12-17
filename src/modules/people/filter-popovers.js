@@ -13,9 +13,9 @@ function openPeopleColumnsModal()
     let draft = { ...(state.peopleVisibleColumns ?? defaults) };
     const groupMarkup = peopleColumnGroups.map(([groupKey, definitions]) => `<fieldset class="people-columns-group">
         <legend>${escapeHtml(peopleText(`directory.columnGroups.${groupKey}`))}</legend>
-        <div class="people-columns-list">${definitions.map(([key, label]) => `<label class="people-columns-option">
+        <div class="people-columns-list">${definitions.map(([key]) => `<label class="people-columns-option">
             <input type="checkbox" data-people-column="${key}">
-            <span>${escapeHtml(peopleText(`directory.columnHeaders.${key}`, { defaultValue: label }))}</span>
+            <span>${escapeHtml(peopleText(`directory.columnHeaders.${key}`))}</span>
         </label>`).join('')}</div>
     </fieldset>`).join('');
 
@@ -156,7 +156,7 @@ function generatePeopleSavedViewName(
 
     if (!entries.length)
     {
-        return 'Custom people filter';
+        return peopleText('filters.customFilterName');
     }
 
     return entries

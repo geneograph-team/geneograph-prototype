@@ -319,6 +319,19 @@ function peopleText(key, options = undefined)
     return String(i18nT(`people:${key}`, options));
 }
 
+// Grammatical gender for a person's words, such as "Умер" or "Умерла"; unknown keeps the neutral form.
+function personGenderContext(gender)
+{
+    return ['male', 'female'].includes(gender) ? { context: gender } : {};
+}
+
+// Living, Deceased or Unknown as words for a person of that gender; '' for any other value.
+function personLivingStatusText(status, gender)
+{
+    const key = { Living: 'living', Deceased: 'deceased', Unknown: 'unknown' }[status];
+    return key ? peopleText(`common.${key}`, personGenderContext(gender)) : '';
+}
+
 function peopleDisplayPersonSegment(person, segment, rawValue = null)
 {
     const raw = String(rawValue ?? person?.names?.[segment] ?? '');

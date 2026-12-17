@@ -1579,7 +1579,7 @@ function renderGeneographPersonInspectorContent(
     ].filter(Boolean);
 
     const avatar = geneoPersonAvatarModel(person);
-    const subtitle = [geneoGenderLabel(person?.gender), geneoLivingStatusLabel(person?.livingStatus || 'Unknown')].join(' · ');
+    const subtitle = [geneoGenderLabel(person?.gender), geneoLivingStatusLabel(person?.livingStatus || 'Unknown', person?.gender)].join(' · ');
     return `
         <div class="geneo-person-inspector-hero${details.length ? ' has-places' : ''}">
           ${renderPersonAvatar(avatar, 'geneo-inspector-person-avatar', {

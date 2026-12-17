@@ -93,6 +93,8 @@
     "connect": "Connect",
     "alreadyConnectedAs": "Already connected as: {{types}}",
     "died": "Died {{date}}",
+    "died_male": "Died {{date}}",
+    "died_female": "Died {{date}}",
     "datesUnknown": "Dates unknown"
   },
   "relative": {

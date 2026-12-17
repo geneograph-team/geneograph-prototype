@@ -144,7 +144,7 @@ function renderGeneographImageUploadDraft(draft)
             ${renderPhotoThumbnail(photo, { label: title })}
             <button class="person-photos-adder-upload-remove" type="button"
               data-geneo-image-remove-upload="${escapeHtml(draft.id)}"
-              aria-label="${escapeHtml(`Remove ${title}`)}" title="${escapeHtml(geneoText('imagePicker.removeUpload'))}">${icon.close}</button>
+              aria-label="${escapeHtml(geneoText('imagePicker.removeUploadNamed', { name: title }))}" title="${escapeHtml(geneoText('imagePicker.removeUpload'))}">${icon.close}</button>
           </span>
           <span class="person-photo-candidate-copy"><strong>${escapeHtml(title)}</strong>
             <span>${escapeHtml(`${draft.width} × ${draft.height} · ${formatMediaBytes(draft.sizeBytes)}`)}</span>

@@ -359,15 +359,6 @@ function openPersonNotesModal(
         includeArchived:
           false,
 
-        existingStatus:
-          'Already linked',
-
-        existingMetaLabel:
-          'already linked',
-
-        createLabel:
-          'Create linked note',
-
         onCreate:
           () =>
               openNewNoteForContext(
@@ -629,7 +620,8 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
             ">
 
             ${renderLivingStatusChip(
-                status
+                status,
+                person.gender
             )}
 
             ${photoCount ? `<button
@@ -1590,10 +1582,7 @@ function bindTimelineSourceControls(
 
 
                         subtitle:
-                  `Connect existing sources to ${
-                      event.title
-                    || 'this event'
-                  }.`,
+                  i18nT('shared:recordPicker.linkSourcesToNamed', { name: placeInspectorEventPresentation(event, button.dataset.eventPerson).title }),
 
                         afterSave
                     });

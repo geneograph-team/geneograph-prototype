@@ -95,6 +95,8 @@
     "connect": "Связать",
     "alreadyConnectedAs": "Указанное родство: {{types}}",
     "died": "Умер(ла) {{date}}",
+    "died_male": "Умер {{date}}",
+    "died_female": "Умерла {{date}}",
     "datesUnknown": "Даты неизвестны"
   },
   "relative": {

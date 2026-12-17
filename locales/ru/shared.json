@@ -248,6 +248,7 @@
     "archived": "В архиве",
     "connectSourcesSubtitle": "Свяжите источники с этой записью.",
     "linkNotesToNamed": "Свяжите существующие заметки с «{{name}}».",
+    "linkSourcesToNamed": "Свяжите существующие источники с «{{name}}».",
     "linkRelatedNotesToNamed": "Добавьте связанные заметки к «{{name}}».",
     "linkNotesToFiles_one": "Свяжите существующие заметки с {{count}} выбранным файлом.",
     "linkNotesToFiles_few": "Свяжите существующие заметки с {{count}} выбранными файлами.",
@@ -424,6 +425,8 @@
     },
     "cardStatus": {
       "deceased": "Умер(ла)",
+      "deceased_male": "Умер",
+      "deceased_female": "Умерла",
       "unknown": "Неизвестно"
     },
     "weekdaysShort": {

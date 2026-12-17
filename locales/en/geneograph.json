@@ -733,6 +733,7 @@
   },
   "imagePicker": {
     "removeUpload": "Remove upload",
+    "removeUploadNamed": "Remove {{name}}",
     "chooseDifferentImage": "Choose a different image",
     "chooseImage": "Choose image",
     "selectedImages": "Selected images",
@@ -1037,7 +1038,7 @@
     "clearSelectedChanges": "Clear selected changes",
     "showSelectedChanges": "Show selected changes",
     "firstName": "First name",
-    "middleName": "Middle name",
+    "middleName": "Middle name / Patronymic",
     "lastName": "Last name",
     "maidenName": "Maiden name",
     "gender": "Gender",

@@ -1206,8 +1206,7 @@ function createCentralNote(
         projectId: ownerProjectId,
 
         title:
-          String(title || '').trim()
-          || notesText('untitledNote'),
+          String(title || '').trim(),
 
         body:
           '',

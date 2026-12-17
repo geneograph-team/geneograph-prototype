@@ -149,10 +149,9 @@ function geneoReplaceBoardDiagram(board, diagram)
     if (typeof rebindBuiltInSampleBoardObjects === 'function') rebindBuiltInSampleBoardObjects(board);
 }
 
-function geneoLivingStatusLabel(status)
+function geneoLivingStatusLabel(status, gender)
 {
-    const key = { Living: 'living', Deceased: 'deceased', Unknown: 'unknown' }[status];
-    return key ? i18nT('people:common.' + key) : String(status || '');
+    return personLivingStatusText(status, gender) || String(status || '');
 }
 
 function renderGeneograph()
@@ -1223,7 +1222,7 @@ function geneoPersonCardViewModel(
         birthEvent,
         deathEvent,
         displayStatus,
-        displayStatusLabel: displayStatus ? geneoLivingStatusLabel(displayStatus) : ''
+        displayStatusLabel: displayStatus ? geneoLivingStatusLabel(displayStatus, person?.gender) : ''
     };
 }
 
