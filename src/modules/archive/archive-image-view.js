@@ -232,7 +232,10 @@ function archiveImageTag()
         },
         onClose()
         {
-            if (changed && archiveImagesActive() && currentProjectId() === item.projectId) refresh();
+            // Refresh the inspector and the areas only, so the image itself is never redrawn.
+        if (!changed || currentProjectId() !== item.projectId) return;
+        if (archiveImagesActive() && archiveImageView.host?.isConnected) archiveImageRefreshFile();
+        else refresh();
         }
     });
 }
@@ -245,7 +248,7 @@ function archiveImageDock(modal, host, stage, inspector, shell)
         const right = shell?.getBoundingClientRect().right || window.innerWidth;
         const left = rail?.width >= 300 ? rail.left : right - 360;
         const width = Math.min(bounds.width, left - bounds.left);
-        const docked = width >= 480 && bounds.height >= 300 && window.innerWidth > 960;
+        const docked = width >= 480 && bounds.height >= 300 && window.innerWidth > BREAKPOINTS.tablet;
         modal.classList.toggle('archive-tag-dock', docked);
         if (!docked) return;
         const tools = host.querySelector('.archive-image-tools').getBoundingClientRect();
@@ -417,17 +420,7 @@ function archiveImageNavigate(index, focusThumbnail = false, focusViewer = false
         view.index = currentIndex;
         state.archiveSelectedFileId = id;
         state.archiveSelectedFolderItemId = null;
-        const inspector = main.querySelector('.archive-inspector');
-        if (inspector)
-        {
-            const scroll = inspector.querySelector('.archive-inspector-scroll')?.scrollTop || 0;
-            const trace = appPerf.currentDetailed('Archive');
-            const markup = archiveDiagnosticMeasure(trace, 'inspector', () => renderArchiveFileInspector(view.files[view.index]));
-            archiveDiagnosticMeasure(trace, 'domReplace', () => { inspector.outerHTML = markup; });
-            const next = main.querySelector('.archive-inspector');
-            archiveDiagnosticMeasure(trace, 'binding', () => bindArchiveControls(next));
-            next.querySelector('.archive-inspector-scroll').scrollTop = scroll;
-        }
+        archiveImageRenderInspector();
         const restoreViewerFocus = focusViewer || Boolean(document.activeElement?.matches('.archive-image-stage > button'));
         archiveImageShow();
         if (restoreViewerFocus) view.host?.querySelector('.archive-image-stage')?.focus({ preventScroll: true });
@@ -435,6 +428,30 @@ function archiveImageNavigate(index, focusThumbnail = false, focusViewer = false
         archiveDiagnosticMounted(appPerf.currentDetailed('Archive'), view.host);
         appNavigationObserve();
     }, 'partial');
+}
+
+// Replaces only the inspector for the open image; the image view stays mounted.
+function archiveImageRenderInspector()
+{
+    const view = archiveImageView;
+    const inspector = main.querySelector('.archive-inspector');
+    if (!inspector || !view.files[view.index]) return;
+    const scroll = inspector.querySelector('.archive-inspector-scroll')?.scrollTop || 0;
+    const trace = appPerf.currentDetailed('Archive');
+    const markup = archiveDiagnosticMeasure(trace, 'inspector', () => renderArchiveFileInspector(view.files[view.index]));
+    archiveDiagnosticMeasure(trace, 'domReplace', () => { inspector.outerHTML = markup; });
+    const next = main.querySelector('.archive-inspector');
+    archiveDiagnosticMeasure(trace, 'binding', () => bindArchiveControls(next));
+    next.querySelector('.archive-inspector-scroll').scrollTop = scroll;
+}
+
+// After tagging, the open image's people and areas changed but the image did not.
+function archiveImageRefreshFile()
+{
+    const view = archiveImageView;
+    archiveImageRenderInspector();
+    if (!view.host.querySelector('[data-av-image]').hidden) archiveImageAreas();
+    archiveImageHighlight(null);
 }
 
 function archiveImageSetExpanded(expanded)

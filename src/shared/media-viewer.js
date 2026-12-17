@@ -627,10 +627,15 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         renderPanel();
         revealThumbnail();
     };
+    // Reveal the image only once it is decoded, so it never paints as an empty frame.
     image.addEventListener('load', () => {
-        plane.hidden = false;
-        place();
-        paintCrop();
+        const source = image.src;
+        image.decode().catch(() => {}).then(() => {
+            if (session.disposed || image.src !== source) return;
+            plane.hidden = false;
+            place();
+            paintCrop();
+        });
     });
     image.addEventListener('error', () => {
         session.imageError = true;
