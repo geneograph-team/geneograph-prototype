@@ -407,12 +407,12 @@ function resetPeopleFilterFields(
 // [key, width, shown by default]; the header is people:directory.columnHeaders.<key>.
 const peopleColumnGroups = [
     ['identityPersonal', [
-        ['living', 100, true], ['gender', 104],
+        ['living', 132, true], ['gender', 104],
         ['middle', 200], ['maiden', 145], ['religion', 135]
     ]],
     ['lifeEvents', [
-        ['birth', 120, true], ['birthPlace', 175, true],
-        ['death', 120, true], ['deathPlace', 175, true],
+        ['birth', 120, true], ['birthPlace', 240, true],
+        ['death', 120, true], ['deathPlace', 240, true],
         ['age', 150], ['baptismDate', 150],
         ['baptismPlace', 175], ['burialPlace', 175], ['causeOfDeath', 160]
     ]],

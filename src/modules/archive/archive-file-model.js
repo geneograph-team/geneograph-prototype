@@ -761,7 +761,7 @@ function openArchiveFileEditModal(fileId, { focus = 'name', returnFocus = null }
                 className: 'genealogy-date-inline-range'
             })}
             <div class="field">
-              <label for="archiveFileDescription">${escapeHtml(archiveText('details.details'))}</label>
+              <label for="archiveFileDescription">${escapeHtml(archiveText('details.description'))}</label>
               <textarea id="archiveFileDescription" maxlength="1200" placeholder="${escapeHtml(archiveText('details.addDetails'))}">${escapeHtml(descriptionSession.displayedValue || '')}</textarea>
             </div>
           </div>

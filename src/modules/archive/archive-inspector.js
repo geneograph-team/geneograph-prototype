@@ -663,7 +663,7 @@ function renderArchiveFileDetails(
             ">
 
             <dt>
-              ${escapeHtml(archiveText('details.details'))}
+              ${escapeHtml(archiveText('details.description'))}
             </dt>
             ${description
                 ? `<dd class="archive-file-read-description" data-user-content>${escapeHtml(description)}</dd>`

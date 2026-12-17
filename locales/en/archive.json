@@ -368,6 +368,7 @@
     "date": "Date",
     "dateUnknown": "Date unknown",
     "details": "Details",
+    "description": "Description",
     "fileName": "File name",
     "noDescription": "No description",
     "saveChanges": "Save changes",

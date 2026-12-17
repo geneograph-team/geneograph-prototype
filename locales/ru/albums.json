@@ -114,6 +114,7 @@
     "date": "Дата",
     "place": "Место",
     "details": "Сведения",
+    "description": "Описание",
     "addDetails": "Добавьте сведения",
     "notRecorded": "Не указано",
     "unknownPlace": "Неизвестное место",

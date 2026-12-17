@@ -89,7 +89,7 @@ function openAlbumsPhotoEditModal({ focus = 'title', returnFocus = null } = {})
                 className: 'full'
             })}
             <div class="field">
-              <label for="albumPhotoCaption">${escapeHtml(albumsText('detail.details'))}</label>
+              <label for="albumPhotoCaption">${escapeHtml(albumsText('detail.description'))}</label>
               <textarea id="albumPhotoCaption" maxlength="500" placeholder="${escapeHtml(albumsText('detail.addDetails'))}">${escapeHtml(captionSession.displayedValue)}</textarea>
             </div>
           </div>
@@ -300,7 +300,7 @@ function renderAlbumsPhotoDetails(photo)
     return `<dl class="albums-detail-read-list">
           ${row(albumsText('detail.date'), formatPhotoDate(photo))}
           ${row(albumsText('detail.place'), photoDisplayPlace(photo) || albumsText('detail.unknownPlace'), '', true)}
-          ${row(albumsText('detail.details'), caption || albumsText('detail.notRecorded'), 'albums-detail-read-caption', Boolean(caption))}
+          ${row(albumsText('detail.description'), caption || albumsText('detail.notRecorded'), 'albums-detail-read-caption', Boolean(caption))}
         </dl>`;
 }
 

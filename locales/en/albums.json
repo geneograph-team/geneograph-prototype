@@ -112,6 +112,7 @@
     "date": "Date",
     "place": "Place",
     "details": "Details",
+    "description": "Description",
     "addDetails": "Add details",
     "notRecorded": "Not recorded",
     "unknownPlace": "Unknown place",

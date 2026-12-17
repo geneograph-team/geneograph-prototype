@@ -165,7 +165,8 @@
     padding: 7px 8px;
 }
 
-@media (hover: none) {
+/* Any touch screen, including a touch laptop that also has a mouse, shows the actions. */
+@media (hover: none), (any-pointer: coarse) {
     .relation-actions {
         opacity: 1;
         pointer-events: auto;
@@ -511,10 +512,10 @@
 }
 
 /*
-    Hover is unavailable on touch-only devices,
+    Hover is unavailable on touch screens,
     so keep the quick action visible.
 */
-@media (hover: none) {
+@media (hover: none), (any-pointer: coarse) {
     .connected-file-item.can-unlink .connected-file-unlink {
         opacity:
             1;

@@ -487,22 +487,16 @@
 }
 
 /*
-    Batch selection matches Albums list view:
-    selected rows use the shared selected surface,
-    without the Archive-specific left border.
-*/
-.archive-table tbody tr.is-checked,
-.archive-table tbody tr.is-checked:hover {
-    background: var(--table-row-selected);
-}
-
-/*
-    The file currently displayed in the inspector
-    is visually separate from batch selection,
-    matching Albums' selected-detail state.
+    Quiet selection, as in the shared pickers (#1001): a ticked row shows its
+    checkbox, and the file shown in the inspector has the hover surface and a
+    bold name instead of a green fill and bar.
 */
 .archive-table tbody tr.selected-detail {
-    box-shadow: inset 3px 0 0 var(--table-current-marker);
+    background: var(--table-row-hover);
+}
+
+.archive-table tbody tr.selected-detail .archive-name-copy strong {
+    font-weight: 700;
 }
 
 /*
@@ -1174,8 +1168,7 @@ body.mobile-surface-open:has(.archive-shell) .modal-backdrop.open {
 
 .archive-source-entry.selected-detail,
 .archive-source-entry.selected-detail:hover {
-    background: var(--table-row-selected);
-    box-shadow: inset 3px 0 0 var(--table-current-marker);
+    background: var(--table-row-hover);
 }
 
 .archive-source-entry:focus-visible {
