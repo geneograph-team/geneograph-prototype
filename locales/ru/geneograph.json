@@ -859,7 +859,7 @@
     "name": "Название коллекции",
     "namePlaceholder": "Например, Исследование Поуфорда",
     "description": "Описание",
-    "descriptionPlaceholder": "Необязательное описание",
+    "descriptionPlaceholder": "Например, холсты о семьях и местах вокруг Поуфорда.",
     "createAndSelect": "Создать и выбрать",
     "enterName": "Введите название коллекции.",
     "created": "Коллекция создана.",

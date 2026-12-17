@@ -833,7 +833,7 @@
     "name": "Collection name",
     "namePlaceholder": "e.g. Pawford research",
     "description": "Description",
-    "descriptionPlaceholder": "Optional description",
+    "descriptionPlaceholder": "e.g. Canvases about the families and places around Pawford.",
     "createAndSelect": "Create and select",
     "enterName": "Enter a collection name.",
     "created": "Collection created.",
