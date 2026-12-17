@@ -8,4 +8,4 @@
 - [x] 8 English, Russian and Ukrainian strings, focused tests and source map
 - [x] 11 Show what each choice changes and where: amber side with old and new value, arrow, counts per place
 - [x] 9 Update canvas for a new canvas-drawn relationship marks the line canvas-only
-- [ ] 10 Founder browser QA in English and Russian, both themes, phone width
+- [x] 10 Founder browser QA in English and Russian, both themes, phone width (agent browser check 17 Dec 2026; founder accepted archiving without a full QA pass)

@@ -258,22 +258,22 @@ A sticky SHALL be able to link to a project note of the same project. The sticky
 - **AND** the inspector shows Differs from Notes while the title or the formatted content differs, and a linked sticky's title cannot be cleared
 
 #### Scenario: Sync with Notes
-- **WHEN** a user opens Sync with Notes from the inspector row or the context menu of a sticky that differs
-- **THEN** the review lists the title and the content that differ, each as two panes, On canvas and In Notes, with their formatting and the arrows of the other sync reviews between them, and no direction chosen
+- **WHEN** a user opens Sync from the inspector row or the context menu of a sticky that differs
+- **THEN** the shared Sync dialog opens on the sticky and lists the title and the content that differ, with their formatting, the joined arrows between canvas and Notes, and no direction chosen
 - **AND** paragraphs line up across the panes in one scroll, a paragraph that differs is tinted on both sides with its differing words highlighted, a paragraph on only one side leaves a gap on the other, and longer stretches of unchanged paragraphs fold into a line that shows them
-- **AND** choosing a direction marks one pane as copied from and the other as replaced, and choosing it again clears it
-- **AND** applying copies each chosen field in its direction and leaves other fields and note data unchanged, Cancel changes nothing, and a review that is out of date shows the latest values instead of applying
-- **AND** one board Undo step restores both records while the note still has the content the sync left, otherwise the step is skipped with a message
+- **AND** applying copies each chosen field in its direction and leaves other fields and note data unchanged, Cancel changes nothing, and a review that is out of date asks for a refresh instead of applying
+- **AND** one board Undo step restores both records while the note still has the content the sync left, otherwise the step is skipped
 
 #### Scenario: Open or unlink a linked sticky
 - **WHEN** a user chooses Open in Notes from a linked sticky's context menu or its Note link in the inspector
 - **THEN** the note opens in Notes
-- **AND** Make board-only removes the link and keeps the sticky's text and title in one Undo step
+- **AND** Make board-only asks for confirmation, then removes the link and keeps the sticky's text and title in one Undo step
 
 #### Scenario: Save a sticky as a note
 - **WHEN** a user chooses Save as note for a board-only sticky with content from its context menu or the Note link in its inspector and confirms an optional title, suggested from the sticky's own name or the start of its first line, and an optional collection of the project
 - **THEN** a note is created in Notes with that title, or none, and all of the sticky content, and the sticky links to it with the same title and content in one board Undo step
 - **AND** empty stickies and linked stickies do not offer the action, a missing sticky or collection creates nothing, and Undo unlinks the sticky but leaves the note in Notes
+- **AND** from the Sync dialog the action, like linking a place card, opens over Sync, which returns with every choice kept and the sticky shown as linked
 
 #### Scenario: Delete a linked note
 - **WHEN** a user deletes a note that stickies link to
@@ -369,9 +369,9 @@ A place card SHALL keep its own name, alternative names, point and approximate r
 - **THEN** neither record is overwritten, the inspector of the card offers to review the differences
 
 #### Scenario: Sync with review
-- **WHEN** a user opens the review, picks a direction for one or more differing fields and applies it
+- **WHEN** a user opens Sync for the card, picks a direction for one or more differing fields in the shared Sync dialog and applies it
 - **THEN** exactly those fields are copied in the chosen directions, other place data is kept, and one Undo step restores both records
-- **AND** no direction is preselected, Cancel changes nothing, a review opened before either record changed is refreshed instead of applied, and Undo or Redo is skipped with a message when the place changed in Places since
+- **AND** no direction is preselected, Cancel changes nothing, a review opened before either record changed asks for a refresh instead of applying, and Undo or Redo is skipped when the place changed in Places since
 
 #### Scenario: Link, change or remove the link
 - **WHEN** a canvas-only card or a card with differences is linked to a place
