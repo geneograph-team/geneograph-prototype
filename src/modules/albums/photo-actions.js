@@ -623,11 +623,17 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
         overlay.id = 'photoPeoplePreviewRemovalOverlay';
         overlay.className = 'add-person-mini-backdrop';
         overlay.dataset.modalOverlay = '';
-        overlay.innerHTML = `<div class="add-person-mini-card" role="alertdialog" aria-modal="true" aria-labelledby="photoPeoplePreviewRemovalTitle">
-            <div class="add-person-mini-head"><h3 id="photoPeoplePreviewRemovalTitle">${escapeHtml(albumsText('lightbox.removeTagTitle'))}</h3></div>
-            <div class="add-person-mini-body"><p>${escapeHtml(albumsText('lightbox.removeTagQuestion', { name: personName(person) }))}</p>
-            ${isPrimary ? `<p>${escapeHtml(albumsText('lightbox.removeTagPrimary'))}</p>` : ''}</div>
-            <div class="add-person-mini-footer"><button type="button" class="button secondary" data-keep data-modal-overlay-cancel>${escapeHtml(i18nT('common:actions.cancel'))}</button><button type="button" class="button danger" data-remove>${escapeHtml(albumsText('lightbox.removeTag'))}</button></div>
+        overlay.innerHTML = `<div class="modal unlink-relationship-modal" role="alertdialog" aria-modal="true"
+            aria-labelledby="photoPeopleRemovalTitle" aria-describedby="photoPeopleRemovalDescription">
+            ${renderUnlinkConfirmContent({
+                id: 'photoPeopleRemoval',
+                title: albumsText('lightbox.removeTagTitle'),
+                subject: personName(person),
+                kept: albumsText('lightbox.removeTagKept'),
+                details: [albumsText('lightbox.removeTagBody', { name: personName(person) }), isPrimary && albumsText('lightbox.removeTagPrimary')],
+                confirmLabel: albumsText('lightbox.removeTag'),
+                cancelAttribute: 'data-keep data-modal-overlay-cancel'
+            })}
         </div>`;
         const close = () => {
             overlay.remove();
@@ -635,7 +641,7 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
         };
         overlay.addEventListener('click', event => {
             if (event.target === overlay || event.target.closest('[data-keep]')) close();
-            if (event.target.closest('[data-remove]')) {
+            if (event.target.closest('[data-unlink-confirm]')) {
                 overlay.remove();
                 selectedIds.delete(personId);
                 if (!savePeople([...selectedIds])) {
@@ -652,7 +658,7 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
             }
         });
         document.body.appendChild(overlay);
-        overlay.querySelector('[data-keep]')?.focus();
+        overlay.querySelector('.modal-footer [data-keep]')?.focus();
     };
 
     const openFullPreview = () =>
@@ -995,45 +1001,19 @@ function openPhotoUnlinkConfirm({
 {
     if (!photo || typeof onConfirm !== 'function') return;
     const photoLabel = photoDisplayTitle(photo) || photo.name || albumsText('photo.untitled');
-    modalOpener(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="photoUnlinkTitle">
-        <div class="modal-header">
-          <div>
-            <h2 id="photoUnlinkTitle">${escapeHtml(i18nT('common:links.removeTitle'))}</h2>
-            <p data-user-content>${escapeHtml(photoLabel)}</p>
-          </div>
-          <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
-        </div>
-        <div class="modal-body">
-          <p>${escapeHtml(albumsText('unlink.body', { name: contextLabel }))}</p>
-          ${primaryPhoto ? `<p><strong>${escapeHtml(albumsText('unlink.primary'))}</strong></p>` : ''}
-        </div>
-        <div class="modal-footer">
-          <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
-          <button class="button danger" type="button" data-confirm-photo-unlink>${escapeHtml(i18nT('common:links.remove'))}</button>
-        </div>
-      </div>`);
-
-    const confirmation = modalBackdrop.querySelector('[data-confirm-photo-unlink]')?.closest('.modal');
-    let confirmed = false;
-    if (onCancel && confirmation)
-    {
-        const observer = new MutationObserver(() =>
+    openUnlinkConfirm({
+        subject: photoLabel,
+        kept: albumsText('unlink.notDeleted'),
+        details: [albumsText('unlink.body', { name: contextLabel }), primaryPhoto && albumsText('unlink.primary')],
+        modalOpener,
+        onCancel,
+        onConfirm: button =>
         {
-            if (confirmation.isConnected) return;
-            observer.disconnect();
-            if (!confirmed) onCancel();
-        });
-        observer.observe(modalBackdrop, { childList: true, subtree: true });
-    }
-    modalBackdrop
-        .querySelector('[data-confirm-photo-unlink]')
-        ?.addEventListener('click', event =>
-        {
-            event.currentTarget.disabled = true;
-            confirmed = true;
+            button.disabled = true;
             closeModal();
             onConfirm();
-        }, { once: true });
+        }
+    });
 }
 
 function removePhotoPersonTag(photoId, personId)

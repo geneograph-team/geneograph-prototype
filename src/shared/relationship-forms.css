@@ -493,24 +493,6 @@
         1.45;
 }
 
-.connected-file-unlink-warning {
-    display:
-        grid;
-
-    gap:
-        var(--space-2);
-}
-
-.connected-file-unlink-warning strong {
-    color:
-        var(--text-primary);
-}
-
-.connected-file-unlink-warning span {
-    color:
-        var(--text-secondary);
-}
-
 /*
     Hover is unavailable on touch screens,
     so keep the quick action visible.
@@ -571,19 +553,6 @@
 .connected-photo-unlink:focus-visible {
     outline: 2px solid var(--brand-green-300);
     outline-offset: 2px;
-}
-
-.connected-note-unlink-warning {
-    display: grid;
-    gap: var(--space-2);
-}
-
-.connected-note-unlink-warning strong {
-    color: var(--text-primary);
-}
-
-.connected-note-unlink-warning span {
-    color: var(--text-secondary);
 }
 
 .connected-note-empty {
@@ -1662,12 +1631,25 @@ body.mobile-person-details-open .relative-popover-body {
 }
 
 .unlink-relationship-warning {
+    display: grid;
+    gap: var(--space-2);
     border: 1px solid color-mix(in srgb, var(--gg-accent-sepia-gold-accent) 55%, transparent);
     background: color-mix(in srgb, var(--gg-accent-sepia-gold-accent) 12%, transparent);
     color: var(--text-secondary);
     border-radius: var(--radius-sm);
     padding: var(--space-4);
     line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.unlink-relationship-warning strong {
+    color: var(--text-primary);
+}
+
+/* Long record names in the header wrap instead of widening the dialog. */
+.unlink-relationship-modal .modal-header > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .unlink-relationship-children {

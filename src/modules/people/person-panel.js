@@ -1525,14 +1525,17 @@ function bindTimelineSourceControls(
         }));
     root?.querySelectorAll('[data-event-open-file]').forEach(button =>
         button.addEventListener('click', () => openArchiveDocumentViewer(button.dataset.eventOpenFile)));
+    // Both ask first in the shared Remove link dialog (#976), then refresh this timeline.
     root?.querySelectorAll('[data-event-unlink-file]').forEach(button =>
-        button.addEventListener('click', () => {
-            if (archiveSetConnection('file', button.dataset.eventUnlinkFile, 'event', button.dataset.eventId, false)) afterSave?.();
-        }));
+        button.addEventListener('click', () => openArchiveUnlinkConfirm({
+            ownerType: 'file', ownerId: button.dataset.eventUnlinkFile, entityType: 'event', entityId: button.dataset.eventId,
+            onUnlinked: () => afterSave?.(), nameOwner: true
+        })));
     root?.querySelectorAll('[data-event-unlink-source]').forEach(button =>
-        button.addEventListener('click', () => {
-            if (setSourceLink(button.dataset.eventUnlinkSource, 'event', button.dataset.eventId, false, { projectId: button.dataset.eventProject })) afterSave?.();
-        }));
+        button.addEventListener('click', () => openConnectedSourceUnlinkConfirm({
+            sourceId: button.dataset.eventUnlinkSource, targetType: 'event', targetId: button.dataset.eventId,
+            projectId: button.dataset.eventProject, onUnlinked: () => afterSave?.()
+        })));
     root
         ?.querySelectorAll(
             '[data-event-manage-sources]'

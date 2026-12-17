@@ -263,7 +263,8 @@
     "strokePattern": "Stroke style",
     "borderPattern": "Border style",
     "relationshipNotUpdated": "The relationship could not be updated.",
-    "personUnlinked": "Link to Family Tree removed."
+    "personUnlinked": "Link to Family Tree removed.",
+    "personUnlinkDetail": "The card becomes canvas-only and no longer follows the Family Tree person."
   },
   "editor": {
     "geneographBoardTools": "Geneograph canvas tools",
@@ -726,6 +727,9 @@
     "placesAdded_one": "{{count}} place added to the canvas.",
     "placesAdded_other": "{{count}} places added to the canvas.",
     "nowBoardOnly": "Place is now canvas-only.",
+    "unlinkTitle": "Remove link to Places?",
+    "unlinkKept": "The canvas place and the place in Places will be kept.",
+    "unlinkDetail": "The place becomes canvas-only and no longer follows Places.",
     "linkedKeepsData": "Place linked. The canvas keeps its own details, which differ from Places."
   },
   "imagePicker": {
@@ -1309,7 +1313,7 @@
     "nowBoardOnly": "Sticky is now canvas-only.",
     "notesAdded_one": "{{count}} note added to the canvas.",
     "notesAdded_other": "{{count}} notes added to the canvas.",
-    "unlinkTitle": "Unlink from Notes?",
+    "unlinkTitle": "Remove link to Notes?",
     "unlinkKept": "The sticky and the note will be kept.",
     "unlinkDetail": "The sticky becomes canvas-only and no longer follows the note."
   },

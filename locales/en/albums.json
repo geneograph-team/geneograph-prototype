@@ -333,13 +333,15 @@
     "selectAreaFirst": "Select a face area first.",
     "useAsProfilePhoto": "Use as profile photo",
     "removeTagTitle": "Remove tag?",
-    "removeTagQuestion": "Remove tag for {{name}}?",
+    "removeTagKept": "The person and the image will not be deleted.",
+    "removeTagBody": "“{{name}}” will no longer be tagged here, and their marked area will be cleared. The person and the image keep all their other links.",
     "removeTagPrimary": "This photo is the person's primary photo. Removing the tag will clear the primary photo.",
     "removeTag": "Remove tag"
   },
   "unlink": {
     "body": "This photo will no longer be linked to “{{name}}”. It will remain in Albums and keep its other connections.",
-    "primary": "This will also clear the person’s primary photo."
+    "primary": "This will also clear the person’s primary photo.",
+    "notDeleted": "The photo will not be deleted."
   },
   "deletePhotos": {
     "title_one": "Delete {{count}} photo?",

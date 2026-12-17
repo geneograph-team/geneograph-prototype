@@ -225,9 +225,10 @@
   "connected": {
     "empty": "No connected notes.",
     "thisItem": "this item",
-    "closeUnlink": "Close remove link confirmation",
     "notDeleted": "The note will not be deleted.",
     "unlinkBody": "Only the connection between “{{note}}” and “{{record}}” will be removed. The note will remain available in Notes and keep all its other links.",
+    "relatedNotDeleted": "Neither note will be deleted.",
+    "relatedUnlinkBody": "Only the link between “{{note}}” and “{{related}}” will be removed. Both notes will remain available in Notes and keep all their other links.",
     "viewAll_one": "View all {{count}} note",
     "viewAll_other": "View all {{count}} notes"
   },

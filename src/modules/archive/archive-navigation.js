@@ -1686,146 +1686,25 @@ function openConnectedFileUnlinkConfirm({
             contextRecord
         );
 
-    openModal(`
-        <div
-          class="
-            modal
-            connected-file-unlink-modal
-          "
-          role="dialog"
-          aria-modal="true"
-
-          aria-labelledby="connectedFileUnlinkTitle">
-
-          <div class="modal-header">
-            <div>
-              <h2
-                id="connectedFileUnlinkTitle">
-
-                ${escapeHtml(i18nT('common:links.removeTitle'))}
-              </h2>
-
-              <p data-user-content>
-                ${escapeHtml(
-                    fileName
-                )}
-              </p>
-            </div>
-
-            <button
-              class="
-                close-button
-              "
-              type="button"
-              data-close
-              aria-label="${escapeHtml(archiveText('connectedFiles.closeUnlink'))}">
-
-              ${icon.close}
-            </button>
-          </div>
-
-          <div
-            class="
-              modal-body
-              unlink-relationship-body
-            ">
-
-            <div
-              class="
-                unlink-relationship-warning
-                connected-file-unlink-warning
-              ">
-
-              <strong>
-                ${escapeHtml(archiveText('connectedFiles.notDeleted'))}
-              </strong>
-
-              <span>
-                ${escapeHtml(archiveText('connectedFiles.unlinkWarning', { file: fileName, record: contextName }))}
-              </span>
-            </div>
-          </div>
-
-          <div class="modal-footer">
-            <button
-              class="
-                button
-                secondary
-              "
-              type="button"
-              data-close>
-
-              ${escapeHtml(i18nT('common:actions.cancel'))}
-            </button>
-
-            <button
-              class="
-                button
-                danger
-              "
-              type="button"
-              data-confirm-connected-file-unlink>
-
-              ${escapeHtml(i18nT('common:links.remove'))}
-            </button>
-          </div>
-        </div>
-      `);
-
-    modalBackdrop
-        .querySelector(
-            '[data-confirm-connected-file-unlink]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
+    openUnlinkConfirm({
+        subject: fileName,
+        kept: archiveText('connectedFiles.notDeleted'),
+        details: [archiveText('connectedFiles.unlinkWarning', { file: fileName, record: contextName })],
+        onConfirm: () =>
+        {
+            const unlinked = unlinkConnectedFileRelationship({ fileId: file.id, contextType, contextId });
+            // Match the Connected Note flow: close before rerendering the inspector.
+            closeModal();
+            if (!unlinked)
             {
-                const unlinked =
-                    unlinkConnectedFileRelationship({
-                        fileId:
-                  file.id,
-
-                        contextType,
-
-                        contextId
-                    });
-
-                /*
-              Match the Connected Note flow:
-              close before rerendering the source
-              inspector.
-            */
-                closeModal();
-
-                if (!unlinked)
-                {
-                    showToast(archiveText('toasts.fileNotUnlinked'));
-
-                    return;
-                }
-
-                if (
-                    typeof onUnlinked
-              === 'function'
-                )
-                {
-                    onUnlinked({
-                        fileId:
-                  file.id,
-
-                        contextType,
-
-                        contextId
-                    });
-                }
-                else
-                {
-                    render();
-                }
-
-                showToast(archiveText('toasts.linkRemoved'));
+                showToast(archiveText('toasts.fileNotUnlinked'));
+                return;
             }
-        );
+            if (typeof onUnlinked === 'function') onUnlinked({ fileId: file.id, contextType, contextId });
+            else render();
+            showToast(archiveText('toasts.linkRemoved'));
+        }
+    });
 }
 
 // A click previews the file in place (#738); onOpen(fileId) replaces that for callers with their own preview.

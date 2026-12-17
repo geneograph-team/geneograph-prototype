@@ -343,21 +343,19 @@ function geneoReviewUndoRecordRow(draft, id)
     }
 }
 
-// Asks before a link is removed (#908): the title names the action, the lead
-// says what is kept and the detail what happens to the link.
+// Asks before a link is removed (#908) in the shared Remove link layout (#976): the title
+// names the action, the lead says what is kept and the detail what happens to the link.
+// A native dialog, so it also opens over the Sync dialog and the canvas.
 function openGeneographUnlinkConfirm({ host = document.body, title, name, lead, detail, onConfirm })
 {
     const dialog = document.createElement('dialog');
     dialog.className = 'modal unlink-relationship-modal gr-unlink-confirm';
     dialog.setAttribute('aria-labelledby', 'grUnlinkTitle');
     dialog.setAttribute('aria-describedby', 'grUnlinkDescription');
-    dialog.innerHTML = `<div class="modal-header"><div><h2 id="grUnlinkTitle">${escapeHtml(title)}</h2>
-        <p>${escapeHtml(name)}</p></div>
-        <button type="submit" form="grUnlinkForm" class="close-button" value="cancel" aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
-        <div class="modal-body unlink-relationship-body"><div class="unlink-relationship-warning" id="grUnlinkDescription">
-            <strong>${escapeHtml(lead)}</strong><span>${escapeHtml(detail)}</span></div></div>
-        <form id="grUnlinkForm" method="dialog" class="modal-footer"><button class="button secondary" value="cancel">${escapeHtml(i18nT('common:actions.cancel'))}</button>
-        <button class="button danger" value="unlink">${escapeHtml(geneoReviewText('unlink'))}</button></form>`;
+    dialog.innerHTML = renderUnlinkConfirmContent({
+        id: 'grUnlink', title, subject: name, kept: lead, details: [detail],
+        confirmLabel: geneoReviewText('unlink'), dialogForm: 'grUnlinkForm'
+    });
     dialog.addEventListener('click', event => event.stopPropagation());
     dialog.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
     dialog.addEventListener('close', () =>

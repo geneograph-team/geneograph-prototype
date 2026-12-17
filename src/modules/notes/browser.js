@@ -1164,129 +1164,25 @@ function openConnectedNoteUnlinkConfirm({
             contextType,
             contextRecord
         );
-    openModal(`
-        <div
-          class="
-            modal
-            connected-note-unlink-modal
-          "
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="connectedNoteUnlinkTitle"
->
-
-          <div class="modal-header">
-            <div>
-              <h2 id="connectedNoteUnlinkTitle">
-                ${escapeHtml(i18nT('common:links.removeTitle'))}
-              </h2>
-
-              <p data-user-content>
-                ${escapeHtml(
-                    noteTitle
-                )}
-              </p>
-            </div>
-
-            <button
-              class="close-button"
-              type="button"
-              data-close
-              aria-label="${escapeHtml(notesText('connected.closeUnlink'))}">
-
-              ${icon.close}
-            </button>
-          </div>
-
-          <div
-            class="
-              modal-body
-              unlink-relationship-body
-            ">
-
-            <div
-              class="
-                unlink-relationship-warning
-                connected-note-unlink-warning
-              ">
-
-              <strong>
-                ${escapeHtml(notesText('connected.notDeleted'))}
-              </strong>
-
-              <span>
-                ${escapeHtml(notesText('connected.unlinkBody', { note: noteTitle, record: contextName }))}
-              </span>
-            </div>
-          </div>
-
-          <div class="modal-footer">
-            <button
-              class="button secondary"
-              type="button"
-              data-close>
-              ${escapeHtml(i18nT('common:actions.cancel'))}
-            </button>
-
-            <button
-              class="button danger"
-              type="button"
-              data-confirm-connected-note-unlink>
-              ${escapeHtml(i18nT('common:links.remove'))}
-            </button>
-          </div>
-        </div>
-      `);
-
-    modalBackdrop
-        .querySelector(
-            '[data-confirm-connected-note-unlink]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
+    openUnlinkConfirm({
+        subject: noteTitle,
+        kept: notesText('connected.notDeleted'),
+        details: [notesText('connected.unlinkBody', { note: noteTitle, record: contextName })],
+        onConfirm: () =>
+        {
+            const unlinked = unlinkConnectedNote({ noteId: note.id, contextType, contextId });
+            // Close first so the modal can return focus before the sidebar is rerendered.
+            // The module callback then establishes the final stable focus target.
+            closeModal();
+            if (!unlinked)
             {
-                const unlinked =
-                    unlinkConnectedNote({
-                        noteId:
-                  note.id,
-
-                        contextType,
-
-                        contextId
-                    });
-
-                /*
-              Close first so the modal can return
-              focus before the sidebar is rerendered.
-              The module callback then establishes
-              the final stable focus target.
-            */
-                closeModal();
-
-                if (!unlinked)
-                {
-                    showToast(
-                        notesText('toasts.unlinkFailed')
-                    );
-
-                    return;
-                }
-
-                onUnlinked?.({
-                    noteId:
-                note.id,
-
-                    contextType,
-
-                    contextId
-                });
-
-                showToast(
-                    notesText('toasts.linkRemoved')
-                );
+                showToast(notesText('toasts.unlinkFailed'));
+                return;
             }
-        );
+            onUnlinked?.({ noteId: note.id, contextType, contextId });
+            showToast(notesText('toasts.linkRemoved'));
+        }
+    });
 }
 
 function bindConnectedNoteLinks(

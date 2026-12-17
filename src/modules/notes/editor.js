@@ -2285,14 +2285,40 @@ function unlinkNoteEntity(note, type, id)
         openPhotoUnlinkConfirm({ photo, contextLabel: noteDisplayTitle(note), onConfirm: unlink });
         return;
     }
-    unlink();
+    const record = noteEntityById(type, id, note.projectId);
+    if (!record) return;
+    const noteTitle = noteDisplayTitle(note);
+    const recordName = connectedNoteContextName(type, record);
+    openUnlinkConfirm({
+        subject: recordName,
+        kept: notesText('connected.notDeleted'),
+        details: [notesText('connected.unlinkBody', { note: noteTitle, record: recordName })],
+        onConfirm: () =>
+        {
+            closeModal();
+            unlink();
+        }
+    });
 }
 
 function unlinkRelatedNote(note, relatedId)
 {
-    updateRelatedNoteLinks(note.id, note.relatedNoteIds.filter(id => id !== relatedId));
-    renderNotesPreservingInteraction();
-    showToast(notesText('toasts.relatedRemoved'));
+    const related = getNote(relatedId, { projectId: note.projectId, includeArchived: true });
+    if (!related) return;
+    const noteTitle = noteDisplayTitle(note);
+    const relatedTitle = noteDisplayTitle(related);
+    openUnlinkConfirm({
+        subject: relatedTitle,
+        kept: notesText('connected.relatedNotDeleted'),
+        details: [notesText('connected.relatedUnlinkBody', { note: noteTitle, related: relatedTitle })],
+        onConfirm: () =>
+        {
+            closeModal();
+            updateRelatedNoteLinks(note.id, note.relatedNoteIds.filter(id => id !== relatedId));
+            renderNotesPreservingInteraction();
+            showToast(notesText('toasts.relatedRemoved'));
+        }
+    });
 }
 
 // In-context, read-only previews of a note's linked photos, files, sources and related

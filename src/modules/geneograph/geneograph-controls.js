@@ -952,49 +952,39 @@ function bindGeneographPersonAndPlaceActions(root)
     {
         const person = getGeneographPerson(selectedGeneographNode()?.personId); if (person) openGeneographPersonModal(person.id);
     });
-    root
-        .querySelector(
-            '[data-geneo-unlink-person]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                const person =
-                    getGeneographPerson(
-                        selectedGeneographNode()
-                            ?.personId
-                    );
-
-                if (!person) return;
-
-                geneoPushHistory();
-
-                person.treePersonId =
-                    null;
-
-                person.syncState =
-                    'local';
-
-                touchGeneographBoard();
-
-                renderGeneographEditorPreserveScroll({
-                    preserveInspectorScroll: true,
-                    preserveSidebarScroll: true
-                });
-
-                geneoToast('controls.personUnlinked');
-            }
-        );
+    root.querySelector('[data-geneo-unlink-person]')?.addEventListener('click', confirmGeneographPersonTreeUnlink);
     root.querySelector('[data-geneo-edit-place]')?.addEventListener('click', event => openGeneographPlaceDetailsModal(event.currentTarget.dataset.geneoEditPlace));
     root.querySelectorAll('[data-geneo-change-place]').forEach(button => button.addEventListener('click', event => openGeneographPlaceModal(event.currentTarget.dataset.geneoChangePlace)));
     root.querySelector('[data-geneo-sync-place]')?.addEventListener('click', event => openGeneographTreeImport({ nodeId: event.currentTarget.dataset.geneoSyncPlace }));
-    root.querySelector('[data-geneo-place-board-only]')?.addEventListener('click', event => makeGeneographPlaceBoardOnly(event.currentTarget.dataset.geneoPlaceBoardOnly));
+    root.querySelector('[data-geneo-place-board-only]')?.addEventListener('click', event => confirmGeneographPlaceBoardOnly(event.currentTarget.dataset.geneoPlaceBoardOnly));
     root.querySelector('[data-geneo-open-place]')?.addEventListener('click', event => openGeneographPlaceInPlaces(event.currentTarget.dataset.geneoOpenPlace));
     root.querySelector('[data-geneo-sync-note]')?.addEventListener('click', event => openGeneographTreeImport({ nodeId: event.currentTarget.dataset.geneoSyncNote }));
     root.querySelector('[data-geneo-open-note]')?.addEventListener('click', event => openGeneographStickyNote(event.currentTarget.dataset.geneoOpenNote));
     root.querySelector('[data-geneo-note-board-only]')?.addEventListener('click', event => confirmGeneographStickyBoardOnly(event.currentTarget.dataset.geneoNoteBoardOnly));
     root.querySelector('[data-geneo-save-note]')?.addEventListener('click', event => openGeneographSaveAsNoteModal(event.currentTarget.dataset.geneoSaveNote));
+}
+
+// Removing the card's Family Tree link asks first, like the note and place links (#976).
+function confirmGeneographPersonTreeUnlink()
+{
+    const person = getGeneographPerson(selectedGeneographNode()?.personId);
+    if (!person?.treePersonId) return;
+    openGeneographUnlinkConfirm({
+        title: geneoReviewText('unlinkFromFamilyTree'),
+        name: geneoPersonDisplayName(person),
+        lead: geneoReviewText('theBoardCardAndFamilyTree'),
+        detail: geneoText('controls.personUnlinkDetail'),
+        onConfirm: () =>
+        {
+            if (getGeneographPerson(person.id) !== person || !person.treePersonId) return;
+            geneoPushHistory();
+            person.treePersonId = null;
+            person.syncState = 'local';
+            touchGeneographBoard();
+            renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
+            geneoToast('controls.personUnlinked');
+        }
+    });
 }
 
 function bindGeneographInspectorActions(root)

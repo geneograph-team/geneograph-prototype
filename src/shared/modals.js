@@ -596,6 +596,68 @@ function renderDeleteWarning(details = '')
     return `<div class="delete-summary"><strong>${escapeHtml(i18nT('common:delete.cannotUndo'))}</strong>${details}</div>`;
 }
 
+// The Remove link confirmation every unlink opens (#976): the title, the record the link is
+// removed from, then the box with what is kept in bold and what changes below it, one line
+// each. A caller passes its own title or confirm label only where the action has its own
+// name. dialogForm names the form that closes a native <dialog>, and cancelAttribute
+// marks Close and Cancel for an overlay confirm; both default to the modal's data-close.
+function renderUnlinkConfirmContent({
+    id,
+    title = i18nT('common:links.removeTitle'),
+    subject = '',
+    kept,
+    details = [],
+    confirmLabel = i18nT('common:links.remove'),
+    dialogForm = '',
+    cancelAttribute = 'data-close'
+})
+{
+    const close = dialogForm ? `type="submit" form="${dialogForm}" value="cancel"` : `type="button" ${cancelAttribute}`;
+    const buttons = `<button class="button secondary" ${dialogForm ? 'value="cancel"' : `type="button" ${cancelAttribute}`}>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+        <button class="button danger" ${dialogForm ? 'value="unlink"' : 'type="button" data-unlink-confirm'}>${escapeHtml(confirmLabel)}</button>`;
+    return `<div class="modal-header">
+        <div><h2 id="${id}Title">${escapeHtml(title)}</h2>${subject ? `<p data-user-content>${escapeHtml(subject)}</p>` : ''}</div>
+        <button class="close-button" ${close} aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
+      </div>
+      <div class="modal-body unlink-relationship-body">
+        <div class="unlink-relationship-warning" id="${id}Description">
+          <strong>${escapeHtml(kept)}</strong>${details.filter(Boolean).map(line => `<span>${escapeHtml(line)}</span>`).join('')}
+        </div>
+      </div>
+      ${dialogForm
+        ? `<form id="${dialogForm}" method="dialog" class="modal-footer">${buttons}</form>`
+        : `<div class="modal-footer">${buttons}</div>`}`;
+}
+
+// Opens that confirmation as a modal, or over the current one through openNestedModal.
+// onConfirm gets the Remove link button and closes the modal itself, so a failed change
+// can keep it open; onCancel runs when it closes any other way.
+function openUnlinkConfirm({ modalOpener = openModal, onConfirm, onCancel = null, ...content })
+{
+    const id = 'unlinkConfirm';
+    modalOpener(`<div class="modal unlink-relationship-modal" role="dialog" aria-modal="true"
+        aria-labelledby="${id}Title" aria-describedby="${id}Description">${renderUnlinkConfirmContent({ id, ...content })}</div>`);
+    const confirm = modalBackdrop.querySelector('[data-unlink-confirm]');
+    const confirmation = confirm?.closest('.modal');
+    if (!confirmation) return;
+    let confirmed = false;
+    if (onCancel)
+    {
+        const observer = new MutationObserver(() =>
+        {
+            if (confirmation.isConnected) return;
+            observer.disconnect();
+            if (!confirmed) onCancel();
+        });
+        observer.observe(modalBackdrop, { childList: true, subtree: true });
+    }
+    confirm.addEventListener('click', () =>
+    {
+        confirmed = true;
+        onConfirm(confirm);
+    });
+}
+
 function openModal(
     html
 )

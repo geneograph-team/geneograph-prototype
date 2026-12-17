@@ -1174,120 +1174,33 @@ function openConnectedSourceUnlinkConfirm({
         return;
     }
 
-    const question = archiveText('connected.unlinkQuestion', {
-        source: archiveSourceDisplayTitle(source),
-        record: connectedSourceTargetLabel(targetType, target)
-    });
-
-    openModal(`
-        <div
-
-          class="modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="connectedSourceUnlinkTitle"
-          aria-describedby="connectedSourceUnlinkQuestion">
-
-          <div class="modal-header">
-            <div>
-              <h2 id="connectedSourceUnlinkTitle">
-                ${escapeHtml(i18nT('common:links.removeTitle'))}
-              </h2>
-            </div>
-
-            <button
-              class="close-button"
-              type="button"
-              data-close
-              aria-label="${escapeHtml(i18nT('common:actions.close'))}">
-              ${icon.close}
-            </button>
-          </div>
-
-          <div class="modal-body">
-            <p id="connectedSourceUnlinkQuestion">
-              ${escapeHtml(question)}
-            </p>
-
-            <div class="unlink-relationship-warning">
-              <span>
-                ${escapeHtml(archiveText('connected.unlinkWarning'))}
-              </span>
-            </div>
-          </div>
-
-          <div class="modal-footer">
-            <button
-              class="button secondary"
-              type="button"
-              data-close>
-              ${escapeHtml(i18nT('common:actions.cancel'))}
-            </button>
-
-            <button
-              class="button danger"
-              type="button"
-              data-connected-source-confirm-unlink>
-              ${escapeHtml(i18nT('common:links.remove'))}
-            </button>
-          </div>
-        </div>
-      `);
-
-    const confirmButton =
-        modalBackdrop.querySelector(
-            '[data-connected-source-confirm-unlink]'
-        );
-
-    confirmButton?.addEventListener('click', () =>
-    {
-        // Recheck the records before committing the change.
-        const currentSource =
-            archiveSourceById(sourceId, projectId);
-
-        const currentTarget =
-            sourceTargetRecord(
-                targetType,
-                targetId,
-                projectId
-            );
-
-        if (!currentSource || !currentTarget)
+    const sourceTitle = archiveSourceDisplayTitle(source);
+    openUnlinkConfirm({
+        subject: sourceTitle,
+        kept: archiveText('connected.notDeleted'),
+        details: [archiveText('connected.unlinkBody', {
+            source: sourceTitle,
+            record: connectedSourceTargetLabel(targetType, target)
+        })],
+        onConfirm: confirmButton =>
         {
-            showToast(archiveText('toasts.sourceOrRecordUnavailable'));
-            return;
+            // Recheck the records before committing the change.
+            if (!archiveSourceById(sourceId, projectId) || !sourceTargetRecord(targetType, targetId, projectId))
+            {
+                showToast(archiveText('toasts.sourceOrRecordUnavailable'));
+                return;
+            }
+            confirmButton.disabled = true;
+            if (!setSourceLink(sourceId, targetType, targetId, false, { projectId }))
+            {
+                confirmButton.disabled = false;
+                showToast(archiveText('toasts.sourceLinkNotRemoved'));
+                return;
+            }
+            closeModal();
+            if (typeof onUnlinked === 'function') onUnlinked({ sourceId, targetType, targetId, projectId });
+            showToast(archiveText('toasts.sourceUnlinked'));
         }
-
-        confirmButton.disabled = true;
-
-        const removed = setSourceLink(
-            sourceId,
-            targetType,
-            targetId,
-            false,
-            { projectId }
-        );
-
-        if (!removed)
-        {
-            confirmButton.disabled = false;
-            showToast(archiveText('toasts.sourceLinkNotRemoved'));
-            return;
-        }
-
-        closeModal();
-
-        if (typeof onUnlinked === 'function')
-        {
-            onUnlinked({
-                sourceId,
-                targetType,
-                targetId,
-                projectId
-            });
-        }
-
-        showToast(archiveText('toasts.sourceUnlinked'));
     });
 }
 

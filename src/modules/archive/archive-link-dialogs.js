@@ -862,7 +862,9 @@ function openArchiveUnlinkConfirm({
     ownerType,
     ownerId,
     entityType,
-    entityId
+    entityId,
+    onUnlinked = null,
+    nameOwner = false
 })
 {
     const config =
@@ -914,119 +916,27 @@ function openArchiveUnlinkConfirm({
             { record: recordLabel, owner: ownerLabel }
         );
 
-    openModal(`
-        <div
-          class="modal"
-
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="archiveUnlinkTitle">
-
-          <div class="modal-header">
-            <div>
-              <h2 id="archiveUnlinkTitle">
-                ${escapeHtml(
-                    i18nT('common:links.removeTitle')
-                )}
-              </h2>
-
-              <p data-user-content>
-                ${escapeHtml(
-                    recordLabel
-                )}
-              </p>
-            </div>
-
-            <button
-              class="close-button"
-              type="button"
-              data-close
-              aria-label="${escapeHtml(
-                    i18nT('common:actions.close')
-                )}">
-              ${icon.close}
-            </button>
-          </div>
-
-          <div class="modal-body">
-            <div class="unlink-relationship-warning">
-              <strong>
-                ${escapeHtml(
-                    archiveText('unlinkDialog.onlyConnection')
-                )}
-              </strong>
-
-              <span>
-                ${escapeHtml(
-                    relationshipCopy
-                )}
-              </span>
-            </div>
-          </div>
-
-          <div class="modal-footer">
-            <button
-              class="button secondary"
-              type="button"
-              data-close>
-              ${escapeHtml(
-                    i18nT('common:actions.cancel')
-                )}
-            </button>
-
-            <button
-              class="button danger"
-              type="button"
-              data-archive-unlink-confirm>
-              ${escapeHtml(
-                    i18nT('common:links.remove')
-                )}
-            </button>
-          </div>
-        </div>
-      `);
-
-    modalBackdrop
-        .querySelector(
-            '[data-archive-unlink-confirm]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
+    // The header names the row being removed: the record in Archive, the file or source
+    // when the list belongs to the record (nameOwner).
+    openUnlinkConfirm({
+        subject: nameOwner ? ownerLabel : recordLabel,
+        kept: archiveText('unlinkDialog.onlyConnection'),
+        details: [relationshipCopy],
+        onConfirm: () =>
+        {
+            if (!archiveSetConnection(ownerType, ownerId, entityType, entityId, false))
             {
-                if (
-                    !archiveSetConnection(
-                        ownerType,
-                        ownerId,
-                        entityType,
-                        entityId,
-                        false
-                    )
-                )
-                {
-                    showToast(archiveText('toasts.linkNotRemoved'));
-
-                    return;
-                }
-
-                closeModal();
-
-                if (
-                    ownerType === 'source'
-              && state.archiveView
-                === 'sources'
-                )
-                {
-                    renderArchivePreservingSourceInspectorScroll();
-                }
-                else
-                {
-                    renderArchive();
-                }
-
-                showToast(archiveText('toasts.linkRemoved'));
+                showToast(archiveText('toasts.linkNotRemoved'));
+                return;
             }
-        );
+            closeModal();
+            // Other modules pass their own refresh; Archive rerenders its view.
+            if (typeof onUnlinked === 'function') onUnlinked();
+            else if (ownerType === 'source' && state.archiveView === 'sources') renderArchivePreservingSourceInspectorScroll();
+            else renderArchive();
+            showToast(archiveText('toasts.linkRemoved'));
+        }
+    });
 }
 
 // Board images that reference a deleted Archive image become board-local

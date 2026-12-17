@@ -1197,6 +1197,20 @@ function openGeneographPlaceModal(
     focusGeneographPlacePicker(placeModal);
 }
 
+// Making a place canvas-only removes its link to Places, so it asks first (#976).
+function confirmGeneographPlaceBoardOnly(nodeId)
+{
+    const node = getGeneographNode(nodeId);
+    if (node?.type !== 'place' || !resolveGeneographPlace(node).ref) return;
+    openGeneographUnlinkConfirm({
+        title: geneoText('placePicker.unlinkTitle'),
+        name: geneoNodeTitle(node),
+        lead: geneoText('placePicker.unlinkKept'),
+        detail: geneoText('placePicker.unlinkDetail'),
+        onConfirm: () => makeGeneographPlaceBoardOnly(nodeId)
+    });
+}
+
 function makeGeneographPlaceBoardOnly(nodeId)
 {
     const node = getGeneographNode(nodeId);

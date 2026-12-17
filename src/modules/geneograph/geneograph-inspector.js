@@ -1694,9 +1694,7 @@ function renderGeneographPersonTreeLinkSection(
                       "
                       type="button"
                       data-geneo-unlink-person
-                      aria-label="${escapeHtml(
-                    `Unlink ${name} from this board person`
-                )}"
+                      aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name }))}"
                       title="${escapeHtml(i18nT('common:links.remove'))}">
                       ${icon.unlink}
                     </button>

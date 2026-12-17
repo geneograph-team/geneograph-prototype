@@ -15,8 +15,6 @@
 .gr-muted { color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
 .gr-error, .gr-errors { color: var(--red); }
 .gr-unlink-confirm { position: fixed; inset: 0; margin: auto; color: var(--text-primary); }
-.gr-unlink-confirm .unlink-relationship-warning { display: grid; gap: var(--space-2); }
-.gr-unlink-confirm .unlink-relationship-warning strong { color: var(--text-primary); }
 .gr-unlink-confirm::backdrop { background: color-mix(in srgb, var(--gg-scrim) 66%, transparent); }
 
 /* The list */

@@ -50,8 +50,8 @@
     "viewAllSourcesCount_one": "View all {{count}} source",
     "viewAllSourcesCount_other": "View all {{count}} sources",
     "openSourceNamed": "Open source {{title}}",
-    "unlinkQuestion": "Remove the connection between “{{source}}” and “{{record}}”?",
-    "unlinkWarning": "Only this connection will be removed. Both records and their other connections will remain in the project."
+    "notDeleted": "The source will not be deleted.",
+    "unlinkBody": "Only the connection between “{{source}}” and “{{record}}” will be removed. The source will remain available in Archive and keep all its other connections."
   },
   "toasts": {
     "connectedRecordUnavailable": "The connected record is no longer available.",
@@ -232,7 +232,6 @@
     },
     "openNamed": "Open {{name}} in Archive",
     "noFilesLinked": "No files linked.",
-    "closeUnlink": "Close remove link confirmation",
     "notDeleted": "The file will not be deleted.",
     "unlinkWarning": "Only the connection between “{{file}}” and “{{record}}” will be removed. The file will remain available in Archive and keep all its other connections."
   },
@@ -579,8 +578,8 @@
   },
   "unlinkDialog": {
     "onlyConnection": "Only the connection will be removed.",
-    "bodySource": "“{{record}}” will no longer be linked to the source “{{owner}}”. Neither record will be deleted.",
-    "bodyFile": "“{{record}}” will no longer be linked to the file “{{owner}}”. Neither record will be deleted."
+    "bodySource": "“{{record}}” will no longer be linked to the source “{{owner}}”. Both records will remain in the project and keep all their other connections.",
+    "bodyFile": "“{{record}}” will no longer be linked to the file “{{owner}}”. Both records will remain in the project and keep all their other connections."
   },
   "documents": {
     "noOriginal": "This file has no viewable original.",
