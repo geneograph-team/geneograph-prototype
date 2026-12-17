@@ -28,7 +28,8 @@ function geneoReviewStatus(draft, person, plan)
         if (!relation.ids.includes(person.id) || plan.statuses.get(relation.id) === 'sameRelationship') return false;
         if (geneoReviewAutomaticParentLink(draft, relation) && relation.ids.some(id => draft.choices.get(id) === 'create')) return false;
         const fields = plan.relationshipFields.get(relation.id);
-        return fields ? fields.some(field => !draft.relationshipFields.get(relation.id)?.has(field.key))
+        // A field neither side can change is a notice, not a difference to review.
+        return fields ? fields.some(field => (!field.boardBlocked || !field.treeBlocked) && !draft.relationshipFields.get(relation.id)?.has(field.key))
             : !draft.relationChoices.has(relation.id);
     });
     if (pendingFacts || pendingRelations) return { key: 'differences', label: 'differencesToReview', icon: icon.checklist };
@@ -595,7 +596,9 @@ function geneoReviewFillSide(draft, keys, side, override = false)
         if (!tree || tree.deleted || tree.projectId !== draft.projectId) continue;
         // A living person has no death details, so their empty death date and
         // place do replace filled ones: keeping them would contradict the status.
-        const living = (side === 'board' ? person : tree).livingStatus !== 'Deceased';
+        // The status that will be kept: one already picked by hand, otherwise this side's.
+        const statusSide = (!override && draft.fields.get(id)?.get('livingStatus')) || side;
+        const living = (statusSide === 'board' ? person : tree).livingStatus !== 'Deceased';
         for (const [field, , canvas, project] of geneoTreeImportFields(person, tree))
             fill('fact', draft.fields, id, field, keepsValue(canvas, project) || living && field.startsWith('death.'));
         for (const relation of geneoReviewBulkRelations(draft, person, plan, side))
@@ -657,9 +660,12 @@ function geneoReviewBulkDetail(draft, plan)
         return block(geneoReviewAvatar(person, true), geneoPersonDisplayName(person), options.open, `data-gr-person="${escapeHtml(id)}"`,
             geneoReviewFactRows(draft, person, options.tree, false) + geneoReviewRelations(draft, person, plan, shownRelations));
     }).join('');
+    const kinds = new Set([...draft.ticked].map(key => key.startsWith('record:') ? records.get(key.slice(7))?.type : 'person'));
+    const only = kinds.size === 1 ? [...kinds][0] : '';
+    const [updateKey, projectIcon] = only === 'person' ? ['sync.updateTree', icon.tree] : only === 'place' ? ['sync.updatePlaces', icon.mapPin]
+        : only === 'note' ? ['sync.updateNotes', icon.note] : ['sync.updateProject', icon.folder];
     return `<div class="gr-detail gr-bulk">${geneoReviewQuickBar({ side: draft.bulkSide, attribute: 'data-gr-bulk',
-        updateLabel: geneoText([...draft.ticked].every(key => key.startsWith('person:')) ? 'sync.updateTree' : 'sync.updateProject'),
-        projectIcon: icon.tree, canvasEnabled, projectEnabled })}
+        updateLabel: geneoText(updateKey), projectIcon, canvasEnabled, projectEnabled })}
         <header class="gr-head"><div class="gr-head-name"><h3>${escapeHtml(geneoText('sync.selectedTitle', { count: draft.ticked.size }))}</h3>
         <p>${escapeHtml(geneoText('sync.bulkHint'))}</p></div></header>${blocks}</div>`;
 }
@@ -873,7 +879,7 @@ function geneoTreeImportRenderBody(reusePlan, region = 'all')
     modal.querySelector('[data-gr-summary]').setAttribute('aria-expanded', Boolean(draft.summaryOpen));
     const next = modal.querySelector('[data-gr-next]');
     next.textContent = geneoReviewText('applyChanges');
-    next.disabled = !plan.patches.length || Boolean(plan.error) || draft.ticked.size >= 2 && !draft.bulkSide;
+    next.disabled = !plan.patches.length || Boolean(plan.error);
     const selected = modal.querySelector('[data-gr-selected]');
     selected.hidden = draft.ticked.size < 2;
     selected.textContent = geneoText('sync.selected', { count: draft.ticked.size });
@@ -1087,6 +1093,23 @@ function openGeneographTreeImport(options = {})
 
 // Opens the Sync dialog (#908). With a person or a place card or sticky it
 // opens filtered to that object; without one it lists every object.
+// An open filter or person menu is the dialog's popup, so Escape closes only the menu, not Sync.
+function geneoReviewTrackPopup(modal, draft)
+{
+    const open = draft.filterOpen || draft.personMenuOpen;
+    if (!open) { clearModalPopup(modal); return; }
+    setModalPopup({ element: modal, close: ({ restoreFocus = true } = {}) =>
+    {
+        const toggle = draft.personMenuOpen ? '[data-gr-person-menu]' : '[data-gr-filter-toggle]';
+        const region = draft.personMenuOpen ? 'selection' : 'rail';
+        draft.filterOpen = false;
+        draft.personMenuOpen = false;
+        if (!restoreFocus || geneoTreeImportDraft !== draft) return;
+        geneoTreeImportRender(true, 'syncPresentation', region);
+        modal.querySelector(toggle)?.focus();
+    } });
+}
+
 function openGeneographTreeImportBody(options)
 {
     const board = selectedGeneographBoard();
@@ -1135,13 +1158,14 @@ function openGeneographTreeImportBody(options)
         const button = event.target.closest('button');
         if (button?.hasAttribute('data-close')) { draft.applyAbort?.abort(); return; }
         if (draft.applying || !button || button.disabled)
-        { if (dismissFilter && !draft.applying) geneoTreeImportRender(true); return; }
+        { if (dismissFilter && !draft.applying) { geneoTreeImportRender(true); geneoReviewTrackPopup(modal, draft); } return; }
         const person = draft.people.find(item => item.id === draft.activePersonId);
         draft.error = '';
         if (button.hasAttribute('data-gr-change-anchor') || button.hasAttribute('data-gr-link') || button.hasAttribute('data-gr-relative-search'))
         {
             const relative = button.hasAttribute('data-gr-relative-search');
             draft.personMenuOpen = false;
+            clearModalPopup(modal);
             geneoOpenReviewPersonPicker(modal, draft, relative ? geneoReviewPersonById(draft, button.dataset.person) : person,
                 relative ? 'relative' : button.hasAttribute('data-gr-link') ? 'tree' : 'board', button, button.dataset.relation);
             return;
@@ -1228,6 +1252,7 @@ function openGeneographTreeImportBody(options)
         else if (button.hasAttribute('data-gr-unlink'))
         {
             draft.personMenuOpen = false;
+            clearModalPopup(modal);
             geneoReviewConfirmUnlink(modal, draft, person);
             return;
         }
@@ -1319,6 +1344,7 @@ function openGeneographTreeImportBody(options)
             : button.hasAttribute('data-gr-summary') ? 'summary'
                 : ['person', 'record', 'locate-error', 'list', 'note-expand', 'person-menu', 'relation-setup'].some(action => button.hasAttribute(`data-gr-${action}`)) ? 'selection' : 'all';
         geneoTreeImportRender(presentationOnly, button.hasAttribute('data-gr-refresh') ? 'syncRefresh' : presentationOnly ? 'syncPresentation' : 'syncStage', region);
+        geneoReviewTrackPopup(modal, draft);
         if (button.closest('.gr-filter-menu')) modal.querySelector('[data-gr-filter-toggle]')?.focus();
         if (button.hasAttribute('data-gr-filter-toggle') && draft.filterOpen) modal.querySelector('.gr-filter-menu button[aria-pressed="true"]')?.focus();
         if (button.hasAttribute('data-gr-person-menu') && draft.personMenuOpen) modal.querySelector('.gr-menu-list button')?.focus();
@@ -1370,10 +1396,6 @@ function openGeneographTreeImportBody(options)
             items[next]?.focus();
             return;
         }
-        if (event.key === 'Escape' && geneoTreeImportDraft?.personMenuOpen)
-        { event.preventDefault(); event.stopPropagation(); geneoTreeImportDraft.personMenuOpen = false; geneoTreeImportRender(true, 'syncPresentation', 'selection'); modal.querySelector('[data-gr-person-menu]')?.focus(); return; }
-        if (event.key === 'Escape' && geneoTreeImportDraft?.filterOpen)
-        { event.preventDefault(); event.stopPropagation(); geneoTreeImportDraft.filterOpen = false; geneoTreeImportRender(true, 'syncPresentation', 'rail'); modal.querySelector('[data-gr-filter-toggle]')?.focus(); }
     });
     geneoTreeImportRender();
     if (options.match && !draft.activeRecordId) modal.querySelector('[data-gr-link]')?.click();

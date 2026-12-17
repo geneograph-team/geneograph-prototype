@@ -841,6 +841,22 @@ function geneoReviewBaselineRevision(projectId)
     return `${read.generation}:${read.revisionToken(GENEO_REVIEW_BASELINE_DOMAINS)}`;
 }
 
+// Sync's own nested step (saving a note, linking a place) changed these collections. The review takes
+// their current records as its new starting point, so the step does not count as an outside change.
+function geneoReviewRebaseline(draft, keys, board = draft.baseline.board)
+{
+    const { records, indexes } = draft.baseline;
+    draft.baseline.board = board;
+    for (const key of keys)
+    {
+        indexes.delete(key);
+        for (const token of [...records.keys()]) if (token.startsWith(`${key}:`)) records.delete(token);
+        if (key.startsWith('board.'))
+            for (const record of geneoReviewCollection(key, board) || []) records.set(`${key}:${record.id}`, structuredClone(record));
+    }
+    draft.baseline.revision = geneoReviewBaselineRevision(draft.projectId);
+}
+
 function geneoReviewBaselineRecord(draft, key, id)
 {
     const { board, records, indexes, revision } = draft.baseline;
@@ -952,7 +968,11 @@ function geneoReviewTreeFamilyCandidates(draft, relation)
 {
     const ids = relation.treeIds || relation.ids.map(id => draft.relativeTargets?.get(`${relation.id}|${id}`) || draft.choices.get(id));
     if (ids.some(id => !id || ['create', 'skip', 'unlink'].includes(id))) return [];
-    const parents = relation.type === 'child' ? ids.slice(0, -1) : ids;
+    // A child drawn under a couple belongs to the couple's family, so both linked parents count.
+    const couple = relation.type === 'child' && relation.familyId
+        ? (draft.diagram.families.find(family => family.id === relation.familyId)?.partnerIds || []).map(id => draft.choices.get(id)) : [];
+    const parents = couple.length === 2 && couple.every(id => id && !['create', 'skip', 'unlink'].includes(id)) ? couple
+        : relation.type === 'child' ? ids.slice(0, -1) : ids;
     const read = typeof acquireProjectReadModel === 'function' ? acquireProjectReadModel(draft.projectId) : null;
     const families = read
         ? (parents.length ? projectFamilyIndex(read).partnerFamilies(parents[0]) : projectFamilyIndex(read).families)
@@ -1607,6 +1627,17 @@ function stageGeneoTreePreviewRelations(previewBuild)
             && !((storedParents?.childIds || []).includes(ids.at(-1)) && geneoReviewFamilyParents(storedParents).includes(ids[0])))
         {
             result.statuses.set(relation.id, 'notConnectedInTree');
+            // The couple's partner link already put this parent in the family: the link is staged, with its own type.
+            if (decision === 'board' && geneoReviewFamilyParents(target).includes(ids[0]))
+            {
+                const type = draft.transferTypes?.get(relation.id) || draft.parentTypes.get(relation.id);
+                if (type)
+                {
+                    const writable = writableRecord('families', target);
+                    writable.parentChildTypes = { ...(writable.parentChildTypes || {}), [`${ids[0]}|${ids.at(-1)}`]: type };
+                }
+                operation(relation.ids.at(-1), 'relationship', 'familyConnections', { relationId: relation.id, ids: relation.ids, source: decision, clears });
+            }
             continue;
         }
         const storedTreeFamily = target && liveRecord('families', target.id);
@@ -1741,7 +1772,9 @@ function stageGeneoTreePreviewRelations(previewBuild)
                     for (const childId of target.childIds)
                     {
                         const boardChild = [...result.mapping].find(([, treeId]) => treeId === childId)?.[0];
-                        const type = geneoReviewParentType(source, source.children.find(item => item.personId === boardChild), addedBoard);
+                        const childRelation = `${source.id}:child:${boardChild}:parent:${addedBoard}`;
+                        const type = draft.transferTypes?.get(childRelation) || draft.parentTypes.get(childRelation)
+                            || geneoReviewParentType(source, source.children.find(item => item.personId === boardChild), addedBoard);
                         if (type) target.parentChildTypes = { ...(target.parentChildTypes || {}), [`${added}|${childId}`]: type };
                     }
                 }

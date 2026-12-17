@@ -839,7 +839,9 @@ function bindGeneographPlacePickerClicks(placeModal)
         if (event.target.closest('[data-geneo-place-map-retry]')) scheduleMapSearch(true);
         if (event.target.closest('[data-geneo-place-new]'))
         {
-            closeModal({ force: true });
+            // Close Sync under a nested picker too, so its cleanup runs before Places opens.
+            do closeModal({ force: true });
+            while (modalBackdrop.classList.contains('open'));
             if (navigateToProjectModuleCommit(board.projectId, 'Places')) openPlaceModal();
         }
     });
@@ -1031,7 +1033,8 @@ function submitGeneographPlacePicker(placeModal, event)
     });
     placeModal.onDone?.();
 
-    requestAnimationFrame(() =>
+    // Over Sync, focus returns into Sync; the canvas behind it is inert.
+    if (!placeModal.nested) requestAnimationFrame(() =>
     {
         main
             .querySelector(

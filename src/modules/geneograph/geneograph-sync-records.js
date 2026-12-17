@@ -279,8 +279,12 @@ function geneoSyncLinkRecord(item)
     const onDone = () =>
     {
         if (geneoTreeImportDraft !== draft) return;
-        geneoSyncReadRecords(draft, selectedGeneographBoard());
+        const board = selectedGeneographBoard();
+        geneoReviewRebaseline(draft, [item.type === 'place' ? 'places' : 'notes', 'board.nodes'], board);
+        geneoSyncReadRecords(draft, board);
         geneoTreeImportRender();
+        // The link button is gone once the object is linked: focus its row instead of the dialog's close button.
+        requestAnimationFrame(() => document.querySelector(`.gr-rail [data-gr-record="${CSS.escape(item.id)}"]`)?.focus({ preventScroll: true }));
     };
     if (item.type === 'place') openGeneographPlaceModal(item.id, { nested: true, onDone });
     else openGeneographSaveAsNoteModal(item.id, { nested: true, onDone });

@@ -419,6 +419,15 @@ if (typeof noteDisplayTitle !== 'function') globalThis.noteDisplayTitle = note =
     geneoSyncReadRecords(draft, board);
     assert.equal(geneoTreeImportPreview(draft).error, '');
     assert.equal(draft.recordFields.get('n-place').get('name'), 'board', 'A refresh keeps choices for fields that still differ');
+
+    // A note saved from Sync changes the notes revision; later project reads still count as unchanged (#993).
+    draft = open();
+    draft.fields.set(parent.id, new Map([['names.first', 'board']]));
+    sampleData.notes.push({ id: 'sync-note-2', projectId: 'p1', title: 'Saved from Sync', body: '', bodyDelta: null, bodyFormat: '', checklist: [] });
+    invalidateProjectReadModel('p1', ['notes']);
+    geneoReviewRebaseline(draft, ['notes', 'board.nodes'], board);
+    geneoSyncReadRecords(draft, board);
+    assert.equal(geneoTreeImportPreview(draft).error, '', 'Save as note does not ask for a refresh');
 }
 `, context);
 // Editor toolbar mode buttons are icons named by their tooltip and accessible name (#967).
