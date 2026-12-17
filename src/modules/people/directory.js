@@ -2020,7 +2020,7 @@ function renderPeopleSidebarInner(profileAvailable = peopleProjectHasPeople())
               class="side-link ${state.peopleView !== 'profile' && state.peopleSide === 'relationships' ? 'active' : ''}"
               type="button"
               data-people-side="relationships">
-              ${icon.kinship}
+              ${icon.route}
               <span>${escapeHtml(peopleText('relationshipDiagram.viewTitle'))}</span>
             </button>
 

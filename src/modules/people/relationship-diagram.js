@@ -392,7 +392,7 @@ function openRelationshipDiagramModal(fromId, toId, { line = 0, focus = '' } = {
               ${renderRelationshipDiagramLineBar(lines, selected)}
             </div>
             <button class="button secondary relationship-open-view" type="button" data-relationship-open-view>
-              ${icon.kinship}<span>${escapeHtml(relationshipDiagramText('openInView'))}</span>
+              ${icon.route}<span>${escapeHtml(relationshipDiagramText('openInView'))}</span>
             </button>
           <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
         </div>
