@@ -223,7 +223,7 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
     const initiallyLinkedIds = new Set(initiallyLinkedEventIds.filter(id => eventsById.has(id)));
     // Linked to only some of the records being edited.
     const partialIds = new Set(partialEventIds.filter(id => eventsById.has(id) && !initiallyLinkedIds.has(id)));
-    // Fixed at open, so an event stays in view after it is unticked.
+    // Linked and newly ticked events. An event stays here after it is unticked, until the dialog closes.
     const linkedEvents = [...initiallyLinkedIds, ...partialIds].map(id => eventsById.get(id)).sort(byDate);
 
     // Events the user changed. A new link keeps the people it was chosen for;
@@ -249,6 +249,11 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
             return;
         }
         const personIds = new Set(decisions.get(eventId)?.personIds);
+        if (linked && !linkedEvents.includes(eventsById.get(eventId)))
+        {
+            linkedEvents.push(eventsById.get(eventId));
+            linkedEvents.sort(byDate);
+        }
         if (linked) personIds.add(personId);
         else personIds.delete(personId);
         if (personIds.size) decisions.set(eventId, { linked: true, personIds });
@@ -380,7 +385,9 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
             const events = visibleLinkedEvents();
             return timelineHtml({ avatar: `<span class="notes-event-active-avatar notes-event-linked-icon" aria-hidden="true">${icon.link}</span>`,
                 name: i18nT('shared:linkModals.linkedEvents'), meta: i18nT('shared:linkModals.personEventCount', { count: events.length }),
-                rows: events.map(event => renderEventRow(event, ownersById.get(event.id)[0], true)).join(''),
+                // A newly ticked event speaks for the person it was ticked for.
+                rows: events.map(event => renderEventRow(event, [...(decisions.get(event.id)?.personIds || [])][0]
+                    || ownersById.get(event.id)[0], true)).join(''),
                 empty: emptyHtml(i18nT('shared:linkModals.noPeopleMatchSearch'), i18nT('shared:linkModals.tryAnotherEventSearch'), true) });
         }
         const person = peopleById.get(activeId);

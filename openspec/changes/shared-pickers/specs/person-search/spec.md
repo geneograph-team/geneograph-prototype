@@ -2,7 +2,7 @@
 
 ### Requirement: Linked records first in shared pickers
 
-Every shared linking picker SHALL open with the records already linked, partly linked or already added in a section at the top, then any suggestions, then all records. Section membership SHALL be fixed when the dialog opens and recalculated only when the search or filters change, never when a row is ticked. Linked records filed in another folder or category SHALL still appear in the top-level linked section.
+Every shared linking picker SHALL open with the records already linked, partly linked or already added in a section at the top, then any suggestions, then all records. A record SHALL join the linked section as soon as it is ticked, and an unticked record SHALL stay there until the dialog closes. Linked records filed in another folder or category SHALL still appear in the top-level linked section.
 
 #### Scenario: Open a picker in a large project
 - **WHEN** a user opens Manage people for a record linked to eight people in a project of thousands
@@ -14,7 +14,11 @@ Every shared linking picker SHALL open with the records already linked, partly l
 
 #### Scenario: Untick a linked record
 - **WHEN** a user unticks a person in the linked section
-- **THEN** the row stays where it is, unticked, until the dialog is closed or the search changes
+- **THEN** the row stays where it is, unticked, until the dialog is closed
+
+#### Scenario: Tick a record
+- **WHEN** a user ticks a person or an event below the linked section, or in a person's events
+- **THEN** it appears in the linked section (or "Linked events") straight away, before saving; ticked rows stay neutral and show the tick, with no green fill and no focus ring after a click
 
 #### Scenario: Several files
 - **WHEN** a person is linked to some but not all selected files

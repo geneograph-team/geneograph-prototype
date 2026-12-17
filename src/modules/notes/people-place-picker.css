@@ -358,21 +358,17 @@
     cursor: pointer;
 }
 
-.notes-event-result:hover,
-.notes-event-result:focus-within {
+.notes-event-result:hover {
     background:
         var(--surface-card-hover);
 }
 
-.notes-event-result:focus-within {
+/* Keyboard focus only; a click leaves no ring, and a ticked row stays neutral. */
+.notes-event-result:has(:focus-visible) {
     outline:
         2px solid var(--brand-green-500);
 
     outline-offset: -2px;
-}
-
-.notes-event-result.is-selected {
-    background: var(--surface-selected-row);
 }
 
 .notes-event-result-icon {

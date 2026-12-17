@@ -656,9 +656,9 @@
     min-width:0
 }
 
-.rp-record.is-selected
+.rp-results:not(.rp-photo-grid) .rp-record:hover
 {
-    background:var(--surface-selected-row)
+    background:var(--surface-card-hover)
 }
 
 .rp-record-select
@@ -759,6 +759,7 @@
 .rp-photo-grid button.rp-record-select { width:100%; border:0; background:transparent; color:inherit; text-align:left; font:inherit; }
 .rp-photo-grid .rp-selection-mark { position:absolute; z-index:3; top:10px; left:10px; width:22px; height:22px; display:grid; place-items:center; border:1px solid var(--gg-primary); border-radius:4px; background:var(--gg-primary); color:var(--gg-on-primary); opacity:0; }
 .rp-photo-grid .rp-record.is-selected .rp-selection-mark { opacity:1; }
+.rp-photo-grid .rp-record.is-selected { border-color:var(--gg-primary); }
 .rp-photo-grid .rp-selection-mark svg { width:16px; height:16px; }
 
 .rp-photo-grid .rp-thumbnail

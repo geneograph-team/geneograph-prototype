@@ -4,7 +4,7 @@ Linking dialogs grew apart: people, events, albums, collections and single-perso
 
 ## What Changes
 
-- **Linked first in every shared picker.** Photos, files, notes, sources, places, people, albums and collections open with a collapsible "Linked" section at the top, then Suggested where the dialog has suggestions, then everything. The section is fixed when the dialog opens and on each search, so ticking never moves a row. Half-ticked rows in bulk dialogs say "Partly added".
+- **Linked first in every shared picker.** Photos, files, notes, sources, places, people, albums and collections open with a collapsible "Linked" section at the top, then Suggested where the dialog has suggestions, then everything. Ticking a record adds it to the section at once; unticking leaves it there until the dialog closes. Half-ticked rows in bulk dialogs say "Partly added".
 - **People** for notes, Archive files that are not images, several files and Archive sources use the shared picker with a cached person search. No New person button.
 - **Events** keep the person-and-events dialog, with a "Linked events" entry first and the shared frame.
 - **Single person** choices use the shared picker's choose-one mode; the current person shows first.

@@ -253,8 +253,8 @@ function openResourcePicker(adapter, options = {})
         // Records shown as added that this window cannot remove; they are not part of the selection.
         alreadyAddedIds: new Set(adapter.alreadyAddedIds || []),
         partialIds: new Set(adapter.partialIds || []), decisions: new Map(), createdIds: new Set(),
-        // Linked records open at the top (#986). The set is fixed when the dialog opens, so ticking
-        // or unticking never moves a row and an accidental untick stays in view.
+        // Linked records open at the top (#986). Ticking adds a record here; unticking leaves it in
+        // place until the dialog closes, so an accidental untick stays in view.
         pinnedIds: new Set([...(adapter.existingIds || []), ...(adapter.partialIds || []), ...(adapter.alreadyAddedIds || [])].map(String)),
         suggestedIds: new Set((adapter.suggestedIds || []).map(String)),
         scopeId: 'all', query: '', filters: {}, view: 'results', sort: 'name', browseSort: 'name', limit: adapter.kind === 'photos' ? 36 : 100,
@@ -361,9 +361,13 @@ function openResourcePicker(adapter, options = {})
         if (linked) session.selectedIds.add(id);
         else session.selectedIds.delete(id);
         session.decisions.set(id, linked);
+        // A ticked record joins the linked section at once; an unticked one stays there until the dialog closes.
+        if (linked && !choose) session.pinnedIds.add(id);
         remember();
         session.render();
-        [...root.querySelectorAll('[data-rp-check]')].find(field => field.dataset.rpCheck === id)?.focus({ preventScroll: true });
+        const field = [...root.querySelectorAll('[data-rp-check]')].find(check => check.dataset.rpCheck === id);
+        if (field?.offsetParent) field.focus({ preventScroll: true });
+        else root.querySelector('[data-rp-action="toggle-linked"]')?.focus({ preventScroll: true });
         root.querySelector('[data-rp-live]').textContent = i18nT('shared:picker.selectedLive', { count: session.selectedIds.size });
     };
     const rowHtml = record =>
