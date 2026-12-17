@@ -1301,33 +1301,6 @@
 
 }
 
-@media (max-width: 900px) {
-
-    #modalBackdrop .archive-link-picker-modal .archive-link-picker-toolbar {
-        flex-direction: row;
-        align-items: center;
-        gap: 8px;
-    }
-
-    #modalBackdrop .archive-link-picker-modal .archive-link-picker-toolbar .app-search-field {
-        min-width: 0;
-        width: 100%;
-    }
-
-    #modalBackdrop .archive-link-picker-modal .archive-link-picker-toolbar input[type="search"] {
-        min-width: 0;
-        width: 100%;
-    }
-
-    #modalBackdrop .archive-link-picker-modal .archive-link-picker-toolbar > .button {
-        flex: 0 0 auto;
-        width: auto;
-        min-height: 44px;
-        padding-inline: 10px;
-        white-space: nowrap;
-    }
-}
-
 /* Media uploads: review a queue before adding it to the project. */
 .rp-upload-staging:not(.has-items) .upload-dropzone {
     min-height: clamp(240px, 40vh, 340px);

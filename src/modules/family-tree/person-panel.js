@@ -343,8 +343,6 @@ function openPersonNotesModal(
           person.projectId
           || currentProjectId(),
 
-        title:
-          'Add note',
 
         targetLabel: personLabel,
 
@@ -1633,8 +1631,6 @@ function bindTimelineSourceControls(
 
                         projectId,
 
-                        title:
-                  'Add sources',
 
                         subtitle:
                   `Connect existing sources to ${

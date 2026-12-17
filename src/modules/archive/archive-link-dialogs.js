@@ -368,10 +368,6 @@ function openArchiveFilesNoteModal(
         autoFocusSearch:
           false,
 
-        title:
-          singleFile
-              ? 'Add note'
-              : 'Add notes',
 
         subtitle: singleFile
             ? i18nT('shared:recordPicker.linkNotesToNamed', {
@@ -496,7 +492,6 @@ function openArchiveFilePlacesModal(fileId, query = '')
         query,
         linkContext: {
             projectId: file.projectId,
-            title: i18nT('shared:picker.actions.placesAdd'),
             subtitle: rpRecordPickerLabel('file', file) || i18nT('shared:mediaPicker.untitledFile'),
             initialPlaceIds: archiveFilePlaceIds(file),
             getPlaceIds: () => { const current = archiveFileById(fileId, file.projectId); return current ? archiveFilePlaceIds(current) : []; },
@@ -661,8 +656,6 @@ function openArchiveSourceNotesModal(
         autoFocusSearch:
           false,
 
-        title:
-          'Add notes',
 
         subtitle: i18nT('shared:recordPicker.linkNotesToNamed', {
             name: rpRecordPickerLabel('source', source) || i18nT('shared:recordPicker.untitledSource')
@@ -821,8 +814,6 @@ function openArchiveSourcePhotosModal(
     openPhotoLinkModal({
         projectId,
 
-        title:
-          'Add photos to source',
 
         description:
           archiveText('linkDialogs.photosToSource', { name: archiveSourceDisplayTitle(source) }),
@@ -1010,8 +1001,6 @@ function openArchiveSourcePlacesModal(
         linkContext: {
             projectId,
 
-            title:
-            'Add places',
 
             subtitle: rpRecordPickerLabel('source', source) || i18nT('shared:recordPicker.untitledSource'),
 
@@ -1161,166 +1150,6 @@ function rpCommitArchivePickerChanges(ownerType, ownerIds, entityType, selectedI
     }))));
 }
 
-function openArchiveConnectionPicker({ ownerType, ownerIds, entityType })
-{
-    if (['photo', 'file', 'note', 'source', 'place'].includes(entityType))
-    {
-        return rpOpenArchiveResourcePicker({ ownerType, ownerIds, entityType });
-    }
-    const config = archiveEntityConfig(entityType);
-    const ids = archiveUniqueIds(ownerIds);
-    if (!config || !ids.length) return;
-    const records = config.records();
-    const existingSets = ids.map(ownerId => new Set(archiveConnectionIds(ownerType, ownerId, entityType)));
-    const linkedToAll = recordId => existingSets.every(set => set.has(recordId));
-    let query = '';
-    const selected = new Set();
-    // Photos, files, notes, sources and places use the shared resource picker above; this modal links People and Events.
-    const searchLabel = archiveText(`linkPicker.search.${entityType}`);
-    openModal(`<div class="modal notes-related-modal archive-link-picker-modal" role="dialog" aria-modal="true" aria-labelledby="archiveLinkPickerTitle"><div class="modal-header"><div><h2 id="archiveLinkPickerTitle">${escapeHtml(archiveEntityText(entityType, 'add'))}</h2><p>${escapeHtml(archiveText(`linkPicker.intro.${entityType}`))}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body form-grid"><div class="archive-link-picker-toolbar"><label class="app-search-field archive-link-picker-search" aria-label="${escapeHtml(searchLabel)}">${icon.search}<input type="search" data-archive-link-search placeholder="${escapeHtml(searchLabel)}" aria-label="${escapeHtml(searchLabel)}" autocomplete="off"></label></div><div class="archive-modal-list" data-archive-link-results></div></div><div class="modal-footer"><span class="archive-link-picker-status" data-archive-link-count aria-live="polite"></span><div class="archive-modal-actions"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button primary" type="button" data-archive-link-save disabled>${escapeHtml(archiveText('actions.addLinks'))}</button></div></div></div>`);
-    const modal = modalBackdrop.querySelector('.modal');
-    const results = modal.querySelector('[data-archive-link-results]');
-    const count = modal.querySelector('[data-archive-link-count]');
-    const save = modal.querySelector('[data-archive-link-save]');
-    const updateSelectionStatus = () =>
-    {
-        count.textContent = archiveText('linkPicker.selected', { count: selected.size });
-        save.disabled = selected.size === 0;
-    };
-    const refresh = () =>
-    {
-        const tokens = entityType === 'person' ? personSearchTokens(query) : null;
-        const visible = records.filter(record => tokens
-            ? !tokens.length || personSearchMatches(tokens, personSearchHaystack(record, [config.label(record), config.meta(record)]))
-            : [config.label(record), config.meta(record)].join(' ').toLowerCase().includes(query.toLowerCase()));
-        results.innerHTML = visible.length ? visible.map(record =>
-        {
-            const existing = linkedToAll(record.id);
-            return `<label class="archive-modal-choice"><input type="checkbox" data-archive-link-choice value="${escapeHtml(record.id)}" ${existing ? 'checked disabled' : selected.has(record.id) ? 'checked' : ''}><span class="archive-modal-choice-copy" data-user-content><strong>${escapeHtml(config.label(record))}</strong><span>${escapeHtml(config.meta(record))}</span></span><span>${existing ? escapeHtml(archiveText('linkPicker.alreadyLinked')) : ''}</span></label>`;
-        }).join('') : `<div class="archive-section-empty">${escapeHtml(archiveText(`linkPicker.noMatch.${entityType}`))}</div>`;
-        updateSelectionStatus();
-    };
-    modal.querySelector('[data-archive-link-search]')?.addEventListener('input', event =>
-    {
-        query = event.currentTarget.value; refresh();
-    });
-    modal.addEventListener('change', event =>
-    {
-        const input = event.target.closest('[data-archive-link-choice]');
-        if (!input || input.disabled) return;
-        if (input.checked) selected.add(input.value); else selected.delete(input.value);
-        updateSelectionStatus();
-    });
-    save.addEventListener(
-        'click',
-        () =>
-        {
-            if (!selected.size)
-            {
-                return;
-            }
-
-            /*
-            File bulk relationships use the verified
-            Archive commit path.
-          */
-            if (
-                ownerType === 'file'
-            )
-            {
-                const result =
-                    archiveCommitFileConnections({
-                        fileIds:
-                  ids,
-
-                        entityType,
-
-                        recordIds: [
-                            ...selected
-                        ]
-                    });
-
-                if (!result.ok)
-                {
-                    showToast(archiveText(entityType === 'person' ? 'toasts.noPeopleLinked' : 'toasts.noEventsLinked'));
-
-                    return;
-                }
-
-                closeModal();
-
-                finishArchiveBulkLinkAction(
-                    ids
-                );
-
-                const kind = entityType === 'person' ? 'people' : 'events';
-                const message = rpLinkedCountMessage(kind, selected.size);
-                if (result.addedLinkCount > 0 && message) showToast(message);
-
-                return;
-            }
-
-            /*
-            Preserve the existing Source-inspector
-            relationship workflow.
-          */
-            const writes =
-                ids.flatMap(ownerId =>
-                    [...selected]
-                        .filter(recordId =>
-                            !archiveConnectionIds(
-                                ownerType,
-                                ownerId,
-                                entityType
-                            ).includes(recordId)
-                        )
-                        .map(recordId => ({
-                            ownerType,
-                            ownerId,
-                            entityType,
-                            entityId: recordId,
-                            shouldLink: true
-                        }))
-                );
-
-            const committed =
-                archiveSetConnectionsAtomically(
-                    writes
-                );
-
-            const addedCount =
-                committed.ok
-                    ? committed.changedCount
-                    : 0;
-
-            if (!addedCount)
-            {
-                showToast(archiveText('toasts.noLinksAdded'));
-
-                return;
-            }
-
-            closeModal();
-
-            if (
-                ownerType === 'source'
-            )
-            {
-                renderArchivePreservingSourceInspectorScroll();
-            }
-            else
-            {
-                renderArchive();
-            }
-
-            const kind = entityType === 'person' ? 'people' : 'events';
-            const message = rpLinkedCountMessage(kind, new Set(writes.map(write => write.entityId)).size);
-            if (message) showToast(message);
-        }
-    );
-    refresh();
-}
-
 function openArchiveFilesSourceModal(
     fileIds
 )
@@ -1362,8 +1191,6 @@ function openArchiveFilesSourceModal(
             projectId:
             file.projectId,
 
-            title:
-            'Add sources',
 
             subtitle:
             archiveText('linkDialogs.connectSourcesTo', { name: fileLabel }),
@@ -1375,23 +1202,7 @@ function openArchiveFilesSourceModal(
         return;
     }
 
-    /*
-        Keep the multi-owner Archive picker for bulk
-        linking because the shared picker currently
-        operates on one target record.
-      */
-    openArchiveConnectionPicker({
-        ownerType:
-          'file',
-
-        ownerIds:
-          files.map(file =>
-              file.id
-          ),
-
-        entityType:
-          'source'
-    });
+    rpOpenArchiveResourcePicker({ ownerType: 'file', ownerIds: files.map(file => file.id), entityType: 'source' });
 }
 
 function openArchiveBulkLinkModal(

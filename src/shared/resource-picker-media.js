@@ -246,7 +246,7 @@
             });
             form.addEventListener('submit', event => event.preventDefault());
             render();
-        }, { title, primaryLabel: 'Done' });
+        }, { primaryLabel: i18nT('shared:picker.done') });
     }
 
     function rpOpenPhotoResourcePicker(config = {})
@@ -256,7 +256,6 @@
         const records = () => getProjectPhotos(projectId).filter(photo => !photo.deleted);
         const adapter = {
             kind: 'photos', projectId,
-            title: config.title || i18nT('shared:picker.actions.photosAdd'),
             subtitle: config.targetLabel || config.subtitle || config.description || '',
             existingIds: rpMediaValidIds(config.existingPhotoIds || config.initiallyLinkedPhotoIds, records()),
             partialIds: rpMediaValidIds(config.partialIds || config.partialPhotoIds, records()),
@@ -454,7 +453,6 @@
             || archiveFileFolderId(file) === (scopeId === 'all' ? null : scopeId.slice(7));
         const adapter = {
             kind: 'files', projectId,
-            title: options.title || i18nT('shared:picker.actions.filesAdd'),
             subtitle: options.targetLabel || options.subtitle || '',
             mode: options.mode || 'manage',
             existingIds: rpMediaValidIds(options.existingFileIds, records()),
@@ -488,7 +486,7 @@
                         return { ok: true };
                     }
                 });
-            }, { primaryLabel: 'Done' }),
+            }, { primaryLabel: i18nT('shared:picker.done') }),
             commit: async (ids, context) =>
             {
                 const valid = new Set(records().map(file => file.id));

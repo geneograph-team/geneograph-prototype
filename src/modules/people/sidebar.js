@@ -810,8 +810,6 @@ function bindPersonSidebarSources(root, context)
                     projectId:
                 centralPerson.projectId,
 
-                    title:
-                'Add sources',
 
                     subtitle:
                 `Connect existing sources to ${

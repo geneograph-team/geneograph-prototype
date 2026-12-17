@@ -36,8 +36,7 @@
 }
 
 .archive-selection-actions,
-.archive-inspector-actions,
-.archive-modal-actions {
+.archive-inspector-actions {
     display: flex;
     align-items: center;
     gap: var(--space-2);

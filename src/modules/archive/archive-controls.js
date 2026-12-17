@@ -1607,16 +1607,6 @@ function bindArchiveConnections(root)
                             return;
                         }
                     }
-
-                    openArchiveConnectionPicker({
-                        ownerType,
-
-                        ownerIds: [
-                            ownerId
-                        ],
-
-                        entityType
-                    });
                 }
             );
         });

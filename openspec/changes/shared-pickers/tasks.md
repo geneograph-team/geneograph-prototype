@@ -9,7 +9,7 @@
 - [x] 2.2 Places origins and Sync review on the choose-one mode
 - [x] 2.3 People for notes, Archive files and sources on the shared picker
 - [x] 2.4 Events: Linked events entry, linked counts and shared frame
-- [ ] 2.5 Remove the old dialogs, the unreachable Archive fallback, unused CSS and keys
+- [x] 2.5 Remove the old dialogs, the unreachable Archive fallback, unused CSS and keys
 
 ## 3. Checks
 

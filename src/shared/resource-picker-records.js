@@ -128,7 +128,7 @@ function rpCreateNoteForm(session, projectId)
             session.selectCreated([note.id]);
             closeModal();
         });
-    }, { primaryLabel: 'Create' });
+    }, { primaryLabel: i18nT('shared:picker.actions.create') });
 }
 
 function rpOpenNotePicker(options = {})
@@ -141,7 +141,7 @@ function rpOpenNotePicker(options = {})
         && !note.deleted && !excluded.has(note.id) && (options.includeArchived || !note.archived || connectedIds.has(note.id)));
     const collections = () => (sampleData.noteCollections || []).filter(collection => collection.projectId === projectId && !collection.deleted);
     const adapter = {
-        kind: 'notes', projectId, title: options.title || i18nT('shared:picker.actions.notesAdd'),
+        kind: 'notes', projectId,
         // Subtitle and targetLabel are already display text; never translate a composed sentence.
         subtitle: options.subtitle || options.targetLabel || options.description || '',
         existingIds: rpRecordIds(options.existingNoteIds), addOnly: Boolean(options.alreadyAddedNoteIds), alreadyAddedIds: rpRecordIds(options.alreadyAddedNoteIds), partialIds: options.partialIds || [], mode: 'manage', records,
@@ -201,7 +201,7 @@ function rpOpenSourcePicker(options = {})
     const existing = () => draftMode ? options.draftSourceIds : sourceIdsForTarget(options.targetType, options.targetId, projectId);
     const provider = source => String(source.providedBy || '').trim();
     const adapter = {
-        kind: 'sources', projectId, title: options.title || i18nT('shared:picker.actions.sourcesAdd'),
+        kind: 'sources', projectId,
         subtitle: !draftMode && target() ? rpRecordPickerLabel(options.targetType, target())
             || (options.targetType === 'event' && target().title ? projectedEventTitleText(target().title) : i18nT('shared:recordPicker.connectSourcesSubtitle'))
             : options.subtitle || i18nT('shared:recordPicker.connectSourcesSubtitle'),
@@ -240,7 +240,7 @@ function rpOpenSourcePicker(options = {})
         },
         create: session => session.openEditor(modalOpener => openArchiveSourceModal('', {
             modalOpener, targetProjectId: projectId, onCreated: source => session.selectCreated([source.id])
-        }), { primaryLabel: 'Create' }),
+        }), { primaryLabel: i18nT('shared:picker.actions.create') }),
         validate: () => (rpRecordProjectValid(projectId) && (draftMode || target()?.projectId === projectId)) || rpRecordUnavailable(),
         commit: (ids, context = {}) =>
         {
@@ -296,7 +296,7 @@ function rpOpenPlacePicker(options = {})
         .concat(placeAlternativeNames(place), placeDisplayAlternativeNames(place)).filter(Boolean);
     const recent = () => rpRecordRecentPlaces.get(projectId) || [];
     const adapter = {
-        kind: 'places', projectId, title: options.title || context?.title || (mode === 'manage' ? 'Manage places' : 'Add places'),
+        kind: 'places', projectId,
         subtitle: options.subtitle || context?.subtitle || rpRecordPickerLabel('note', note()),
         existingIds: existing(), partialIds: options.partialIds || context?.partialIds || [], mode, records, name: place => placePrimaryName(placeDisplayRecord(place)),
         searchText: place => [...names(place), place.country, place.region, place.city, place.address].filter(Boolean).join(' '),

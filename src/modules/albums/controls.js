@@ -946,8 +946,6 @@ function bindAlbumsDetailEditing(root)
                     projectId:
                 photo.projectId,
 
-                    title:
-                'Add sources',
 
                     subtitle:
                 albumsText('detail.connectSources', { name: photoDisplayTitle(photo) || albumsText('photo.untitled') }),

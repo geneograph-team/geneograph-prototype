@@ -435,8 +435,6 @@ function openAlbumsPhotoNotesModal(
         projectId:
           photo.projectId,
 
-        title:
-          'Add note',
 
         subtitle: i18nT('shared:recordPicker.linkNotesToNamed', { name: photoLabel }),
 

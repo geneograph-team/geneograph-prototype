@@ -78,11 +78,7 @@
     "placeUnavailable": "The selected place is no longer available.",
     "placesNotUpdated": "Places could not be updated.",
     "placeLinksNotUpdated": "Place links could not be updated.",
-    "peopleLinksNotUpdated": "People links could not be updated.",
-    "noPeopleLinked": "No people were linked.",
-    "noEventsLinked": "No events were linked.",
     "noNotesLinked": "No notes were linked.",
-    "noLinksAdded": "No links were added.",
     "linkNotRemoved": "The link could not be removed.",
     "linkRemoved": "Link removed.",
     "itemMoved": "{{name}} moved to {{path}}.",
@@ -502,22 +498,6 @@
     "addLinksIntro_other": "Connect the selected files to genealogy records.",
     "connectSourcesTo": "Connect existing sources to {{name}}.",
     "photosToSource": "Selected and uploaded photos will be linked to {{name}}."
-  },
-  "linkPicker": {
-    "intro": {
-      "person": "Choose existing people to link. Linking does not move or duplicate records.",
-      "event": "Choose existing events to link. Linking does not move or duplicate records."
-    },
-    "search": {
-      "person": "Search people",
-      "event": "Search events"
-    },
-    "noMatch": {
-      "person": "No matching people.",
-      "event": "No matching events."
-    },
-    "selected": "{{count}} selected",
-    "alreadyLinked": "Already linked"
   },
   "metadata": {
     "folder": "Folder",

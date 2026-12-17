@@ -342,10 +342,7 @@ function openResourcePicker(adapter, options = {})
             if (editorOptions.primaryLabel)
             {
                 const submit = editor?.querySelector('button[type="submit"]');
-                if (submit) submit.textContent = editorOptions.primaryLabel === 'Create and select' || editorOptions.primaryLabel === 'Create'
-                    ? i18nT('shared:picker.actions.create') : editorOptions.primaryLabel === 'Upload and select'
-                        ? i18nT('shared:picker.actions.upload') : editorOptions.primaryLabel === 'Done'
-                            ? i18nT('shared:picker.done') : editorOptions.primaryLabel;
+                if (submit) submit.textContent = editorOptions.primaryLabel;
             }
             return editor;
         };

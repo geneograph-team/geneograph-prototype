@@ -651,8 +651,6 @@ function bindAddPersonSideCards(editPerson = null)
             openNoteLinkPickerModal({
                 projectId,
 
-                title:
-              'Add note',
 
                 subtitle: i18nT('shared:recordPicker.linkNotesToNamed', {
                     name: editPerson ? rpRecordPickerLabel('person', editPerson)
