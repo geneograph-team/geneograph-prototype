@@ -16,38 +16,10 @@
     overflow:hidden
 }
 
-#modalBackdrop>.membership-picker.modal
-{
-    width:min(980px,calc(100vw - 48px));
-    height:min(800px,calc(100dvh - 48px));
-    max-height:calc(100dvh - 48px);
-    display:grid;
-    grid-template-rows:auto minmax(0,1fr) auto;
-    overflow:hidden;
-}
-#modalBackdrop>.membership-picker.modal:has(.album-picker-create:not([hidden]))
-{
-    height:min(600px,calc(100dvh - 48px));
-}
-.membership-picker .album-picker-body { display:flex; flex-direction:column; min-height:0; padding:20px 24px; overflow:hidden; }
-.membership-picker .album-picker-browse { display:grid; grid-template-rows:auto minmax(0,1fr); gap:16px; flex:1; min-height:0; }
-.membership-picker .album-picker-results-panel { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
-.membership-picker .album-picker-results { flex:1; min-height:0; max-height:none; height:auto; overflow:auto; scrollbar-gutter:stable; border:0; border-radius:0; background:transparent; }
-.membership-picker-toolbar { display:flex; align-items:center; gap:8px; min-width:0; overflow:hidden; scrollbar-gutter:stable; }
-.membership-picker-toolbar .album-picker-search { flex:1; min-width:0; display:block; }
-.membership-picker .album-picker-new-button { width:auto; flex:0 0 auto; }
-.membership-picker-toolbar .search-input { width:100%; max-width:none; min-width:0; height:44px; min-height:44px; border-radius:var(--radius-sm); background:var(--surface-input); }
-.membership-picker-toolbar .search-input input { background:transparent; border:0; outline:0; box-shadow:none; padding:0; min-width:0; width:100%; height:100%; font-family:inherit; font-size:14px; }
-.membership-picker-toolbar .button { min-height:44px; height:44px; padding:0 12px; white-space:nowrap; background:var(--surface-input); }
-.membership-picker-toolbar svg { width:20px; height:20px; flex:none; }
-.membership-picker .album-picker-result { min-height:72px; grid-template-columns:48px minmax(0,1fr) 20px; gap:12px; padding:12px 8px; }
-.membership-picker .album-picker-cover { width:48px; height:48px; }
-.membership-picker .album-picker-cover svg { width:24px; height:24px; }
-/* One native selection control style for album membership and every list resource picker,
+/* One native selection control style for every list resource picker,
    with radio buttons where a picker takes one record and checkboxes where it takes several
    (the photo grid uses its own overlay mark, not a checkbox). */
 :is(
-    .membership-picker .album-picker-result input[type="checkbox"],
     .resource-picker .rp-record-select > input[type="checkbox"],
     .resource-picker .rp-record > input[type="checkbox"],
     .resource-picker .rp-record > input[type="radio"],
@@ -69,30 +41,10 @@
 
 /* Preserve the existing disabled behavior across these pickers. */
 :is(
-    .membership-picker .album-picker-result input[type="checkbox"],
     .resource-picker .rp-record-select > input[type="checkbox"],
     .resource-picker .rp-record > input[type="checkbox"]
 ):disabled {
     cursor: default;
-}
-.membership-picker .album-picker-copy { min-width:0; gap:6px; }
-.membership-picker .album-picker-copy strong { font-size:14px; line-height:1.4; }
-.membership-picker .album-picker-meta { font-size:12px; font-weight:400; }
-.membership-picker .album-picker-create { width:min(100%,640px); max-width:100%; align-self:center; overflow:auto; min-height:0; padding:var(--space-4) 0; box-sizing:border-box; }
-.membership-picker .album-picker-create-fields { width:100%; }
-.membership-picker .album-picker-create-fields .field { min-width:0; }
-.membership-picker .album-picker-create-fields textarea { min-height:120px; }
-.membership-picker .modal-header h2:focus { outline:none; }
-.membership-picker .album-picker-footer { gap:12px; }
-@media(max-width:600px)
-{
-    #modalBackdrop>.membership-picker.modal,
-    #modalBackdrop>.membership-picker.modal:has(.album-picker-create:not([hidden])) { width:100%; height:100dvh; max-height:100dvh; border-radius:0; }
-    .membership-picker .album-picker-body { padding:12px; }
-    .membership-picker-toolbar .button { padding:0 10px; }
-    .membership-picker .album-picker-result { grid-template-columns:40px minmax(0,1fr) 20px; gap:10px; }
-    .membership-picker .album-picker-cover { width:40px; height:40px; }
-    .membership-picker .album-picker-footer { padding:12px; }
 }
 
 .resource-picker .modal-header
@@ -1577,9 +1529,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-:is(.membership-picker, .resource-picker, .resource-picker-editor-modal) [hidden],
-.membership-picker .album-picker-browse[hidden],
-.membership-picker .album-picker-create[hidden],
+:is(.resource-picker, .resource-picker-editor-modal) [hidden],
 .resource-picker .rp-toolbar .button[hidden],
 .resource-picker .rp-footer-actions .button[hidden] {
     display: none;

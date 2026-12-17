@@ -268,46 +268,6 @@
 }
 
 @media (max-width: 900px) {
-    #modalBackdrop:has(.album-picker-modal) {
-        padding: 8px;
-    }
-
-    .album-picker-modal {
-        width: min(100%, calc(100vw - 16px));
-        height: min(760px, calc(100dvh - 16px));
-        max-height: calc(100dvh - 16px);
-    }
-
-    .album-picker-modal .album-picker-body {
-        min-height: 0;
-        padding: var(--space-4);
-    }
-
-    .album-picker-modal .album-picker-browse,
-    .album-picker-modal .album-picker-results-panel {
-        min-height: 0;
-    }
-
-    .album-picker-modal .album-picker-results {
-        min-height: 0;
-        height: 100%;
-        max-height: none;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .album-picker-modal .album-picker-copy .album-picker-membership,
-    .album-picker-modal .album-picker-copy .album-picker-description {
-        overflow: visible;
-        text-overflow: clip;
-        white-space: normal;
-    }
-
-    .album-picker-modal .album-picker-create {
-        min-height: 0;
-        overflow-y: auto;
-    }
 
     body.mobile-surface-open:has(.albums-shell) #modalBackdrop .modal:not(.photo-people-modal):not(.notes-related-modal):not(.albums-lightbox-modal) {
         max-height: calc(100dvh - 16px);
@@ -330,10 +290,6 @@
     body.mobile-surface-open:has(.albums-shell) #modalBackdrop .modal:not(.photo-people-modal):not(.notes-related-modal):not(.albums-lightbox-modal) .modal-footer {
         flex: 0 0 auto;
         flex-wrap: wrap;
-    }
-
-    .album-picker-modal.photo-people-modal .album-picker-results {
-        max-height: none;
     }
 
     .albums-shell {

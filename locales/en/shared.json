@@ -61,9 +61,6 @@
     "discardMembershipMessage": "The new album or collection has not been created.",
     "keepEditing": "Keep editing",
     "discardChanges": "Discard changes",
-    "manageCollections": "Manage collections",
-    "manageAlbums": "Manage albums",
-    "noDescription": "No description",
     "titles": {
       "photos": "Manage photos",
       "files": "Manage files",

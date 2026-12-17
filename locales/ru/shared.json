@@ -65,9 +65,6 @@
     "discardMembershipMessage": "Новый альбом или коллекция ещё не созданы.",
     "keepEditing": "Продолжить",
     "discardChanges": "Отменить изменения",
-    "manageCollections": "Коллекции заметки",
-    "manageAlbums": "Альбомы фотографий",
-    "noDescription": "Нет описания",
     "titles": {
       "photos": "Связанные фотографии",
       "files": "Связанные файлы",

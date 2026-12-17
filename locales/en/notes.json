@@ -98,17 +98,10 @@
     "deleteKeeps_one": "{{count}} note will keep its remaining collections.",
     "deleteKeeps_other": "{{count}} notes will keep their remaining collections.",
     "picker": {
-      "noMatches": "No collections match this search",
-      "noMatchesBody": "Try another collection name or description.",
-      "emptyBody": "Create a collection to organize this note.",
-      "close": "Close add to collection dialog",
-      "find": "Find collections",
-      "search": "Search collections",
       "new": "New collection",
       "createTitle": "Create a new collection",
       "createBody": "The new collection will be selected automatically.",
-      "createAndSelect": "Create and select",
-      "assigned": "{{count}} of {{total}} selected notes assigned"
+      "createAndSelect": "Create and select"
     },
     "duplicateName": "A collection with this name already exists."
   },
