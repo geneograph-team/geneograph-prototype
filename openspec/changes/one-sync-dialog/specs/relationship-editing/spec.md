@@ -1,6 +1,6 @@
-## MODIFIED Requirements
+## ADDED Requirements
 
-### Requirement: Edit parentage on a canvas parent-child line
+### Requirement: Edit the parentage of a canvas line
 
 The inspector of a single selected Geneograph parent-child line SHALL show Relationship details above Appearance, with one relationship type control for the parent or couple the line comes from, labelled with their names. A change SHALL apply to that child and every parent of the line's canvas family, as one undo step on the canvas, and SHALL NOT change Family Tree until the researcher applies it in Sync. When the recorded types of a couple differ, the control SHALL show Mixed until a type is picked.
 
@@ -18,3 +18,10 @@ The inspector of a single selected Geneograph parent-child line SHALL show Relat
 
 - **WHEN** more than one connection is selected
 - **THEN** no parentage control is shown
+
+## REMOVED Requirements
+
+### Requirement: Edit parentage on a canvas parent-child line
+
+**Reason**: A parent-child line now has one type for the parent or couple it comes from (#913), so the type can no longer be changed for one parent of a couple on its own.
+**Migration**: Replaced by "Edit the parentage of a canvas line". No data change; a couple whose recorded types differ shows Mixed until a type is picked.

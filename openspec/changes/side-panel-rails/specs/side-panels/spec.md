@@ -52,6 +52,18 @@ Each side SHALL offer a pin control with a pressed state: on the Navigation labe
 
 When the Notes editor is closed with a note selected, its rail SHALL use the shared rail width, surface and buttons: an open button that reopens the editor and, for an ordinary note, a favourite toggle with the note's pressed state. The Notes editor SHALL NOT open on hover.
 
+#### Scenario: Closed Notes editor
+
+- **WHEN** a note is selected and the Notes editor is closed
+- **THEN** the rail SHALL show the open button and, for an ordinary note, the favourite toggle with the note's pressed state
+- **AND** the open button SHALL reopen the editor, and hovering the rail SHALL NOT open it
+
 ### Requirement: Double-click opens the folded panel
 
 Double-clicking a People list row SHALL open the folded details panel for that person. Albums cards and Archive files SHALL keep opening their viewer on double-click, and Family Tree and Places SHALL keep their own canvas and map gestures.
+
+#### Scenario: Double-click a People row
+
+- **WHEN** the details panel is folded and the user double-clicks a People list row
+- **THEN** the details panel SHALL open for that person
+- **AND** double-clicking an Albums card or Archive file SHALL still open its viewer
