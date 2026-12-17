@@ -7,7 +7,7 @@
 
 - [ ] 2.1 Albums and collections on the membership mode
 - [ ] 2.2 Places origins and Sync review on the choose-one mode
-- [ ] 2.3 People for notes, Archive files and sources on the shared picker
+- [x] 2.3 People for notes, Archive files and sources on the shared picker
 - [ ] 2.4 Events: Linked events entry, linked counts and shared frame
 - [ ] 2.5 Remove the old dialogs, the unreachable Archive fallback, unused CSS and keys
 

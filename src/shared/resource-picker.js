@@ -33,7 +33,7 @@ function openNotesPlacesModal(options = {})
     return rpOpenPlacePicker(options);
 }
 
-function rpOpenArchiveResourcePicker({ ownerType, ownerIds, entityType })
+function rpOpenArchiveResourcePicker({ ownerType, ownerIds, entityType, suggestedIds = [] })
 {
     const projectId = currentProjectId();
     const ids = archiveUniqueIds(ownerIds);
@@ -43,9 +43,13 @@ function rpOpenArchiveResourcePicker({ ownerType, ownerIds, entityType })
         return record && !record.deleted && record.projectId === projectId;
     });
     if (!ownersValid()) return null;
-    const records = (archiveEntityConfig(entityType)?.records() || []).filter(record => record.projectId === projectId);
-    const existing = records.filter(record => ids.every(id => archiveConnectionIds(ownerType, id, entityType).includes(record.id))).map(record => record.id);
-    const partialIds = records.filter(record => !existing.includes(record.id) && ids.some(id => archiveConnectionIds(ownerType, id, entityType).includes(record.id))).map(record => record.id);
+    // Linked to every owner, or to some of them, counted from the owners' own links.
+    const counts = new Map();
+    ids.forEach(id => new Set(archiveConnectionIds(ownerType, id, entityType)).forEach(recordId => counts.set(recordId, (counts.get(recordId) || 0) + 1)));
+    const available = entityType === 'person' ? null : new Set((archiveEntityConfig(entityType)?.records() || []).filter(record => record.projectId === projectId).map(record => record.id));
+    const linked = [...counts].filter(([recordId]) => !available || available.has(recordId));
+    const existing = linked.filter(([, count]) => count === ids.length).map(([recordId]) => recordId);
+    const partialIds = linked.filter(([, count]) => count < ids.length).map(([recordId]) => recordId);
     const save = (selected, context = {}) =>
     {
         if (!ownersValid()) return false;
@@ -58,6 +62,7 @@ function rpOpenArchiveResourcePicker({ ownerType, ownerIds, entityType })
     const subtitle = ids.length === 1 ? rpRecordPickerLabel(ownerType, archiveConnectionRecord(ownerType, ids[0]))
         : i18nT('shared:picker.selectedRecords', { count: ids.length });
     const base = { projectId, subtitle, description: subtitle, onSave: save, afterSave, validate: ownersValid, partialIds };
+    if (entityType === 'person') return rpOpenPeoplePicker({ ...base, existingIds: existing, suggestedIds });
     if (entityType === 'source') return rpOpenSourcePicker({ ...base, draftSourceIds: existing, onDraftSave: save });
     if (entityType === 'note') return rpOpenNotePicker({ ...base, existingNoteIds: existing });
     if (entityType === 'photo') return rpOpenPhotoLinkPicker({ ...base, existingPhotoIds: existing });
@@ -577,7 +582,7 @@ function openResourcePicker(adapter, options = {})
         }
         if (session.scopeId !== 'all' && !ancestors.some(scope => scope.id === 'all')) ancestors.unshift(allScopes[0]);
         const path = root.querySelector('.rp-path');
-        path.hidden = session.view !== 'results';
+        path.hidden = session.view !== 'results' || allScopes.length < 2;
         path.title = [...ancestors.filter(Boolean), currentScope].filter(Boolean).map(scope => scope.label).join(' / ');
         path.innerHTML = `<span class="rp-path-icon" aria-hidden="true">${adapter.kind === 'files' ? icon.folderyellow : adapter.kind === 'places' ? icon.mapPin : icon.folder}</span>${ancestors.filter(Boolean).map(scope => `<button type="button" data-rp-scope="${esc(scope.id)}" title="${esc(scope.label)}">${esc(scope.label)}</button><span aria-hidden="true">${icon.chevron}</span>`).join('')}<span aria-current="page" title="${esc(currentScope?.label || '')}">${esc(currentScope?.label || '')}</span>`;
         if (session.view === 'browse')

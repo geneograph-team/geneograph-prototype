@@ -50,7 +50,8 @@
     .membership-picker .album-picker-result input[type="checkbox"],
     .resource-picker .rp-record-select > input[type="checkbox"],
     .resource-picker .rp-record > input[type="checkbox"],
-    .resource-picker .rp-record > input[type="radio"]
+    .resource-picker .rp-record > input[type="radio"],
+    .resource-picker .rp-record-select > input[type="radio"]
 ) {
     appearance: auto;
     flex: 0 0 18px;

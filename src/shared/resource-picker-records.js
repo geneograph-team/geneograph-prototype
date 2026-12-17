@@ -377,3 +377,85 @@ function rpOpenPlacePicker(options = {})
     }
     return session;
 }
+
+// Parents, partners and children of the given people, for suggestions.
+function rpCloseFamilyIds(personIds)
+{
+    return rpRecordIds((personIds || []).flatMap(id => [...getParents(id), ...getChildren(id)].map(person => person.id)
+        .concat(getPartnerRelationships(id).map(relationship => getRelationshipPartnerId(relationship, id)))));
+}
+
+function rpPersonPreview(person)
+{
+    const name = peopleDisplayPersonName(person);
+    const names = people => people.map(peopleDisplayPersonName).filter(Boolean).join(', ');
+    const rows = [[i18nT('people:common.birthPlace'), getPlaceEventDisplay(person.birth)],
+        [i18nT('people:common.deathPlace'), getPlaceEventDisplay(person.death)],
+        [i18nT('people:relationships.parents'), names(getParents(person.id))],
+        [i18nT('people:relationships.partners'), names(getPartnerRelationships(person.id).map(relationship => getRelationshipPartner(relationship, person.id)).filter(Boolean))]]
+        .filter(([, value]) => value).map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd data-user-content>${escapeHtml(value)}</dd>`).join('');
+    return `<article class="rp-source-preview rp-person-preview"><header>${renderPersonAvatar(person, 'rp-person-avatar', { element: 'span' })}<div><h3 data-user-content>${escapeHtml(name)}</h3><p>${escapeHtml(albumPhotoPersonDates(person) || i18nT('shared:linkModals.datesUnknown'))}</p></div></header>${rows ? `<dl>${rows}</dl>` : ''}</article>`;
+}
+
+/* People for notes, Archive files and sources (#986). Search ranks through the cached person
+   search, so typing stays light in projects with thousands of people. onSave receives the
+   full list of linked people and the picker's changes, whose decisions bulk callers apply. */
+function rpOpenPeoplePicker(options = {})
+{
+    const projectId = options.projectId || currentProjectId();
+    if (!rpRecordProjectValid(projectId) || typeof options.onSave !== 'function') return null;
+    const context = () => acquireProjectReadModel(projectId);
+    const index = () => projectPeopleIndex(context());
+    const valid = ids => rpRecordIds(ids).filter(id => index().eligibleById.get(id));
+    const existing = valid(options.existingIds);
+    let names = null;
+    let lastSearch = null;
+    const nameOf = person =>
+    {
+        const entries = projectPersonSearch(context());
+        if (names?.entries !== entries) names = { entries, byId: new Map(entries.map(entry => [entry.person.id, entry.name])) };
+        return names.byId.get(person.id) ?? peopleDisplayPersonName(person);
+    };
+    const adapter = {
+        kind: 'people', projectId, subtitle: options.subtitle || '', mode: 'manage',
+        existingIds: existing, partialIds: valid(options.partialIds), suggestedIds: valid(options.suggestedIds),
+        suggestedLabel: i18nT('shared:linkModals.suggestedPeople'),
+        records: () => index().eligible,
+        scopes: () => [{ id: 'all', label: i18nT('shared:recordPicker.allPeople') }],
+        name: nameOf,
+        search: query =>
+        {
+            const entries = projectPersonSearch(context());
+            if (lastSearch?.query === query && lastSearch.entries === entries) return lastSearch.scores;
+            const tokens = personSearchTokens(query);
+            const scores = new Map();
+            for (const entry of entries)
+            {
+                const score = tokens.length ? personSearchScore(entry, tokens) : 0;
+                if (score) scores.set(entry.person.id, score);
+            }
+            prepareProjectPersonSearch(projectId);
+            lastSearch = { query, entries, scores };
+            return scores;
+        },
+        describe: person => ({ title: nameOf(person), description: albumPhotoPersonDates(person) || i18nT('shared:linkModals.datesUnknown'),
+            imageHtml: renderPersonAvatar(person, 'rp-person-avatar', { element: 'span' }) }),
+        preview: rpPersonPreview,
+        validate: () => (rpRecordProjectValid(projectId) && (!options.validate || options.validate() === true)) || rpRecordUnavailable(),
+        commit: (ids, commitContext = {}) =>
+        {
+            if (adapter.validate() !== true || (commitContext.changes?.addedIds || ids).some(id => !index().eligibleById.get(id))) return false;
+            return rpRecordTransaction(() => options.onSave(rpRecordApplyChanges(existing, ids, commitContext), commitContext));
+        },
+        afterCommit: (ids, result, session) =>
+        {
+            options.afterSave?.();
+            const changes = session?.getChanges?.();
+            const message = rpLinkChangeMessage('people', changes?.addedIds?.length || 0, changes?.removedIds?.length || 0);
+            if (message) showToast(message);
+        }
+    };
+    const session = openResourcePicker(adapter, options);
+    prepareProjectPersonSearch(projectId);
+    return session;
+}

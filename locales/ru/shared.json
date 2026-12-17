@@ -259,7 +259,10 @@
     "storedAt": "Место хранения",
     "reference": "Шифр",
     "url": "URL",
-    "notes": "Заметки"
+    "notes": "Заметки",
+    "allPeople": "Все люди",
+    "allAlbums": "Все альбомы",
+    "allCollections": "Все коллекции"
   },
   "recordPreview": {
     "photo": "Фотография",

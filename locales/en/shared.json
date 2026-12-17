@@ -227,7 +227,10 @@
     "storedAt": "Stored at",
     "reference": "Reference",
     "url": "URL",
-    "notes": "Notes"
+    "notes": "Notes",
+    "allPeople": "All people",
+    "allAlbums": "All albums",
+    "allCollections": "All collections"
   },
   "recordPreview": {
     "photo": "Photo",
