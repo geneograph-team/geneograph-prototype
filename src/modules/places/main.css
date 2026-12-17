@@ -1617,21 +1617,40 @@
 }
 
 /* Place editor: map marker colour and icon */
+.place-editor-marker-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
 .place-editor-marker-preview {
-    width: 20px;
-    height: 20px;
-    margin-left: 8px;
-    display: inline-block;
-    vertical-align: middle;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    display: block;
+}
+
+/* Both pickers share one column grid, so icons sit under the colours and the
+   default tile leads each row. All 17 colour tiles fit one row; a narrow
+   dialog folds them into two. */
+.place-editor-marker-section {
+    container-type: inline-size;
 }
 
 .place-editor-marker-options {
+    --place-marker-columns: 17;
     margin: 12px 0 0;
     padding: 0;
     border: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: repeat(var(--place-marker-columns), minmax(0, 36px));
+    gap: 4px;
+}
+
+@container (max-width: 560px) {
+    .place-editor-marker-options {
+        --place-marker-columns: 9;
+    }
 }
 
 .place-editor-marker-options legend {
@@ -1642,12 +1661,12 @@
 }
 
 /* Scoped to the fieldset so the shared .field and disclosure label/input rules
-   (margins, control height, text size) never reach the 36px tiles. */
+   (margins, control height, text size) never reach the tiles. */
 .place-editor-marker-options .place-editor-marker-swatch,
 .place-editor-marker-options .place-editor-marker-icon {
     position: relative;
-    width: 36px;
-    height: 36px;
+    width: 100%;
+    aspect-ratio: 1;
     margin: 0;
     border: 2px solid transparent;
     border-radius: var(--radius-sm);
@@ -1685,7 +1704,7 @@
 .place-editor-marker-swatch:has(input:focus-visible),
 .place-editor-marker-icon:has(input:focus-visible) {
     outline: 2px solid var(--gg-primary);
-    outline-offset: 2px;
+    outline-offset: 1px;
 }
 
 .place-editor-marker-swatch .places-color-swatch {
@@ -1693,13 +1712,18 @@
     height: 20px;
 }
 
-.place-editor-marker-default {
-    width: 18px;
-    height: 18px;
-    border: 2px solid var(--gg-accent-map-cyan-on-accent);
-    border-radius: 50% 50% 50% 0;
-    background: var(--gg-accent-map-cyan-accent);
-    transform: rotate(-45deg);
+/* Default (no chosen colour or icon): an empty, crossed tile in the swatch's
+   shape, so it reads as "none" instead of as one more colour or pin. */
+.place-editor-marker-none {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    background: linear-gradient(
+        to top right,
+        transparent calc(50% - 1px),
+        var(--text-tertiary) calc(50% - 1px) calc(50% + 1px),
+        transparent calc(50% + 1px));
 }
 
 .place-editor-marker-icon-glyph {

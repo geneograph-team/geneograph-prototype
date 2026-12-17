@@ -1326,21 +1326,21 @@ function renderPlaceEditorMarkerSection(draft)
     const iconOption = (value, label, glyph) => `<label class="place-editor-marker-icon" title="${escapeHtml(label)}">
         <input type="radio" name="placeMarkerIcon" value="${value}" aria-label="${escapeHtml(label)}" ${draft.markerIcon === value ? 'checked' : ''}>
         <span class="place-editor-marker-icon-glyph" aria-hidden="true">${glyph}</span></label>`;
-    return `<details class="field full places-editor-disclosure" data-place-marker-details ${draft.disclosures.marker ? 'open' : ''}>
+    return `<details class="field full places-editor-disclosure place-editor-marker-section" data-place-marker-details ${draft.disclosures.marker ? 'open' : ''}>
         <summary>
-          <span class="places-editor-disclosure-summary-label">${escapeHtml(placesText('editor.marker.title'))}${renderPlaceEditorMarkerPreview(draft)}</span>
+          <span class="places-editor-disclosure-summary-label place-editor-marker-summary">${escapeHtml(placesText('editor.marker.title'))}${renderPlaceEditorMarkerPreview(draft)}</span>
           <span class="places-editor-disclosure-chevron" aria-hidden="true">${icon.chevron}</span>
         </summary>
         <p class="place-editor-support">${escapeHtml(placesText('editor.marker.description'))}</p>
         <fieldset class="place-editor-marker-options">
           <legend>${escapeHtml(placesText('editor.marker.color'))}</legend>
-          ${colorOption('', placesText('editor.marker.none'), '<span class="place-editor-marker-default" aria-hidden="true"></span>')}
+          ${colorOption('', placesText('editor.marker.none'), '<span class="place-editor-marker-none" aria-hidden="true"></span>')}
           ${PLACE_COLOR_SLOTS.map(slot => colorOption(slot, placesText('editor.marker.colorNumber', { number: slot }),
             `<span class="places-color-swatch" style="${placeMapColorStyle(slot)}" aria-hidden="true"></span>`)).join('')}
         </fieldset>
         <fieldset class="place-editor-marker-options">
           <legend>${escapeHtml(placesText('editor.marker.icon'))}</legend>
-          ${iconOption('', placesText('editor.marker.none'), '<span class="place-editor-marker-default" aria-hidden="true"></span>')}
+          ${iconOption('', placesText('editor.marker.none'), '<span class="place-editor-marker-none" aria-hidden="true"></span>')}
           ${Object.entries(PLACE_MARKER_ICONS).map(([key, name]) => iconOption(key, placesText(`editor.marker.icons.${key}`), icon[name])).join('')}
         </fieldset>
       </details>`;
