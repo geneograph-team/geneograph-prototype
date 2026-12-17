@@ -135,8 +135,8 @@ function geneoRestoreGeometryInPlace(parsed)
     {
         const node = diagram.nodes[index];
         const saved = parsed.nodes[index];
-        if (restored.every(field => (node[field] ?? null) === (saved[field] ?? null))) continue;
         if (without(node, restored) !== without(saved, restored)) return null;
+        if (restored.every(field => (node[field] ?? null) === (saved[field] ?? null))) continue;
         nodes.push([node, saved]);
     }
     const reference = value => without(value || {}, ['port']);
