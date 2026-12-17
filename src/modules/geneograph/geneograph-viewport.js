@@ -776,6 +776,7 @@ function setGeneographZoomWithDiagnosticsBody(nextZoom, options = {})
 function queueGeneographWheelZoom(event)
 {
     event.preventDefault();
+    deferProjectInsightsForInteraction();
     const runtime = geneoCanvasRuntime;
     runtime.zoomDelta = (Number.isFinite(runtime.zoomDelta) ? runtime.zoomDelta : 0) + event.deltaY;
     runtime.zoomClientX = event.clientX;

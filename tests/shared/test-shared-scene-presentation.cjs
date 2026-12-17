@@ -92,7 +92,8 @@ Object.assign(context, {
     state: { activeModule: 'Geneograph', geneoView: 'board' }, geneoCanvasRuntime: board,
     geneoNextZoom: direction => direction,
     geneoViewportPointAtClient: (x, y) => ({ x, y }),
-    setGeneographZoomWithDiagnosticsBody: (direction, options) => zooms.push({ direction, options })
+    setGeneographZoomWithDiagnosticsBody: (direction, options) => zooms.push({ direction, options }),
+    deferProjectInsightsForInteraction: () => {}
 });
 vm.runInContext(core.slice(start, end), context);
 const wheel = (deltaY, clientX) => context.queueGeneographWheelZoom({ deltaY, clientX, clientY: 20, preventDefault() {} });

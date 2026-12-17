@@ -1218,6 +1218,7 @@ function geneoLockedConnectionIds(diagram)
 
 function moveGeneographObject(event)
 {
+    if (geneoPointerState) deferProjectInsightsForInteraction();
     if (typeof appPerf === 'undefined' || !appPerf.geneoGestureEnabled?.()) return moveGeneographObjectBody(event);
     const gesture = geneoDiagnosticPointerOwner(event);
     if (!gesture) return moveGeneographObjectBody(event);

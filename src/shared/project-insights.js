@@ -106,6 +106,16 @@ const INSIGHTS_SLICE_BUDGET_MS = 10;
 const INSIGHTS_COALESCE_DELAY_MS = 120;
 const INSIGHTS_DUPLICATE_SURNAME_PARTITION_THRESHOLD = 60;
 const INSIGHTS_DUPLICATE_BUCKET_CAP = 80;
+// How long background checks wait after the last canvas gesture event (#1010).
+const INSIGHTS_INTERACTION_QUIET_MS = 400;
+let insightsInteractionUntil = 0;
+
+// Called while the person drags, pans or zooms, so background checks yield the main thread
+// until the pointer has been quiet for a moment. Results are unchanged; only timing is.
+function deferProjectInsightsForInteraction(quietMs = INSIGHTS_INTERACTION_QUIET_MS)
+{
+    insightsInteractionUntil = Math.max(insightsInteractionUntil, performance.now() + quietMs);
+}
 
 let insightsRuntime = {
     projectId: '',
@@ -2048,6 +2058,12 @@ function scheduleProjectInsightsScan(projectId, { reason = 'open', preserveStale
             const currentGen = typeof projectReadGeneration === 'number' ? projectReadGeneration : generation;
             if (insightsRuntime.activeJob !== job || job.generation !== currentGen || job.projectId !== insightsRuntime.projectId)
                 return;
+            const wait = insightsInteractionUntil - performance.now();
+            if (wait > 0)
+            {
+                insightsRuntime.timerId = setTimeout(tick, Math.ceil(wait));
+                return;
+            }
             try
             {
                 const done = stepInsightsJob(job, INSIGHTS_SLICE_BUDGET_MS);
