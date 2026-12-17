@@ -5,6 +5,7 @@
 - [x] 1.3 Who is this: search, Create new person above results, ranked candidates
 - [x] 1.4 Create new person in the side panel with the shared fields and possible matches
 - [x] 1.5 Link to the family step with the shared Connect relative choices and rules
+- [x] 1.6 Founder feedback: selecting or tagging a person marks their area; the date row fits the side panel
 
 ## 2. Records
 

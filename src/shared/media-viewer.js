@@ -175,7 +175,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         if (areas.dataset.icon !== areasIcon) { areas.querySelector('svg')?.remove(); areas.insertAdjacentHTML('afterbegin', icon[areasIcon]); areas.dataset.icon = areasIcon; }
         const selected = person(session.selectedId);
         modal.querySelector('[data-mv-hint]').textContent = session.editingArea && selected
-            ? mediaViewerText('hintEditArea')
+            ? mediaViewerText(regionFor(selected.id) ? 'hintEditArea' : 'hintDrawFor', { name: personDisplayName(selected) })
             : tagging ? mediaViewerText(session.draft ? 'hintDrawn' : 'hintTag') : mediaViewerText('hintPan');
         stage.classList.toggle('is-drawing', (tagging || session.editingArea) && !session.space);
         stage.classList.toggle('is-panning', Boolean(session.drag?.kind === 'pan'));
@@ -285,7 +285,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         const group = (label, list) => list.length ? `<section class="media-viewer-group"><h3>${escapeHtml(label)}</h3><div class="media-viewer-list">${list.map(id => personRow(id)).join('')}</div></section>` : '';
         const editing = session.editingArea && person(session.selectedId);
         panel.innerHTML = `<button class="button primary media-viewer-wide-button" type="button" data-mv-start-tag ${session.imageError ? 'disabled' : ''}>${icon.plus}<span>${escapeHtml(mediaViewerText('tagPerson'))}</span></button>
-            ${editing ? `<div class="media-viewer-editing" role="status"><span>${escapeHtml(mediaViewerText('editingArea', { name: personDisplayName(editing) }))}</span><button class="button secondary" type="button" data-mv-done-area>${escapeHtml(mediaViewerText('done'))}</button></div>` : ''}
+            ${editing ? `<div class="media-viewer-editing" role="status"><span>${escapeHtml(mediaViewerText(regionFor(editing.id) ? 'editingArea' : 'drawArea', { name: personDisplayName(editing) }))}</span><button class="button secondary" type="button" data-mv-done-area>${escapeHtml(mediaViewerText('done'))}</button></div>` : ''}
             ${ids.length ? group(mediaViewerText('markedArea'), ids.filter(id => normalizeFaceRegion(item().region(id))))
                 + group(mediaViewerText('noArea'), ids.filter(id => !normalizeFaceRegion(item().region(id))))
                 : `<p class="media-viewer-empty">${escapeHtml(mediaViewerText(item().kind === 'photo' ? 'emptyPhoto' : 'emptyFile'))}</p>`}`;
@@ -467,8 +467,14 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         session.step = 'list';
         session.draft = null;
         session.query = '';
-        session.selectedId = id || '';
-        session.editingArea = false;
+        markPerson(id);
+    };
+    // A selected person is the one whose area the image marks: drawing on the image sets
+    // their area, dragging it moves it and its corner resizes it, until Done, Pan or Escape.
+    const markPerson = id => {
+        session.selectedId = id && person(id) ? id : '';
+        session.editingArea = Boolean(session.selectedId) && !session.imageError;
+        session.editRegion = null;
     };
     // Tags one person on the open image, with the area just drawn when there is one.
     const tagPerson = id => {
@@ -534,7 +540,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         session.link = null;
         session.createdId = '';
         session.step = 'list';
-        session.selectedId = linkedId;
+        markPerson(linkedId);
         refreshOwner();
         renderPanel();
         focusPanel(`[data-mv-person="${CSS.escape(linkedId)}"]`);
@@ -552,7 +558,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
             onConfirm: () => {
                 closeModal();
                 if (!item().savePeople(taggedIds().filter(other => other !== id))) { saveFailed(); return; }
-                if (session.selectedId === id) { session.selectedId = ''; session.editingArea = false; }
+                if (session.selectedId === id) markPerson('');
                 refreshOwner();
                 showToast(mediaViewerText('untagged'));
                 renderPanel();
@@ -577,7 +583,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
             ] },
             { items: [{ action: 'remove', icon: icon.unlink, text: mediaViewerText('removeTag'), danger: true }] }
         ], 'data-mv-person-action'), 'data-mv-person-action', action => {
-            if (action === 'area') { session.selectedId = id; session.editingArea = true; session.editRegion = null; renderPanel(); stage.focus({ preventScroll: true }); }
+            if (action === 'area') { session.tool = 'pan'; markPerson(id); renderPanel(); stage.focus({ preventScroll: true }); }
             if (action === 'clear') { if (!item().saveRegion(id, null)) saveFailed(); refreshOwner(); renderPanel(); }
             if (action === 'primary') { primary.isPrimary(entry) ? primary.clear(entry) : primary.set(entry); refreshOwner(); renderPanel(); }
             if (action === 'link') startLink(id);
@@ -587,9 +593,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
     };
 
     const selectPerson = id => {
-        session.selectedId = session.selectedId === id && !session.editingArea ? '' : id;
-        session.editingArea = false;
-        session.editRegion = null;
+        markPerson(session.selectedId === id ? '' : id);
         renderPanel();
     };
     const startTagging = () => {
@@ -598,8 +602,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         session.step = 'who';
         session.draft = null;
         session.query = '';
-        session.selectedId = '';
-        session.editingArea = false;
+        markPerson('');
         renderPanel();
         focusPanel('#mediaViewerSearch');
     };
@@ -658,7 +661,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         if (!forcePan && editing && box?.dataset.mvRegion === session.selectedId)
             drag = { kind: event.target.closest('[data-mv-resize]') ? 'resize' : 'move', point, start: regionFor(session.selectedId) };
         else if (!forcePan && (session.tool === 'tag' || editing) && insideImage(point))
-            drag = { kind: 'draw', point, previous: session.draft };
+            drag = { kind: 'draw', point, previous: session.draft, otherId: session.tool === 'tag' ? '' : box?.dataset.mvRegion || '' };
         else if (!forcePan && box)
             drag = { kind: 'select', id: box.dataset.mvRegion };
         else drag = { kind: 'pan' };
@@ -722,6 +725,8 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
             return;
         }
         if (drag.kind === 'select') { selectPerson(drag.id); return; }
+        // While marking one person, a click on another person's area switches to them.
+        if (drag.kind === 'draw' && !drag.moved && drag.otherId) { selectPerson(drag.otherId); return; }
         if (drag.kind === 'draw' && !drag.moved && drag.point)
         {
             // A click marks a default-sized box around the point.
@@ -806,7 +811,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         if ('mvPrevious' in data) showItem(session.index - 1);
         else if ('mvNext' in data) showItem(session.index + 1);
         else if ('mvIndex' in data) showItem(Number(data.mvIndex));
-        else if ('mvPan' in data) { if (session.tool === 'tag' || session.editingArea) { session.editingArea = false; session.editRegion = null; if (session.step === 'who') cancelFlow(); else { session.tool = 'pan'; renderPanel(); } } }
+        else if ('mvPan' in data) { if (session.tool === 'tag' || session.editingArea) { markPerson(''); if (session.step === 'who') cancelFlow(); else { session.tool = 'pan'; renderPanel(); } } }
         else if ('mvTag' in data) session.tool === 'tag' ? cancelFlow() : startTagging();
         else if ('mvAreas' in data) { mediaViewerShowAreas = !mediaViewerShowAreas; renderTools(); renderRegions(); }
         else if ('mvZoom' in data)
@@ -823,7 +828,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
             focusPanel(session.tab === 'text' ? '[data-mv-text]' : '[data-mv-start-tag]');
         }
         else if ('mvStartTag' in data) startTagging();
-        else if ('mvDoneArea' in data) { session.editingArea = false; session.editRegion = null; renderPanel(); }
+        else if ('mvDoneArea' in data) { const id = session.selectedId; markPerson(''); renderPanel(); focusPanel(`[data-mv-person="${CSS.escape(id)}"]`); }
         else if ('mvPerson' in data) selectPerson(data.mvPerson);
         else if ('mvMenu' in data) openPersonMenu(data.mvMenu, target);
         else if ('mvChoose' in data) tagPerson(data.mvChoose);
@@ -904,7 +909,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
             if (!busy || session.tab === 'text') return;
             event.preventDefault();
             event.stopImmediatePropagation();
-            if (session.editingArea) { session.editingArea = false; session.editRegion = null; renderPanel(); return; }
+            if (session.editingArea) { const id = session.selectedId; markPerson(''); renderPanel(); focusPanel(`[data-mv-person="${CSS.escape(id)}"]`); return; }
             if (session.step === 'new') { if (!formDirty()) { session.step = 'who'; renderPanel(); focusPanel('#mediaViewerSearch'); } return; }
             cancelFlow();
             return;
@@ -949,8 +954,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
     showItem(session.index);
     if (personId && person(personId))
     {
-        session.selectedId = personId;
-        session.editingArea = !session.imageError;
+        markPerson(personId);
         renderPanel();
     }
     else if (start === 'tag' && !session.imageError) startTagging();

@@ -643,6 +643,12 @@
     gap: var(--space-3);
 }
 
+.media-viewer-person-form .genealogy-date-field {
+    --genealogy-date-type-column: minmax(96px, 128px);
+    --genealogy-date-input-column: minmax(0, 1fr);
+    --genealogy-date-column-gap: var(--space-2);
+}
+
 .media-viewer-person-form .field {
     min-width: 0;
 }

@@ -18,6 +18,11 @@ Albums photos and Archive images SHALL open in one shared viewer. It SHALL brows
 - **THEN** the side panel asks who it is with a search field and a full-width Create new person button above the ranked people
 - **AND** choosing a person tags them on the image with the drawn area, if any
 
+#### Scenario: Mark a person's area
+- **WHEN** the user tags a person without drawing first, selects a tagged person in the list or on the image, or chooses Mark area or Edit area
+- **THEN** that person is selected and the image marks their area: drawing sets it, dragging the box moves it and its corner resizes it, and a click on another person's area switches to them
+- **AND** Done, Pan, Escape or selecting the same person again ends marking and leaves the image to pan
+
 #### Scenario: Create a person while seeing the image
 - **WHEN** the user chooses Create new person
 - **THEN** the side panel shows the shared Add person fields and possible matches while the image stays visible, with the search words as the first name and last name

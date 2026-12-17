@@ -547,7 +547,7 @@
     "thumbnail": "{{index}}. {{name}}",
     "notLinked": "Not linked",
     "moreActions": "More actions for {{name}}",
-    "editingArea": "Editing the area of {{name}}",
+    "editingArea": "Adjust the area of {{name}}, or draw a new one.",
     "areaOf": "Area of {{name}}",
     "markedArea": "Marked area",
     "noArea": "No area",
@@ -623,6 +623,8 @@
     "transcript": "Transcript",
     "transcriptHint": "The text written on this image, typed out so it can be read and searched.",
     "discardPerson": "Unsaved changes to this person will be lost.",
-    "discardText": "Unsaved changes to the text will be lost."
+    "discardText": "Unsaved changes to the text will be lost.",
+    "hintDrawFor": "Draw a box around {{name}}'s face.",
+    "drawArea": "Draw a box around {{name}}'s face on the image."
   }
 }
