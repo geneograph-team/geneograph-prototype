@@ -11,7 +11,7 @@
 .gr-body { display: grid; grid-template-columns: 320px minmax(0, 1fr); flex: 1; min-height: 0; overflow: hidden; }
 .gr-label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
 .gr-text { border: 0; background: none; color: var(--brand-green-500); padding: 4px 0; cursor: pointer; font-size: 13px !important; font-weight: 600; text-align: left; }
-.gr-text:hover { text-decoration: underline; }
+.gr-text:not(:disabled):hover { text-decoration: underline; }
 .gr-muted { color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
 .gr-error, .gr-errors { color: var(--red); }
 .gr-unlink-confirm { position: fixed; inset: 0; margin: auto; color: var(--text-primary); }
@@ -55,7 +55,8 @@
 .gr-rail-empty { padding: 12px 8px; }
 .gr-person { display: flex; align-items: center; gap: 4px; padding-left: 8px; border-radius: 8px; }
 .gr-person:hover { background: var(--surface-card-hover); }
-.gr-person.is-selected { background: var(--surface-selected); box-shadow: inset 3px 0 var(--brand-green-500); }
+.gr-person.is-selected { background: var(--surface-card-hover); }
+.gr-person.is-selected .gr-person-main strong { font-weight: 700; }
 .gr-tick { width: 16px; height: 16px; margin: 0 4px 0 0; flex: none; accent-color: var(--brand-green-500); cursor: pointer; }
 .gr-tick-space { width: 20px; flex: none; }
 .gr-person-main { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; padding: 7px 8px 7px 0; border: 0; background: transparent; color: var(--text-primary); text-align: left; cursor: pointer; }
@@ -203,7 +204,9 @@
 .geneo-family-review .modal-footer { flex: none; gap: 12px; padding: 14px 24px; }
 .gr-selected-count, .gr-footer-summary { align-self: center; }
 .gr-selected-count { color: var(--text-primary); font-size: 13px; font-weight: 600; }
-.gr-footer-summary { margin-right: auto; color: var(--text-secondary); font-size: 13px !important; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.gr-footer-summary { margin-right: auto; color: var(--text-secondary); font-size: 13px !important; font-weight: 500; text-underline-offset: 3px; }
+.gr-footer-summary:not(:disabled) { text-decoration: underline; }
+.gr-footer-summary:disabled { cursor: default; }
 .gr-back-list { display: none; }
 
 

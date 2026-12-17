@@ -365,12 +365,12 @@ function geneoPersonCardLifeSpan(
 
     if (birth)
     {
-        return geneoText('person.bornOn', { date: birth });
+        return geneoText('person.bornOn', { date: genealogyDateMidSentence(birth) });
     }
 
     if (death)
     {
-        return geneoText('person.diedOn', { date: death });
+        return geneoText('person.diedOn', { date: genealogyDateMidSentence(death) });
     }
 
     return '';

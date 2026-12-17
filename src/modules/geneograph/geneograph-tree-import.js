@@ -148,7 +148,7 @@ function geneoReviewRailParts(draft, plan, options = {})
     const headings = { review: 'sync.groups.review', decision: 'sync.groups.decision', unlinked: 'sync.groups.unlinked', synced: 'sync.groups.synced' };
     const rowsHtml = [...groups].filter(([, rows]) => rows.length).map(([group, rows]) =>
     {
-        const heading = `${escapeHtml(geneoText(headings[group]))} · ${rows.length}`;
+        const heading = escapeHtml(geneoText(headings[group]));
         if (group !== 'synced' || draft.focus)
             return `<section class="gr-rail-group"><h3>${heading}</h3>${rows.join('')}</section>`;
         const open = Boolean(draft.syncedOpen) || visible.some(entry => entry.key === activeKey && geneoReviewObjectGroup(entry) === 'synced');
@@ -876,6 +876,13 @@ function geneoTreeImportRenderBody(reusePlan, region = 'all')
     modal.querySelector('[data-gr-refresh]').hidden = !plan.errors.some(error => error.code === 'aReviewedRecordChangedRefreshThe');
     const counts = geneoReviewChangeCounts(draft, plan).map(([label, count]) => `${label}: ${geneoText('sync.changes', { count })}`);
     modal.querySelector('[data-gr-summary]').textContent = counts.join(' · ') || geneoReviewText('noChangesSelected');
+    // With nothing selected the summary is plain text, not something to open.
+    modal.querySelector('[data-gr-summary]').disabled = !counts.length;
+    if (!counts.length && draft.summaryOpen)
+    {
+        draft.summaryOpen = false;
+        modal.querySelector('[data-gr-changes]').hidden = true;
+    }
     modal.querySelector('[data-gr-summary]').setAttribute('aria-expanded', Boolean(draft.summaryOpen));
     const next = modal.querySelector('[data-gr-next]');
     next.textContent = geneoReviewText('applyChanges');

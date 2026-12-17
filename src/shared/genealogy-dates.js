@@ -511,6 +511,17 @@ function formatCalendarDate(value, { withTime = false } = {})
     return withTime ? `${text}, ${new Intl.DateTimeFormat(i18nLocale(), { timeStyle: 'short' }).format(date)}` : text;
 }
 
+// A displayed date placed after a word ("Born after 1910", "род. после 1910"): its qualifier
+// word starts in lowercase. A date without a qualifier, or the person's own text, is unchanged.
+function genealogyDateMidSentence(text)
+{
+    const value = String(text || '');
+    const words = ['about', 'calculated', 'before', 'after', 'between', 'unknown']
+        .map(key => i18nT(`shared:dates.display.${key}`).split('{{')[0].trim()).filter(Boolean);
+    const word = words.find(item => value.startsWith(item));
+    return word ? word.toLocaleLowerCase(i18nLocale()) + value.slice(word.length) : value;
+}
+
 function formatGenealogyDateLabel(input)
 {
     return genealogyDateDisplay(normalizeGenealogyDateInput(input), i18nLanguage());

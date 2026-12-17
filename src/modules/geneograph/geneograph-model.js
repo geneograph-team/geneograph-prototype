@@ -1184,9 +1184,9 @@ function geneoPersonCardViewModel(
         ? birthDate && deathDate
             ? `${birthDate} – ${deathDate}`
             : birthDate
-                ? geneoText('person.bornOn', { date: birthDate })
+                ? geneoText('person.bornOn', { date: genealogyDateMidSentence(birthDate) })
                 : deathDate
-                    ? geneoText('person.diedOn', { date: deathDate })
+                    ? geneoText('person.diedOn', { date: genealogyDateMidSentence(deathDate) })
                     : ''
         : '';
 
@@ -2022,8 +2022,8 @@ function geneoPersonLifeDates(person)
     const birth = formatGenealogyDateLabel(person?.birth);
     const death = person?.livingStatus === 'Deceased' ? formatGenealogyDateLabel(person?.death) : '';
     if (birth && death) return `${birth} – ${death}`;
-    if (birth) return geneoText('person.bornOn', { date: birth });
-    if (death) return geneoText('person.diedOn', { date: death });
+    if (birth) return geneoText('person.bornOn', { date: genealogyDateMidSentence(birth) });
+    if (death) return geneoText('person.diedOn', { date: genealogyDateMidSentence(death) });
     return geneoText('person.datesUnknown');
 }
 
