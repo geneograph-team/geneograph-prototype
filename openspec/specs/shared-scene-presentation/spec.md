@@ -76,6 +76,7 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 
 - **WHEN** one or more connection lines are selected, including a line whose native controls are mounted
 - **THEN** every selected line SHALL show a green outline under the line while the line keeps its own color
+- **AND** when 300 or more objects and lines are selected, the lines SHALL get no outline of their own; one green frame around the whole selection SHALL show it, and selected objects keep their own frames
 - **AND** selecting one child's branch SHALL outline only that branch, while selecting the shared family line SHALL outline it together with all of its branches
 - **AND** pointing at a line with a mouse or pen SHALL show a pointer cursor and a lighter outline of exactly the lines a click would select, without mounting native controls; dragging and touch SHALL show no such preview
 
@@ -162,6 +163,7 @@ Geneograph SHALL adapt interactive detail to each object's projected dimensions 
 - **THEN** apply object-specific detail to text, sticky notes, shapes, panels, images and connector labels while preserving geometry and supported editing; drawings SHALL retain full detail
 - **AND** fill-less image markers SHALL show a theme-aware neutral fill, distinct outline and mountain mark where geometry allows, with readable contrast in both themes; switching theme SHALL refresh these placeholders, and readable detail SHALL restore authored image appearance
 - **AND** avoid density-driven content loss in disabled mode; resource/admission optimizations SHALL NOT substitute a legacy interactive renderer
+- **AND** below 15% zoom, lines SHALL be drawn solid and without arrowheads, where a dash or arrowhead of a usual line is about a pixel; at 15% and above lines keep their authored style
 
 #### Scenario: Change the Semantic zoom preference
 

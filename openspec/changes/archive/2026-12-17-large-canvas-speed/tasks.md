@@ -10,4 +10,4 @@
 
 - [x] 2.1 Maintained test suite; exact Undo and Redo over eight mixed changes on the Whiskerfield canvas
 - [x] 2.2 Before and after measurements on QA 1000 and QA 0500 Dense
-- [ ] 2.3 Founder QA: group drag, Undo, Redo, Select all and box selection on QA 1000 and Whiskerfield; zoom below and above 15%
+- [x] 2.3 Founder QA: group drag, Undo, Redo, Select all and box selection on QA 1000 and Whiskerfield; zoom below and above 15%
