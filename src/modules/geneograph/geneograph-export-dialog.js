@@ -125,8 +125,9 @@ function renderGeneographExportPicker(name, label, options)
 {
     return `<div class="geneo-export-picker" data-geneo-export-picker="${name}" data-modal-popup>
         <button class="geneo-export-picker-trigger" type="button" aria-haspopup="true" aria-expanded="false"
-            aria-controls="geneoExportPicker-${name}" data-geneo-export-picker-trigger ${name === 'format' ? 'data-modal-initial-focus' : ''}>
-            <span class="geneo-export-picker-current" data-geneo-export-picker-current></span>
+            aria-controls="geneoExportPicker-${name}" aria-labelledby="geneoExportGroup-${name} geneoExportPickerCurrent-${name}"
+            data-geneo-export-picker-trigger ${name === 'format' ? 'data-modal-initial-focus' : ''}>
+            <span class="geneo-export-picker-current" id="geneoExportPickerCurrent-${name}" data-geneo-export-picker-current></span>
             <span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span>
         </button>
         <fieldset class="geneo-export-picker-menu geneo-export-${name}-menu" id="geneoExportPicker-${name}" aria-label="${escapeHtml(label)}" hidden>
@@ -145,8 +146,10 @@ function renderGeneographExportFrameTile(frame)
 }
 
 // Opens and closes a picker. Choosing closes it and returns to its button;
-// Escape, Tab past it or a click elsewhere closes it too.
-function geneoExportPicker(root, onPick)
+// Escape, Tab past it or a click elsewhere closes it too. Enter picks the
+// focused option instead of submitting the form. Listeners outside the picker
+// end with the dialog's signal.
+function geneoExportPicker(root, onPick, signal)
 {
     const trigger = root.querySelector('[data-geneo-export-picker-trigger]');
     const menu = root.querySelector('.geneo-export-picker-menu');
@@ -174,6 +177,13 @@ function geneoExportPicker(root, onPick)
     root.addEventListener('keydown', event =>
     {
         if (menu.hidden) return;
+        if (event.key === 'Enter' && event.target.matches('.geneo-export-picker-menu input'))
+        {
+            event.preventDefault();
+            if (event.target.checked) { toggle(false); trigger.focus(); }
+            else event.target.click();
+            return;
+        }
         if (event.key === 'Tab') toggle(false);
         if (event.key !== 'Escape') return;
         event.stopPropagation();
@@ -183,7 +193,7 @@ function geneoExportPicker(root, onPick)
     root.ownerDocument.addEventListener('pointerdown', event =>
     {
         if (!menu.hidden && !root.contains(event.target)) toggle(false);
-    });
+    }, { signal });
     return { close: () => toggle(false), current: root.querySelector('[data-geneo-export-picker-current]'), trigger };
 }
 
@@ -566,7 +576,7 @@ function openGeneographExportDialog()
                 </div>
                 <div class="modal-body geneo-export-layout">
                     <div class="geneo-export-result">
-                        <div class="geneo-export-preview" data-geneo-export-preview-frame aria-label="${escapeHtml(geneoText('export.zoom.help'))}">
+                        <div class="geneo-export-preview" data-geneo-export-preview-frame role="group" aria-label="${escapeHtml(geneoText('export.zoom.help'))}">
                             <div class="geneo-export-preview-stage" data-geneo-export-preview></div>
                             <p class="geneo-export-updating" aria-hidden="true">${escapeHtml(geneoText('export.preparing'))}</p>
                             <div class="geneo-export-zoom" data-geneo-export-zoom-tools hidden>
@@ -607,6 +617,18 @@ function openGeneographExportDialog()
     const viewer = geneoExportPreviewViewer(form.querySelector('[data-geneo-export-preview-frame]'), preview);
     const title = geneoExportTitleChoice(board);
     const outputs = new Map();
+    // Closing the dialog ends its document listeners and pending redraw, and lets its files go.
+    const lifetime = new AbortController();
+    let typing = 0;
+    let exportWhenReady = '';
+    modalBackdrop.onCleanup = () =>
+    {
+        lifetime.abort();
+        clearTimeout(typing);
+        outputs.clear();
+        session.pdfDrawing = null;
+        session.pdfPicture = null;
+    };
     const session = {
         wantsPdfDrawing: key => form.isConnected && selectedFormat() === 'pdf'
             && JSON.stringify([geneoExportBackgroundPattern, geneoExportBackgroundFor('pdf'), geneoExportDecorationChoice()]) === key
@@ -722,14 +744,16 @@ function openGeneographExportDialog()
         details.dataset.format = format;
         details.classList.remove('is-updating');
         submit.disabled = false;
+        // Export was pressed while the picture was being redrawn for new title words.
+        if (exportWhenReady === key) { exportWhenReady = ''; form.requestSubmit(); }
     };
 
-    const formatPicker = geneoExportPicker(form.querySelector('[data-geneo-export-picker="format"]'), showFormat);
+    const formatPicker = geneoExportPicker(form.querySelector('[data-geneo-export-picker="format"]'), showFormat, lifetime.signal);
     const framePicker = geneoExportPicker(form.querySelector('[data-geneo-export-picker="frame"]'), frame =>
     {
         geneoExportFrame = frame;
         showFormat();
-    });
+    }, lifetime.signal);
     framePicker.current.innerHTML = '<span class="geneo-export-frame-swatch" aria-hidden="true"></span><span class="geneo-export-frame-name"></span>';
     pdfGroup.querySelectorAll('select').forEach(select => select.addEventListener('change', () =>
     {
@@ -758,19 +782,27 @@ function openGeneographExportDialog()
         showFormat();
     });
     // Typing redraws once the words settle.
-    let typing = 0;
     for (const [name, field] of [['titleText', 'text'], ['titleDescription', 'description']])
         settings.querySelector(`[name="${name}"]`).addEventListener('input', event =>
         {
             title[field] = event.target.value;
             clearTimeout(typing);
-            typing = setTimeout(showFormat, 400);
+            typing = setTimeout(() => { typing = 0; showFormat(); }, 400);
         });
     form.addEventListener('submit', event =>
     {
         event.preventDefault();
         const format = selectedFormat();
         const output = outputs.get(outputKey());
+        if (!output && typing && !submit.disabled)
+        {
+            // The title words changed since the last picture: draw it now, then export.
+            clearTimeout(typing);
+            typing = 0;
+            exportWhenReady = outputKey();
+            showFormat();
+            return;
+        }
         if (submit.disabled || !output) return;
         try
         {
