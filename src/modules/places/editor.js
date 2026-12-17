@@ -1837,10 +1837,9 @@ function openDeletePlaceModal(placeId, { unlinkedOnly = false } = {})
     if (!closeAllModals()) return;
     const text = key => escapeHtml(placesText(`deletePlace.${key}`));
     openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePlaceTitle" data-place-delete-confirm>
-        <div class="modal-header"><div><h2 id="deletePlaceTitle">${text('title')}</h2><p>${escapeHtml(i18nT('common:delete.cannotUndo'))}</p></div>
+        <div class="modal-header"><div><h2 id="deletePlaceTitle">${text('title')}</h2><p data-user-content>${escapeHtml(placeLocalizedDisplayText(place))}</p></div>
           <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
-        <div class="modal-body place-delete-confirm"><strong data-user-content>${escapeHtml(placeLocalizedDisplayText(place))}</strong>
-          <ul><li>${text('links')}</li><li>${text('recordsRemain')}</li><li>${text('mentions')}</li></ul></div>
+        <div class="modal-body place-delete-confirm">${renderDeleteWarning(`<ul><li>${text('links')}</li><li>${text('recordsRemain')}</li><li>${text('mentions')}</li></ul>`)}</div>
         <div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
           <button class="button danger" type="button" data-confirm-delete-place>${escapeHtml(i18nT('common:delete.confirm'))}</button></div></div>`);
     modalBackdrop.querySelector('[data-confirm-delete-place]')?.addEventListener('click', () =>

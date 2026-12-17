@@ -589,6 +589,13 @@ function restoreNestedModalFrame()
     return true;
 }
 
+// The red box every delete confirmation opens its body with: "This can't be undone.",
+// then what the deletion takes with it, given as escaped markup.
+function renderDeleteWarning(details = '')
+{
+    return `<div class="delete-summary"><strong>${escapeHtml(i18nT('common:delete.cannotUndo'))}</strong>${details}</div>`;
+}
+
 function openModal(
     html
 )

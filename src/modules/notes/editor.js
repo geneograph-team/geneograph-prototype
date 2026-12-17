@@ -1324,11 +1324,10 @@ function openNotesBulkDeleteConfirm(action)
     const count = notes.length;
     openModal('<div class="modal" role="dialog" aria-modal="true" aria-labelledby="notesBulkDeleteTitle">' +
         '<div class="modal-header"><div><h2 id="notesBulkDeleteTitle">' +
-        escapeHtml(count === 1 ? notesText('delete.title') : notesText('bulk.deleteTitle', { count })) + '</h2><p>' +
-        escapeHtml(i18nT('common:delete.cannotUndo')) + '</p></div>' +
+        escapeHtml(count === 1 ? notesText('delete.title') : notesText('bulk.deleteTitle', { count })) + '</h2></div>' +
         '<button class="close-button" type="button" data-close aria-label="' + escapeHtml(i18nT('common:actions.close')) + '">' + icon.close + '</button></div>' +
-        '<div class="modal-body"><p>' + escapeHtml(notesText('bulk.deleteBody')) + '</p>' +
-        notesDeleteBoardCopiesMarkup(notes.map(note => note.id), action.projectId, 'p') + '</div>' +
+        '<div class="modal-body">' + renderDeleteWarning('<span>' + escapeHtml(notesText('bulk.deleteBody')) + '</span>' +
+        notesDeleteBoardCopiesMarkup(notes.map(note => note.id), action.projectId)) + '</div>' +
         '<div class="modal-footer"><button type="button" class="button secondary" data-close data-modal-initial-focus>' +
         escapeHtml(i18nT('common:actions.cancel')) + '</button><button type="button" class="button danger" data-notes-bulk-delete-confirm>' +
         escapeHtml(i18nT('common:delete.confirm')) + '</button></div></div>');

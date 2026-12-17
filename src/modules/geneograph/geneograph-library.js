@@ -1836,8 +1836,7 @@ function openDeleteGeneographBoardConfirm(boardId)
           </div>
 
           <div class="modal-body">
-            <p>${escapeHtml(geneoText('deleteBoard.explanation'))}</p>
-            <p><strong>${escapeHtml(i18nT('common:delete.cannotUndo'))}</strong></p>
+            ${renderDeleteWarning(`<span>${escapeHtml(geneoText('deleteBoard.explanation'))}</span>`)}
           </div>
 
           <div class="modal-footer">

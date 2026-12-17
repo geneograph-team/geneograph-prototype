@@ -1325,7 +1325,7 @@
 
 .module-toolbar.bulk-toolbar.fold-wrap .button { padding-inline: 12px; }
 
-/* The summary inside delete confirmations (Notes, Archive): same quiet error treatment as upload errors. */
+/* The warning every delete confirmation opens with (renderDeleteWarning): same quiet error treatment as upload errors. */
 .delete-summary {
     display: grid;
     gap: var(--space-2);

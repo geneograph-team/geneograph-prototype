@@ -346,10 +346,10 @@ function deleteNotesRecords(noteIds, projectId = currentProjectId())
 }
 
 // The delete confirmations say how many boards keep a sticky copy (#756).
-function notesDeleteBoardCopiesMarkup(noteIds, projectId, tag = 'span')
+function notesDeleteBoardCopiesMarkup(noteIds, projectId)
 {
     const count = geneoBoardsWithNoteStickies(noteIds, projectId).length;
-    return count ? `<${tag}>${escapeHtml(notesText('delete.boardCopies', { count }))}</${tag}>` : '';
+    return count ? `<span>${escapeHtml(notesText('delete.boardCopies', { count }))}</span>` : '';
 }
 
 function deleteNotePermanently(noteId, projectId = currentProjectId())
@@ -391,9 +391,7 @@ function openDeleteNoteModal(
                 ${escapeHtml(notesText('delete.title'))}
               </h2>
 
-              <p>
-                ${escapeHtml(i18nT('common:delete.cannotUndo'))}
-              </p>
+              <p data-user-content>${escapeHtml(noteDisplayTitle(note))}</p>
             </div>
 
             <button
@@ -407,19 +405,9 @@ function openDeleteNoteModal(
           </div>
 
           <div class="modal-body">
-            <div class="delete-summary">
-
-              <strong data-user-content>
-                ${escapeHtml(
-                    noteDisplayTitle(note)
-                )}
-              </strong>
-
-              <span>
-                ${escapeHtml(notesText('delete.links'))}
-              </span>
-              ${notesDeleteBoardCopiesMarkup([note.id], note.projectId)}
-            </div>
+            ${renderDeleteWarning(
+                `<span>${escapeHtml(notesText('delete.links'))}</span>`
+                + notesDeleteBoardCopiesMarkup([note.id], note.projectId))}
           </div>
 
           <div class="modal-footer">

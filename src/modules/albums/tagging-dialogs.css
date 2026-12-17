@@ -522,14 +522,6 @@
     }
 }
 
-.albums-delete-copy {
-    padding: var(--space-4);
-    border: 1px solid color-mix(in srgb, var(--gg-accent-rose-sepia-accent) 24%, transparent);
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--gg-accent-rose-sepia-accent) 8%, transparent);
-    color: var(--gg-accent-rose-sepia-accent);
-}
-
 .albums-lightbox-photo {
     width: 100%;
     height: min(64vh, 720px);

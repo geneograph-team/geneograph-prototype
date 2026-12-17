@@ -1550,23 +1550,20 @@ function openDeletePhotoConfirm(photoIds)
     const ids = photos.map(photo => photo.id);
     const count = photos.length;
     const subject = count === 1
-        ? `<strong data-user-content>${escapeHtml(photoDisplayTitle(photos[0]) || albumsText('photo.untitled'))}</strong>`
-        : `<strong>${escapeHtml(albumsText('deletePhotos.selected', { count }))}</strong>`;
+        ? `<p data-user-content>${escapeHtml(photoDisplayTitle(photos[0]) || albumsText('photo.untitled'))}</p>`
+        : '';
 
     openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePhotoTitle">
         <div class="modal-header">
           <div>
             <h2 id="deletePhotoTitle">${escapeHtml(count === 1 ? albumsText('deletePhotos.titleSingle') : albumsText('deletePhotos.title', { count }))}</h2>
-            <p>${escapeHtml(i18nT('common:delete.cannotUndo'))}</p>
+            ${subject}
           </div>
           <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
         </div>
         <div class="modal-body">
-          <div class="albums-delete-copy">
-            ${subject}
-            <p>${escapeHtml(albumsText('deletePhotos.body', { count }))}</p>
-            <p>${escapeHtml(albumsText('deletePhotos.primaryCleared'))}</p>
-          </div>
+          ${renderDeleteWarning(`<span>${escapeHtml(albumsText('deletePhotos.body', { count }))}</span>
+            <span>${escapeHtml(albumsText('deletePhotos.primaryCleared'))}</span>`)}
         </div>
         <div class="modal-footer">
           <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
