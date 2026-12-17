@@ -2035,25 +2035,39 @@ function renderArchiveMobileItems(files, folders, showPaths)
 
 function renderArchiveFileTiles(files, folders)
 {
+    const summaries = new Map(folders.map(folder => [folder.id, { count: 0, covers: [] }]));
+    for (const file of summaries.size ? archiveProjectFiles() : [])
+    {
+        const summary = summaries.get(file.folderId);
+        if (!summary || file.deleted) continue;
+        summary.count++;
+        if (summary.covers.length < 2 && archiveFileKind(file) === 'img' && archiveThumbnailSource(file))
+            summary.covers.push(file.id);
+    }
     const bulkActive = (state.archiveSelectedFolderIds || []).length
         + (state.archiveSelectedFileIds || []).length > 1;
     const folderTiles = archiveSortFoldersForTable(folders).map(folder => {
+        const { count, covers } = summaries.get(folder.id);
+        const previews = covers.map(id => `<span class="media-folder-cover" data-archive-tile-preview="${escapeHtml(id)}"></span>`).join('');
         const checked = bulkActive && (state.archiveSelectedFolderIds || []).includes(folder.id);
         const folderName = archiveFolderDisplayName(folder);
         return `<div class="archive-tile archive-folder-tile ${checked ? 'is-checked' : ''} ${state.archiveSelectedFolderItemId === folder.id ? 'selected-detail' : ''}"
             data-archive-folder-row="${escapeHtml(folder.id)}" tabindex="0" aria-current="${state.archiveSelectedFolderItemId === folder.id}" aria-label="${escapeHtml(folder.favorite ? archiveText('library.favouriteNamed', { name: folderName }) : folderName)}">
             ${bulkActive ? `<input class="albums-select-checkbox archive-tile-select" type="checkbox" data-archive-folder-checkbox="${escapeHtml(folder.id)}" ${checked ? 'checked' : ''} aria-label="${escapeHtml(archiveText('library.selectNamed', { name: folderName }))}">` : ''}
             <button class="archive-row-icon-button archive-tile-more" type="button" data-archive-row-actions="folder" data-archive-row-id="${escapeHtml(folder.id)}" aria-label="${escapeHtml(archiveText('actions.folderActionsNamed', { name: folderName }))}">${icon.more}</button>
-            <div class="archive-tile-art">${archiveFileIcon({ kind: 'folder' })}
+            <div class="archive-tile-art"><span class="media-folder-stack" aria-hidden="true">${previews}</span>
                 ${folder.favorite ? `<span class="archive-folder-favorite" aria-hidden="true">${icon.star}</span>` : ''}</div>
             <div class="archive-tile-copy">
                 <div class="archive-tile-name-row"><strong data-user-content title="${escapeHtml(folderName)}">${escapeHtml(folderName)}</strong></div>
+                <small>${escapeHtml(archiveText('library.fileCount', { count }))}</small>
             </div>
         </div>`;
     }).join('');
     const fileTiles = files.map(file => {
         const checked = bulkActive && (state.archiveSelectedFileIds || []).includes(file.id);
         const preview = archiveFileKind(file) === 'img' ? ' data-archive-tile-preview' : '';
+        const peopleCount = archiveFilePersonIds(file).length;
+        const type = file.name?.match(/\.([a-z0-9]{1,6})$/i)?.[1].toUpperCase() || archiveFileTypeLabel(file);
         return `<div class="archive-tile ${checked ? 'is-checked' : ''} ${state.archiveSelectedFileId === file.id ? 'selected-detail' : ''}"
             data-archive-file-row="${escapeHtml(file.id)}" tabindex="0" aria-current="${state.archiveSelectedFileId === file.id}" aria-label="${escapeHtml(file.name)}">
             ${bulkActive ? `<input class="albums-select-checkbox archive-tile-select" type="checkbox" data-archive-file-checkbox="${escapeHtml(file.id)}" ${checked ? 'checked' : ''} aria-label="${escapeHtml(archiveText('library.selectNamed', { name: file.name }))}">` : ''}
@@ -2062,11 +2076,12 @@ function renderArchiveFileTiles(files, folders)
             <div class="archive-tile-copy">
                 <div class="archive-tile-name-row"><strong data-user-content title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</strong>
                     ${file.favorite ? `<span class="archive-tile-favorite" aria-label="${escapeHtml(archiveText('library.favourite'))}">${icon.star}</span>` : ''}</div>
+                <small>${escapeHtml(type)} · ${escapeHtml(archiveText('entities.person.count', { count: peopleCount }))}</small>
             </div>
         </div>`;
     }).join('');
     return `<div class="archive-tiles" aria-label="${escapeHtml(archiveText('library.filesAndFolders'))}">
-        ${folders.length ? `<section><h2>${escapeHtml(archiveText('nav.folders'))}</h2><div class="archive-tile-grid archive-folder-grid">${folderTiles}</div></section>` : ''}
+        ${folders.length ? `<section><h2>${escapeHtml(archiveText('nav.folders'))}</h2><div class="archive-tile-grid">${folderTiles}</div></section>` : ''}
         ${files.length ? `<section><h2>${escapeHtml(archiveText('library.files'))}</h2><div class="archive-tile-grid">${fileTiles}</div></section>` : ''}
     </div>`;
 }

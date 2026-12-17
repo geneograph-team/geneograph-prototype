@@ -168,14 +168,10 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     width: min(440px, 100%);
 }
 
-.albums-folder-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(135px, 100%), 1fr));
-    align-content: start;
-    gap: var(--space-4);
-}
+.albums-folder-grid { align-content: start; }
 
 .albums-folder-grid > [role="listitem"] {
+    position: relative;
     min-width: 0;
 }
 
@@ -186,32 +182,26 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 
 .albums-folder-tile {
     width: 100%;
-    min-width: 0;
-    height: 100%;
-    padding: var(--space-3) var(--space-2);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-2);
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    background: transparent;
+    padding: 0;
     color: var(--text-primary);
-    cursor: pointer;
-    text-align: center;
+    text-align: left;
 }
-
-.albums-folder-tile:hover {
-    background: var(--surface-card-hover);
-    border-color: var(--border-default);
-}
-
-.albums-folder-art {
+.albums-folder-more {
+    position: absolute;
+    bottom: 17px;
+    right: 7px;
+    width: 32px;
+    height: 32px;
     display: grid;
     place-items: center;
-    width: 100%;
-    height: 96px;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
 }
+.albums-folder-more:hover { background: var(--surface-hover); }
+.albums-folder-more svg { width: 16px; height: 16px; }
 
 /* Folder-pocket album art (#644): back and tab, cover photo, front flap. Inner
    geometry is proportional, so the art scales with the pocket box. The pocket
@@ -287,26 +277,19 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 
 .albums-folder-caption {
     min-width: 0;
-    width: 100%;
     display: grid;
-    gap: 4px;
+    align-content: center;
+    padding: 0 44px 0 14px;
+    gap: 3px;
 }
-
 .albums-folder-caption strong {
-    min-width: 0;
-    font-size: 13px;
-    line-height: 1.35;
+    font-size: 14px;
+    font-weight: 600;
     overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
-
-.albums-folder-caption small {
-    color: var(--text-tertiary);
-    font-size: 12px;
-}
+.albums-folder-caption small { color: var(--text-secondary); font-size: 12px; }
 
 .albums-browser-no-matches {
     padding: var(--space-5);
@@ -324,18 +307,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
         gap: var(--space-2);
     }
 
-    .albums-folder-tile {
-        padding: var(--space-2);
-    }
-
-    .albums-folder-art {
-        height: 78px;
-    }
-
-    .albums-folder-art .albums-folder-pocket {
-        width: 84px;
-        height: 74px;
-    }
+    .albums-folder-art .media-folder-stack { transform: scale(.78); }
 }
 
 .albums-mobile-select-all,

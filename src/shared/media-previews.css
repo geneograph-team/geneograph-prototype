@@ -554,3 +554,56 @@
     line-height:
         1.35;
 }
+
+/* Archive and Albums collection tiles. */
+.archive-tile-grid, .albums-folder-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 223px), 1fr));
+    gap: 16px;
+}
+.archive-tile, .albums-folder-tile {
+    position: relative;
+    min-width: 0;
+    border: 1px solid var(--border-default);
+    border-radius: 12px;
+    background: var(--surface-card);
+    display: grid;
+    grid-template-rows: 146px 66px;
+    cursor: pointer;
+}
+.archive-tile:hover, .albums-folder-tile:hover { background: var(--surface-card-hover); border-color: var(--text-tertiary); }
+.archive-tile-art, .albums-folder-art {
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 11px 11px 0 0;
+    border-bottom: 1px solid var(--border-default);
+    background: var(--surface-inspector);
+}
+.media-folder-stack {
+    position: relative;
+    width: 120px;
+    height: 85px;
+    margin-top: 12px;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--gg-folder-fold), var(--gg-folder-face) 45%), color-mix(in srgb, var(--gg-folder-fold), var(--gg-scrim) 20%));
+    border-radius: 8px;
+}
+.media-folder-stack::before, .media-folder-stack::after {
+    content: "";
+    position: absolute;
+    border-radius: 7px;
+}
+.media-folder-stack::before { top: -9px; left: 0; width: 54px; height: 18px; background: var(--gg-folder-fold); }
+.media-folder-stack::after { inset: 23px -3px 0; background: linear-gradient(color-mix(in srgb, var(--gg-folder-face), var(--text-on-media) 27%), color-mix(in srgb, var(--gg-folder-face), var(--gg-folder-fold) 22%)); box-shadow: 0 -1px 3px color-mix(in srgb, var(--gg-scrim) 14%, transparent); transform: perspective(120px) rotateX(-7deg); }
+.media-folder-cover { position: absolute; left: 14px; top: -8px; width: 92px; height: 67px; transform: rotate(-7deg); }
+.media-folder-cover + .media-folder-cover { top: 0; transform: rotate(5deg); }
+.media-folder-cover { isolation: isolate; }
+.media-folder-cover img, .media-folder-cover .photo-thumbnail {
+    box-sizing: border-box;
+    border: 3px solid color-mix(in srgb, var(--text-on-media) 93%, var(--gg-folder-face));
+    border-radius: 5px;
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--gg-scrim) 30%, transparent);
+}
+.media-folder-cover .photo-thumbnail img { border: 0; box-shadow: none; }
+.media-folder-cover .photo-thumbnail-fallback { visibility: hidden; }

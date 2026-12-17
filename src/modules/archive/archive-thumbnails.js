@@ -32,7 +32,8 @@ const archivePreviewRuntime = createMediaPreviewRuntime({
             && (prototypeSessionEditRevision === revision || (sampleData.archiveFiles || []).includes(file));
     },
     source: archiveThumbnailSource,
-    tier: () => Math.min(288, 96 * Math.ceil(window.devicePixelRatio || 1)),
+    tier: (layout, element) => layout === 'icons' && !element.dataset?.archiveTilePreview
+        ? 288 : Math.min(288, 96 * Math.ceil(window.devicePixelRatio || 1)),
     withinBudget({ file, source })
     {
         const original = !file.thumbnailUrl || [file.assetUrl, file.previewUrl, file.src]
@@ -81,7 +82,7 @@ function mountArchiveTileThumbnails(root)
     previews.forEach(art =>
     {
         const detailsId = art.dataset.archiveDetailsPreview;
-        const file = files.get(detailsId || art.closest('[data-archive-file-row]')?.dataset.archiveFileRow);
+        const file = files.get(detailsId || art.dataset.archiveTilePreview || art.closest('[data-archive-file-row]')?.dataset.archiveFileRow);
         if (file) archiveThumbnailTrack(art, file, detailsId ? 'details' : 'icons');
     });
 }

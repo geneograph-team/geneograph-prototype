@@ -382,6 +382,9 @@ function bindAlbumsControls(photos)
             if (empty) empty.hidden = visibleCount > 0;
         });
 
+        main.querySelectorAll('[data-albums-browser-menu]').forEach(button =>
+            button.addEventListener('click', () => openAlbumSidebarMenu(button.dataset.albumsBrowserMenu, button))
+        );
         main.querySelectorAll('[data-albums-browser-open]').forEach(button =>
         {
             button.addEventListener('click', () =>

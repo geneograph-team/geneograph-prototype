@@ -903,8 +903,11 @@ function renderAlbumFolderArt(photo, className = '')
       </span>`;
 }
 
-function renderAlbumsFolderTile(album)
+function renderAlbumsFolderTile(album, secondary)
 {
+    const covers = [secondary, getAlbumPreviewPhoto(album.id)].filter(Boolean).map(photo =>
+        `<span class="media-folder-cover">${renderAlbumsPreviewHost(photo, { layout: 'list', label: '' })}</span>`
+    ).join('');
     const count = getAlbumPhotoCount(album.id);
     const displayName = albumDisplayField(album, 'name');
     const name = escapeHtml(displayName);
@@ -912,7 +915,7 @@ function renderAlbumsFolderTile(album)
         data-albums-browser-open="${escapeHtml(album.id)}"
         title="${name}"
         aria-label="${escapeHtml(albumsText('browser.openAlbum', { name: displayName }))}">
-        <span class="albums-folder-art" aria-hidden="true">${renderAlbumFolderArt(getAlbumPreviewPhoto(album.id))}</span>
+        <span class="albums-folder-art" aria-hidden="true"><span class="media-folder-stack">${covers}</span></span>
         <span class="albums-folder-caption">
           <strong title="${name}" data-user-content>${name}</strong>
           <small>${escapeHtml(albumsText('browser.photoCount', { count }))}</small>
@@ -925,6 +928,16 @@ function renderAlbumsBrowser()
     const albums = getProjectAlbums();
     const query = String(state.albumsBrowserSearch || '').trim().toLocaleLowerCase();
     const searchText = album => albumSearchNames(album).join(' ').toLocaleLowerCase();
+    // One pass over indexed memberships, with the chosen cover always in front.
+    const secondary = new Map();
+    const media = projectMediaAlbumReadIndex();
+    if (media) for (const photo of media.photosById.values())
+    {
+        for (const id of photo.albumIds || [])
+        {
+            if (!secondary.has(id) && media.previewByAlbumId.get(id) !== photo) secondary.set(id, photo);
+        }
+    }
     const matchingCount = albums.filter(album => searchText(album).includes(query)).length;
     return `<div class="albums-toolbar albums-browser-toolbar module-toolbar" aria-label="${escapeHtml(albumsText('browser.search'))}">
         ${renderModuleSearchToggle({ inputId: 'albumsBrowserSearch', label: albumsText('browser.search'), hasQuery: Boolean(query) })}
@@ -948,7 +961,9 @@ function renderAlbumsBrowser()
                 ${albums.map(album =>
                     `<div role="listitem" data-albums-browser-name="${escapeHtml(searchText(album))}"
                       ${searchText(album).includes(query) ? '' : 'hidden'}>
-                      ${renderAlbumsFolderTile(album)}
+                      ${renderAlbumsFolderTile(album, secondary.get(album.id))}
+                      <button type="button" class="albums-folder-more" data-albums-browser-menu="${escapeHtml(album.id)}"
+                        aria-label="${escapeHtml(albumsText('nav.albumActions', { name: albumDisplayField(album, 'name') }))}" aria-haspopup="menu">${icon.more}</button>
                     </div>`
                 ).join('')}
               </div>
