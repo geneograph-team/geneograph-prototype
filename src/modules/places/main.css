@@ -1712,18 +1712,9 @@
     height: 20px;
 }
 
-/* Default (no chosen colour or icon): an empty, crossed tile in the swatch's
-   shape, so it reads as "none" instead of as one more colour or pin. */
-.place-editor-marker-none {
-    width: 20px;
-    height: 20px;
-    border-radius: 4px;
-    box-shadow: inset 0 0 0 1px var(--border-strong);
-    background: linear-gradient(
-        to top right,
-        transparent calc(50% - 1px),
-        var(--text-tertiary) calc(50% - 1px) calc(50% + 1px),
-        transparent calc(50% + 1px));
+/* Default colour: the map's standard pin colour, in the same swatch shape. */
+.place-editor-marker-swatch .place-editor-marker-default-color {
+    background: var(--gg-accent-map-cyan-accent);
 }
 
 .place-editor-marker-icon-glyph {

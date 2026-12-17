@@ -1334,13 +1334,13 @@ function renderPlaceEditorMarkerSection(draft)
         <p class="place-editor-support">${escapeHtml(placesText('editor.marker.description'))}</p>
         <fieldset class="place-editor-marker-options">
           <legend>${escapeHtml(placesText('editor.marker.color'))}</legend>
-          ${colorOption('', placesText('editor.marker.none'), '<span class="place-editor-marker-none" aria-hidden="true"></span>')}
+          ${colorOption('', placesText('editor.marker.none'), '<span class="places-color-swatch place-editor-marker-default-color" aria-hidden="true"></span>')}
           ${PLACE_COLOR_SLOTS.map(slot => colorOption(slot, placesText('editor.marker.colorNumber', { number: slot }),
             `<span class="places-color-swatch" style="${placeMapColorStyle(slot)}" aria-hidden="true"></span>`)).join('')}
         </fieldset>
         <fieldset class="place-editor-marker-options">
           <legend>${escapeHtml(placesText('editor.marker.icon'))}</legend>
-          ${iconOption('', placesText('editor.marker.none'), '<span class="place-editor-marker-none" aria-hidden="true"></span>')}
+          ${iconOption('', placesText('editor.marker.none'), icon.mapPin)}
           ${Object.entries(PLACE_MARKER_ICONS).map(([key, name]) => iconOption(key, placesText(`editor.marker.icons.${key}`), icon[name])).join('')}
         </fieldset>
       </details>`;
