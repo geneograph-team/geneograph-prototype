@@ -593,10 +593,7 @@
     "copy": "Copy",
     "copied": "Copied.",
     "copyFailed": "Could not copy the text.",
-    "revert": "Revert",
-    "save": "Save",
     "saved": "Saved",
-    "unsaved": "Unsaved changes",
     "notSaved": "The change could not be saved.",
     "tagged": "{{name}} is tagged.",
     "untagged": "Tag removed.",
@@ -620,10 +617,10 @@
     "transcript": "Transcript",
     "transcriptHint": "The text written on this image, typed out so it can be read and searched.",
     "discardPerson": "Unsaved changes to this person will be lost.",
-    "discardText": "Unsaved changes to the text will be lost.",
     "hintDrawFor": "Draw a box around {{name}}'s face.",
     "drawArea": "Draw a box around {{name}}'s face on the image.",
     "cancelTagging": "Cancel tagging",
-    "cancelCreation": "Cancel creation"
+    "cancelCreation": "Cancel creation",
+    "saving": "Saving…"
   }
 }

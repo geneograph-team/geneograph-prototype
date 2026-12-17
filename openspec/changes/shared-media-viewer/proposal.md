@@ -11,7 +11,7 @@ Albums photos and Archive images open in one tagging window today, but it cannot
 - **Who is this.** After drawing an area or choosing Tag person: a full-height search, a full-width Create new person button above the results, then the ranked people.
 - **Create new person beside the image.** The shared Add person fields (gender and status as dropdowns) and possible matches in the side panel, with the marked area shown. Create and tag tags the new person in the area.
 - **Link to the family right away.** Step 2 of 2 says the person was created and is not connected yet, then asks "{person} is the [relationship dropdown] of [person]". People on the image come first, then search. The Connect relative choices (kind, parents, partner's children, warnings) and rules are reused. Skip leaves the Not linked badge; the row menu offers the step again later.
-- **Description and Transcript tab.** Albums edits the photo description (the caption). Archive edits a new optional `transcript` text field; the short description stays in file details. Save and Revert, Copy, and unsaved text asks before closing.
+- **Description and Transcript tab.** Albums edits the photo description (the caption). Archive edits a new optional `transcript` text field; the short description stays in file details. The text saves itself as the user types, like a note, and Copy copies it.
 
 ## Decisions
 

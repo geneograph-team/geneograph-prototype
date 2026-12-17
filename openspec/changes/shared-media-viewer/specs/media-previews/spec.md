@@ -40,8 +40,9 @@ Albums photos and Archive images SHALL open in one shared viewer. It SHALL brows
 
 #### Scenario: Description and transcript
 - **WHEN** the user opens the second tab
-- **THEN** Albums edits the photo's description and Archive edits the file's transcript, with Save, Revert and Copy
-- **AND** closing the viewer with unsaved text or person fields asks before discarding them
+- **THEN** Albums edits the photo's description and Archive edits the file's transcript, with Copy
+- **AND** the text saves itself shortly after typing stops, and at once when the image, the tab or the window changes
+- **AND** closing the viewer with unsaved new person fields asks before discarding them
 
 #### Scenario: Transcript in Archive image details
 - **WHEN** the user selects an Archive image file

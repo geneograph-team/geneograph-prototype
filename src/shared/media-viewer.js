@@ -34,7 +34,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         items,
         index: Math.max(0, Math.min(items.length - 1, index)),
         tab: 'people', tool: 'pan', step: 'list', selectedId: '', editingArea: false, editRegion: null,
-        draft: null, query: '', link: null, createdId: '', textDrafts: new Map(), status: '',
+        draft: null, query: '', link: null, createdId: '', status: '',
         view: { scale: 1, x: 0, y: 0, mode: 'fit' }, drag: null, pointers: new Map(), pinch: null,
         space: false, imageError: false, hotId: '', disposed: false, dispose: null
     };
@@ -69,7 +69,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
             </div>
             <div class="media-viewer-bar" role="toolbar" aria-label="${escapeHtml(mediaViewerText('imageTools'))}">
               <div class="media-viewer-bar-start">
-                <button class="button secondary" type="button" data-mv-pan title="${escapeHtml(mediaViewerText('pan'))}">${icon.pan}<span>${escapeHtml(mediaViewerText('pan'))}</span></button>
+                <button class="button secondary" type="button" data-mv-areas title="${escapeHtml(mediaViewerText('areas'))}">${icon.eye}<span>${escapeHtml(mediaViewerText('areas'))}</span></button>
                 <button class="button ghost" type="button" data-mv-zoom="fit" title="${escapeHtml(mediaViewerText('fit'))}">${icon.imageFit}<span>${escapeHtml(mediaViewerText('fit'))}</span></button>
                 <button class="button ghost" type="button" data-mv-zoom="width" title="${escapeHtml(mediaViewerText('fitWidth'))}">${icon.imageFitWidth}<span>${escapeHtml(mediaViewerText('fitWidth'))}</span></button>
               </div>
@@ -78,7 +78,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
                 <output data-mv-percent>100%</output>
                 <button class="button ghost icon-button" type="button" data-mv-zoom="in" aria-label="${escapeHtml(mediaViewerText('zoomIn'))}" title="${escapeHtml(mediaViewerText('zoomIn'))}">${icon.zoomIn}</button>
               </div>
-              <button class="button secondary" type="button" data-mv-areas title="${escapeHtml(mediaViewerText('areas'))}">${icon.eye}<span>${escapeHtml(mediaViewerText('areas'))}</span></button>
+              <button class="button secondary" type="button" data-mv-pan title="${escapeHtml(mediaViewerText('pan'))}">${icon.pan}<span>${escapeHtml(mediaViewerText('pan'))}</span></button>
             </div>
           </section>
           <aside class="media-viewer-side">
@@ -179,15 +179,35 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         stage.classList.toggle('is-panning', Boolean(session.drag?.kind === 'pan'));
     };
 
-    const textDraft = () => session.textDrafts.has(item().id) ? session.textDrafts.get(item().id) : item().text.read();
-    const textDirty = () => [...session.textDrafts].some(([id, value]) => {
-        const owner = session.items.find(entry => entry.id === id);
-        return owner && value !== owner.text.read();
-    });
+    // The description or transcript saves itself shortly after typing stops, like a note, and
+    // at once when the image, the tab or the window changes.
+    let pendingText = null;
+    let textTimer = null;
+    const flushText = () => {
+        if (!pendingText) return;
+        clearTimeout(textTimer);
+        const { entry, value } = pendingText;
+        pendingText = null;
+        textTimer = null;
+        if (!entry.text.save(value)) { session.status = ''; saveFailed(); }
+        else
+        {
+            session.status = mediaViewerText('saved');
+            if (entry === item() && !session.disposed) refreshOwner();
+            else entry.refreshOwner();
+        }
+        if (!session.disposed) renderFooter();
+    };
+    const queueText = value => {
+        pendingText = { entry: item(), value };
+        session.status = mediaViewerText('saving');
+        renderFooter();
+        clearTimeout(textTimer);
+        textTimer = setTimeout(flushText, 450);
+    };
     const formDirty = () => session.step === 'new' && addPersonHasCoreIdentifyingValue();
     const renderFooter = () => {
-        const dirty = session.textDrafts.has(item().id) && session.textDrafts.get(item().id) !== item().text.read();
-        modal.querySelector('[data-mv-status]').textContent = dirty ? mediaViewerText('unsaved') : session.status;
+        modal.querySelector('[data-mv-status]').textContent = session.status;
         modal.querySelector('[data-mv-caption]').textContent = item().caption() || '';
         renderActions();
     };
@@ -447,16 +467,8 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         panel.innerHTML = `<div class="media-viewer-panel-title media-viewer-text-head"><h3>${escapeHtml(text.label)}</h3><button class="button ghost" type="button" data-mv-copy>${icon.copy}<span>${escapeHtml(mediaViewerText('copy'))}</span></button></div>
             <p class="media-viewer-text-hint">${escapeHtml(text.hint)}</p>
             <label class="sr-only" for="mediaViewerText">${escapeHtml(text.label)}</label>
-            <textarea id="mediaViewerText" class="media-viewer-textarea" data-mv-text data-user-content spellcheck="true"></textarea>
-            <div class="media-viewer-panel-footer"><button class="button secondary" type="button" data-mv-revert>${escapeHtml(mediaViewerText('revert'))}</button><button class="button primary" type="button" data-mv-save-text>${escapeHtml(mediaViewerText('save'))}</button></div>`;
-        panel.querySelector('[data-mv-text]').value = textDraft();
-        syncTextButtons();
-    };
-    const syncTextButtons = () => {
-        const dirty = textDraft() !== item().text.read();
-        panel.querySelector('[data-mv-save-text]')?.toggleAttribute('disabled', !dirty);
-        panel.querySelector('[data-mv-revert]')?.toggleAttribute('disabled', !dirty);
-        renderFooter();
+            <textarea id="mediaViewerText" class="media-viewer-textarea" data-mv-text data-user-content spellcheck="true"></textarea>`;
+        panel.querySelector('[data-mv-text]').value = pendingText?.entry === item() ? pendingText.value : text.read();
     };
 
     const renderPanel = () => {
@@ -627,6 +639,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
 
     const showItem = nextIndex => {
         if (nextIndex < 0 || nextIndex >= session.items.length || flowLocked()) return;
+        flushText();
         session.index = nextIndex;
         finishTagFlow('');
         session.status = '';
@@ -838,6 +851,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         else if ('mvTab' in data && data.mvTab !== session.tab)
         {
             if (session.step === 'who') finishTagFlow('');
+            flushText();
             session.tab = data.mvTab;
             renderPanel();
             focusPanel(session.tab === 'text' ? '[data-mv-text]' : '[data-mv-start-tag]');
@@ -861,22 +875,12 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
             focusPanel(`[data-mv-target="${CSS.escape(data.mvTarget)}"]`);
         }
         else if ('mvLink' in data) commitLink();
-        else if ('mvSaveText' in data)
-        {
-            if (!item().text.save(textDraft())) { saveFailed(); return; }
-            session.textDrafts.delete(item().id);
-            session.status = mediaViewerText('saved');
-            refreshOwner();
-            renderText();
-            renderFooter();
-        }
-        else if ('mvRevert' in data) { session.textDrafts.delete(item().id); session.status = ''; renderText(); }
-        else if ('mvCopy' in data) navigator.clipboard?.writeText(textDraft()).then(() => showToast(mediaViewerText('copied')), () => showToast(mediaViewerText('copyFailed')));
+        else if ('mvCopy' in data) navigator.clipboard?.writeText(panel.querySelector('[data-mv-text]')?.value ?? item().text.read()).then(() => showToast(mediaViewerText('copied')), () => showToast(mediaViewerText('copyFailed')));
     });
     panel.addEventListener('input', event => {
         if (event.target.matches('#mediaViewerSearch')) { session.query = event.target.value; renderCandidates(); }
         if (event.target.matches('#mediaViewerLinkSearch')) { session.link.query = event.target.value; renderLinkTargets(); }
-        if (event.target.matches('[data-mv-text]')) { session.textDrafts.set(item().id, event.target.value); session.status = ''; syncTextButtons(); }
+        if (event.target.matches('[data-mv-text]')) queueText(event.target.value);
         if (session.step === 'new') clearAddPersonFieldError(event.target);
     });
     panel.addEventListener('change', event => {
@@ -948,6 +952,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
 
     session.dispose = () => {
         if (session.disposed) return;
+        flushText();
         session.disposed = true;
         window.removeEventListener('keydown', onKeyDown, true);
         window.removeEventListener('keyup', onKeyUp);
@@ -958,8 +963,9 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         onClose?.();
     };
     modalBackdrop.beforeClose = () => {
-        if (!textDirty() && !formDirty()) return true;
-        openAddPersonDiscardConfirm(null, {}, mediaViewerText(formDirty() ? 'discardPerson' : 'discardText'));
+        flushText();
+        if (!formDirty()) return true;
+        openAddPersonDiscardConfirm(null, {}, mediaViewerText('discardPerson'));
         return false;
     };
     modalBackdrop.onCleanup = () => {

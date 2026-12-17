@@ -200,7 +200,7 @@
     gap: var(--space-2);
 }
 
-.media-viewer-bar [data-mv-areas] {
+.media-viewer-bar [data-mv-pan] {
     justify-self: end;
 }
 
@@ -436,6 +436,11 @@
     padding: var(--space-4);
 }
 
+/* The panel scrolls as a whole; its parts keep their height (the text box alone grows). */
+.media-viewer-panel > * {
+    flex-shrink: 0;
+}
+
 .media-viewer-wide-button {
     width: 100%;
     flex: 0 0 auto;
@@ -639,27 +644,6 @@
     letter-spacing: 0;
 }
 
-.media-viewer-panel-footer {
-    position: sticky;
-    bottom: calc(-1 * var(--space-4));
-    margin: auto calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    border-top: 1px solid var(--border-default);
-    background: var(--surface-inspector);
-}
-
-.media-viewer-panel-footer .button {
-    min-height: 40px;
-    letter-spacing: 0;
-}
-
-.media-viewer-panel-footer .button:disabled {
-    cursor: not-allowed;
-    opacity: .5;
-}
 
 /* Create a person */
 .media-viewer-crop {
@@ -845,8 +829,9 @@
     white-space: nowrap;
 }
 
-.media-viewer-footer .button {
-    min-height: 40px;
+.media-viewer-actions .button:disabled {
+    cursor: not-allowed;
+    opacity: .5;
 }
 
 @media (max-width: 900px) {
