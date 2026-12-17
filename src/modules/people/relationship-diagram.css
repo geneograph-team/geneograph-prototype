@@ -701,7 +701,7 @@
     min-width: 0;
     margin: 0;
     /* Smaller as the page narrows, so it gives way before it meets the people. */
-    font-size: clamp(15px, 1.4cqi, 18px);
+    font-size: clamp(14px, calc(1.6cqi - 4px), 18px);
     font-weight: 700;
     line-height: 1.25;
     overflow-wrap: break-word;
