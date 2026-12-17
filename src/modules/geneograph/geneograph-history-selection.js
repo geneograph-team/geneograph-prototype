@@ -120,40 +120,50 @@ function geneoCompactHistoryEntry({ stack, older, newer })
     if (delta) stack[index] = delta;
 }
 
-// What `older` has that `newer` does not: its other fields, and the objects and lines that
-// differ, with the order of both lists when it changed. Null for review history entries.
+// What `older` has that `newer` does not. A list of records with ids (objects, lines, board
+// people, families) keeps only the records that differ, and its order when that changed;
+// another field is kept only when it differs. Null for review history entries.
 function geneoHistoryDelta(older, newer)
 {
     const before = JSON.parse(older);
     const after = JSON.parse(newer);
-    if (!Array.isArray(before?.nodes) || !Array.isArray(before.connections)
-        || !Array.isArray(after?.nodes) || !Array.isArray(after.connections)) return null;
-    const list = name =>
-    {
-        const kept = new Map(after[name].map(item => [item.id, JSON.stringify(item)]));
-        const changed = {};
-        for (const item of before[name])
-            if (kept.get(item.id) !== JSON.stringify(item)) changed[item.id] = item;
-        const order = before[name].map(item => item.id);
-        const sameOrder = order.length === after[name].length && order.every((id, at) => id === after[name][at].id);
-        return { order: sameOrder ? null : order, changed };
-    };
+    if (!Array.isArray(before?.nodes) || !Array.isArray(after?.nodes)) return null;
+    const keyed = value => Array.isArray(value) && value.every(item => item && typeof item === 'object' && 'id' in item)
+        && new Set(value.map(item => item.id)).size === value.length;
     const fields = {};
-    Object.keys(before).forEach(key => { if (key !== 'nodes' && key !== 'connections') fields[key] = before[key]; });
-    return { geneoHistoryDelta: true, keys: Object.keys(before), fields, nodes: list('nodes'), connections: list('connections') };
+    const lists = {};
+    for (const key of Object.keys(before))
+    {
+        const was = before[key];
+        const now = after[key];
+        if (keyed(was) && keyed(now))
+        {
+            const kept = new Map(now.map(item => [item.id, JSON.stringify(item)]));
+            const changed = {};
+            for (const item of was) if (kept.get(item.id) !== JSON.stringify(item)) changed[item.id] = item;
+            const order = was.map(item => item.id);
+            const sameOrder = order.length === now.length && order.every((id, at) => id === now[at].id);
+            lists[key] = { order: sameOrder ? null : order, changed };
+        }
+        else if (!(key in after) || JSON.stringify(was) !== JSON.stringify(now)) fields[key] = was;
+    }
+    return { geneoHistoryDelta: true, keys: Object.keys(before), fields, lists };
 }
 
 function geneoExpandHistoryEntry(delta, newer)
 {
     const after = JSON.parse(newer);
-    const list = name =>
-    {
-        const { order, changed } = delta[name];
-        const byId = new Map(after[name].map(item => [item.id, item]));
-        return (order || after[name].map(item => item.id)).map(id => changed[id] || byId.get(id));
-    };
     const diagram = {};
-    delta.keys.forEach(key => { diagram[key] = key === 'nodes' || key === 'connections' ? list(key) : delta.fields[key]; });
+    for (const key of delta.keys)
+    {
+        const list = delta.lists[key];
+        if (list)
+        {
+            const byId = new Map(after[key].map(item => [item.id, item]));
+            diagram[key] = (list.order || after[key].map(item => item.id)).map(id => list.changed[id] || byId.get(id));
+        }
+        else diagram[key] = key in delta.fields ? delta.fields[key] : after[key];
+    }
     return JSON.stringify(diagram);
 }
 
