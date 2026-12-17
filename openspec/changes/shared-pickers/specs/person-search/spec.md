@@ -2,11 +2,15 @@
 
 ### Requirement: Linked records first in shared pickers
 
-Every shared linking picker SHALL open with the records already linked, partly linked or already added in a section at the top with a count, then any suggestions, then all records. Section membership SHALL be fixed when the dialog opens and recalculated only when the search or filters change, never when a row is ticked. Linked records filed in another folder or category SHALL still appear in the top-level linked section.
+Every shared linking picker SHALL open with the records already linked, partly linked or already added in a section at the top, then any suggestions, then all records. Section membership SHALL be fixed when the dialog opens and recalculated only when the search or filters change, never when a row is ticked. Linked records filed in another folder or category SHALL still appear in the top-level linked section.
 
 #### Scenario: Open a picker in a large project
 - **WHEN** a user opens Manage people for a record linked to eight people in a project of thousands
-- **THEN** the eight people are listed first under "Linked people · 8" without scrolling or searching
+- **THEN** the eight people are listed first under "Linked people" without scrolling or searching
+
+#### Scenario: Fold the linked section
+- **WHEN** a user clicks the "Linked people" heading
+- **THEN** the linked rows are hidden until the heading is clicked again or the dialog closes, and the heading shows no count
 
 #### Scenario: Untick a linked record
 - **WHEN** a user unticks a person in the linked section

@@ -113,14 +113,14 @@
     "partlyAdded": "Partly added",
     "suggested": "Suggested",
     "linkedHeading": {
-      "people": "Linked people · {{count}}",
-      "photos": "Linked photos · {{count}}",
-      "files": "Linked files · {{count}}",
-      "notes": "Linked notes · {{count}}",
-      "sources": "Linked sources · {{count}}",
-      "places": "Linked places · {{count}}",
-      "albums": "Already in · {{count}}",
-      "collections": "Already in · {{count}}",
+      "people": "Linked people",
+      "photos": "Linked photos",
+      "files": "Linked files",
+      "notes": "Linked notes",
+      "sources": "Linked sources",
+      "places": "Linked places",
+      "albums": "Already in",
+      "collections": "Already in",
       "choice": "Current choice"
     }
   },

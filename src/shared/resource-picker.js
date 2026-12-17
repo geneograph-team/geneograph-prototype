@@ -587,7 +587,11 @@ function openResourcePicker(adapter, options = {})
             }
             const grid = adapter.kind === 'photos' ? 'rp-photo-grid' : '';
             const section = (heading, list, extra = '') => `<section class="rp-group ${extra}" aria-label="${esc(heading)}"><h3 class="rp-view-heading">${esc(heading)}</h3><div class="rp-results ${grid}">${list.map(rowHtml).join('')}</div></section>`;
-            const pinnedHtml = pinned.length ? section(i18nT(`shared:picker.linkedHeading.${choose ? 'choice' : adapter.kind}`, { count: pinned.length }), pinned, 'rp-linked-group') : '';
+            // The linked section folds away with its heading button; it stays folded until the dialog closes.
+            const linkedLabel = i18nT(`shared:picker.linkedHeading.${choose ? 'choice' : adapter.kind}`);
+            const pinnedHtml = pinned.length ? `<section class="rp-group rp-linked-group" aria-label="${esc(linkedLabel)}">
+              <h3 class="rp-view-heading"><button type="button" class="rp-group-toggle" data-rp-action="toggle-linked" aria-expanded="${session.linkedCollapsed ? 'false' : 'true'}">${icon.chevron}<span>${esc(linkedLabel)}</span></button></h3>
+              <div class="rp-results ${grid}"${session.linkedCollapsed ? ' hidden' : ''}>${pinned.map(rowHtml).join('')}</div></section>` : '';
             const suggestedHtml = suggested.length ? section(adapter.suggestedLabel || i18nT('shared:picker.suggested'), suggested) : '';
             const restHeading = (pinned.length || suggested.length) && (items.length || folders.length) && !grouped
                 ? `<h3 class="rp-view-heading">${esc(allScopes[0].label)}</h3>` : '';
@@ -660,6 +664,7 @@ function openResourcePicker(adapter, options = {})
         else if (action === 'filters') openFilters();
         else if (action === 'close-filters') { closeFilters(); root.querySelector('[data-rp-action="filters"]').focus(); }
         else if (['browse', 'selected', 'results'].includes(action)) { closeFilters(); switchView(session.view === action && action !== 'results' ? 'results' : action); }
+        else if (action === 'toggle-linked') { remember(); session.linkedCollapsed = !session.linkedCollapsed; session.render(); root.querySelector('[data-rp-action="toggle-linked"]')?.focus(); }
         else if (action === 'more') { remember(); session.limit += adapter.kind === 'photos' ? 36 : 100; session.render(); }
         else if (action === 'reset-filters')
         {
