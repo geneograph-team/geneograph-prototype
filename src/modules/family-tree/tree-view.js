@@ -100,11 +100,18 @@ function treePersonPickerResults(query)
 {
     const tokens = personSearchTokens(query);
     if (!tokens.length) return treeRecentPeople();
-    return getPeople(currentFamilyTreeProjectId())
-        .filter(person => !person.deleted)
-        .filter(person => personSearchMatches(tokens, personSearchHaystack(person, [connectPersonName(person)])))
-        .sort((a, b) => connectPersonName(a).localeCompare(connectPersonName(b), state.language))
-        .slice(0, 12);
+    // The shared person search (#989): best matches first, then by name.
+    const projectId = currentFamilyTreeProjectId();
+    const collator = new Intl.Collator(state.language, { numeric: true });
+    const matches = [];
+    for (const entry of projectPersonSearch(acquireProjectReadModel(projectId)))
+    {
+        const score = personSearchScore(entry, tokens);
+        if (score) matches.push({ entry, score });
+    }
+    prepareProjectPersonSearch(projectId);
+    return matches.sort((a, b) => b.score - a.score || collator.compare(a.entry.name, b.entry.name))
+        .slice(0, 12).map(match => match.entry.person);
 }
 
 function openTreePersonPicker(anchor)

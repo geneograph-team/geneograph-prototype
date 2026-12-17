@@ -471,7 +471,7 @@ function commitGeneographPersonPossibleMatchDraft(
         || treePerson.projectId
           !== board.projectId
         || treePerson.deleted
-        || !findPersonPossibleMatches(undefined, { fresh: true })
+        || !findPersonPossibleMatches()
             .some(item => item.personId === treePerson.id)
     )
     {

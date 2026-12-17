@@ -174,7 +174,8 @@ function resolveActivityLiveRecord(projectId, targetType, targetId)
     }
     if (targetType === 'person')
     {
-        const person = byProject(sampleData.people);
+        const found = getPerson(targetId);
+        const person = found?.projectId === projectId ? found : null;
         if (!person) return { available: false, name: '' };
         // A provenance-checked sample translation from the shared display owner wins
         // over the legacy whole-label dictionary lookup below.

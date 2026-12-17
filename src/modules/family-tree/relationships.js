@@ -566,12 +566,6 @@ function connectPersonPlaceLine(person)
     return personEventPlaceDisplay(person, 'birth') || personEventPlaceDisplay(person, 'death');
 }
 
-function connectPersonSearchText(person)
-{
-    return personSearchHaystack(person, [connectPersonName(person),
-        connectPersonLifeLine(person), connectPersonPlaceLine(person)]);
-}
-
 function connectPersonExistingRelationships(anchorPersonId)
 {
     const connected = new Map();
@@ -592,11 +586,11 @@ function connectPersonExistingRelationships(anchorPersonId)
     return connected;
 }
 
-function connectPersonCandidateScore(person, anchorPerson, relationshipType, query)
+// searchScore is the shared person search score for the typed words (0 when nothing is typed).
+function connectPersonCandidateScore(person, anchorPerson, relationshipType, searchScore)
 {
-    let score = 0;
+    let score = searchScore ? 80 + searchScore / 10 : 0;
     const type = normalizeConnectRelationshipType(relationshipType);
-    if (query && connectPersonSearchText(person).includes(query)) score += 80;
 
     const anchorSurname = String(anchorPerson?.names?.last || '').toLowerCase();
     const personSurname = String(person?.names?.last || '').toLowerCase();
@@ -638,23 +632,24 @@ function connectPersonCandidates()
     if (!anchor) return [];
 
     const tokens = personSearchTokens(connectPersonModalState.query);
-    const query = tokens.join(' ');
     const relationshipType = connectPersonModalState.relationshipType
         ? normalizeConnectRelationshipType(connectPersonModalState.relationshipType) : '';
     const connected = connectPersonExistingRelationships(anchor.id);
-
-    return getPeople(currentProjectId())
-        .filter(person => person?.id && person.id !== anchor.id)
-        .filter(person => !person.deleted)
-        .filter(person => query || !connected.has(person.id))
-        .filter(person => !tokens.length || personSearchMatches(tokens, connectPersonSearchText(person)))
-        .map(person => ({
-            person,
-            score: connectPersonCandidateScore(person, anchor, relationshipType, query)
-        }))
-        .sort((a, b) => b.score - a.score || connectPersonName(a.person).localeCompare(connectPersonName(b.person)))
-        .slice(0, query ? 12 : relationshipType ? 3 : 12)
-        .map(item => item.person);
+    const projectId = currentProjectId();
+    const collator = new Intl.Collator(state.language, { numeric: true });
+    // Read through the shared person search (#989); typed words match the same text as every people picker.
+    const candidates = [];
+    for (const entry of projectPersonSearch(acquireProjectReadModel(projectId)))
+    {
+        if (entry.person.id === anchor.id || (!tokens.length && connected.has(entry.person.id))) continue;
+        const searchScore = tokens.length ? personSearchScore(entry, tokens) : 0;
+        if (tokens.length && !searchScore) continue;
+        candidates.push({ entry, score: connectPersonCandidateScore(entry.person, anchor, relationshipType, searchScore) });
+    }
+    if (tokens.length) prepareProjectPersonSearch(projectId);
+    return candidates.sort((a, b) => b.score - a.score || collator.compare(a.entry.name, b.entry.name))
+        .slice(0, tokens.length ? 12 : relationshipType ? 3 : 12)
+        .map(item => item.entry.person);
 }
 
 function connectPersonSelectedValidation()

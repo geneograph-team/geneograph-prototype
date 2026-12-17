@@ -19,13 +19,22 @@ const defaultPeopleFilters =
         sourceLinks: 'all'
     });
 
+// People filters read the project's people through the read model (#989).
+function peopleDirectoryPeople(projectId = currentProjectId())
+{
+    return projectPeopleIndex(acquireProjectReadModel(projectId)).eligible;
+}
+
+function peopleDirectoryPerson(personId, projectId = currentProjectId())
+{
+    return projectPeopleIndex(acquireProjectReadModel(projectId)).eligibleById.get(personId) || null;
+}
+
 // Surnames include maiden names, so one choice finds a person by either.
 function peopleSurnameFilterOptions()
 {
     const values = new Map();
-    getPeople(currentProjectId())
-        .filter(person => person && !person.deleted)
-        .forEach(person =>
+    peopleDirectoryPeople().forEach(person =>
         {
             const seen = new Set();
             for (const nameField of ['last', 'maiden'])
@@ -53,9 +62,7 @@ function peopleEventPlaceFilterOptions(eventKey)
     const unknownLabel = peopleText(eventKey === 'death' ? 'filters.unknownDeathPlace' : 'filters.unknownBirthPlace');
     const counts = new Map();
     let unknownCount = 0;
-    getPeople(currentProjectId())
-        .filter(person => person && !person.deleted)
-        .forEach(person =>
+    peopleDirectoryPeople().forEach(person =>
         {
             const placeId = String(person[eventKey]?.placeId || '').trim();
             if (!placeId) unknownCount += 1;
@@ -121,8 +128,7 @@ function peopleRelativesDefaultOption(projectId = currentProjectId())
 function peopleRelativesPersonOptions()
 {
     const projectId = currentProjectId();
-    return [peopleRelativesDefaultOption(projectId), ...getPeople(projectId)
-        .filter(person => person && !person.deleted)
+    return [peopleRelativesDefaultOption(projectId), ...peopleDirectoryPeople(projectId)
         .map(person => ({ value: person.id, label: formatPersonFullName(person) || unknownPersonName(person),
             person, recordKind: 'person', records: [person] }))];
 }
@@ -134,7 +140,7 @@ function peopleRelativesSummary(filters)
     const generations = filters.relativesGenerations === 'all'
         ? '' : ` · ${peopleText('filters.generationsCount', { count: Number(filters.relativesGenerations) })}`;
     const reference = peopleRelativesReferenceId(filters.relativesOf);
-    const person = getPeople(currentProjectId()).find(item => item.id === reference && !item.deleted);
+    const person = peopleDirectoryPerson(reference);
     const name = person ? formatPersonFullName(person) : peopleText('filters.personNotFound');
     const label = reference === peopleReferenceId() ? '' : peopleRelationshipLabel(reference);
     return `${name}${label ? ` (${label})` : ''} · ${relations}${generations}`;
@@ -274,8 +280,7 @@ const peopleFilterSchema =
             // One person, shown as in the Tree settings branch picker.
             renderSelectedIdentity: (value, label) =>
             {
-                const person = getPeople(currentProjectId()).find(item =>
-                    item.id === peopleRelativesReferenceId(value) && !item.deleted);
+                const person = peopleDirectoryPerson(peopleRelativesReferenceId(value));
                 return value === PEOPLE_RELATIVES_DEFAULT && person
                     ? sharedFilterPersonIdentity(person, formatPersonFullName(person), peopleText('filters.defaultTag'))
                     : sharedFilterPersonIdentity(person, label, person && person.id !== peopleReferenceId()

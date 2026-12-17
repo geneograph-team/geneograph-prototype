@@ -36,6 +36,9 @@ const deps = {
         return person?.names?.[fieldPath] || '';
     },
     getPeople: id => people.filter(person => person.projectId === id),
+    acquireProjectReadModel: projectId => ({ read: (key, domains, build) => build(projectId) }), readOnlyProjectMap: map => map,
+    prepareProjectPersonSearch: () => {}, albumPhotoPersonDates: () => '', getPlaceEventDisplay: () => '',
+    i18nT: key => key,
     currentFamilyTreeProjectId: () => 'p1', treeRecentPeople: () => [luna],
     connectPersonName: person => [person.names.first, person.names.middle, person.names.last].filter(Boolean).join(' '),
     peopleFiltersWithDefaults: filters => ({ givenName: '', surnames: [], birthPlaceIds: [], birthYear: {}, deathPlaceIds: [],
@@ -45,6 +48,7 @@ const deps = {
     SHARED_FILTER_UNKNOWN_VALUE: '__unknown__'
 };
 const api = new Function(...Object.keys(deps), read('shared/person-name-helpers.js')
+    + '\n' + slice('shared/project-read-providers.js', 'function projectPeopleIndex(', 'let personSearchBeingPrepared')
     + '\n' + slice('modules/family-tree/tree-view.js', 'function treePersonPickerResults(', 'function openTreePersonPicker(')
     + '\n' + slice('modules/people/directory.js', 'function peopleRecordsMatchingFilters(', 'function peopleFilterResultCount(')
     + '\nreturn { personSearchTokens, personSearchHaystack, personSearchMatches, treePersonPickerResults, peopleRecordsMatchingFilters };')(...Object.values(deps));

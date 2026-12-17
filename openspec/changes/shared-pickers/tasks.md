@@ -11,7 +11,13 @@
 - [x] 2.4 Events: Linked events entry, linked counts and shared frame
 - [x] 2.5 Remove the old dialogs, the unreachable Archive fallback, unused CSS and keys
 
-## 3. Checks
+## 3. Person search (#989)
 
-- [ ] 3.1 `npm test`, literal-key and catalog checks
-- [ ] 3.2 Founder browser QA in English and Russian, light and dark, desktop and phone width (not run)
+- [x] 3.1 Go to person and Add relative read the shared person search
+- [x] 3.2 Possible matches rebuild through the read model after edits
+- [x] 3.3 People filters and activity read people through read-model lookups
+
+## 4. Checks
+
+- [ ] 4.1 `npm test`, literal-key and catalog checks
+- [ ] 4.2 Founder browser QA in English and Russian, light and dark, desktop and phone width (not run)

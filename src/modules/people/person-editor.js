@@ -331,7 +331,7 @@ function commitAddPersonPossibleMatchAction(options = {})
         return;
     }
     if (selectedPerson.projectId !== currentProjectId() || selectedPerson.deleted
-        || !findPersonPossibleMatches(undefined, { fresh: true })
+        || !findPersonPossibleMatches()
             .some(item => item.personId === selectedPerson.id))
     {
         addPersonPossibleMatchState.selectedPersonId = '';

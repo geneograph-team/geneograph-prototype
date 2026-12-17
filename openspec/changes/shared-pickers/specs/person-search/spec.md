@@ -31,3 +31,15 @@ Tagging a person on a single viewable Archive image SHALL keep its own dialog, w
 #### Scenario: Tag a PDF
 - **WHEN** a user tags a person on a PDF file
 - **THEN** the shared people picker opens with the file's linked people first
+
+### Requirement: One person search for Go to person, Add relative and possible matches
+
+Go to person on the Family Tree and choosing an existing person in Add relative SHALL read people through the project's shared person search, matching the same names, dates and places as the people pickers. Go to person SHALL list the best matches first, then by name. Add relative SHALL keep its relationship-aware ranking. The possible-match index of the Add person dialogs SHALL be rebuilt after any edit to people, places or families in the project.
+
+#### Scenario: Rename a person
+- **WHEN** a person is renamed or given a new date and Add person is opened again
+- **THEN** possible matches use the new name or date
+
+#### Scenario: Go to person by place
+- **WHEN** a user types part of a birth or death place in Go to person
+- **THEN** people born or died there are listed, as in the people pickers

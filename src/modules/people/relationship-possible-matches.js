@@ -57,9 +57,6 @@ function newPersonPossibleMatchState(context = null)
     return {
         context,
         selectedPersonId: '',
-        index: null,
-        peopleLength: -1,
-        placesLength: -1,
         refreshTimer: null,
         lastHtml: '',
         livingStatusChosen: false,
@@ -73,41 +70,33 @@ function resetPersonPossibleMatches(context = null)
     addPersonPossibleMatchState = newPersonPossibleMatchState(context);
 }
 
-// Match index for both Add person dialogs. People are found by their saved name
-// and by the name shown in the current language.
+// Match index for both Add person dialogs. People are found by their saved name and by the
+// name shown in the current language. The read model rebuilds it after any edit to people,
+// places or families, so a rename or a new date is matched at once (#989).
 function createPersonMatchIndex(projectId)
 {
-    return PersonMatchEngine.createIndex(
-        getPeople(projectId), sampleData.places, sampleData.families, projectId, {
+    return acquireProjectReadModel(projectId).read('people:match-index', ['people', 'places', 'families'], () =>
+        PersonMatchEngine.createIndex(getPeople(projectId), sampleData.places, sampleData.families, projectId, {
             shownNames: person => Object.fromEntries(['first', 'middle', 'last', 'maiden']
                 .map(segment => [segment, peopleDisplayPersonSegment(person, segment)]))
-        });
+        }), [state.language]);
 }
 
-function personPossibleMatchIndex(fresh = false)
+function personPossibleMatchIndex()
 {
-    const matchState = addPersonPossibleMatchState;
-    if (!matchState.context?.projectId) return null;
-    if (fresh || !matchState.index
-        || matchState.peopleLength !== sampleData.people.length
-        || matchState.placesLength !== sampleData.places.length)
-    {
-        matchState.index = createPersonMatchIndex(matchState.context.projectId);
-        matchState.peopleLength = sampleData.people.length;
-        matchState.placesLength = sampleData.places.length;
-    }
-    return matchState.index;
+    const projectId = addPersonPossibleMatchState.context?.projectId;
+    return projectId ? createPersonMatchIndex(projectId) : null;
 }
 
 // Three possible matches show at first; Show more reveals up to five more.
 const PERSON_POSSIBLE_MATCHES_SHOWN = 3;
 const PERSON_POSSIBLE_MATCHES_MAX = 8;
 
-function findPersonPossibleMatches(draft = collectAddPersonDraftForMatching(), { fresh = false } = {})
+function findPersonPossibleMatches(draft = collectAddPersonDraftForMatching())
 {
     const context = addPersonPossibleMatchState.context;
     if (!context) return [];
-    const index = personPossibleMatchIndex(fresh);
+    const index = personPossibleMatchIndex();
     if (!index) return [];
     return PersonMatchEngine.search(index, draft, {
         excludeIds: [context.anchorPersonId].filter(Boolean),
