@@ -63,15 +63,15 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         <div class="media-viewer-body">
           <nav class="media-viewer-strip" data-mv-strip aria-label="${escapeHtml(mediaViewerText('images'))}"><div data-mv-track></div></nav>
           <section class="media-viewer-view" aria-label="${escapeHtml(mediaViewerText('image'))}">
-            <div class="media-viewer-tools" role="toolbar" aria-label="${escapeHtml(mediaViewerText('imageTools'))}">
-              <button class="button secondary" type="button" data-mv-pan title="${escapeHtml(mediaViewerText('pan'))}">${icon.pan}<span>${escapeHtml(mediaViewerText('pan'))}</span></button>
-              <button class="button secondary" type="button" data-mv-areas title="${escapeHtml(mediaViewerText('areas'))}">${icon.eye}<span>${escapeHtml(mediaViewerText('areas'))}</span></button>
-            </div>
             <div class="media-viewer-stage" data-mv-stage tabindex="-1">
               <div class="media-viewer-plane" data-mv-plane><img alt="" draggable="false"><div class="media-viewer-regions" data-mv-regions></div></div>
               <p class="media-viewer-image-error" data-mv-error role="alert" hidden>${escapeHtml(mediaViewerText('imageError'))}</p>
             </div>
-            <div class="media-viewer-zoom">
+            <div class="media-viewer-bar">
+              <div class="media-viewer-tools" role="toolbar" aria-label="${escapeHtml(mediaViewerText('imageTools'))}">
+              <button class="button secondary" type="button" data-mv-pan title="${escapeHtml(mediaViewerText('pan'))}">${icon.pan}<span>${escapeHtml(mediaViewerText('pan'))}</span></button>
+              <button class="button secondary" type="button" data-mv-areas title="${escapeHtml(mediaViewerText('areas'))}">${icon.eye}<span>${escapeHtml(mediaViewerText('areas'))}</span></button>
+              </div>
               <span class="media-viewer-hint" data-mv-hint aria-live="polite"></span>
               <div class="media-viewer-zoom-tools" role="toolbar" aria-label="${escapeHtml(mediaViewerText('zoom'))}">
               <button class="button ghost icon-button" type="button" data-mv-zoom="out" aria-label="${escapeHtml(mediaViewerText('zoomOut'))}" title="${escapeHtml(mediaViewerText('zoomOut'))}">${icon.zoomOut}</button>

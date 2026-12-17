@@ -165,41 +165,50 @@
     min-width: 0;
     min-height: 0;
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
     background: var(--surface-workspace);
+    container-type: inline-size;
 }
 
-.media-viewer-tools,
-.media-viewer-zoom {
+.media-viewer-bar .button span {
+    white-space: nowrap;
+}
+
+/* A narrow image area keeps the buttons as icons with their names for screen readers. */
+@container (max-width: 680px) {
+    .media-viewer-bar .button span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .media-viewer-bar .button {
+        width: 36px;
+        padding: 0;
+    }
+}
+
+.media-viewer-bar {
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-3);
     padding: var(--space-2) var(--space-3);
-}
-
-.media-viewer-tools {
-    border-bottom: 1px solid var(--border-default);
-}
-
-.media-viewer-zoom {
     border-top: 1px solid var(--border-default);
 }
 
+.media-viewer-tools,
 .media-viewer-zoom-tools {
     flex: 0 0 auto;
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    margin-left: auto;
-}
-
-.media-viewer-tools [data-mv-areas] {
-    margin-left: auto;
 }
 
 .media-viewer-tools .button,
-.media-viewer-zoom .button {
+.media-viewer-bar .button {
     min-height: 36px;
     flex: 0 0 auto;
     white-space: nowrap;
@@ -230,7 +239,7 @@
     white-space: nowrap;
 }
 
-.media-viewer-zoom output {
+.media-viewer-bar output {
     min-width: 48px;
     color: var(--text-secondary);
     font-size: 13px;
@@ -832,7 +841,7 @@
 
     .media-viewer-hint,
     .media-viewer-caption,
-    .media-viewer-zoom .button span {
+    .media-viewer-bar .button span {
         position: absolute;
         width: 1px;
         height: 1px;
