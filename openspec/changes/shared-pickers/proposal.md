@@ -13,7 +13,7 @@ Linking dialogs grew apart: people, events, albums, collections and single-perso
 
 ## Decisions
 
-Founder (17 Dec 2026), after mockups: linked records first in every picker, no New person button, bulk dialogs can remove as well as add, events keep the two-pane layout, image tagging stays. Person search (#989) and inspector rows plus the Family Tree / People split (#990) are separate issues.
+Founder (17 Dec 2026), after mockups: linked records first in every picker, no New person button, bulk dialogs can remove as well as add, events keep the two-pane layout, image tagging stays. Person search (#989) and inspector rows plus the Family Tree / People split (#990) are separate issues, built in this change.
 
 ## Impact
 

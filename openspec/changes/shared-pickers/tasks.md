@@ -17,7 +17,12 @@
 - [x] 3.2 Possible matches rebuild through the read model after edits
 - [x] 3.3 People filters and activity read people through read-model lookups
 
-## 4. Checks
+## 4. Inspector rows and People ownership (#990)
 
-- [ ] 4.1 `npm test`, literal-key and catalog checks
-- [ ] 4.2 Founder browser QA in English and Russian, light and dark, desktop and phone width (not run)
+- [x] 4.1 Shared connected-person and connected-place inspector rows; notes footer beside the notes list
+- [x] 4.2 Person inspector and relationships owned by People; People reaches the tree only through core
+
+## 5. Checks
+
+- [x] 5.1 `npm test`, literal-key and catalog checks
+- [ ] 5.2 Founder browser QA in English and Russian, light and dark, desktop and phone width (not run)
