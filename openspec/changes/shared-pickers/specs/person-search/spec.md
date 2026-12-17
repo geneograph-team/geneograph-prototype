@@ -2,7 +2,7 @@
 
 ### Requirement: Linked records first in shared pickers
 
-Every shared linking picker SHALL open with the records already linked, partly linked or already added in a section at the top, then any suggestions, then all records. A record SHALL join the linked section as soon as it is ticked, and an unticked record SHALL stay there until the dialog closes. Linked records filed in another folder or category SHALL still appear in the top-level linked section.
+Every shared linking picker SHALL open with the records already linked, partly linked or already added in a section at the top, then any suggestions, then all records. A record SHALL move to the linked section as soon as it is ticked and SHALL move back to the list when it is unticked, so each record is listed once. Linked records filed in another folder or category SHALL still appear in the top-level linked section.
 
 #### Scenario: Open a picker in a large project
 - **WHEN** a user opens Manage people for a record linked to eight people in a project of thousands
@@ -14,11 +14,11 @@ Every shared linking picker SHALL open with the records already linked, partly l
 
 #### Scenario: Untick a linked record
 - **WHEN** a user unticks a person in the linked section
-- **THEN** the row stays where it is, unticked, until the dialog is closed
+- **THEN** the person leaves the linked section at once and is listed again with all records
 
 #### Scenario: Tick a record
 - **WHEN** a user ticks a person or an event below the linked section, or in a person's events
-- **THEN** it appears in the linked section (or "Linked events") straight away, before saving, and also keeps its place in the list under the pointer, with focus on the clicked row; ticked rows stay neutral and show the tick, with no green fill and no focus ring after a click
+- **THEN** it moves to the linked section (or also appears under "Linked events") straight away, before saving, and is not listed a second time below; ticked rows stay neutral and show the tick, with no green fill and no focus ring after a click
 
 #### Scenario: Untick a shared event in Linked events
 - **WHEN** an event ticked under two people is unticked in "Linked events"

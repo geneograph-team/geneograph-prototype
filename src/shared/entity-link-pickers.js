@@ -170,9 +170,6 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
     const initiallyLinkedIds = new Set(initiallyLinkedEventIds.filter(id => eventsById.has(id)));
     // Linked to only some of the records being edited.
     const partialIds = new Set(partialEventIds.filter(id => eventsById.has(id) && !initiallyLinkedIds.has(id)));
-    // Linked and newly ticked events. An event stays here after it is unticked, until the dialog closes.
-    const linkedEvents = [...initiallyLinkedIds, ...partialIds].map(id => eventsById.get(id)).sort(byDate);
-
     // Events the user changed. A new link keeps the people it was chosen for;
     // untouched events have no entry, so saving leaves them alone.
     const decisions = new Map();
@@ -182,6 +179,15 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
         if (!decision) return initiallyLinkedIds.has(eventId);
         return decision.linked && (partialIds.has(eventId) || initiallyLinkedIds.has(eventId) || decision.personIds.has(personId));
     };
+    // Linked events holds what is ticked now: an event moves there when ticked and leaves when
+    // unticked, and a partly linked event stays until it is removed from all records.
+    const eventLinkedNow = eventId =>
+    {
+        const decision = decisions.get(eventId);
+        return decision ? decision.linked : initiallyLinkedIds.has(eventId) || partialIds.has(eventId);
+    };
+    const linkedEvents = () => [...new Set([...initiallyLinkedIds, ...partialIds, ...decisions.keys()])]
+        .filter(eventLinkedNow).map(id => eventsById.get(id)).sort(byDate);
     // `whole` is a row of Linked events, which speaks for the event under every person it was ticked for.
     const decideEvent = (eventId, personId, linked, whole = false) =>
     {
@@ -204,11 +210,6 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
             return;
         }
         const personIds = new Set(decisions.get(eventId)?.personIds);
-        if (linked && !linkedEvents.includes(eventsById.get(eventId)))
-        {
-            linkedEvents.push(eventsById.get(eventId));
-            linkedEvents.sort(byDate);
-        }
         if (linked) personIds.add(personId);
         else personIds.delete(personId);
         if (personIds.size) decisions.set(eventId, { linked: true, personIds });
@@ -227,7 +228,7 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
     const eventMatches = (event, personId, query, tokens) => eventSearchText(event, personId).includes(query)
         || eventParticipantPeople(event, personId).some(related => personSearchMatches(tokens, personSearchHaystack(related)));
 
-    const linkedOwnerIds = new Set(linkedEvents.flatMap(event => ownersById.get(event.id)));
+    const linkedOwnerIds = new Set(linkedEvents().flatMap(event => ownersById.get(event.id)));
     const primary = new Set(primaryPersonIds.filter(id => peopleById.has(id)));
     const secondary = new Set(secondaryPersonIds.filter(id => peopleById.has(id)));
     const priority = id => primary.has(id) ? 0 : secondary.has(id) ? 1 : linkedOwnerIds.has(id) ? 2 : 3;
@@ -235,7 +236,7 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
     let query = '';
     // The open view: LINKED for "Linked events", a person id, or '' for none.
     const LINKED = ':linked';
-    let activeId = linkedEvents.length ? LINKED : [...primary, ...secondary, ...linkedOwnerIds][0] || '';
+    let activeId = linkedEvents().length ? LINKED : [...primary, ...secondary, ...linkedOwnerIds][0] || '';
     let mobilePane = activeId ? 'events' : 'people';
 
     const candidatePeople = () =>
@@ -258,8 +259,8 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
     {
         const normalized = normalize(query);
         const tokens = personSearchTokens(query);
-        if (!normalized) return linkedEvents;
-        return linkedEvents.filter(event => ownersById.get(event.id).some(ownerId =>
+        if (!normalized) return linkedEvents();
+        return linkedEvents().filter(event => ownersById.get(event.id).some(ownerId =>
             personSearchMatches(tokens, personSearchText(peopleById.get(ownerId))) || eventMatches(event, ownerId, normalized, tokens)));
     };
     const visibleEventsForPerson = person =>
@@ -284,7 +285,7 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
     {
         const searching = Boolean(normalize(query));
         const linked = visibleLinkedEvents();
-        const linkedEntry = linkedEvents.length && (!searching || linked.length) ? entryHtml({ id: LINKED,
+        const linkedEntry = (linkedEvents().length || activeId === LINKED) && (!searching || linked.length) ? entryHtml({ id: LINKED,
             avatar: `<span class="notes-event-person-avatar notes-event-linked-icon" aria-hidden="true">${icon.link}</span>`,
             name: i18nT('shared:linkModals.linkedEvents'), count: i18nT('shared:linkModals.personEventCount', { count: linked.length }),
             label: i18nT('shared:linkModals.linkedEvents') }) : '';
