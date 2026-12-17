@@ -708,186 +708,16 @@ function archiveFilePersonMeta(
     return archiveText('connections.personProfile');
 }
 
-function renderArchiveFileConnectionRow({
-    file,
-    entityType,
-    record,
-    leadingHtml,
-    readOnly = false
-})
+function renderArchiveFilePeople(file)
 {
-    const config =
-        archiveEntityConfig(
-            entityType
-        );
-
-    if (
-        !config
-        || !record
-    )
-    {
-        return '';
-    }
-
-    const label =
-        config.label(
-            record
-        );
-
-    const meta =
-        entityType === 'person'
-            ? archiveFilePersonMeta(
-                record
-            )
-            : config.meta(
-                record
-            );
-
-    const mainContent = `
-        ${leadingHtml}
-
-        <span
-          class="
-            relation-row-copy
-          ">
-
-          <strong data-user-content>
-            ${escapeHtml(
-                label
-            )}
-          </strong>
-
-          <span>
-            ${escapeHtml(
-                meta
-            )}
-          </span>
-        </span>
-      `;
-
-    return `
-        <div
-          class="
-            relation-row
-          " ${entityType === 'person' && normalizeFaceRegion(file.personRegions?.[record.id]) ? `data-archive-person-region="${escapeHtml(record.id)}"` : ''}>
-
-          ${
-                readOnly
-                    ? `
-                <div
-                  class="
-                    relation-row-main
-                  " ${entityType === 'person' && normalizeFaceRegion(file.personRegions?.[record.id]) ? `tabindex="0" aria-label="${escapeHtml(label)}"` : ''}>
-
-                  ${mainContent}
-                </div>
-              `
-                    : `
-                <button
-                  class="
-                    relation-row-main
-                  "
-                  type="button"
-                  data-archive-open-connection="${escapeHtml(
-                        entityType
-                    )}"
-                  data-archive-connection-id="${escapeHtml(
-                        record.id
-                    )}"
-                  aria-label="${escapeHtml(archiveText('connections.openNamed', { name: label }))}">
-
-                  ${mainContent}
-                </button>
-              `
-            }
-
-          ${
-                readOnly
-                    ? ''
-                    : `
-                <div
-                  class="
-                    relation-actions
-                  ">
-
-                  <button
-                    class="
-                      relation-action-button
-                    "
-                    type="button"
-                    data-archive-unlink-owner-type="file"
-                    data-archive-unlink-owner-id="${escapeHtml(
-                        file.id
-                    )}"
-                    data-archive-unlink-type="${escapeHtml(
-                        entityType
-                    )}"
-                    data-archive-unlink-id="${escapeHtml(
-                        record.id
-                    )}"
-                    aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name: label }))}"
-                    title="${escapeHtml(i18nT('common:links.remove'))}">
-
-                    ${icon.unlink}
-                  </button>
-                </div>
-              `
-            }
-        </div>
-      `;
-}
-
-function renderArchiveFilePeople(
-    file
-)
-{
-    const people =
-        (
-            file.linkedPersonIds
-          || []
-        )
-            .map(id =>
-                getPerson(
-                    id
-                )
-            )
-            .filter(Boolean);
-
-    if (!people.length)
-    {
-        return renderInspectorSectionEmpty(
-            archiveText('fileSections.noPeople')
-        );
-    }
-
-    return `
-        <div
-          class="
-            relationship-list
-          ">
-
-          ${people
-                .map(person =>
-                    renderArchiveFileConnectionRow({
-                        file,
-                        entityType:
-                  'person',
-                        record:
-                  person,
-                        leadingHtml:
-                  renderPersonAvatar(
-                      person,
-                      'small-avatar',
-                      {
-                          element:
-                        'span'
-                      }
-                  )
-                    })
-                )
-                .join('')}
-        </div>
-      `;
+    const people = (file.linkedPersonIds || []).map(id => getPerson(id)).filter(Boolean);
+    if (!people.length) return renderInspectorSectionEmpty(archiveText('fileSections.noPeople'));
+    const unlink = id => `data-archive-unlink-owner-type="file" data-archive-unlink-owner-id="${escapeHtml(file.id)}" data-archive-unlink-type="person" data-archive-unlink-id="${escapeHtml(id)}"`;
+    return `<div class="relationship-list">${people.map(person => renderConnectedPersonRow({ person, meta: archiveFilePersonMeta(person),
+        openAttributes: `data-archive-open-connection="person" data-archive-connection-id="${escapeHtml(person.id)}"`,
+        openLabel: name => archiveText('connections.openNamed', { name }),
+        rowAttributes: normalizeFaceRegion(file.personRegions?.[person.id]) ? `data-archive-person-region="${escapeHtml(person.id)}"` : '',
+        action: name => renderConnectedRemoveButton(unlink(person.id), name, { danger: false }) })).join('')}</div>`;
 }
 
 function renderArchiveFilePlaces(file)
@@ -897,20 +727,12 @@ function renderArchiveFilePlaces(file)
         .filter(place => place && place.projectId === file.projectId);
     if (!places.length)
         return renderInspectorSectionEmpty(archiveText('fileSections.noPlaces'));
-    return `<div class="relationship-list notes-place-list archive-file-place-list">
-      ${places.map(place => {
-        const display = { ...place, name: placeLocalizedDisplayText(place) };
-        const name = placePrimaryName(display) || display.name || archiveText('connections.unnamedPlace');
-        const location = placeSecondaryName(display) || archiveText('connections.noBroaderPlace');
-        return `<div class="relation-row notes-place-item">
-          <button class="relation-row-main notes-place-main" type="button" data-archive-open-connection="place" data-archive-connection-id="${escapeHtml(place.id)}" aria-label="${escapeHtml(archiveText('connections.openPlaceNamed', { name }))}">
-            <span class="notes-place-icon" aria-hidden="true">${icon.mapPin}</span>
-            <span class="notes-place-copy"><strong data-user-content>${escapeHtml(name)}</strong><span class="notes-place-secondary">${escapeHtml(location)}</span></span>
-          </button>
-          <div class="relation-actions"><button class="relation-action-button" type="button" data-archive-unlink-owner-type="file" data-archive-unlink-owner-id="${escapeHtml(file.id)}" data-archive-unlink-type="place" data-archive-unlink-id="${escapeHtml(place.id)}" aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name }))}" title="${escapeHtml(i18nT('common:links.remove'))}">${icon.unlink}</button></div>
-        </div>`;
-      }).join('')}
-    </div>`;
+    const unlink = id => `data-archive-unlink-owner-type="file" data-archive-unlink-owner-id="${escapeHtml(file.id)}" data-archive-unlink-type="place" data-archive-unlink-id="${escapeHtml(id)}"`;
+    return `<div class="relationship-list notes-place-list archive-file-place-list">${places.map(place => renderConnectedPlaceRow({ place,
+        openAttributes: `data-archive-open-connection="place" data-archive-connection-id="${escapeHtml(place.id)}"`,
+        openLabel: name => archiveText('connections.openPlaceNamed', { name }),
+        unnamedLabel: archiveText('connections.unnamedPlace'), noBroaderLabel: archiveText('connections.noBroaderPlace'),
+        action: name => renderConnectedRemoveButton(unlink(place.id), name, { danger: false }) })).join('')}</div>`;
 }
 
 function archiveFileEventRecords(
@@ -1326,29 +1148,6 @@ function renderArchiveSourceConnectionContent(
             )}"
         `;
 
-    const renderRelationRemoveAction =
-        (
-            recordId,
-            label
-        ) => `
-          <div class="relation-actions">
-            <button
-              class="
-                relation-action-button
-                danger
-              "
-              type="button"
-              ${removeAttributes(
-                    recordId
-                )}
-              aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name: label }))}"
-              title="${escapeHtml(i18nT('common:links.remove'))}">
-
-              ${icon.unlink}
-            </button>
-          </div>
-        `;
-
     /*
         Notes uses the shared connected-file
         component for linked Archive files.
@@ -1440,71 +1239,10 @@ function renderArchiveSourceConnectionContent(
       */
     if (entityType === 'person')
     {
-        return `
-          <div
-            class="
-              relationship-list
-              notes-people-list
-            ">
-
-            ${visibleRecords
-                .map(person =>
-                {
-                    const name =
-                        peopleDisplayPersonName(person);
-
-                    const dates =
-                        albumPhotoPersonDates(
-                            person
-                        )
-                  || config.meta(
-                      person
-                  );
-
-                    return `
-                  <div class="relation-row">
-                    <button
-                      class="relation-row-main"
-                      type="button"
-                      ${openAttributes(
-                            person.id
-                        )}
-                      aria-label="${escapeHtml(archiveText('connections.openProfileFor', { name }))}">
-
-                      ${renderPersonAvatar(
-                            person,
-                            'small-avatar',
-                            {
-                                element:
-                            'span'
-                            }
-                        )}
-
-                      <span class="relation-row-copy">
-                        <strong data-user-content>
-                          ${escapeHtml(
-                                name
-                            )}
-                        </strong>
-
-                        <span>
-                          ${escapeHtml(
-                                dates
-                            )}
-                        </span>
-                      </span>
-                    </button>
-
-                    ${renderRelationRemoveAction(
-                        person.id,
-                        name
-                    )}
-                  </div>
-                `;
-                })
-                .join('')}
-          </div>
-        `;
+        return `<div class="relationship-list notes-people-list">${visibleRecords.map(person => renderConnectedPersonRow({ person,
+            meta: albumPhotoPersonDates(person) || config.meta(person), openAttributes: openAttributes(person.id),
+            openLabel: name => archiveText('connections.openProfileFor', { name }),
+            action: name => renderConnectedRemoveButton(removeAttributes(person.id), name) })).join('')}</div>`;
     }
 
     /*
@@ -1590,81 +1328,10 @@ function renderArchiveSourceConnectionContent(
       */
     if (entityType === 'place')
     {
-        return `
-          <div
-            class="
-              relationship-list
-              notes-place-list
-            ">
-
-            ${visibleRecords
-                .map(place =>
-                {
-                    const display = { ...place, name: placeLocalizedDisplayText(place) };
-                    const primaryName =
-                        placePrimaryName(
-                            display
-                        )
-                  || display.name
-                  || archiveText('connections.unnamedPlace');
-
-                    const secondaryName =
-                        placeSecondaryName(
-                            display
-                        )
-                  || archiveText('connections.noBroaderPlace');
-
-                    return `
-                  <div
-                    class="
-                      relation-row
-                      notes-place-item
-                    ">
-
-                    <button
-                      class="
-                        relation-row-main
-                        notes-place-main
-                      "
-                      type="button"
-                      ${openAttributes(
-                            place.id
-                        )}
-                      aria-label="${escapeHtml(archiveText('connections.openPlaceNamed', { name: primaryName }))}">
-
-                      <span
-                        class="notes-place-icon"
-                        aria-hidden="true">
-
-                        ${icon.mapPin}
-                      </span>
-
-                      <span class="notes-place-copy">
-                        <strong data-user-content>
-                          ${escapeHtml(
-                                primaryName
-                            )}
-                        </strong>
-
-                        <span class="notes-place-secondary">
-                          ${escapeHtml(
-                                secondaryName
-                            )}
-                        </span>
-
-                      </span>
-                    </button>
-
-                    ${renderRelationRemoveAction(
-                        place.id,
-                        primaryName
-                    )}
-                  </div>
-                `;
-                })
-                .join('')}
-          </div>
-        `;
+        return `<div class="relationship-list notes-place-list">${visibleRecords.map(place => renderConnectedPlaceRow({ place,
+            openAttributes: openAttributes(place.id), openLabel: name => archiveText('connections.openPlaceNamed', { name }),
+            unnamedLabel: archiveText('connections.unnamedPlace'), noBroaderLabel: archiveText('connections.noBroaderPlace'),
+            action: name => renderConnectedRemoveButton(removeAttributes(place.id), name) })).join('')}</div>`;
     }
 
     /*

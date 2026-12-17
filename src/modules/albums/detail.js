@@ -308,20 +308,11 @@ function renderAlbumsPhotoPeople(photo)
 {
     const people = getPhotoPeople(photo);
     if (!people.length) return renderInspectorSectionEmpty(albumsText('detail.noPeople'));
-    return `<div class="relationship-list">
-          ${people.map(person =>
-          {
-              const name = peopleDisplayPersonName(person);
-              const mainContent = `${renderPersonAvatar(person, 'small-avatar', { element: 'span' })}
-                <span class="relation-row-copy"><strong data-user-content>${escapeHtml(name)}</strong><span>${escapeHtml(albumPhotoPersonDates(person))}</span></span>`;
-              return `<div class="relation-row" data-albums-person-region="${escapeHtml(person.id)}">
-                <button class="relation-row-main" type="button" data-photo-person-open="${escapeHtml(person.id)}"
-                  aria-label="${escapeHtml(albumsText('people.openProfile', { name }))}">${mainContent}</button>
-                <div class="relation-actions"><button class="relation-action-button" type="button" data-albums-photo-person-menu="${escapeHtml(person.id)}"
-                  aria-label="${escapeHtml(albumsText('card.actionsNamed', { name }))}" aria-haspopup="menu">${icon.more}</button></div>
-              </div>`;
-          }).join('')}
-        </div>`;
+    return `<div class="relationship-list">${people.map(person => renderConnectedPersonRow({ person,
+        openAttributes: `data-photo-person-open="${escapeHtml(person.id)}"`, openLabel: name => albumsText('people.openProfile', { name }),
+        rowAttributes: `data-albums-person-region="${escapeHtml(person.id)}"`,
+        action: name => `<button class="relation-action-button" type="button" data-albums-photo-person-menu="${escapeHtml(person.id)}"
+          aria-label="${escapeHtml(albumsText('card.actionsNamed', { name }))}" aria-haspopup="menu">${icon.more}</button>` })).join('')}</div>`;
 }
 
 function renderAlbumsPhotoAlbums(photo)
@@ -342,18 +333,6 @@ function renderAlbumsPhotoAlbums(photo)
                   aria-label="${escapeHtml(albumsText('detail.removeFromNamedAlbum', { name }))}" title="${escapeHtml(albumsText('selection.removeFromAlbum'))}">${icon.close}</button>
               </div>`;
           }).join('')}
-        </div>`;
-}
-
-function renderConnectedNotesFooter({ contextType, contextId, count })
-{
-    if (!contextId || !count) return '';
-    return `<div class="panel-section-footer">
-          <button class="panel-section-view-all" type="button" data-connected-notes-view-all
-            data-notes-context-type="${escapeHtml(contextType)}" data-notes-context-id="${escapeHtml(contextId)}">
-            <span>${escapeHtml(notesText('connected.viewAll', { count }))}</span>
-            <span class="panel-section-view-all-icon" aria-hidden="true">${icon.chevron}</span>
-          </button>
         </div>`;
 }
 

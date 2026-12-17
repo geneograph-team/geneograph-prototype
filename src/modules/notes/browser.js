@@ -903,6 +903,18 @@ function formatConnectedNoteMetadata(
         .join(' · ');
 }
 
+function renderConnectedNotesFooter({ contextType, contextId, count })
+{
+    if (!contextId || !count) return '';
+    return `<div class="panel-section-footer">
+          <button class="panel-section-view-all" type="button" data-connected-notes-view-all
+            data-notes-context-type="${escapeHtml(contextType)}" data-notes-context-id="${escapeHtml(contextId)}">
+            <span>${escapeHtml(notesText('connected.viewAll', { count }))}</span>
+            <span class="panel-section-view-all-icon" aria-hidden="true">${icon.chevron}</span>
+          </button>
+        </div>`;
+}
+
 function renderConnectedNoteList({
     notes = [],
 
@@ -2582,172 +2594,19 @@ function renderNoteLinkedRecordRows(
 {
     if (type === 'person')
     {
-        return `
-          <div
-            class="
-              relationship-list
-              notes-people-list
-            ">
-            ${records
-                .map(person =>
-                {
-                    const name =
-                        peopleDisplayPersonName(person);
-
-                    return `
-                  <div class="relation-row">
-                    <button
-                      class="relation-row-main"
-                      type="button"
-                      data-note-linked-open
-                      data-note-linked-type="person"
-                      data-note-linked-id="${escapeHtml(
-                            person.id
-                        )}"
-                      aria-label="${escapeHtml(notesText('linked.openProfile', { name }))}">
-
-                      ${renderPersonAvatar(
-                            person,
-                            'small-avatar',
-                            {
-                                element: 'span'
-                            }
-                        )}
-
-                      <span class="relation-row-copy">
-                        <strong data-user-content>
-                          ${escapeHtml(
-                                name
-                            )}
-                        </strong>
-
-                        <span>
-                          ${escapeHtml(
-                                albumPhotoPersonDates(
-                                    person
-                                )
-                            )}
-                        </span>
-                      </span>
-                    </button>
-
-                    <div class="relation-actions">
-                      <button
-                        class="
-                          relation-action-button
-                          danger
-                        "
-                        type="button"
-                        data-note-linked-remove
-                        data-note-linked-type="person"
-                        data-note-linked-id="${escapeHtml(
-                            person.id
-                        )}"
-                        aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name }))}"
-                        title="${escapeHtml(i18nT('common:links.remove'))}">
-
-                        ${icon.unlink}
-                      </button>
-                    </div>
-                  </div>
-                `;
-                })
-                .join('')}
-          </div>
-        `;
+        return `<div class="relationship-list notes-people-list">${records.map(person => renderConnectedPersonRow({ person,
+            openAttributes: `data-note-linked-open data-note-linked-type="person" data-note-linked-id="${escapeHtml(person.id)}"`,
+            openLabel: name => notesText('linked.openProfile', { name }),
+            action: name => renderConnectedRemoveButton(`data-note-linked-remove data-note-linked-type="person" data-note-linked-id="${escapeHtml(person.id)}"`, name) })).join('')}</div>`;
     }
 
     if (type === 'place')
     {
-        return `
-          <div
-            class="
-              relationship-list
-              notes-place-list
-            ">
-
-            ${records
-                .map(place =>
-                {
-                    const displayPlace = { ...place, name: placeLocalizedDisplayText(place) };
-
-                    const primaryName =
-                        placePrimaryName(
-                            displayPlace
-                        )
-                  || noteEntityText('place', 'unnamed');
-
-                    const secondaryName =
-                        placeSecondaryName(
-                            displayPlace
-                        );
-
-                    return `
-                  <div
-                    class="
-                      relation-row
-                      notes-place-item
-                    ">
-
-                    <button
-                      class="
-                        relation-row-main
-                        notes-place-main
-                      "
-                      type="button"
-                      data-note-linked-open
-                      data-note-linked-type="place"
-                      data-note-linked-id="${escapeHtml(
-                            place.id
-                        )}"
-                      aria-label="${escapeHtml(notesText('linked.openPlace', { name: primaryName }))}">
-
-                      <span
-                        class="notes-place-icon"
-                        aria-hidden="true">
-
-                        ${icon.mapPin}
-                      </span>
-
-                      <span class="notes-place-copy">
-
-                        <strong data-user-content>
-                          ${escapeHtml(
-                                primaryName
-                            )}
-                        </strong>
-
-                        ${secondaryName
-                            ? `<span class="notes-place-secondary" data-user-content>${escapeHtml(secondaryName)}</span>`
-                            : `<span class="notes-place-secondary">${escapeHtml(notesText('linked.noBroaderPlace'))}</span>`}
-
-                      </span>
-                    </button>
-
-                    <div class="relation-actions">
-                      <button
-                        class="
-                          relation-action-button
-                          danger
-                        "
-                        type="button"
-                        data-note-linked-remove
-                        data-note-linked-type="place"
-                        data-note-linked-id="${escapeHtml(
-                            place.id
-                        )}"
-                        aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name: primaryName }))}"
-                        title="${escapeHtml(i18nT('common:links.remove'))}">
-
-                        ${icon.unlink}
-                      </button>
-                    </div>
-                  </div>
-                `;
-                })
-                .join('')}
-          </div>
-        `;
+        return `<div class="relationship-list notes-place-list">${records.map(place => renderConnectedPlaceRow({ place,
+            openAttributes: `data-note-linked-open data-note-linked-type="place" data-note-linked-id="${escapeHtml(place.id)}"`,
+            openLabel: name => notesText('linked.openPlace', { name }),
+            unnamedLabel: noteEntityText('place', 'unnamed'), noBroaderLabel: notesText('linked.noBroaderPlace'),
+            action: name => renderConnectedRemoveButton(`data-note-linked-remove data-note-linked-type="place" data-note-linked-id="${escapeHtml(place.id)}"`, name) })).join('')}</div>`;
     }
 
     if (

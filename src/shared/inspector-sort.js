@@ -153,6 +153,41 @@ function renderInspectorSectionEmpty(
     return `<div class="inspector-section-empty">${escapeHtml(message)}</div>`;
 }
 
+// Connected-record rows shared by the Archive, Albums and Notes inspectors (#990). Each owner
+// passes its own open attributes and an action(name) that returns its Remove or menu button.
+function renderConnectedRemoveButton(attributes, name, { danger = true } = {})
+{
+    return `<button class="relation-action-button${danger ? ' danger' : ''}" type="button" ${attributes}
+        aria-label="${escapeHtml(i18nT('common:links.removeNamed', { name }))}" title="${escapeHtml(i18nT('common:links.remove'))}">${icon.unlink}</button>`;
+}
+
+function renderConnectedPersonRow({ person, openAttributes, openLabel, meta = albumPhotoPersonDates(person),
+    rowAttributes = '', action = null })
+{
+    const name = peopleDisplayPersonName(person);
+    return `<div class="relation-row"${rowAttributes ? ` ${rowAttributes}` : ''}>
+        <button class="relation-row-main" type="button" ${openAttributes} aria-label="${escapeHtml(openLabel(name))}">
+          ${renderPersonAvatar(person, 'small-avatar', { element: 'span' })}
+          <span class="relation-row-copy"><strong data-user-content>${escapeHtml(name)}</strong><span>${escapeHtml(meta)}</span></span>
+        </button>${action ? `<div class="relation-actions">${action(name)}</div>` : ''}
+      </div>`;
+}
+
+function renderConnectedPlaceRow({ place, openAttributes, openLabel, unnamedLabel, noBroaderLabel, action = null })
+{
+    const display = { ...place, name: placeLocalizedDisplayText(place) };
+    const name = placePrimaryName(display) || display.name || unnamedLabel;
+    const broader = placeSecondaryName(display);
+    return `<div class="relation-row notes-place-item">
+        <button class="relation-row-main notes-place-main" type="button" ${openAttributes} aria-label="${escapeHtml(openLabel(name))}">
+          <span class="notes-place-icon" aria-hidden="true">${icon.mapPin}</span>
+          <span class="notes-place-copy"><strong data-user-content>${escapeHtml(name)}</strong>${broader
+            ? `<span class="notes-place-secondary" data-user-content>${escapeHtml(broader)}</span>`
+            : `<span class="notes-place-secondary">${escapeHtml(noBroaderLabel)}</span>`}</span>
+        </button>${action ? `<div class="relation-actions">${action(name)}</div>` : ''}
+      </div>`;
+}
+
 function renderPersonPanelViewAll({
     resource,
     count,
