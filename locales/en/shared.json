@@ -621,6 +621,8 @@
     "drawArea": "Draw a box around {{name}}'s face on the image.",
     "cancelTagging": "Cancel tagging",
     "cancelCreation": "Cancel creation",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "keepArea": "Keep the area of {{name}}",
+    "discardArea": "Discard the area of {{name}}"
   }
 }

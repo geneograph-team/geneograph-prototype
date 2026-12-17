@@ -159,7 +159,22 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
             const classes = ['media-viewer-region', selected && 'is-selected', editing && 'is-editing', id === session.hotId && 'is-hot',
                 !mediaViewerShowAreas && !selected && id !== session.hotId && 'is-concealed'].filter(Boolean).join(' ');
             return `<span class="${classes}" data-mv-region="${escapeHtml(id)}" style="${regionStyle(region)}" role="button" tabindex="0" aria-pressed="${selected}" aria-label="${editing ? escapeHtml(mediaViewerText('areaOf', { name: personDisplayName(person(id)) })) : name}"><span class="media-viewer-region-name" data-user-content>${name}</span>${editing ? '<span class="media-viewer-region-handle" data-mv-resize aria-hidden="true"></span>' : ''}</span>`;
-        }).join('') + draft;
+        }).join('') + draft + renderAreaActions();
+    };
+    // Keep (✓) and discard (✕) sit beside the area being marked, clear of its name and resize
+    // corner: to its right, or to its left near the right edge. Discard puts back the area the
+    // person had before marking began.
+    const renderAreaActions = () => {
+        const id = session.selectedId;
+        const region = session.editingArea && !session.drag && regionFor(id);
+        if (!region) return '';
+        const name = personDisplayName(person(id));
+        const left = region.x + region.width > .82;
+        const style = `left:${(left ? region.x : region.x + region.width) * 100}%;top:${(region.y + region.height) * 100}%`;
+        return `<span class="media-viewer-area-actions${left ? ' is-left' : ''}" data-mv-area-actions style="${style}">
+            <button type="button" class="media-viewer-area-action is-keep" data-mv-keep-area aria-label="${escapeHtml(mediaViewerText('keepArea', { name }))}" title="${escapeHtml(mediaViewerText('keepArea', { name }))}">${icon.check}</button>
+            <button type="button" class="media-viewer-area-action" data-mv-discard-area aria-label="${escapeHtml(mediaViewerText('discardArea', { name }))}" title="${escapeHtml(mediaViewerText('discardArea', { name }))}">${icon.close}</button>
+          </span>`;
     };
     const regionStyle = region => `left:${region.x * 100}%;top:${region.y * 100}%;width:${region.width * 100}%;height:${region.height * 100}%`;
 
@@ -498,6 +513,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         session.selectedId = id && person(id) ? id : '';
         session.editingArea = Boolean(session.selectedId) && !session.imageError;
         session.editRegion = null;
+        session.areaBefore = session.editingArea ? normalizeFaceRegion(item().region(session.selectedId)) : null;
     };
     // Tags one person on the open image, with the area just drawn when there is one.
     const tagPerson = id => {
@@ -674,6 +690,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
     // Pointer: pan by default; draw only while tagging or editing an area.
     stage.addEventListener('pointerdown', event => {
         if (session.imageError || (event.button !== 0 && event.button !== 1)) return;
+        if (event.target.closest('[data-mv-area-actions]')) return;
         if (event.pointerType === 'touch') session.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
         if (session.pointers.size === 2)
         {
@@ -859,6 +876,17 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
             focusPanel(session.tab === 'text' ? '[data-mv-text]' : '[data-mv-start-tag]');
         }
         else if ('mvStartTag' in data) startTagging();
+        else if ('mvKeepArea' in data) { const id = session.selectedId; markPerson(''); renderPanel(); focusPanel(`[data-mv-person="${CSS.escape(id)}"]`); }
+        else if ('mvDiscardArea' in data)
+        {
+            const id = session.selectedId;
+            if (!item().saveRegion(id, session.areaBefore)) saveFailed();
+            markPerson('');
+            session.tool = 'pan';
+            refreshOwner();
+            renderPanel();
+            focusPanel(`[data-mv-person="${CSS.escape(id)}"]`);
+        }
         else if ('mvDoneArea' in data) { const id = session.selectedId; markPerson(''); renderPanel(); focusPanel(`[data-mv-person="${CSS.escape(id)}"]`); }
         else if ('mvPerson' in data) selectPerson(data.mvPerson);
         else if ('mvMenu' in data) openPersonMenu(data.mvMenu, target);
