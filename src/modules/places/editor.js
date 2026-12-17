@@ -1319,12 +1319,13 @@ function renderPlaceEditorMarkerPreview(draft)
 // Optional pin colour and icon. Native radios keep it keyboard and screen-reader friendly.
 function renderPlaceEditorMarkerSection(draft)
 {
+    // The radio carries the name; the label's title is the tooltip. No text sits in the 36px tile.
     const colorOption = (value, label, swatch) => `<label class="place-editor-marker-swatch" title="${escapeHtml(label)}">
-        <input type="radio" name="placeMarkerColor" value="${value}" ${draft.markerColor === value ? 'checked' : ''}>
-        <span class="sr-only">${escapeHtml(label)}</span>${swatch}</label>`;
+        <input type="radio" name="placeMarkerColor" value="${value}" aria-label="${escapeHtml(label)}" ${draft.markerColor === value ? 'checked' : ''}>
+        ${swatch}</label>`;
     const iconOption = (value, label, glyph) => `<label class="place-editor-marker-icon" title="${escapeHtml(label)}">
-        <input type="radio" name="placeMarkerIcon" value="${value}" ${draft.markerIcon === value ? 'checked' : ''}>
-        <span class="place-editor-marker-icon-glyph" aria-hidden="true">${glyph}</span><span class="sr-only">${escapeHtml(label)}</span></label>`;
+        <input type="radio" name="placeMarkerIcon" value="${value}" aria-label="${escapeHtml(label)}" ${draft.markerIcon === value ? 'checked' : ''}>
+        <span class="place-editor-marker-icon-glyph" aria-hidden="true">${glyph}</span></label>`;
     return `<details class="field full places-editor-disclosure" data-place-marker-details ${draft.disclosures.marker ? 'open' : ''}>
         <summary>
           <span class="places-editor-disclosure-summary-label">${escapeHtml(placesText('editor.marker.title'))}${renderPlaceEditorMarkerPreview(draft)}</span>
