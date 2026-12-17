@@ -183,6 +183,7 @@ async function runTest()
 
     let lastSerializedSvg = '';
     const ctx = vm.createContext({
+        AbortController,
         URL: Object.assign(
             function FakeURL(u)
             {
