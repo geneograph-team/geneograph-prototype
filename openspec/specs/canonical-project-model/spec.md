@@ -64,6 +64,31 @@ Family records SHALL remain distinct even when partners overlap. They SHALL supp
 - **AND** a family with one partner left ends like a removed partnership: it becomes a single-parent family that keeps its children, its own notes, citations and media and a recorded child count, and drops the couple's events, so a later partner or child never inherits them
 - **AND** a family with no partner left is removed, and a one-parent family left without children is removed only when nothing else is recorded in or linked to it
 
+### Requirement: Atomic person merge
+
+Merging two people of one project SHALL keep the chosen record's ID, apply the picked value of each differing field, carry the other facts with their evidence, move family links, and repoint every project reference to the removed person. The complete result SHALL pass detached project validation before any record changes.
+
+#### Scenario: Merge complementary records
+- **WHEN** one person records a value the other does not
+- **THEN** the merged person has that value unless the user picked the empty side
+
+#### Scenario: Same partner in both records
+- **WHEN** both people have a family with the same partner and at most one of the two families has its own content
+- **THEN** one family remains with that content and the children of both
+- **AND** links to the timeline rows of the removed family follow to the remaining one
+
+#### Scenario: Contradicting families
+- **WHEN** the people are partners or parent and child, or the merge would create a parent cycle, contradicting parentage, new extra biological parents, or two authored partnerships with the same partner
+- **THEN** the merge is refused with the reason and nothing changes
+
+#### Scenario: Invalid result
+- **WHEN** the merged project does not pass validation
+- **THEN** no record, link or session state changes
+
+#### Scenario: Review after a merge
+- **WHEN** two people are merged
+- **THEN** review decisions about only one of them follow to the merged person, decisions about the pair end, and findings are evaluated again
+
 ### Requirement: Edit Person keeps recorded facts
 
 Edit Person SHALL show every recorded Baptism and Religion record, including one that holds only notes, sources, media, an address or an imported restriction, and SHALL save recorded values such as "Unknown" or "-" unchanged. Removing a fact card SHALL remove only the record that card showed.

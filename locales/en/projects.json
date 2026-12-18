@@ -560,6 +560,7 @@
       "person": {
         "added": "Person added",
         "updated": "Person updated",
+        "merged": "People merged",
         "deleted": "Person deleted"
       },
       "photo": {

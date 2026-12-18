@@ -1,7 +1,7 @@
 // Session-only, project-scoped Recent activity recorder, daily grouper, and safe action router.
 const PROJECT_ACTIVITY_CATALOG = Object.freeze({
     project: Object.freeze(['created', 'renamed']),
-    person: Object.freeze(['added', 'updated', 'deleted']),
+    person: Object.freeze(['added', 'updated', 'merged', 'deleted']),
     photo: Object.freeze(['added', 'updated', 'linked', 'unlinked', 'deleted']),
     album: Object.freeze(['created', 'renamed', 'deleted']),
     'archive-file': Object.freeze(['added', 'updated', 'linked', 'unlinked', 'deleted']),
