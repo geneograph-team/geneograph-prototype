@@ -556,11 +556,11 @@ function renderPeopleReviewInspector(finding, projectId)
             <div class="app-review-inspector-summary review-notice ${sevClass}">
               <strong>${escapeHtml(formatted.ruleTitle)}</strong>
               <p data-user-content>${escapeHtml(formatted.summary)}</p>
-              <div class="review-actions">
-                ${renderReviewActionMarkup(primaryAction, 'primary small')}
+              <div class="review-actions places-attention-actions">
+                ${renderReviewActionMarkup(primaryAction, 'places-attention-fix')}
               ${isDismissed
-                  ? `<button class="button secondary" type="button" data-review-restore="${escapeHtml(finding.dismissal?.id || finding.id)}">${escapeHtml(peopleText('review.restoreFinding'))}</button>`
-                  : `<button class="button ghost app-review-quiet-button" type="button" data-review-dismiss="${escapeHtml(finding.id)}">${escapeHtml(peopleText('review.dismissFinding'))}</button>`}
+                  ? `<button class="places-attention-dismiss" type="button" data-review-restore="${escapeHtml(finding.dismissal?.id || finding.id)}">${icon.undo}<span>${escapeHtml(peopleText('review.restoreFinding'))}</span></button>`
+                  : `<button class="places-attention-dismiss" type="button" data-review-dismiss="${escapeHtml(finding.id)}">${icon.close}<span>${escapeHtml(peopleText('review.dismissFinding'))}</span></button>`}
               </div>
             </div>
             <div class="app-review-inspector-section">
@@ -642,10 +642,10 @@ function renderReviewFindingRow(item, selectedId, inDismissedGroup = false)
           <span class="app-review-row-evidence" data-user-content>${escapeHtml(formatted.summary)}</span>
         </div>
         <div class="app-review-row-actions">
-          ${primary ? `<span class="people-review-queue-primary">${primary}</span>` : ''}
+          ${primary}
           ${inDismissedGroup
-              ? `<button class="button secondary small" type="button" data-review-restore="${escapeHtml(item.dismissal?.id || item.id)}">${escapeHtml(peopleText('review.restore'))}</button>`
-              : `<button class="button ghost small app-review-quiet-button" type="button" data-review-dismiss="${escapeHtml(item.id)}">${escapeHtml(peopleText('review.dismiss'))}</button>`}
+              ? `<button class="button secondary" type="button" data-review-restore="${escapeHtml(item.dismissal?.id || item.id)}">${escapeHtml(peopleText('review.restore'))}</button>`
+              : `<button class="button ghost app-review-quiet-button" type="button" data-review-dismiss="${escapeHtml(item.id)}">${escapeHtml(peopleText('review.dismiss'))}</button>`}
           ${isSelected ? `<button class="mobile-item-details" type="button" data-mobile-open-details aria-label="${escapeHtml(peopleText('review.details'))}">${icon.info}<span>${escapeHtml(peopleText('review.details'))}</span></button>` : ''}
         </div>
     </div>`;
@@ -657,14 +657,16 @@ function renderReviewRowActionMarkup(item, inDismissedGroup)
     return renderReviewActionMarkup(reviewPrimaryActionForFinding(item));
 }
 
-function renderReviewActionMarkup(action, style = 'secondary small')
+function renderReviewActionMarkup(action, className = 'button secondary')
 {
     if (!action) return '';
-    if (action.kind === 'compare' || action.kind === 'dates')
-        return `<button class="button ${style}" type="button" data-review-compare="${escapeHtml(action.targetId)}">${escapeHtml(action.label)}</button>`;
-    if (action.kind === 'rel')
-        return `<button class="button ${style}" type="button" data-review-manage-rel="${escapeHtml(action.targetId)}">${escapeHtml(action.label)}</button>`;
-    return `<button class="button ${style}" type="button" data-review-edit-person="${escapeHtml(action.targetId)}">${escapeHtml(action.label)}</button>`;
+    const [attribute, iconHtml] = {
+        compare: ['data-review-compare', icon.people],
+        dates: ['data-review-compare', icon.calendar],
+        rel: ['data-review-manage-rel', icon.kinship],
+        edit: ['data-review-edit-person', icon.edit]
+    }[action.kind];
+    return `<button class="${className}" type="button" ${attribute}="${escapeHtml(action.targetId)}">${iconHtml}<span>${escapeHtml(action.label)}</span></button>`;
 }
 
 function computePeopleReviewViewData(projectId)
@@ -827,8 +829,8 @@ function renderPeopleReviewCenter(perfTrace = null)
             ${(snapshot?.counts?.disabledRules || 0) > 0 && !hiddenReviewNotices.has(projectId) ? `<div class="app-review-banner review-notice" role="status">
               <strong>${escapeHtml(peopleText('review.someRulesDisabled'))}</strong>
               <div class="review-actions">
-                <button class="button secondary small" type="button" data-review-open-rules>${escapeHtml(peopleText('review.manageRules'))}</button>
-                <button class="button ghost small app-review-quiet-button" type="button" data-hide-notice>${escapeHtml(peopleText('review.hideNotice'))}</button>
+                <button class="button secondary" type="button" data-review-open-rules>${escapeHtml(peopleText('review.manageRules'))}</button>
+                <button class="button ghost app-review-quiet-button" type="button" data-hide-notice>${escapeHtml(peopleText('review.hideNotice'))}</button>
               </div>
             </div>` : ''}
 

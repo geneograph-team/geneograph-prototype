@@ -357,20 +357,6 @@
     font-size: 13px;
 }
 
-.people-review-shell .button.app-review-quiet-button {
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-    color: var(--text-primary);
-    font-size: 13px;
-    font-weight: 500;
-    padding-inline: var(--space-2);
-}
-
-.people-review-shell .button.app-review-quiet-button:hover {
-    background: color-mix(in srgb, currentColor 9%, transparent);
-}
-
 .review-date {
     display: grid;
     gap: var(--space-2);
@@ -573,6 +559,12 @@
 
 .review-notice.is-contradiction {
     --notice: var(--gg-accent-rose-sepia-accent);
+}
+
+.review-notice.is-contradiction .places-attention-fix {
+    border-color: var(--notice);
+    background: var(--notice);
+    color: var(--gg-accent-rose-sepia-on-accent);
 }
 
 .review-notice strong {
