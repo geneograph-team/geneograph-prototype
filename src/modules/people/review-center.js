@@ -107,11 +107,11 @@ function openReviewRulesModal(projectId = currentProjectId())
                     const checked = !disabled.has(rule.id);
                     const id = `reviewRule-${escapeHtml(rule.id)}`;
                     return `<label class="people-rule-toggle-row">
-                      <input type="checkbox" data-review-rule-toggle="${escapeHtml(rule.id)}" aria-labelledby="${id}" aria-describedby="${id}-description" ${checked ? 'checked' : ''}>
                       <span class="people-rule-copy">
                         <strong id="${id}">${escapeHtml(peopleText(`review.findings.rules.${rule.id}.title`, { defaultValue: rule.title }))}</strong>
                         <span id="${id}-description">${escapeHtml(peopleText(`review.findings.rules.${rule.id}.description`, { defaultValue: rule.description }))}</span>
                       </span>
+                      <input type="checkbox" data-review-rule-toggle="${escapeHtml(rule.id)}" aria-labelledby="${id}" aria-describedby="${id}-description" ${checked ? 'checked' : ''}>
                     </label>`;
                 }).join('')}
               </div>
