@@ -72,7 +72,7 @@ function reviewCenterStatusInfo(snapshot)
     if (snapshot.status === 'error') return { label: peopleText('review.checkFailed'), tone: 'error' };
     if (!snapshot.hasCompletedScan) return { label: peopleText('review.checkingRecords'), tone: 'updating' };
     if (snapshot.status === 'stale' || snapshot.status === 'scanning') return { label: peopleText('review.updatingResults'), tone: 'updating' };
-    return { label: peopleText('review.upToDate'), tone: 'current' };
+    return { label: '', tone: 'current' };
 }
 
 function reviewFindingMatchesQuery(finding, query)
@@ -774,13 +774,15 @@ function renderPeopleReviewCenter(perfTrace = null)
                 </p>
                 ${filteredDismissed.length
                     ? `<div role="list">${filteredDismissed.map(item => renderReviewFindingRow(item, selectedFinding?.id, true)).join('')}</div>`
-                    : `<p class="places-review-group-empty">${escapeHtml(peopleText('review.noDismissedMatch'))}</p>`}
+                    : `<p class="places-review-group-empty">${escapeHtml(peopleText(query ? 'review.noDismissedMatch' : 'review.noDismissed'))}</p>`}
               </div>
             </details>
         `;
     }
 
-    const listBodyHtml = (visibleAll.length ? activeGroupsHtml : renderPeopleReviewZeroState(snapshot, Boolean(query))) + dismissedGroupHtml;
+    const listBodyHtml = (filteredActive.length || (query && filteredDismissed.length)
+        ? activeGroupsHtml
+        : renderPeopleReviewZeroState(snapshot, Boolean(query))) + dismissedGroupHtml;
     const statusInfo = reviewCenterStatusInfo(snapshot);
     const disabledKey = [...getProjectDisabledWarningRules(validProjectById(projectId))].sort().join(',');
     if (hiddenReviewNotices.get(projectId) !== disabledKey) hiddenReviewNotices.delete(projectId);

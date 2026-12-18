@@ -1525,33 +1525,10 @@
     flex: 0 0 auto;
 }
 
-.app-review-summary-meta {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-    color: var(--text-secondary);
-    font-size: 12px;
-}
-
-/* A narrow review toolbar keeps its result count for screen readers only. */
-.app-review-controls.fold-inset .app-review-summary-meta {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
 /* A narrow toolbar band (fold-inset) narrows the pane's side padding with it,
    so its controls stay in line with the content below. */
 .app-review-main:has(> .module-toolbar.fold-inset) .app-review-list-panel {
     margin-inline: var(--space-3);
-}
-
-.app-review-active-filters {
-    margin: 0 var(--space-6) 10px;
 }
 
 .app-review-banner {
@@ -1737,11 +1714,6 @@
     white-space: nowrap;
 }
 
-.app-review-row-role {
-    font-size: 12px;
-    color: var(--text-tertiary);
-}
-
 .app-review-row-evidence {
     font-size: 12px;
     color: var(--text-secondary);
@@ -1876,14 +1848,6 @@
     letter-spacing: 0.03em;
 }
 
-.app-review-inspector-footer {
-    margin-top: auto;
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--border-default);
-    display: flex;
-    justify-content: flex-start;
-}
-
 .app-review-empty-state {
     box-sizing: border-box;
     min-height: 100%;
@@ -1910,10 +1874,6 @@
     .app-review-shell.inspector-collapsed {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: minmax(0, 1fr);
-    }
-
-    .app-review-active-filters {
-        margin-inline: 12px;
     }
 
     .app-review-banner {

@@ -558,6 +558,11 @@
     min-height: calc(100% - 60px);
 }
 
+/* An open Dismissed section keeps its restore actions in view. */
+.people-review-shell .app-review-empty-state:has(+ .app-review-group[open]) {
+    min-height: 0;
+}
+
 .review-notice {
     --notice: var(--gg-status-warning-accent);
     padding: var(--space-4);
