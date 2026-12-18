@@ -2293,7 +2293,8 @@ function geneoReviewWritePatches(board, patches, side, rollback)
         else if (value)
         {
             const existing = collection[index];
-            if (rollback) rollback.push(() => geneoReviewReplaceRecord(existing, patch.before));
+            const previous = rollback ? structuredClone(existing) : null;
+            if (rollback) rollback.push(() => geneoReviewReplaceRecord(existing, previous));
             geneoReviewReplaceRecord(existing, value);
         }
     }
@@ -2307,11 +2308,13 @@ function geneoReviewHistoryCanRestore(entry)
     for (const patch of deleting)
     {
         const allowed = new Set(entry.patches.map(item => `${item.key}:${item.id}`));
-        for (const key of ['people', 'families', 'events', 'archiveFiles', 'sourceLinks', 'media', 'notes', 'places', 'sources', 'board.people', 'board.families', 'board.connections', 'board.nodes'])
+        for (const key of ['people', 'families', 'events', 'archiveFiles', 'sourceLinks', 'media', 'notes', 'places', 'sources',
+            'links', 'reviewDismissals', 'albums', 'placeIssues', 'board.people', 'board.families', 'board.connections', 'board.nodes'])
         {
             for (const record of geneoReviewCollection(key, board) || [])
                 if (!allowed.has(`${key}:${record.id}`) && JSON.stringify(record).includes(JSON.stringify(patch.id))) return false;
         }
+        if (patch.key === 'people' && sampleData.projects?.some(project => project.defaultPersonId === patch.id)) return false;
         if (patch.key === 'people' && sampleData.placeSavedFilters?.some(filter =>
             filter.projectId === board.projectId && filter.filters?.personId === patch.id)) return false;
         if (patch.key === 'people' && sampleData.boards?.some(other => other.id !== board.id && other.diagram?.people.some(person => person.treePersonId === patch.id))) return false;
@@ -2324,7 +2327,16 @@ function geneoReviewRestoreHistory(entry)
 {
     if (!geneoReviewHistoryCanRestore(entry)) return false;
     const board = selectedGeneographBoard();
-    geneoReviewWritePatches(board, entry.patches, entry.side);
+    const rollback = [];
+    try
+    {
+        geneoReviewWritePatches(board, entry.patches, entry.side, rollback);
+    }
+    catch (error)
+    {
+        for (const restore of rollback.reverse()) restore();
+        throw error;
+    }
     touchGeneographBoard(board, geneoReviewMutationDomains(entry.patches));
     return true;
 }

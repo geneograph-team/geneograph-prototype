@@ -33,6 +33,15 @@ Sync SHALL preserve fresh detached review and atomic Apply semantics while allow
 - **WHEN** a same-project Tree person is modified after Sync opens and the user later selects and previews that person
 - **THEN** Sync detects the baseline mismatch, blocks Apply, and preserves existing canonical/board records and undo history.
 
+#### Scenario: Two stickies sync to one note
+- **WHEN** two stickies linked to the same note each send a different field to Notes in one Sync
+- **THEN** the note gets both fields, and links that Sync's own Family Tree changes removed from the note stay removed
+
+#### Scenario: Undo after a linked record is deleted
+- **WHEN** a person, photo, Archive image, Place or note linked from a canvas is deleted
+- **THEN** that canvas's Undo and Redo history is cleared, so no step brings back a link to the deleted record
+- **AND** undoing a Sync that added a person is refused while the project's default person, a link, a review dismissal or any other record still refers to that person, and a failed Undo leaves every record as it was
+
 ### Requirement: Person-first sync review
 
 One Sync dialog SHALL review the people, place cards and note stickies of a canvas against their project records. Its list SHALL group objects as Needs review, Needs a decision, Not linked and In sync, show each object's number of differences, colour place and note icons by type, and offer search and type tabs. The object pane SHALL show Quick sync first, then the object's name and link state, then Details and Family relationships. Opening it from one object SHALL filter the list to that object.

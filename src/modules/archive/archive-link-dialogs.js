@@ -974,6 +974,7 @@ function archiveRetainBoardImages(files)
         node.imageRef = { scope: 'board', id: asset.id };
         board.modifiedAt = new Date().toISOString();
     }
+    if (typeof geneoForgetBoardHistory === 'function') geneoForgetBoardHistory(retained.map(item => item.board));
     return new Set(retained.map(item => item.fileId));
 }
 

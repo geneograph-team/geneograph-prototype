@@ -85,6 +85,7 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
         file.personRegions = Object.fromEntries(Object.entries(file.personRegions).filter(([id]) => !deletedIds.has(id)));
         file.updatedAt = now;
     }
+    const unlinkedBoards = new Set();
     for (const board of sampleData.boards)
     {
         for (const person of board.diagram.people)
@@ -93,8 +94,10 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
             person.treePersonId = null;
             person.syncState = 'local';
             board.modifiedAt = now;
+            unlinkedBoards.add(board);
         }
     }
+    if (typeof geneoForgetBoardHistory === 'function') geneoForgetBoardHistory(unlinkedBoards);
 
     sampleData.people = sampleData.people.filter(person => !deletedIds.has(person.id));
 

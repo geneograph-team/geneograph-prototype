@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const sampleData = { places: [], placeIssues: [] };
+const forgottenBoards = [];
 const state = { albumsFilters: {}, placesFilters: {} };
 const ctx = vm.createContext({
     sampleData, state, currentProjectId: () => 'p1',
@@ -12,7 +13,8 @@ const ctx = vm.createContext({
     rebuildSampleEventsAndPruneSourceLinks: () => [],
     invalidateProjectReadModel() {},
     updatePrototypeSessionUnloadGuard() {},
-    placesMapRuntime: {}, structuredClone, console, i18nT: key => key
+    placesMapRuntime: {}, structuredClone, console, i18nT: key => key,
+    geneoForgetBoardHistory: boards => forgottenBoards.push(...boards)
 });
 for (const file of ['place-record-helpers.js', 'filters.js'])
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/places', file), 'utf8'), ctx, { filename: file });
@@ -136,4 +138,10 @@ assert.equal(sampleData.archiveFiles[0].linkedPlaceIds.length, 0);
 assert.equal(sampleData.notes[0].linkedPlaceIds.length, 0);
 assert.equal(sampleData.sources[0].placeId, null);
 assert.equal(Object.hasOwn(sampleData.sources[0], 'placeText'), false);
+// Deleting a Place the board used clears that board's Undo, which could bring the link back.
+reset();
+forgottenBoards.length = 0;
+sampleData.boards = [{ ...base, diagram: { nodes: [{ type: 'place', placeRef: { scope: 'project', id: 'p', name: 'Town' } }] } }];
+assert.equal(run("deleteSavedPlace('p')"), true);
+assert.deepEqual(forgottenBoards, [sampleData.boards[0]]);
 console.log('Unlinked Places: 21 sole-reference cases, merge/delete, cross-project isolation, deduplication, kept place names on delete and independent missing-coordinate and unlinked review lifecycle passed.');

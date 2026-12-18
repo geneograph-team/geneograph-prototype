@@ -38,6 +38,13 @@ function geneoEnsureHistory()
     if (geneoHistoryRuntime.boardId !== boardId) geneoHistoryRuntime = { boardId, undo: [], redo: [] };
 }
 
+// Earlier Undo steps of these boards could bring back a link to a project record that is gone.
+function geneoForgetBoardHistory(boards)
+{
+    const ids = new Set([...boards].map(board => board?.id).filter(Boolean));
+    if (ids.has(geneoHistoryRuntime.boardId)) geneoHistoryRuntime = { boardId: geneoHistoryRuntime.boardId, undo: [], redo: [] };
+}
+
 function geneoSnapshot()
 {
     if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure) return geneoSnapshotWithDiagnosticsBody();

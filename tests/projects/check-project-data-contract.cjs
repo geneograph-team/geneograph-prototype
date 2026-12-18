@@ -1380,6 +1380,20 @@ sample.placeSavedFilters.push({
 });
 assert.equal(context.geneoReviewHistoryCanRestore(undoPersonCreation), false);
 sample.placeSavedFilters.pop();
+// Undo never removes a person that the project's default, a link or a review dismissal still uses.
+const reviewProject = sample.projects.find(item => item.id === project.id);
+const savedDefaultPerson = reviewProject.defaultPersonId;
+reviewProject.defaultPersonId = reviewedPerson.id;
+assert.equal(context.geneoReviewHistoryCanRestore(undoPersonCreation), false);
+reviewProject.defaultPersonId = savedDefaultPerson;
+for (const key of ['links', 'reviewDismissals'])
+{
+    sample[key] ||= [];
+    sample[key].push({ id: 'sync-undo-' + key, projectId: project.id, personIds: [reviewedPerson.id] });
+    assert.equal(context.geneoReviewHistoryCanRestore(undoPersonCreation), false, key);
+    sample[key].pop();
+}
+assert.equal(context.geneoReviewHistoryCanRestore(undoPersonCreation), true);
 sample.people.pop();
 
 const extraParent = { ...structuredClone(sample.people[0]), id: 'test-additional-parent' };

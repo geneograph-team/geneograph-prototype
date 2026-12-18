@@ -45,9 +45,8 @@ function geneoKeepNoteStickiesOnBoards(noteIds, projectId)
             if (node.type === 'sticky' && ids.has(node.noteRef?.id)) geneoUnlinkStickyNote(node, board);
         board.modifiedAt = new Date().toISOString();
         invalidateGeneographBoardPreview(board.id);
-        // An earlier step would restore the link to a note that is gone.
-        if (geneoHistoryRuntime.boardId === board.id) geneoHistoryRuntime = { boardId: board.id, undo: [], redo: [] };
     }
+    geneoForgetBoardHistory(boards);
     return boards.length;
 }
 

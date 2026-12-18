@@ -40,6 +40,7 @@ function createContext()
     context.selectedGeneographBoard = () => board;
     vm.runInContext(read('shared/rich-text.js'), context);
     vm.runInContext(section(model, 'geneoLinkedNote', 'geneoNodeFieldDisplayValue'), context);
+    vm.runInContext(section(read('modules/geneograph/geneograph-history-selection.js'), 'geneoForgetBoardHistory', 'geneoSnapshot'), context);
     vm.runInContext(read('modules/geneograph/geneograph-note-picker.js'), context);
     vm.runInContext(`const GENEO_BOARD_FILE_FORMAT = 'geneograph-board'; const GENEO_BOARD_FILE_VERSION = 1; const GENEO_BOARD_FILE_MAX_BYTES = 100 * 1024 * 1024;`, context);
     vm.runInContext(section(boardFiles, 'geneoBoardFileError', 'geneoBoardFileErrorToast'), context);

@@ -435,11 +435,13 @@ function deletePhotosPermanently(
             retainedImages.push({ board, node, asset });
         }
     }
+    const unlinkedBoards = new Set();
     for (const { board, node, asset } of retainedImages)
     {
         if (!board.diagram.assets.some(item => item.id === asset.id)) board.diagram.assets.push(asset);
         node.imageRef = { scope: 'board', id: asset.id };
         board.modifiedAt = new Date().toISOString();
+        unlinkedBoards.add(board);
     }
 
     for (const board of sampleData.boards)
@@ -456,8 +458,11 @@ function deletePhotosPermanently(
             }
             changed = true;
         }
-        if (changed) board.modifiedAt = new Date().toISOString();
+        if (!changed) continue;
+        board.modifiedAt = new Date().toISOString();
+        unlinkedBoards.add(board);
     }
+    if (typeof geneoForgetBoardHistory === 'function') geneoForgetBoardHistory(unlinkedBoards);
 
     // A deleted photo stops being any album's cover; the album falls back to automatic.
     new Set(photos.map(photo => photo.projectId))

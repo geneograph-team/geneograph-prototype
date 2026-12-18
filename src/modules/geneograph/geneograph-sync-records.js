@@ -156,6 +156,23 @@ function geneoNoteSyncPatches({ node, record: note }, toProject, toCanvas)
     return patches;
 }
 
+// A later patch for a record already in the plan (another sticky on the same note,
+// or the tree's own changes to it) adds only the fields it changes.
+function geneoMergeStagedPatch(existing, patch)
+{
+    if (!existing.after || !patch.after || !patch.before)
+    {
+        existing.after = patch.after;
+        return;
+    }
+    for (const field of new Set([...Object.keys(patch.before), ...Object.keys(patch.after)]))
+    {
+        if (JSON.stringify(patch.before[field]) === JSON.stringify(patch.after[field])) continue;
+        if (Object.hasOwn(patch.after, field)) existing.after[field] = structuredClone(patch.after[field]);
+        else delete existing.after[field];
+    }
+}
+
 // Adds the patches and operations of the chosen record fields to a review plan.
 function stageGeneoSyncRecordPreview(previewBuild)
 {
@@ -175,7 +192,7 @@ function stageGeneoSyncRecordPreview(previewBuild)
         for (const patch of patches)
         {
             const existing = result.patches.find(other => other.key === patch.key && other.id === patch.id);
-            if (existing) existing.after = patch.after;
+            if (existing) geneoMergeStagedPatch(existing, patch);
             else result.patches.push(patch);
         }
         result.recordWrites.push({ type: item.type, id: item.record.id, fields: chosen('board') });
