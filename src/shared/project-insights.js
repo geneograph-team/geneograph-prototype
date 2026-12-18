@@ -1115,6 +1115,21 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
 
 // ---------- Conservative Bounded Duplicate Candidate Generation & Evaluation ----------
 
+// Places where so many people were born or died, such as a home village,
+// that sharing one does not corroborate a duplicate on its own: at least 1%
+// of the project's people and at least 20 of them.
+function insightsCommonPlaceKeys(peopleById, placesById)
+{
+    const counts = new Map();
+    for (const person of peopleById.values())
+    {
+        const keys = new Set([person.birth, person.death].map(event => insightNormalizedPlaceKey(event, placesById)));
+        for (const key of keys) if (key) counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    const threshold = Math.max(20, peopleById.size * 0.01);
+    return new Set([...counts].filter(([, count]) => count >= threshold).map(([key]) => key));
+}
+
 function evaluateDuplicatePair(projectId, personA, personB, ctx)
 {
     const intA = ctx.intervalsById.get(personA.id) || {};
@@ -1145,6 +1160,9 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
         sharedParent: sharedParentIds.length > 0,
         sharedPartner: sharedPartnerIds.length > 0,
         parentAndChild: ctx.directParentChildPairs.has(pairKeyRaw),
+        leftParents: [...(parentsA || [])].map(id => ctx.peopleById.get(id)).filter(Boolean),
+        rightParents: [...(parentsB || [])].map(id => ctx.peopleById.get(id)).filter(Boolean),
+        commonPlace: event => ctx.commonPlaceKeys.has(insightNormalizedPlaceKey(event, ctx.placesById)),
         leftSets: tokA.sets,
         rightSets: tokB.sets
     });
@@ -1954,7 +1972,8 @@ function stepInsightsJob(job, budgetMs = INSIGHTS_SLICE_BUDGET_MS)
             nameTokensById: job.nameTokensById,
             directParentChildPairs: job.directParentChildPairs,
             partnersByPerson: job.partnersByPerson,
-            parentsByChild: job.parentsByChild
+            parentsByChild: job.parentsByChild,
+            commonPlaceKeys: job.commonPlaceKeys ||= insightsCommonPlaceKeys(job.peopleById, job.placesById)
         };
         const pairs = job.pairs;
         while (job.pairCursor < pairs.length)

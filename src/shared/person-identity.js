@@ -6,6 +6,11 @@ const PersonIdentity = (() =>
 {
     const YEAR_TOLERANCE = 5;
     const TOLERANCE_DAYS = 1826;
+    // The longest life two records of one person can describe, as in the
+    // unusually long lifespan finding.
+    const LIFESPAN_DAYS = 110 * 365.25;
+    // Suffixes that tell a person apart from a namesake relative.
+    const SENIORITY = /^(?:мл|ст|младш\p{L}*|старш\p{L}*|jr|sr|junior|senior|i{1,3}|iv)$/u;
     const PLACEHOLDERS = new Set(['unknown', 'unnamed', 'unknown father', 'unknown mother',
         'неизвестно', 'неизвестный', 'неизвестная']);
     // Grades from strongest to weakest. A later given name is a middle name
@@ -326,27 +331,124 @@ const PersonIdentity = (() =>
         return { score, reasons };
     }
 
+    function knownDays(event)
+    {
+        return event?.state === 'known' ? dateDays(event) : null;
+    }
+
+    // One life cannot hold both records: one died before the other was born,
+    // or the earliest birth and the latest death are over 110 years apart.
+    function lifespanConflict(left, right)
+    {
+        for (const [birthEvent, deathEvent] of [[left.birth, right.death], [right.birth, left.death]])
+        {
+            const birth = knownDays(birthEvent), death = knownDays(deathEvent);
+            if (birth && death && (death.max < birth.min || death.min - birth.max > LIFESPAN_DAYS)) return true;
+        }
+        return false;
+    }
+
+    // Two complete exact birth dates name one birth only when at most one
+    // part differs, which can be a typing slip.
+    function separateBirths(left, right)
+    {
+        const full = event => event?.state === 'known' && dateType(event) === 'Exact date'
+            && event.first?.year && event.first?.month && event.first?.day;
+        if (!full(left) || !full(right) || (left.calendar || 'Gregorian') !== (right.calendar || 'Gregorian')) return false;
+        return ['year', 'month', 'day'].filter(key => left.first[key] !== right.first[key]).length >= 2;
+    }
+
+    function sameDayAndMonth(left, right)
+    {
+        const a = left?.first || {}, b = right?.first || {};
+        return Boolean(a.month && a.day && a.month === b.month && a.day === b.day);
+    }
+
+    // Given names are the first word of each first name, so a patronymic or
+    // middle name kept in the first-name field (Мария Ивановна) is not
+    // compared as part of the given name.
+    function givenNames(sets)
+    {
+        return [...new Set(sets.first.map(value => words(value)[0]).filter(meaningfulName))];
+    }
+
+    function middleNamesAgree(left, right)
+    {
+        const initial = value => nameKey(value).replace(/\.$/, '');
+        return left.some(a => right.some(b =>
+        {
+            const x = initial(a), y = initial(b);
+            if (x.length === 1 || y.length === 1) return x[0] === y[0];
+            return gradeName(x, y) !== 'none';
+        }));
+    }
+
+    function seniority(person)
+    {
+        const key = nameKey(person?.names?.suffix).replace(/[.,]/g, '').trim();
+        return SENIORITY.test(key) ? key : '';
+    }
+
+    // Two people's names that could belong to one person: given names match,
+    // and so do patronymics or middle names and surnames when both have them.
+    function namesCouldMatch(left, right)
+    {
+        const a = nameSets(left), b = nameSets(right);
+        const pairGrade = (x, y) => best(x.map(value => bestGrade(value, y)));
+        if (GRADE[pairGrade(givenNames(a), givenNames(b))] < GRADE.near) return false;
+        if (a.middle.length && b.middle.length && !middleNamesAgree(a.middle, b.middle)) return false;
+        return !a.surname.length || !b.surname.length || GRADE[pairGrade(a.surname, b.surname)] >= GRADE.near;
+    }
+
+    // Both have a recorded father, or both a recorded mother, and no two of
+    // them can be the same person.
+    function differentParents(leftParents, rightParents)
+    {
+        for (const gender of ['male', 'female'])
+        {
+            const role = parents => parents.filter(parent => String(parent?.gender || '').toLowerCase() === gender);
+            const a = role(leftParents), b = role(rightParents);
+            if (a.length && b.length && !a.some(x => b.some(y => x === y || x.id && x.id === y.id || namesCouldMatch(x, y))))
+                return true;
+        }
+        return false;
+    }
+
     // Potential duplicate people in Review Center: two saved records. Given
     // names and surnames must match exactly or nearly (or one record has no
-    // surname, the given name is exact and the births agree), and something
-    // besides the name must corroborate. Returns null for no finding.
+    // surname, the given name is exact and the births agree), patronymics or
+    // middle names must agree when both have them, and something besides the
+    // name must corroborate. Dates that cannot fit one life, two separate
+    // births, different recorded parents or a seniority suffix (Мл., Jr.)
+    // rule a pair out. `commonPlace` tells whether a place is shared by so
+    // many people that it does not corroborate on its own.
     function duplicateVerdict(left, right, { places = new Map(), sharedParent = false, sharedPartner = false,
-        parentAndChild = false, leftSets = nameSets(left), rightSets = nameSets(right) } = {})
+        parentAndChild = false, leftParents = [], rightParents = [], commonPlace = () => false,
+        leftSets = nameSets(left), rightSets = nameSets(right) } = {})
     {
         if (genderConflict(left.gender, right.gender)) return null;
+        if (seniority(left) !== seniority(right)) return null;
         const birth = compareDates(left.birth, right.birth);
         const death = compareDates(left.death, right.death);
         if (birth.grade === 'conflict' || death.grade === 'conflict') return null;
         if (parentAndChild && !agrees(birth.grade)) return null;
+        if (lifespanConflict(left, right) || separateBirths(left.birth, right.birth)) return null;
+        // Children of one parent born years apart are namesake siblings,
+        // unless only the year differs.
+        if (sharedParent && birth.yearGap >= 2 && !agrees(birth.grade) && !sameDayAndMonth(left.birth, right.birth)) return null;
         const pairGrade = (a, b) => best(a.map(value => bestGrade(value, b)));
-        const given = pairGrade(leftSets.first, rightSets.first);
+        const given = pairGrade(givenNames(leftSets), givenNames(rightSets));
         if (GRADE[given] < GRADE.near) return null;
+        if (leftSets.middle.length && rightSets.middle.length && !middleNamesAgree(leftSets.middle, rightSets.middle)) return null;
         const surname = pairGrade(leftSets.surname, rightSets.surname);
         const oneMissingSurname = !leftSets.surname.length || !rightSets.surname.length;
         if (GRADE[surname] < GRADE.near && !(oneMissingSurname && given === 'exact' && agrees(birth.grade))) return null;
+        if (differentParents(leftParents, rightParents)) return null;
 
-        const birthPlace = placesAgree(left.birth, right.birth, places);
-        const deathPlace = !birthPlace && placesAgree(left.death, right.death, places);
+        const placeAgrees = key => placesAgree(left[key], right[key], places)
+            && !commonPlace(left[key]) && !commonPlace(right[key]);
+        const birthPlace = placeAgrees('birth');
+        const deathPlace = !birthPlace && placeAgrees('death');
         const strong = Number(agrees(birth.grade)) + Number(agrees(death.grade)) + Number(sharedParent);
         const supporting = Number(sharedPartner) + Number(birthPlace || deathPlace);
         const exactNames = given === 'exact' && surname === 'exact';

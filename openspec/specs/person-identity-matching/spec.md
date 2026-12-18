@@ -98,7 +98,13 @@ conflict, because living status is often missing or out of date.
 Review Center SHALL report two saved people as potential duplicates only when
 their given names and surnames each match exactly or nearly and something
 besides the name corroborates. A date or gender conflict SHALL exclude the
-pair; a different living status SHALL NOT.
+pair; a different living status SHALL NOT. The given name SHALL be the first
+word of the first-name field, so a patronymic or middle name stored there is
+compared as a patronymic or middle name. A pair SHALL also be excluded when
+both people have a patronymic or middle name and these do not match (an
+initial matches a name with that letter), when their dates cannot fit one
+life, when they were born on two separate days, when they are recorded with
+different parents, or when a seniority suffix tells them apart.
 
 #### Scenario: Corroboration
 - **WHEN** two people's names match
@@ -123,3 +129,42 @@ pair; a different living status SHALL NOT.
 #### Scenario: Same birth date
 - **WHEN** Mary Smith and Mary Smyth were both born on 3 Mar 1850
 - **THEN** Review Center SHALL report them as potential duplicates
+
+#### Scenario: Different given names with one patronymic
+- **WHEN** Мария Ивановна and Дарья Ивановна Мурлыкина, both stored with the
+  patronymic in the first-name field, have the same parents
+- **THEN** Review Center SHALL NOT report them
+
+#### Scenario: Dates that cannot fit one life
+- **WHEN** one person was born in 1881 and the other died in 2020, or one
+  died before the other was born
+- **THEN** Review Center SHALL NOT report them
+
+#### Scenario: Two separate births
+- **WHEN** both people have complete exact birth dates that differ in two or
+  more of day, month and year
+- **THEN** Review Center SHALL NOT report them; a single differing part MAY
+  be a typing slip and SHALL NOT exclude the pair
+
+#### Scenario: Namesake siblings
+- **WHEN** two people share a recorded parent and their birth years are two
+  or more years apart, and their births are not the same day and month
+- **THEN** Review Center SHALL treat them as siblings and SHALL NOT report
+  them
+
+#### Scenario: Different parents
+- **WHEN** both people have a recorded father, or both a recorded mother, and
+  no two of those parents are the same record or have names that could
+  belong to one person
+- **THEN** Review Center SHALL NOT report them
+
+#### Scenario: Common place
+- **WHEN** the only corroboration is a birth or death place shared by at
+  least 1% of the project's people and at least 20 of them
+- **THEN** Review Center SHALL NOT report them
+
+#### Scenario: Seniority suffix
+- **WHEN** the two people have different seniority suffixes (Мл., Ст.,
+  младший, старший, Jr., Sr., Junior, Senior, I to IV), or only one has one
+- **THEN** Review Center SHALL NOT report them; other suffixes SHALL NOT
+  affect the pair
