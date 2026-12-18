@@ -88,9 +88,12 @@ function bindRepeatableFacts(root)
         {
             const entry = remove.closest('[data-repeat-entry]');
             const factId = repeatableFactKind(entry.dataset.repeatTag);
-            entry.remove();
-            updateAddPersonFactSummary();
-            root.querySelector(`[data-add-person-add-fact="${CSS.escape(factId)}"]`)?.focus({ preventScroll: true });
+            confirmRemoveAddPersonFact(factId, () =>
+            {
+                entry.remove();
+                updateAddPersonFactSummary();
+                root.querySelector(`[data-add-person-add-fact="${CSS.escape(factId)}"]`)?.focus({ preventScroll: true });
+            });
         }
         const edit = event.target.closest('[data-person-attribute-edit]');
         if (edit) openTimelinePersonEditor({ kind: 'attribute', personId: edit.dataset.personId, recordId: edit.dataset.personAttributeEdit });

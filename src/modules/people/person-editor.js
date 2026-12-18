@@ -574,14 +574,21 @@ function confirmRemoveAddPersonFact(
         </div>
       `;
 
+    const returnFocus = document.activeElement;
     let backdropDismissBinding = null;
 
     function handleKeydown(event)
     {
         if (event.key === 'Escape')
         {
-            close();
+            cancel();
         }
+    }
+
+    function cancel()
+    {
+        close();
+        returnFocus?.focus?.({ preventScroll: true });
     }
 
     function close()
@@ -607,7 +614,7 @@ function confirmRemoveAddPersonFact(
                 )
             )
             {
-                close();
+                cancel();
                 return;
             }
 
@@ -633,7 +640,7 @@ function confirmRemoveAddPersonFact(
     backdropDismissBinding =
         bindIntentionalBackdropDismiss(
             backdrop,
-            close
+            cancel
         );
 
     backdrop
