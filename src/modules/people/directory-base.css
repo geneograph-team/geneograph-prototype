@@ -401,10 +401,6 @@
     flex: none;
 }
 
-.review-duplicates .modal-footer {
-    justify-content: space-between;
-}
-
 .review-pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -417,13 +413,23 @@
     grid-template-rows: 1fr auto;
     gap: var(--space-2);
     background: var(--surface-card-hover);
-    padding: var(--space-3);
+    padding-block: var(--space-2);
     border-radius: var(--radius-sm);
 }
 
 .review-duplicates .review-profile {
-    padding-block: 6px;
     width: 100%;
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-3);
+}
+
+.review-duplicates .review-profile:hover {
+    background: var(--surface-card-hover);
+}
+
+.review-duplicates .review-profile:focus-visible {
+    outline: var(--control-focus-width) solid var(--control-focus-color);
+    outline-offset: -2px;
 }
 
 .review-person-links {
@@ -432,6 +438,7 @@
     flex-wrap: wrap;
     gap: 4px 14px;
     border-top: 1px solid var(--border-default);
+    margin-inline: var(--space-3);
     padding-top: 6px;
 }
 
@@ -452,30 +459,30 @@
 }
 
 .review-person-links button:last-child {
-    margin-inline-start: auto;
+    margin-inline: auto -6px;
     display: grid;
     padding: 6px;
 }
 
-.review-person-links svg,
-.review-shared svg {
+.review-person-links svg {
     width: 16px;
     height: 16px;
 }
 
 .review-duplicates .modal-body h3 {
     font-size: 16px;
-    margin: 22px 0 0;
-    padding-bottom: 10px;
+    margin: var(--space-6) 0 0;
+    padding-bottom: var(--space-2);
     border-bottom: 1px solid var(--border-default);
 }
 
 .review-fact h4 {
     display: flex;
-    justify-content: space-between;
+    gap: var(--space-3);
     font-size: 13px;
     color: var(--text-secondary);
-    margin: 14px 0 4px;
+    margin: var(--space-4) 0 4px;
+    padding-inline: var(--space-3);
 }
 
 .review-fact h4 span {
@@ -484,48 +491,40 @@
 
 .review-pair > span[data-user-content],
 .review-missing {
-    padding: 8px 10px;
+    padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-sm);
 }
 
 .review-missing {
     color: var(--text-secondary);
     font-style: italic;
+    align-self: center;
 }
 
 .review-pair.differs > span {
     background: color-mix(in srgb, var(--gg-status-warning-accent) 10%, transparent);
 }
 
+.review-profile-meta,
 .review-shared {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    background: color-mix(in srgb, #42bd8b 8%, transparent);
-    border-radius: var(--radius-sm);
-    margin-bottom: 4px;
+    gap: 2px var(--space-3);
 }
 
-.review-shared > span {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    grid-column: 1 / -1;
-    grid-row: 1;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 6px;
+.review-shared {
+    column-gap: 4px;
 }
 
 .review-shared svg {
-    color: #32b77e;
+    width: 14px;
+    height: 14px;
+    flex: none;
+    color: var(--brand-green-500);
 }
 
-.review-relatives,
-.review-shared .review-profile {
-    padding-inline: 10px;
-}
-
-@media (max-width: 580px) {
+@media (max-width: 600px) {
     .review-duplicates .review-profile {
         flex-direction: column;
         align-items: start;
@@ -538,7 +537,7 @@
     }
 
     .review-person-links button:last-child {
-        margin: 0;
+        margin-inline: -6px 0;
     }
 }
 
@@ -628,13 +627,36 @@
     display: grid;
 }
 
+/* The profile button covers the whole card; the actions menu stays above it. */
 .people-review-person-card {
+    position: relative;
     border-top: 1px solid var(--border-default);
-    padding: var(--space-3) 0;
+    margin-inline: calc(-1 * var(--space-2));
+    padding: var(--space-3) var(--space-2);
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     column-gap: var(--space-3);
+}
+
+.people-review-person-card .review-profile::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-sm);
+}
+
+.people-review-person-card:has(.review-profile:hover) {
+    background: var(--table-row-hover);
+}
+
+.people-review-person-card .review-profile:focus-visible {
+    outline: none;
+}
+
+.people-review-person-card .review-profile:focus-visible::after {
+    outline: var(--control-focus-width) solid var(--control-focus-color);
+    outline-offset: -2px;
 }
 
 .people-review-person-card-info {
@@ -654,6 +676,8 @@
 }
 
 .people-review-person-more {
+    position: relative;
+    z-index: 1;
     justify-self: end;
 }
 

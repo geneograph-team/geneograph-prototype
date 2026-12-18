@@ -159,7 +159,7 @@ function reviewPrimaryActionForFinding(finding)
     return null;
 }
 
-function reviewProfileLink(person)
+function reviewProfileLink(person, { shared = false } = {})
 {
     const years = [timelineYearFromValue(person.birth), timelineYearFromValue(person.death)];
     const name = peopleDisplayPersonName(person);
@@ -169,7 +169,10 @@ function reviewProfileLink(person)
         ${renderPersonAvatar(person, 'small-avatar')}
         <span class="people-review-person-card-info">
             <strong data-user-content>${escapeHtml(name)}</strong>
-            ${lifespan ? `<span>${escapeHtml(lifespan)}</span>` : ''}
+            ${lifespan || shared ? `<span class="review-profile-meta">
+                ${lifespan ? `<span>${escapeHtml(lifespan)}</span>` : ''}
+                ${shared ? `<span class="review-shared">${icon.link}${escapeHtml(peopleText('review.sharedRelative'))}</span>` : ''}
+            </span>` : ''}
         </span>
     </button>`;
 }
@@ -212,14 +215,17 @@ function renderReviewRelatives(left, right)
         const rest = [a, b].map(list => list.filter(person => !paired.has(person.id)));
         return `<section class="review-fact">
             <h4>${escapeHtml(peopleText(`relationships.${key}`))}</h4>
-            ${shared.map(person => `<div class="review-pair review-shared">
-                ${reviewProfileLink(person)}
-                <span>${icon.link}${escapeHtml(peopleText('review.sharedRelative'))}</span>
-                ${reviewProfileLink(person)}
+            ${shared.map(person => `<div class="review-pair">
+                ${reviewProfileLink(person, { shared: true }).repeat(2)}
             </div>`).join('')}
-            ${rest.some(list => list.length) ? `<div class="review-pair">
-                ${rest.map(list => `<div class="review-relatives">${list.map(reviewProfileLink).join('')}</div>`).join('')}
-            </div>` : ''}
+            ${Array.from({ length: Math.max(...rest.map(list => list.length)) }, (_, row) => `<div class="review-pair">
+                ${rest.map((list, side) =>
+                {
+                    if (list[row]) return reviewProfileLink(list[row]);
+                    return row || [a, b][side].length ? '<span></span>'
+                        : `<span class="review-missing">${escapeHtml(peopleText('review.notRecorded'))}</span>`;
+                }).join('')}
+            </div>`).join('')}
         </section>`;
     }).join('');
 }
@@ -393,8 +399,8 @@ function openReviewComparison(projectId, finding)
             ${renderDuplicateComparisonCard(finding)}
         </div>
         <div class="modal-footer">
-            <button class="button secondary" type="button" data-distinct>${escapeHtml(peopleText('review.different'))}</button>
             <button class="button secondary" type="button" data-close>${escapeHtml(peopleText('common.close'))}</button>
+            <button class="button primary" type="button" data-distinct>${escapeHtml(peopleText('review.different'))}</button>
         </div>
     </div>`);
     modalBackdrop.querySelectorAll('[data-review-edit-person], [data-review-open-profile], [data-review-show-tree]').forEach(button =>

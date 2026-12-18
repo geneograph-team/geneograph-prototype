@@ -639,7 +639,8 @@ function makePerson(id, overrides = {}, context = null)
     const sameName = { ...left, id: 'other' };
     const familyHtml = context.renderReviewRelatives(
         { parents: [left, right], siblings: [] }, { parents: [sameName, right], siblings: [] });
-    assert.equal((familyHtml.match(/review-shared/g) || []).length, 1);
+    assert.equal((familyHtml.match(/class="review-pair"/g) || []).length, 2, 'Shared and other relatives use the same rows');
+    assert.equal((familyHtml.match(/class="review-shared"/g) || []).length, 2, 'A shared relative is marked on both sides');
     assert.doesNotMatch(familyHtml, /Siblings/);
     context.bindGenealogyDateFields = () => {};
     context.renderGenealogyDateField = id => '<input id="' + id + '">';

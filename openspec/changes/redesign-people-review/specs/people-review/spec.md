@@ -9,6 +9,19 @@ The People queue and inspector SHALL offer contextual correction actions, search
 - **AND** only differing recorded values are highlighted, absent facts are muted and shared relatives are paired by person ID
 - **AND** choosing Different people dismisses the finding reversibly without merging records
 
+#### Scenario: Compare relatives
+- **WHEN** the two people have relatives
+- **THEN** shared and other relatives use the same aligned two-column rows, with shared relatives marked inline on both sides
+- **AND** a person without any relatives of that kind shows Not recorded
+
+#### Scenario: No active findings
+- **WHEN** every finding is dismissed or its rule is off
+- **THEN** the empty message and the Dismissed section with its restore actions are both shown
+
+#### Scenario: Open a linked person
+- **WHEN** the user activates any part of a linked person's card outside its actions menu
+- **THEN** that person's profile opens
+
 #### Scenario: Review parental dates
 - **WHEN** the user chooses Edit dates for a parent and child
 - **THEN** the user can correct the relevant dates together with shared genealogy date controls
