@@ -182,7 +182,7 @@ function renderRelationshipDiagram(line)
         if (step.move === 'sibling')
         {
             // The sibling bar is the connector; its label hangs under the bar's middle.
-            label(text, x(from.column) + width + gapX / 2, y(from.row) - gapY / 2 + 4, 'below');
+            label(text, x(from.column) + width + gapX / 2, y(from.row) - gapY / 2, 'below');
             continue;
         }
         if (from.column === to.column)
@@ -191,7 +191,7 @@ function renderRelationshipDiagram(line)
             const start = to.row > from.row ? y(from.row) : y(from.row) + height;
             const end = to.row > from.row ? y(to.row) + height : y(to.row);
             paths.push(`<path class="relationship-diagram-connector" d="M${centerX} ${start}V${end}"/>`);
-            label(text, centerX + 10, (start + end) / 2, 'beside');
+            label(text, centerX, (start + end) / 2, 'beside');
         }
         else
         {
@@ -199,7 +199,7 @@ function renderRelationshipDiagram(line)
             const start = x(from.column) + width;
             const end = x(to.column);
             paths.push(`<path class="relationship-diagram-connector${step.move === 'step' ? ' is-step' : ''}" d="M${start} ${centerY}H${end}"/>`);
-            label(text, (start + end) / 2, centerY - 6, 'above');
+            label(text, (start + end) / 2, centerY, 'above');
         }
     }
     const last = cards.length - 1;

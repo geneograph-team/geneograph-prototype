@@ -90,8 +90,11 @@
     display: none;
 }
 
-/* Step names sit beside their connector, never on it. */
+/* Step names sit beside their connector, never on it: each is placed on its connector's
+   line and moved off it by half the line's width and a gap that grows with the label, so
+   every placement keeps the same clearance on screen at any zoom. */
 .relationship-diagram-step-label {
+    --relationship-label-offset: calc(max(1.6px, .75px / var(--relationship-zoom, 1)) + .6em);
     padding: 0 .6em;
     border: 1px solid var(--border-default);
     border-radius: .8em;
@@ -108,15 +111,15 @@
 }
 
 .relationship-diagram-step-label.is-beside {
-    transform: translateY(-50%);
+    transform: translate(var(--relationship-label-offset), -50%);
 }
 
 .relationship-diagram-step-label.is-above {
-    transform: translate(-50%, -100%);
+    transform: translate(-50%, calc(-100% - var(--relationship-label-offset)));
 }
 
 .relationship-diagram-step-label.is-below {
-    transform: translateX(-50%);
+    transform: translate(-50%, var(--relationship-label-offset));
 }
 
 .relationship-diagram-labels > .relationship-diagram-caption {
