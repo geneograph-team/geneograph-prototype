@@ -95,7 +95,6 @@ function createInsightsContext()
         boardCollections: [],
         boards: [],
         links: [],
-        publishDrafts: [],
         activity: [],
         notifications: []
     };

@@ -209,7 +209,6 @@ function createActivityTestContext(language = 'en')
         ],
         links: [],
         events: [],
-        publishDrafts: [],
         notifications: [],
         activity: []
     };
@@ -631,7 +630,7 @@ function createActivityTestContext(language = 'en')
             people: [], families: [], places: [], placeSavedFilters: [], placeIssues: [],
             events: [], media: [], albums: [], archiveFolders: [], archiveFiles: [],
             sources: [], sourceLinks: [], noteCollections: [], notes: [],
-            boardCollections: [], boards: [], links: [], publishDrafts: [],
+            boardCollections: [], boards: [], links: [],
             activity: [{ id: 'existing', projectId: 'p1', category: 'person', action: 'added', targetId: 'x', labelSnapshot: 'X', occurredAt: '2026-05-01T00:00:00Z' }],
             notifications: []
         },

@@ -414,12 +414,9 @@ invalidAncillary.placeSavedFilters[0].filters.extra = 'unexpected';
 invalidAncillary.placeIssues.push({ id: 'bad-place-issue', projectId: project.id, placeId: 'place-pawford',
     otherPlaceId: 'place-pawford', type: 'possible_duplicate', status: 'pending', fingerprints: {} });
 invalidAncillary.places[0].marker = { color: '17', icon: 'anchor', extra: true };
-invalidAncillary.publishDrafts[0].details = [false];
-invalidAncillary.publishDrafts[0].legacyScope = 'old scope';
-invalidAncillary.publishDrafts[0].focusPersonId = 'missing-person';
 const ancillaryErrors = context.prepareProjectDraft(project, invalidAncillary).errors;
 for (const field of ['links/bad-link.fromId', 'links/bad-link.toType', 'links/bad-link.label',
-    '.filters.mapped', '.filters.extra', '.details must be an array of text', 'legacyScope', '.focusPersonId references missing',
+    '.filters.mapped', '.filters.extra',
     'bad-place-issue.otherPlaceId', 'bad-place-issue.status', 'bad-place-issue.fingerprints',
     '.marker.extra is unexpected', '.marker.color', '.marker.icon'])
     assert.ok(ancillaryErrors.some(error => error.includes(field)), field);

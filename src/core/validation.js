@@ -17,7 +17,6 @@ const PROJECT_OWNED_COLLECTIONS = Object.freeze([
     'boardCollections',
     'boards',
     'links',
-    'publishDrafts',
     'activity',
     'notifications'
 ]);
@@ -811,20 +810,6 @@ function validateProjectDraftLinksFiltersAndDrafts(validation)
         if (!['all', 'mapped', 'unmapped'].includes(filter.filters.mapped))
             errors.push(owner + '.filters.mapped must be all, mapped or unmapped.');
         if (filter.filters.personId) requireReference(owner, 'filters.personId', 'people', filter.filters.personId);
-    }
-    for (const draft of indexes.get('publishDrafts').values())
-    {
-        const owner = 'publishDrafts/' + draft.id;
-        rejectUnknownFields(owner, draft, ['id', 'projectId', 'focusPersonId', 'title', 'type', 'scope',
-            'updated', 'privacy', 'sources', 'format', 'status', 'preview', 'details']);
-        if (!['report', 'chart', 'export'].includes(draft.type)) errors.push(owner + '.type is unsupported.');
-        if (!['draft', 'exported'].includes(draft.status)) errors.push(owner + '.status is unsupported.');
-        for (const key of ['title', 'preview', 'scope', 'updated', 'privacy', 'sources', 'format'])
-            if (typeof draft[key] !== 'string' || !draft[key].trim()) errors.push(owner + '.' + key + ' must be nonempty text.');
-        if (!Array.isArray(draft.details) || draft.details.some(value => typeof value !== 'string'))
-            errors.push(owner + '.details must be an array of text.');
-        if (draft.focusPersonId != null && draft.focusPersonId !== '')
-            requireReference(owner, 'focusPersonId', 'people', draft.focusPersonId);
     }
 }
 

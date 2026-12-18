@@ -1005,7 +1005,6 @@ function validateSampleSources(sampleCheck)
         'notes',
         'noteCollections',
         'boards',
-        'publishDrafts',
         'notifications',
         'activity'
     ].forEach(seen);
