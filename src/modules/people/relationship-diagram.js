@@ -321,19 +321,38 @@ function renderRelationshipDiagramLineList(lines, selected)
 }
 
 // The line switcher: previous and next, the current line, and the full list in a menu.
-function renderRelationshipDiagramLineBar(lines, selected)
+// The modal's compact form folds All lines into the current line, which opens the menu.
+function renderRelationshipDiagramLineBar(lines, selected, { compact = false } = {})
 {
     if (lines.length < 2) return '';
+    const current = relationshipDiagramText('lineOf', { index: selected + 1, count: lines.length });
+    const step = direction => {
+        const next = direction > 0;
+        return `<button class="relationship-line-switch${next ? ' is-next' : ''}" type="button" data-relationship-line-step="${next ? 1 : -1}"
+          aria-label="${escapeHtml(relationshipDiagramText(next ? 'nextLine' : 'previousLine'))}" ${(next ? selected < lines.length - 1 : selected) ? '' : 'disabled'}>${icon.chevron}</button>`;
+    };
+    const panel = `<div class="relationship-lines-panel" id="relationshipDiagramLines" hidden>${renderRelationshipDiagramLineList(lines, selected)}</div>`;
+    if (compact) return `<div class="relationship-line-bar is-compact">
+        <div class="relationship-line-switcher" role="group" aria-label="${escapeHtml(relationshipDiagramText('lines'))}">
+          ${step(-1)}
+          <button class="relationship-lines-toggle" type="button" data-relationship-lines-toggle aria-expanded="false" aria-controls="relationshipDiagramLines"
+            aria-label="${escapeHtml(`${current}, ${relationshipDiagramText('allLines')}`)}" title="${escapeHtml(relationshipDiagramText('allLines'))}">
+            <span>${escapeHtml(current)}</span>${icon.chevron}
+          </button>
+          ${step(1)}
+        </div>
+        ${panel}
+      </div>`;
     return `<div class="relationship-line-bar">
         <div class="relationship-line-switcher" role="group" aria-label="${escapeHtml(relationshipDiagramText('lines'))}">
-          <button class="relationship-line-switch" type="button" data-relationship-line-step="-1" aria-label="${escapeHtml(relationshipDiagramText('previousLine'))}" ${selected ? '' : 'disabled'}>${icon.chevron}</button>
-          <span aria-live="polite">${escapeHtml(relationshipDiagramText('lineOf', { index: selected + 1, count: lines.length }))}</span>
-          <button class="relationship-line-switch is-next" type="button" data-relationship-line-step="1" aria-label="${escapeHtml(relationshipDiagramText('nextLine'))}" ${selected < lines.length - 1 ? '' : 'disabled'}>${icon.chevron}</button>
+          ${step(-1)}
+          <span aria-live="polite">${escapeHtml(current)}</span>
+          ${step(1)}
         </div>
         <button class="button secondary relationship-lines-toggle" type="button" data-relationship-lines-toggle aria-expanded="false" aria-controls="relationshipDiagramLines">
           <span>${escapeHtml(relationshipDiagramText('allLines'))}</span>${icon.chevron}
         </button>
-        <div class="relationship-lines-panel" id="relationshipDiagramLines" hidden>${renderRelationshipDiagramLineList(lines, selected)}</div>
+        ${panel}
       </div>`;
 }
 
@@ -405,18 +424,23 @@ function openRelationshipDiagramModal(fromId, toId, { line = 0, focus = '' } = {
     // The selected line's relationship, so the label always matches the diagram.
     const descriptor = lines[selected]?.descriptor || closest;
     const label = descriptor ? formatKinshipLabel(descriptor) : relationshipDiagramText('notRelatedShort');
+    // One row: the two people, then the line switcher, Open in Relationships and Close.
+    // The controls take a second row only when the people leave them no room.
+    const openLabel = relationshipDiagramText('openInView');
     openModal(`<div class="modal relationship-diagram-modal" role="dialog" aria-modal="true" aria-labelledby="relationshipDiagramTitle">
         <div class="modal-header relationship-modal-header">
-            <h2 id="relationshipDiagramTitle" class="relationship-modal-title">${escapeHtml(relationshipDiagramText('title'))}</h2>
+          <h2 id="relationshipDiagramTitle" class="relationship-modal-title">${escapeHtml(relationshipDiagramText('title'))}</h2>
+          <div class="relationship-modal-bar">
             <div class="relationship-modal-people">
               ${renderRelationshipDiagramIdentity(from, fromIsDefault ? peopleText('relationships.kinship.defaultPerson') : '', fromIsDefault)}
               <button class="relationship-swap" type="button" data-relationship-swap aria-label="${escapeHtml(relationshipDiagramText('swap'))}" title="${escapeHtml(relationshipDiagramText('swap'))}">${icon.swap}</button>
               ${renderRelationshipDiagramIdentity(to, label, false)}
-              ${renderRelationshipDiagramLineBar(lines, selected)}
             </div>
-            <button class="button secondary relationship-open-view" type="button" data-relationship-open-view>
-              ${icon.route}<span>${escapeHtml(relationshipDiagramText('openInView'))}</span>
-            </button>
+            <div class="relationship-modal-tools">
+              ${renderRelationshipDiagramLineBar(lines, selected, { compact: true })}
+              <button class="relationship-open-view" type="button" data-relationship-open-view aria-label="${escapeHtml(openLabel)}" title="${escapeHtml(openLabel)}">${icon.route}</button>
+            </div>
+          </div>
           <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
         </div>
         <div class="modal-body relationship-modal-body">

@@ -85,6 +85,11 @@ The People and Family Tree sidebar person cards and the People profile header SH
 - **WHEN** the user clicks "Father" under a person's name
 - **THEN** a modal shows the diagram from the default person to that person, and Open in Relationships shows the same pair and line in People
 
+#### Scenario: Diagram modal header
+- **WHEN** the diagram modal opens
+- **THEN** one row shows both people with the swap between them, then any line switcher, an Open in Relationships icon button named by its tooltip and accessible label, and Close
+- **AND** the controls move to a second row only when the people leave them no room, and nothing overlaps or scrolls sideways at any width
+
 ### Requirement: Relationship diagram
 
 A relationship line SHALL be drawn with the Family Tree's cards, canvas and connectors in its neutral color, no arrows: a blood stretch climbs to the shared parents, shown as a couple above a sibling bar, and descends; partner, step and guardian links run across. A label beside each connector SHALL name who the next person is to the one before, and each arch of a longer line SHALL be captioned. A narrow container SHALL show a vertical chain. Clicking a card SHALL open that person's profile.
@@ -139,7 +144,8 @@ When two people are related more than once, every line SHALL be offered, at most
 #### Scenario: Choosing a line
 - **WHEN** a modal has several lines
 - **THEN** a "Line 1 of N" switcher beside the two people steps through them, and All lines opens a menu listing each with its route or shared ancestors
-- **AND** the switcher and All lines sit side by side at the same width and height
+- **AND** in the Relationships view the switcher and All lines sit side by side at the same width and height
+- **AND** in the modal the current line itself opens All lines, between the previous and next arrows
 
 #### Scenario: The label follows the line
 - **WHEN** the user moves from "Spouse" to the "First cousin" line by Next or from All lines

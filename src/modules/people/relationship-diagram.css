@@ -480,49 +480,131 @@
     overflow: hidden;
 }
 
+/* One row: the people on the left, then the line switcher, Open in Relationships and
+   Close. The tools wrap below the people only when both cannot fit, and each name wraps
+   only when it cannot fit a row of its own. */
 .relationship-modal-header {
     flex: none;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    display: flex;
     align-items: center;
-    gap: var(--space-3) var(--space-4);
-    padding: var(--space-4) var(--space-6);
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4) var(--space-3) var(--space-6);
 }
 
+/* Named for screen readers; the people and their relationship say it on screen. */
 .relationship-diagram-modal .relationship-modal-title {
-    grid-column: 1 / 3;
+    position: absolute;
+    width: 1px;
+    height: 1px;
     margin: 0;
-    color: var(--text-tertiary);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .relationship-modal-header > .close-button {
-    grid-column: 3;
-    grid-row: 1 / 3;
-    align-self: start;
+    flex: none;
+    align-self: flex-start;
 }
 
-.relationship-modal-people {
+.relationship-modal-bar {
+    flex: 1;
     min-width: 0;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: var(--space-3) var(--space-4);
+    gap: var(--space-2) var(--space-4);
 }
 
-/* Beside the people, centered on them; its text wraps only when the header is narrow. */
+.relationship-modal-people {
+    flex: 0 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+}
+
+.relationship-modal-people .relationship-swap {
+    width: 32px;
+    height: 32px;
+}
+
+.relationship-modal-people .relationship-swap svg {
+    width: 16px;
+    height: 16px;
+}
+
+.relationship-modal-people .relationship-identity-copy strong {
+    line-height: 1.3;
+}
+
+.relationship-modal-tools {
+    flex: none;
+    margin-inline-start: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+/* The compact switcher: previous, the current line that opens All lines, and next. */
+.relationship-line-bar.is-compact {
+    display: block;
+}
+
+.relationship-line-bar.is-compact .relationship-line-switcher {
+    min-height: 36px;
+    padding: 1px;
+}
+
+.relationship-line-bar.is-compact .relationship-line-switch {
+    width: 32px;
+    height: 32px;
+}
+
+.relationship-line-bar.is-compact .relationship-lines-toggle {
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 var(--space-2);
+    border: 0;
+    border-inline: 1px solid var(--border-default);
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.relationship-line-bar.is-compact .relationship-lines-toggle:hover {
+    background: var(--surface-hover);
+}
+
+.relationship-line-bar.is-compact .relationship-lines-toggle svg {
+    width: 14px;
+    height: 14px;
+    color: var(--text-secondary);
+}
+
 .relationship-open-view {
-    max-width: 240px;
-    white-space: normal;
-    text-align: left;
-    line-height: 1.25;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    background: var(--surface-card);
+    color: var(--text-secondary);
+}
+
+.relationship-open-view:hover {
+    background: var(--surface-hover);
+    color: var(--text-primary);
 }
 
 .relationship-open-view svg {
-    flex: none;
     width: 18px;
     height: 18px;
 }
@@ -787,26 +869,7 @@
     }
 
     .relationship-modal-header {
-        grid-template-columns: minmax(0, 1fr) auto;
-        padding-inline: var(--space-4);
-    }
-
-    .relationship-diagram-modal .relationship-modal-title {
-        grid-column: 1;
-    }
-
-    .relationship-modal-header > .close-button {
-        grid-column: 2;
-        grid-row: 1;
-    }
-
-    .relationship-modal-people,
-    .relationship-open-view {
-        grid-column: 1 / -1;
-    }
-
-    .relationship-open-view {
-        justify-self: start;
+        padding-inline-start: var(--space-4);
     }
 }
 
