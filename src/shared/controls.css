@@ -536,12 +536,12 @@
 }
 
 /* Reusable checkbox accent and keyboard focus; each view owns dimensions. */
-:is(.checkbox-row, .people-columns-option, .notes-checklist-row) input[type="checkbox"],
+:is(.checkbox-row, .people-columns-option, .people-rule-toggle-row, .notes-checklist-row) input[type="checkbox"],
 :is(.albums-select-checkbox, .people-select-checkbox) {
     accent-color: var(--brand-green-500);
 }
 
-:is(.checkbox-row, .people-columns-option, .notes-checklist-row) input[type="checkbox"]:focus-visible,
+:is(.checkbox-row, .people-columns-option, .people-rule-toggle-row, .notes-checklist-row) input[type="checkbox"]:focus-visible,
 :is(.albums-select-checkbox, .people-select-checkbox):focus-visible {
     outline: var(--control-focus-width) solid var(--control-focus-color);
     outline-offset: 2px;
@@ -1582,11 +1582,11 @@
     list-style: none;
 }
 
-.app-review-group > summary::-webkit-details-marker {
+:is(.app-review-group, .people-rules-disclosure) > summary::-webkit-details-marker {
     display: none;
 }
 
-.app-review-group > summary::before {
+:is(.app-review-group, .people-rules-disclosure) > summary::before {
     content: '▸';
     flex: 0 0 auto;
     color: var(--text-secondary);
@@ -1594,7 +1594,7 @@
     line-height: 1;
 }
 
-.app-review-group[open] > summary::before {
+:is(.app-review-group, .people-rules-disclosure)[open] > summary::before {
     transform: rotate(90deg);
 }
 
@@ -1602,7 +1602,7 @@
     background: var(--table-row-hover);
 }
 
-.app-review-group > summary:focus-visible {
+:is(.app-review-group, .people-rules-disclosure) > summary:focus-visible {
     outline: 2px solid var(--brand-green-300);
     outline-offset: -3px;
 }

@@ -99,26 +99,27 @@ function openReviewRulesModal(projectId = currentProjectId())
             <button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button>
           </div>
           <div class="modal-body">
-            <div class="people-rules-section">
-              <h3>${escapeHtml(peopleText('review.warningsToggleable'))}</h3>
+            <section class="people-rules-section" aria-labelledby="reviewRulesWarnings">
+              <h3 id="reviewRulesWarnings">${escapeHtml(peopleText('review.warningsToggleable'))}</h3>
               <div class="people-rules-list">
                 ${warningRules.map(rule =>
                 {
                     const checked = !disabled.has(rule.id);
+                    const id = `reviewRule-${escapeHtml(rule.id)}`;
                     return `<label class="people-rule-toggle-row">
-                      <span class="people-rule-toggle-copy">
-                        <strong>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.title`, { defaultValue: rule.title }))}</strong>
-                        <span>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.description`, { defaultValue: rule.description }))}</span>
+                      <input type="checkbox" data-review-rule-toggle="${escapeHtml(rule.id)}" aria-labelledby="${id}" aria-describedby="${id}-description" ${checked ? 'checked' : ''}>
+                      <span class="people-rule-copy">
+                        <strong id="${id}">${escapeHtml(peopleText(`review.findings.rules.${rule.id}.title`, { defaultValue: rule.title }))}</strong>
+                        <span id="${id}-description">${escapeHtml(peopleText(`review.findings.rules.${rule.id}.description`, { defaultValue: rule.description }))}</span>
                       </span>
-                      <input type="checkbox" data-review-rule-toggle="${escapeHtml(rule.id)}" ${checked ? 'checked' : ''}>
                     </label>`;
                 }).join('')}
               </div>
-            </div>
-            <details class="people-rules-section">
+            </section>
+            <details class="people-rules-section people-rules-disclosure">
               <summary>${escapeHtml(peopleText('review.contradictionsAlways'))}</summary>
-              <ul class="people-rules-readonly-list">
-                ${contradictionRules.map(rule => `<li><strong>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.title`, { defaultValue: rule.title }))}</strong><span>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.description`, { defaultValue: rule.description }))}</span></li>`).join('')}
+              <ul class="people-rules-list">
+                ${contradictionRules.map(rule => `<li class="people-rule-copy"><strong>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.title`, { defaultValue: rule.title }))}</strong><span>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.description`, { defaultValue: rule.description }))}</span></li>`).join('')}
               </ul>
             </details>
           </div>
@@ -128,6 +129,12 @@ function openReviewRulesModal(projectId = currentProjectId())
         </div>
     `);
 
+    // A rule change redraws the page, so the button that opened the dialog may be gone.
+    modalBackdrop.afterClose = () =>
+    {
+        if (document.activeElement === document.body)
+            main.querySelector('.module-toolbar [data-review-open-rules]')?.focus({ preventScroll: true });
+    };
     modalBackdrop.querySelectorAll('[data-review-rule-toggle]').forEach(checkbox =>
     {
         checkbox.addEventListener('change', () =>

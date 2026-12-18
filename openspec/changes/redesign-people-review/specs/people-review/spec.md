@@ -32,6 +32,14 @@ The People queue and inspector SHALL offer contextual correction actions, search
 - **THEN** the user can edit the flagged participant’s birth and the specific marriage date
 - **AND** saving preserves non-date fields and requests a fresh review
 
+### Requirement: Warning rule settings
+The Review rules dialog SHALL switch warnings per project and list the always-active contradictions in a section that starts collapsed. The sidebar count SHALL follow rule changes, dismissals and restores at once.
+
+#### Scenario: Switch a warning off
+- **WHEN** the user switches a warning rule off
+- **THEN** the list and the sidebar count lose its findings without navigation, and a count of zero is hidden
+- **AND** a notice offers Manage rules and Hide, and a hidden notice returns after the next rule change
+
 ### Requirement: Independent parent age rules
 The project SHALL support separate warnings for biological parents younger than 14 or older than 50 when the child was born.
 
