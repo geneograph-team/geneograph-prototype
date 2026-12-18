@@ -110,6 +110,18 @@ const PROJECT_INSIGHT_WARNING_RULE_IDS = Object.freeze(
 );
 
 const INSIGHTS_LIFE_EVENT_FACT_LABELS = new Set(['graduation', 'christening']);
+
+// A custom fact's type is stored as text: English, or the default type a GEDCOM import wrote
+// in the interface language of that import.
+function insightsLifeEventFactType(type)
+{
+    const value = String(type || '').trim().toLowerCase();
+    if (!value) return false;
+    if (INSIGHTS_LIFE_EVENT_FACT_LABELS.has(value)) return true;
+    if (typeof i18nT !== 'function' || typeof GENEO_I18N_LANGUAGES === 'undefined') return false;
+    return GENEO_I18N_LANGUAGES.some(lng => [...INSIGHTS_LIFE_EVENT_FACT_LABELS].some(key =>
+        i18nT('projects:gedcom.defaults.factTypes.' + key, { lng }).trim().toLowerCase() === value));
+}
 const INSIGHTS_PARTNER_LIVING_EVENT_TAGS = new Set(['DIV', 'ANUL', 'ENGA']);
 const INSIGHTS_APPROX_MARGIN_YEARS = 2;
 const INSIGHTS_SLICE_BUDGET_MS = 10;
@@ -677,7 +689,8 @@ function evaluatePersonInsightRules(projectId, person, birthInterval, deathInter
         for (const [idx, event] of (person.events || []).entries())
         {
             if (event?.gedcomTag === 'BAPM' && event.date)
-                candidates.push({ eventId: event.id || `evt-bapm-${idx}`, label: event.typeLabel || 'Baptism', dateObj: event.date });
+                candidates.push({ eventId: event.id || `evt-bapm-${idx}`, timelineId: event.id ? `event-${event.id}` : '',
+                    label: event.typeLabel || 'Baptism', dateObj: event.date });
         }
         for (const [idx, attr] of (person.attributes || []).entries())
         {
@@ -685,16 +698,18 @@ function evaluatePersonInsightRules(projectId, person, birthInterval, deathInter
             if (tag === 'EDUC' || tag === 'OCCU')
             {
                 const baseLabel = tag === 'EDUC' ? 'Education' : 'Occupation';
+                const timelineId = attr.id ? `event-${attr.id}` : '';
                 if (attr.fromDate)
-                    candidates.push({ eventId: `${attr.id || `attr-${idx}`}:from`, label: `${baseLabel} start`, dateObj: attr.fromDate });
+                    candidates.push({ eventId: `${attr.id || `attr-${idx}`}:from`, timelineId, label: `${baseLabel} start`, dateObj: attr.fromDate });
                 if (attr.toDate)
-                    candidates.push({ eventId: `${attr.id || `attr-${idx}`}:to`, label: `${baseLabel} end`, dateObj: attr.toDate });
+                    candidates.push({ eventId: `${attr.id || `attr-${idx}`}:to`, timelineId, label: `${baseLabel} end`, dateObj: attr.toDate });
             }
             else if (tag === 'FACT')
             {
-                const typeLabel = String(attr.typeLabel || '').trim();
-                if (INSIGHTS_LIFE_EVENT_FACT_LABELS.has(typeLabel.toLowerCase()) && attr.date)
-                    candidates.push({ eventId: attr.id || `fact-${idx}`, label: typeLabel, dateObj: attr.date });
+                const typeLabel = String(attr.type || '').trim();
+                if (insightsLifeEventFactType(typeLabel) && attr.date)
+                    candidates.push({ eventId: attr.id || `fact-${idx}`, timelineId: attr.id ? `event-${attr.id}` : '',
+                        label: typeLabel, dateObj: attr.date });
             }
         }
         for (const candidate of candidates)
@@ -708,7 +723,8 @@ function evaluatePersonInsightRules(projectId, person, birthInterval, deathInter
                 projectId,
                 ruleId: 'life-event-outside-lifespan',
                 targetKey: `person:${person.id}|event:${candidate.eventId}`,
-                targetRefs: { personIds: [person.id], familyIds: [], eventIds: [candidate.eventId] },
+                // The target key stays stable for dismissals; references name the timeline row.
+                targetRefs: { personIds: [person.id], familyIds: [], eventIds: candidate.timelineId ? [candidate.timelineId] : [] },
                 affectedPersonIds: [person.id],
                 primaryPersonId: person.id,
                 title: 'Life event outside lifespan',
@@ -756,6 +772,7 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
         const evInterval = dateToFeasibleInterval(event.date);
         if (!evInterval) continue;
         const evId = event.id || `${family.id}-ev-${evIdx}`;
+        const timelineEventIds = event.id ? [`event-${family.id}-${event.id}`] : [];
 
         if (event.gedcomTag === 'MARR')
         {
@@ -773,7 +790,7 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                         projectId,
                         ruleId: 'marriage-outside-lifespan',
                         targetKey: `person:${pid}|family:${family.id}|event:${evId}`,
-                        targetRefs: { personIds: [pid], familyIds: [family.id], eventIds: [evId] },
+                        targetRefs: { personIds: [pid], familyIds: [family.id], eventIds: timelineEventIds },
                         affectedPersonIds: partnerIds,
                         primaryPersonId: pid,
                         title: 'Marriage outside participant lifespan',
@@ -809,7 +826,7 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                             projectId,
                             ruleId: 'unusually-young-marriage-age',
                             targetKey: `person:${pid}|family:${family.id}|event:${evId}`,
-                            targetRefs: { personIds: [pid], familyIds: [family.id], eventIds: [evId] },
+                            targetRefs: { personIds: [pid], familyIds: [family.id], eventIds: timelineEventIds },
                             affectedPersonIds: partnerIds,
                             primaryPersonId: pid,
                             title: 'Unusually young marriage age',
@@ -855,7 +872,7 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                     projectId,
                     ruleId: 'life-event-outside-lifespan',
                     targetKey: `person:${pid}|family:${family.id}|event:${evId}`,
-                    targetRefs: { personIds: [pid], familyIds: [family.id], eventIds: [evId] },
+                    targetRefs: { personIds: [pid], familyIds: [family.id], eventIds: timelineEventIds },
                     affectedPersonIds: [pid],
                     primaryPersonId: pid,
                     title: 'Life event outside lifespan',
@@ -2366,6 +2383,8 @@ function pruneOrphanedReviewDismissals(projectId)
     if (!projectId || !Array.isArray(sampleData.reviewDismissals)) return 0;
     const livePeople = new Set((sampleData.people || []).filter(p => p && !p.deleted && p.projectId === projectId).map(p => p.id));
     const liveFamilies = new Set((sampleData.families || []).filter(f => f && f.projectId === projectId).map(f => f.id));
+    const liveEvents = typeof derivedEventIdentities === 'function' ? derivedEventIdentities() : new Map();
+    for (const event of sampleData.events || []) if (event?.id) liveEvents.set(event.id, event.projectId);
     const before = sampleData.reviewDismissals.length;
     sampleData.reviewDismissals = sampleData.reviewDismissals.filter(entry =>
     {
@@ -2373,6 +2392,8 @@ function pruneOrphanedReviewDismissals(projectId)
         const refs = entry.targetRefs || {};
         if ((refs.personIds || []).some(id => !livePeople.has(id))) return false;
         if ((refs.familyIds || []).some(id => !liveFamilies.has(id))) return false;
+        // A timeline row that is off for now still has its record; one whose record is gone does not.
+        if ((refs.eventIds || []).some(id => liveEvents.get(id) !== projectId)) return false;
         return true;
     });
     return before - sampleData.reviewDismissals.length;

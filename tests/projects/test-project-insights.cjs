@@ -267,7 +267,8 @@ function makePerson(id, overrides = {}, context = null)
             ],
             attributes: [
                 { id: 'attr-educ', tag: 'EDUC', fromDate: exactDate(1985), toDate: null },
-                { id: 'attr-reli', tag: 'RELI', date: exactDate(1985) }
+                { id: 'attr-reli', tag: 'RELI', date: exactDate(1985) },
+                { id: 'attr-grad', tag: 'FACT', type: 'Graduation', date: exactDate(1915) }
             ]
         }),
         // Mother & Father & Children for biological parentage & boundary tests
@@ -386,7 +387,10 @@ function makePerson(id, overrides = {}, context = null)
     assert.ok(byRuleAndKey.has('unusually-young-marriage-age|person:s-wife|family:fam-spouse|event:ev-marr-young'));
     assert.ok(byRuleAndKey.has('life-event-outside-lifespan|person:s-wife|family:fam-spouse|event:ev-div-early'));
     // Ensure MARR does NOT also emit redundant life-event-outside-lifespan
-    assert.ok(!snap.activeFindings.some(f => f.ruleId === 'life-event-outside-lifespan' && f.targetRefs.eventIds.includes('ev-marr-dead')));
+    assert.ok(!snap.activeFindings.some(f => f.ruleId === 'life-event-outside-lifespan' && f.targetRefs.eventIds.includes('event-fam-spouse-ev-marr-dead')));
+    // Findings name timeline rows, so a dismissal passes detached validation (#1034).
+    assert.deepEqual([...snap.activeFindings.find(f => f.ruleId === 'marriage-outside-lifespan' && f.targetKey === 'person:s-husband|family:fam-spouse|event:ev-marr-dead').targetRefs.eventIds], ['event-fam-spouse-ev-marr-dead']);
+    assert.deepEqual([...(snap.activeFindings.find(f => f.ruleId === 'life-event-outside-lifespan' && f.targetKey === 'person:p-lifeevents|event:attr-grad')?.targetRefs.eventIds || [])], ['event-attr-grad'], 'a Graduation fact is checked by its stored type');
 
     // Duplicates
     assert.equal(snap.activeFindings.filter(f => f.ruleId === 'potential-duplicate-people').length, 1);
@@ -670,7 +674,7 @@ function makePerson(id, overrides = {}, context = null)
         const family = { id: 'f', projectId: 'p1', partnerAId: 'a', events: [event] };
         edit.sampleData.people = [person];
         edit.sampleData.families = [family];
-        const finding = { ...youngMarriage, targetRefs: { personIds: ['a'], familyIds: ['f'], eventIds: ['m'] } };
+        const finding = { ...youngMarriage, targetRefs: { personIds: ['a'], familyIds: ['f'], eventIds: ['event-f-m'] } };
         const inputs = [exactDate(edit, 1799), null];
         let dirty;
         const domains = new Set();

@@ -285,8 +285,9 @@ function reviewDateTargets(projectId, finding)
     if (finding.ruleId === 'unusually-young-marriage-age' || finding.ruleId === 'marriage-outside-lifespan')
     {
         const family = centralFamilyRecords().find(item => item.id === finding.targetRefs.familyIds[0] && item.projectId === projectId);
-        const event = family?.events?.find((item, index) => item.gedcomTag === 'MARR'
-            && (item.id || `${family.id}-ev-${index}`) === finding.targetRefs.eventIds[0]);
+        // The finding names the marriage by its timeline row, event-<family>-<event>.
+        const event = family?.events?.find(item => item.gedcomTag === 'MARR' && item.id
+            && `event-${family.id}-${item.id}` === finding.targetRefs.eventIds[0]);
         if (!event || ![family.partnerAId, family.partnerBId].includes(first.id)) return [];
         const spouse = getPerson(first.id === family.partnerAId ? family.partnerBId : family.partnerAId);
         return [
