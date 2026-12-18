@@ -15,7 +15,7 @@ Albums photos and Archive images SHALL open in one shared viewer. It SHALL brows
 
 #### Scenario: Tag a person
 - **WHEN** the user chooses Tag person and draws a box or clicks a face, or chooses Tag person in the People tab
-- **THEN** the side panel asks who it is with a search field and a full-width Create new person button above the ranked people
+- **THEN** the side panel asks who it is with a search field and an icon Create new person button on one row above the ranked people
 - **AND** choosing a person tags them on the image with the drawn area, if any
 
 #### Scenario: Mark a person's area
@@ -45,6 +45,16 @@ Albums photos and Archive images SHALL open in one shared viewer. It SHALL brows
 - **AND** the text saves itself shortly after typing stops, and at once when the image, the tab or the window changes
 - **AND** closing the viewer with unsaved new person fields asks before discarding them
 
+#### Scenario: Step actions and layout
+- **WHEN** the viewer changes tab or step
+- **THEN** the side panel keeps one width on wide screens and the footer shows the step's own actions: Cancel tagging, Cancel creation with Create and tag, or Skip with the link action, and Done otherwise
+- **AND** Done closes the viewer
+
+#### Scenario: Tag from the Archive Image view
+- **WHEN** the user chooses Tag person in the Archive Image view on a wide screen
+- **THEN** the viewer opens over the image and inspector space at the same zoom and position, without hiding the image while its own copy loads
+- **AND** closing it refreshes the inspector and marked areas without redrawing the image
+
 #### Scenario: Transcript in Archive image details
 - **WHEN** the user selects an Archive image file
 - **THEN** its Details show the transcript, or No transcript, under Description, and Edit file edits it with the name, date and description
@@ -61,7 +71,7 @@ Albums SHALL preserve full ordered results and compatible card/selection continu
 - **WHEN** a user searches, filters, resizes or tags photos
 - **THEN** the following rules apply:
 
-    Albums SHALL retain the full ordered photo result for search, filtering, scrolling and selection while preparing detailed grid cards on demand. Compatible resizing SHALL preserve the current card instances. Albums and Archive tagging SHALL rank the full eligible population and display up to 20 suggestions for empty search and up to 50 matches for active search. When matches exceed the cap, the modal SHALL display the shown and total counts and a refinement hint. Cancel and Escape SHALL leave tagging in the same viewer while preserving the image view and committed data. Selecting a face area SHALL select the associated person. Region and primary-photo actions SHALL retain existing canonical update and confirmation semantics.
+    Albums SHALL retain the full ordered photo result for search, filtering, scrolling and selection while preparing detailed grid cards on demand. Compatible resizing SHALL preserve the current card instances. Albums and Archive tagging SHALL rank the full eligible population and display up to 8 suggestions for empty search and up to 10 matches for active search. When matches exceed the cap, the modal SHALL display the shown and total counts and a refinement hint. Cancel and Escape SHALL leave tagging in the same viewer while preserving the image view and committed data. Selecting a face area SHALL select the associated person. Region and primary-photo actions SHALL retain existing canonical update and confirmation semantics.
 
     Empty search SHALL label the capped suggestions as Suggested people. Search SHALL exclude already-tagged, deleted and foreign-project candidates before ranking and applying the display cap. No pagination or Show more action extends the capped candidate list. Cancelling tagging and selecting a face area SHALL NOT create a tag or undo committed tags or regions; keyboard activation of an existing face area SHALL use the same transition. Archive SHALL preserve its existing owner refresh behavior and omit primary-profile-photo controls.
 

@@ -17,9 +17,9 @@
 
 - [x] 3.1 English and Russian strings; maintained suite and build
 - [x] 3.2 Agent browser check: Albums tag, create and link, remove tag, pan and navigation, description save and unsaved prompt; Archive transcript, tag and remove; mobile width
-- [ ] 3.3 Founder QA in English and Russian, both themes, keyboard, touch and mobile
+- [x] 3.3 Founder QA in English and Russian, both themes, keyboard, touch and mobile (founder tested and gave feedback 17 Dec 2026; accepted 18 Dec 2026 without a reported full pass)
 
 ## Archive Image view
 
 - [x] Add an independent Areas toggle and open shared tagging in the inspector space only on request. Keep the existing inspector for normal viewing.
-- [ ] Founder QA for marked areas, zoom, existing and new people, cancellation, and inspector restoration.
+- [x] Founder QA for marked areas, zoom, existing and new people, cancellation, and inspector restoration. (accepted 18 Dec 2026 without a reported full pass)
