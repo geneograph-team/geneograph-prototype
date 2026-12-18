@@ -162,7 +162,14 @@ function renderRelationshipDiagram(line)
         const left = x(couple.column);
         const middle = left + width + gapX / 2;
         const bar = coupleY + height + gapY / 2;
-        paths.push(`<path class="relationship-diagram-connector" d="${couple.ids.length > 1 ? `M${left + width} ${coupleY + height / 2}H${x(couple.column + 1)}M${middle} ${coupleY + height / 2}` : `M${middle} ${coupleY + height}`}V${bar}M${left + width / 2} ${y(couple.row - 1)}V${bar}H${x(couple.column + 1) + width / 2}V${y(couple.row - 1)}"/>`);
+        const childY = y(couple.row - 1);
+        const [first, second] = [left + width / 2, x(couple.column + 1) + width / 2];
+        // The couple's line and stem meet the bar in square Ts; the bar's ends turn as in the tree.
+        const stem = couple.ids.length > 1
+            ? `M${left + width} ${coupleY + height / 2}H${x(couple.column + 1)}M${middle} ${coupleY + height / 2}`
+            : `M${middle} ${coupleY + height}`;
+        const siblings = treeRoundedConnector([{ x: first, y: childY }, { x: first, y: bar }, { x: second, y: bar }, { x: second, y: childY }], () => true);
+        paths.push(`<path class="relationship-diagram-connector" d="${stem}V${bar}${siblings}"/>`);
         if (couple.caption)
             labels.push(`<span class="relationship-diagram-caption" style="left:${middle}px;top:${y(couple.captionRow) + height / 2}px">${escapeHtml(formatKinshipLabel(couple.caption))}</span>`);
     }

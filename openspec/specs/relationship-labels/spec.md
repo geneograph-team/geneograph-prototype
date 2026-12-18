@@ -92,6 +92,7 @@ A relationship line SHALL be drawn with the Family Tree's cards, canvas and conn
 #### Scenario: Second cousin
 - **WHEN** the diagram compares a person with their second cousin
 - **THEN** it climbs Father, Father on the left, labels the sibling bar under the shared grandparents Brother, and descends Daughter, Daughter to the cousin
+- **AND** the sibling bar turns down to both cards with the Family Tree's rounded corners
 - **AND** "First cousins" sits between the two parents and "Second cousins" between the two people
 
 #### Scenario: Relative by marriage
