@@ -357,33 +357,97 @@
     font-size: 13px;
 }
 
-.people-review-compare-card {
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
+.modal.review-comparison {
+    width: min(760px, 96vw);
+}
+
+.review-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    overflow-wrap: anywhere;
+}
+
+.review-identity,
+.review-pair > span {
+    background: var(--surface-raised);
     padding: var(--space-3);
-    background: var(--bg-app);
+    border-radius: var(--radius-sm);
 }
 
-.people-review-compare-card h3 {
-    margin: 0 0 8px;
-    font-size: 12px;
+.review-identity {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.review-identity strong {
+    flex: 1 1 110px;
+}
+
+.review-pair.differs > span {
+    background: var(--gg-status-warning-subtle-container);
+    border: 1px solid var(--gg-status-warning-outline);
+}
+
+.review-comparison .modal-body h3,
+.review-heading {
+    font-size: 13px;
     color: var(--text-secondary);
+    margin: 18px 0 8px;
+}
+
+.review-heading {
+    padding: 0 var(--space-4);
     text-transform: uppercase;
-    letter-spacing: 0.03em;
+    letter-spacing: .06em;
 }
 
-.people-review-compare-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12px;
+.people-review-shell .app-review-empty-state {
+    min-height: calc(100% - 60px);
 }
 
-.people-review-compare-table th,
-.people-review-compare-table td {
-    text-align: left;
-    padding: 6px;
-    border-bottom: 1px solid var(--border-default);
-    vertical-align: top;
+.review-notice {
+    --notice: var(--gg-status-warning-accent);
+    padding: var(--space-4);
+    border: 1px solid color-mix(in srgb, var(--notice) 55%, transparent);
+    background: color-mix(in srgb, var(--notice) 11%, transparent);
+    border-radius: var(--radius-sm);
+}
+
+.review-notice.is-contradiction {
+    --notice: var(--gg-accent-rose-sepia-accent);
+}
+
+.review-notice strong {
+    color: var(--notice);
+}
+
+.review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+}
+
+.review-profile {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    text-align: start;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    border: none;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    padding: 0;
+    cursor: pointer;
+}
+
+.review-profile:hover strong {
+    text-decoration: underline;
 }
 
 .app-review-shell .app-review-group-count {
@@ -395,17 +459,6 @@
     padding-inline: var(--space-4);
 }
 
-.people-review-primary-action {
-    display: flex;
-    flex-wrap: wrap;
-}
-
-@media (min-width: 901px) {
-    .app-review-shell:not(.inspector-collapsed) .people-review-queue-primary {
-        display: none;
-    }
-}
-
 .people-review-target-cards {
     display: grid;
 }
@@ -414,7 +467,7 @@
     border-top: 1px solid var(--border-default);
     padding: var(--space-3) 0;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     column-gap: var(--space-3);
 }
@@ -443,10 +496,24 @@
     margin-top: var(--space-4);
 }
 
+.people-rules-section summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding-block: 12px;
+}
+
+.people-rule-toggle-row input[type="checkbox"] {
+    accent-color: #42bd8b;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    align-self: center;
+}
+
 .people-rules-section h3 {
-    margin: 0 0 8px;
-    font-size: 13px;
-    color: var(--text-secondary);
+    margin: 0 0 14px;
+    font-size: 17px;
+    color: inherit;
 }
 
 .people-rules-list,
@@ -464,9 +531,8 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-3);
-    padding: 10px 12px;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
+    padding: 12px 0;
+    border-top: 1px solid var(--border-default);
 }
 
 .people-rules-readonly-list li {

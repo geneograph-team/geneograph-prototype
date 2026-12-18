@@ -1159,8 +1159,8 @@
     "updatingResults": "Updating results...",
     "upToDate": "Up to date",
     "rulesTitle": "Review rules",
-    "rulesDesc": "Choose which advisory warnings are active in this project. Contradictions remain enabled.",
-    "warningsToggleable": "Warnings (toggleable per project)",
+    "rulesDesc": "Choose which warnings to show in this project. Changes apply immediately.",
+    "warningsToggleable": "Warnings",
     "contradictionsAlways": "Contradictions (always active)",
     "filterTitle": "Filter review findings",
     "filterDesc": "Refine review items by severity or dismissal status.",
@@ -1230,10 +1230,6 @@
           "title": "Biological mother deceased before childbirth",
           "description": "Explicit biological mother is recorded as deceased before the child’s birth."
         },
-        "unusual-biological-parent-age": {
-          "title": "Unusual biological parent age",
-          "description": "Explicit biological parent age at child’s birth is outside expected bounds (mother under 14 or over 50; father under 14 or over 65)."
-        },
         "unusually-long-lifespan": {
           "title": "Unusually long lifespan",
           "description": "Recorded age from birth to death exceeds 110 years."
@@ -1249,6 +1245,14 @@
         "possible-posthumous-paternity": {
           "title": "Possible posthumous paternity inconsistency",
           "description": "Child’s birth is recorded at least 9 calendar months after the explicit biological father’s death."
+        },
+        "biological-parent-under-14": {
+          "title": "Parent younger than 14",
+          "description": "A biological mother or father was under 14 when the child was born."
+        },
+        "biological-parent-over-50": {
+          "title": "Parent older than 50",
+          "description": "A biological mother or father was over 50 when the child was born."
         }
       },
       "roles": {
@@ -1315,7 +1319,12 @@
         "matchingDeathPlace": "Matching death place ({{place}})",
         "potentialDuplicateSummary": "{{left}} and {{right}} may represent the same person."
       }
-    }
+    },
+    "editDates": "Edit dates",
+    "comparePeople": "Compare people",
+    "different": "Different people",
+    "hideNotice": "Hide",
+    "clearSearch": "Clear search"
   },
   "relationshipDiagram": {
     "viewTitle": "Relationships",

@@ -1,0 +1,5 @@
+## 1. People review
+- [x] 1.1 Align list and inspector actions, search, badge and dismissal recovery.
+- [x] 1.2 Provide paired comparison, editing and different-person dismissal.
+- [x] 1.3 Split age warnings and test projection and dialog output.
+- [ ] 1.4 Founder checks desktop and narrow layouts, editing and restoration in English and Russian.

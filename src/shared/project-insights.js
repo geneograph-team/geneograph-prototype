@@ -1,3 +1,4 @@
+const parentAgeRules = Object.freeze(['biological-parent-under-14', 'biological-parent-over-50']);
 // Derived, session-only genealogical consistency & Insights engine and cooperative scheduler.
 // Computes advisory findings from canonical records without modifying validation or authoring Recent activity.
 
@@ -48,13 +49,22 @@ const PROJECT_INSIGHT_RULES = Object.freeze([
         description: 'Explicit biological mother is recorded as deceased before the child’s birth.'
     }),
     Object.freeze({
-        id: 'unusual-biological-parent-age',
+        id: 'biological-parent-under-14',
         version: 1,
         severity: 'warning',
         toggleable: true,
         domains: ['people', 'families'],
-        title: 'Unusual biological parent age',
-        description: 'Explicit biological parent age at child’s birth is outside expected bounds (mother under 14 or over 50; father under 14 or over 65).'
+        title: 'Parent younger than 14',
+        description: 'A biological mother or father was under 14 when the child was born.'
+    }),
+    Object.freeze({
+        id: 'biological-parent-over-50',
+        version: 1,
+        severity: 'warning',
+        toggleable: true,
+        domains: ['people', 'families'],
+        title: 'Parent older than 50',
+        description: 'A biological mother or father was over 50 when the child was born.'
     }),
     Object.freeze({
         id: 'unusually-long-lifespan',
@@ -500,7 +510,7 @@ function formatInsightFinding(finding)
         : (finding.evidence || []);
 
     const leadTitle = resolvedNames.length
-        ? resolvedNames.join(lead.isPair ? ' ↔ ' : ' · ')
+        ? resolvedNames.join(', ')
         : summary;
     const roleLabel = lead.roleKey ? insightPeopleText(`review.findings.roles.${lead.roleKey}`) : '';
     const subtitle = lead.subtitleTemplate
@@ -576,7 +586,8 @@ function makeInsightFinding({
         targetRefs,
         affectedPersonIds: [...new Set((affectedPersonIds || []).filter(Boolean))],
         primaryPersonId: primaryPersonId || targetRefs.personIds?.[0] || '',
-        evidenceFingerprint: computeFindingFingerprint(ruleId, fingerprintFacts),
+        // Keep fingerprints compatible with dismissals made before the age rule split.
+        evidenceFingerprint: computeFindingFingerprint(parentAgeRules.includes(ruleId) ? 'unusual-biological-parent-age' : ruleId, fingerprintFacts),
         duplicateComparison
     };
 }
@@ -981,7 +992,7 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
             if (!parentBornAfterChild && parentBirth && (role === 'mother' || role === 'father'))
             {
                 const { minAge, maxAge } = ageYearsRange(parentBirth, childBirth);
-                const maxBound = role === 'mother' ? 50 : 65;
+                const maxBound = 50;
                 const tooYoung = maxAge !== null && maxAge >= 0 && maxAge < 14;
                 const tooOld = minAge !== null && minAge > maxBound;
                 if (tooYoung || tooOld)
@@ -995,12 +1006,12 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                             : 'unusualFatherOldSummary');
                     out.push(makeInsightFinding({
                         projectId,
-                        ruleId: 'unusual-biological-parent-age',
+                        ruleId: tooYoung ? 'biological-parent-under-14' : 'biological-parent-over-50',
                         targetKey: `parent:${parentId}|child:${childId}|family:${family.id}`,
                         targetRefs: { personIds: [parentId, childId], familyIds: [family.id], eventIds: [] },
                         affectedPersonIds: [parentId, childId],
                         primaryPersonId: parentId,
-                        title: 'Unusual biological parent age',
+                        title: tooYoung ? 'Parent younger than 14' : 'Parent older than 50',
                         summaryTemplate: {
                             key: summaryKey,
                             params: {
@@ -1232,7 +1243,8 @@ function getProjectDisabledWarningRules(projectOrId)
         : projectOrId;
     const raw = project?.reviewSettings?.disabledWarningRules;
     if (!Array.isArray(raw)) return new Set();
-    return new Set(raw.filter(id => PROJECT_INSIGHT_WARNING_RULE_IDS.includes(id)));
+    return new Set(raw.flatMap(id => id === 'unusual-biological-parent-age' ? parentAgeRules : [id])
+        .filter(id => PROJECT_INSIGHT_WARNING_RULE_IDS.includes(id)));
 }
 
 function projectReviewMarkEditedNoRescan(projectId)
@@ -1276,7 +1288,8 @@ function buildProjectedSnapshot(projectId, generation, rawFindings, status, erro
     for (const finding of sortedRaw)
     {
         if (disabledRules.has(finding.ruleId)) continue;
-        const dismissal = dismissalByKey.get(`${finding.ruleId}|${finding.targetKey}`);
+        const dismissal = dismissalByKey.get(`${finding.ruleId}|${finding.targetKey}`)
+            || (parentAgeRules.includes(finding.ruleId) && dismissalByKey.get('unusual-biological-parent-age|' + finding.targetKey));
         if (dismissal
             && dismissal.ruleVersion === finding.ruleVersion
             && dismissal.evidenceFingerprint === finding.evidenceFingerprint)
@@ -2290,9 +2303,12 @@ function dismissProjectInsight(projectId, findingOrId)
     if (!Array.isArray(sampleData.reviewDismissals)) sampleData.reviewDismissals = [];
     const now = new Date().toISOString();
     const existing = sampleData.reviewDismissals.find(entry =>
-        entry && entry.projectId === projectId && entry.ruleId === finding.ruleId && entry.targetKey === finding.targetKey);
+        entry && entry.projectId === projectId && entry.targetKey === finding.targetKey
+        && (entry.ruleId === finding.ruleId
+            || (entry.ruleId === 'unusual-biological-parent-age' && parentAgeRules.includes(finding.ruleId))));
     if (existing)
     {
+        existing.ruleId = finding.ruleId;
         existing.ruleVersion = finding.ruleVersion;
         existing.targetRefs = structuredClone(finding.targetRefs);
         existing.evidenceFingerprint = finding.evidenceFingerprint;

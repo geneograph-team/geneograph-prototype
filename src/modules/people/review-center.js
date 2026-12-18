@@ -1,11 +1,7 @@
-// People Review Center: Master-detail review queue, Filters modal (with Show dismissed),
-// warning rule settings modal, side-by-side duplicate comparison, and retained DOM updates.
+// People review queue, inspector and warning settings.
 
 let peopleReviewUiState = {
     projectId: null,
-    severity: 'all',
-    showDismissed: false,
-    ruleId: 'all',
     search: '',
     selectedId: '',
     groupOpenState: new Map(),
@@ -13,53 +9,13 @@ let peopleReviewUiState = {
     pendingFocusId: ''
 };
 
-const peopleReviewFilterSchema = Object.freeze([
-    Object.freeze({
-        key: 'severity', control: 'select', defaultValue: 'all',
-        get label() { return peopleText('review.severity'); },
-        options: Object.freeze([
-            Object.freeze({ value: 'all', get label() { return peopleText('review.allSeverities'); } }),
-            Object.freeze({ value: 'contradiction', get label() { return peopleText('review.contradictions'); } }),
-            Object.freeze({ value: 'warning', get label() { return peopleText('review.warnings'); } })
-        ])
-    }),
-    Object.freeze({
-        key: 'showDismissed', control: 'boolean', defaultValue: false,
-        get label() { return peopleText('review.dismissed'); },
-        get checkboxLabel() { return peopleText('review.showDismissed'); }
-    })
-]);
-
-function openReviewFilterModal(anchor)
-{
-    openSharedFilterModal({
-        id: 'peopleReviewFilterModal',
-        title: peopleText('review.filterTitle'),
-        intro: peopleText('review.filterDesc'),
-        schema: peopleReviewFilterSchema,
-        values: { severity: peopleReviewUiState.severity, showDismissed: peopleReviewUiState.showDismissed },
-        prefix: 'people-review-filter',
-        className: 'people-review-filter-modal',
-        anchor,
-        onApply: ({ severity, showDismissed }) =>
-        {
-            peopleReviewUiState.severity = ['contradiction', 'warning'].includes(severity) ? severity : 'all';
-            peopleReviewUiState.showDismissed = Boolean(showDismissed);
-            if (showDismissed && !peopleReviewUiState.groupOpenState.has('__dismissed__'))
-                peopleReviewUiState.groupOpenState.set('__dismissed__', true);
-            renderPeopleReviewCenter();
-        }
-    });
-}
+const hiddenReviewNotices = new Map();
 
 function syncPeopleReviewUiProject(projectId = currentProjectId())
 {
     if (peopleReviewUiState.projectId === projectId) return;
     peopleReviewUiState = {
         projectId,
-        severity: 'all',
-        showDismissed: false,
-        ruleId: 'all',
         search: '',
         selectedId: '',
         groupOpenState: new Map(),
@@ -71,7 +27,6 @@ function syncPeopleReviewUiProject(projectId = currentProjectId())
 
 function openPeopleReviewCenter({
     projectId = currentProjectId(),
-    severity = 'all',
     ruleId = 'all',
     showDismissed = false,
     mode = 'active',
@@ -84,9 +39,8 @@ function openPeopleReviewCenter({
     if (!state.projectOpen || currentProjectId() !== projectId || state.activeModule !== 'People')
         navigateToProjectModule(projectId, 'People');
     syncPeopleReviewUiProject(projectId);
-    peopleReviewUiState.severity = ['contradiction', 'warning'].includes(severity) ? severity : 'all';
-    peopleReviewUiState.ruleId = PROJECT_INSIGHT_RULE_MAP.has(ruleId) ? ruleId : 'all';
-    peopleReviewUiState.showDismissed = Boolean(showDismissed || mode === 'dismissed');
+    if (showDismissed || mode === 'dismissed') peopleReviewUiState.groupOpenState.set('__dismissed__', true);
+    if (PROJECT_INSIGHT_RULE_MAP.has(ruleId)) peopleReviewUiState.groupOpenState.set(ruleId, true);
     peopleReviewUiState.search = String(search || '');
     state.peopleReviewSearch = peopleReviewUiState.search;
     if (findingId)
@@ -97,15 +51,12 @@ function openPeopleReviewCenter({
         const inDismissed = snap?.dismissedFindings?.find(f => f.id === findingId);
         if (inDismissed)
         {
-            peopleReviewUiState.showDismissed = true;
             peopleReviewUiState.groupOpenState.set('__dismissed__', true);
         }
         else
         {
             const inActive = snap?.activeFindings?.find(f => f.id === findingId);
             if (inActive) peopleReviewUiState.groupOpenState.set(inActive.ruleId, true);
-            else if (PROJECT_INSIGHT_RULE_MAP.has(peopleReviewUiState.ruleId))
-                peopleReviewUiState.groupOpenState.set(peopleReviewUiState.ruleId, true);
         }
     }
     state.peopleView = 'directory';
@@ -120,7 +71,7 @@ function reviewCenterStatusInfo(snapshot)
     if (!snapshot) return { label: peopleText('review.checkingRecords'), tone: 'updating' };
     if (snapshot.status === 'error') return { label: peopleText('review.checkFailed'), tone: 'error' };
     if (!snapshot.hasCompletedScan) return { label: peopleText('review.checkingRecords'), tone: 'updating' };
-    if (snapshot.status === 'stale') return { label: peopleText('review.updatingResults'), tone: 'updating' };
+    if (snapshot.status === 'stale' || snapshot.status === 'scanning') return { label: peopleText('review.updatingResults'), tone: 'updating' };
     return { label: peopleText('review.upToDate'), tone: 'current' };
 }
 
@@ -164,12 +115,12 @@ function openReviewRulesModal(projectId = currentProjectId())
                 }).join('')}
               </div>
             </div>
-            <div class="people-rules-section">
-              <h3>${escapeHtml(peopleText('review.contradictionsAlways'))}</h3>
+            <details class="people-rules-section">
+              <summary>${escapeHtml(peopleText('review.contradictionsAlways'))}</summary>
               <ul class="people-rules-readonly-list">
                 ${contradictionRules.map(rule => `<li><strong>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.title`, { defaultValue: rule.title }))}</strong><span>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.description`, { defaultValue: rule.description }))}</span></li>`).join('')}
               </ul>
-            </div>
+            </details>
           </div>
           <div class="modal-footer">
             <button class="button primary" type="button" data-close>${escapeHtml(peopleText('common.done'))}</button>
@@ -183,6 +134,7 @@ function openReviewRulesModal(projectId = currentProjectId())
         {
             const ruleId = checkbox.dataset.reviewRuleToggle;
             setProjectWarningRuleEnabled(projectId, ruleId, checkbox.checked);
+            hiddenReviewNotices.delete(projectId);
             if (state.peopleSide === 'review') renderPeopleReviewCenter();
         });
     });
@@ -195,11 +147,22 @@ function reviewPrimaryActionForFinding(finding)
         return { kind: 'compare', label: peopleText('review.compare'), targetId: finding.id };
     const firstFamilyId = finding.targetRefs?.familyIds?.[0] || '';
     const liveIds = (finding.affectedPersonIds || []).filter(id => getPerson(id));
+    if (liveIds.length === 2 && (finding.ruleId.startsWith('biological-') || finding.ruleId === 'possible-posthumous-paternity'))
+        return { kind: 'dates', label: peopleText('review.editDates'), targetId: finding.id };
     if (firstFamilyId && liveIds.length)
         return { kind: 'rel', label: peopleText('relationships.manageRelationships'), targetId: liveIds[0] };
     if (liveIds.length)
         return { kind: 'edit', label: peopleText('profile.editPerson'), targetId: liveIds[0] };
     return null;
+}
+
+function reviewIdentity(person, name)
+{
+    return `<div class="review-identity">
+        ${person ? renderPersonAvatar(person, 'small-avatar') : ''}
+        <strong data-user-content>${escapeHtml(name)}</strong>
+        ${person ? renderReviewActionMarkup({ kind: 'edit', targetId: person.id, label: peopleText('profile.editPerson') }) : ''}
+    </div>`;
 }
 
 function renderDuplicateComparisonCard(finding)
@@ -221,23 +184,54 @@ function renderDuplicateComparisonCard(finding)
         [peopleText('common.death'), cmp.leftDeath || '—', cmp.rightDeath || '—'],
         [peopleText('common.birthPlace'), leftBirthPlace, rightBirthPlace]
     ];
-    return `
-        <div class="people-review-compare-card">
-          <h3>${escapeHtml(peopleText('review.sideBySideComparison'))}</h3>
-          <table class="people-review-compare-table">
-            <thead>
-              <tr>
-                <th></th>
-                <th data-user-content>${escapeHtml(leftName)}</th>
-                <th data-user-content>${escapeHtml(rightName)}</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rows.map(([label, a, b]) => `<tr><th>${escapeHtml(label)}</th><td data-user-content>${escapeHtml(a)}</td><td data-user-content>${escapeHtml(b)}</td></tr>`).join('')}
-            </tbody>
-          </table>
+    return `<div class="review-pair">${reviewIdentity(leftLive, leftName)}${reviewIdentity(rightLive, rightName)}</div>
+        ${rows.map(([label, left, right]) => `<section class="review-fact">
+            <h3>${escapeHtml(label)}</h3>
+            <div class="review-pair ${left !== right ? 'differs' : ''}">
+                <span data-user-content>${escapeHtml(left)}</span><span data-user-content>${escapeHtml(right)}</span>
+            </div></section>`).join('')}`;
+}
+
+function openReviewComparison(projectId, finding)
+{
+    if (!finding || finding.dismissal) return;
+    const duplicate = Boolean(finding.duplicateComparison);
+    const people = finding.affectedPersonIds.map(id => getPerson(id)).filter(Boolean);
+    if (people.length !== 2) return;
+    const formatted = formatInsightFinding(finding);
+    openModal(`<div class="modal review-comparison" role="dialog" aria-modal="true" aria-labelledby="reviewCompareTitle">
+        <div class="modal-header">
+            <h2 id="reviewCompareTitle">${escapeHtml(peopleText(duplicate ? 'review.comparePeople' : 'review.editDates'))}</h2>
+            <button type="button" class="close-button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button>
         </div>
-    `;
+        <div class="modal-body">
+            ${duplicate ? renderDuplicateComparisonCard(finding) : `<div class="review-pair">${people.map(person => reviewIdentity(person, peopleDisplayPersonName(person))).join('')}</div>`}
+            <h3>${escapeHtml(peopleText('review.recordedEvidence'))}</h3>
+            <ul>${formatted.evidenceLines.map(line => `<li data-user-content>${escapeHtml(line)}</li>`).join('')}</ul>
+        </div>
+        <div class="modal-footer">
+            ${duplicate ? `<button class="button secondary" type="button" data-distinct>${escapeHtml(peopleText('review.different'))}</button>`
+                : renderReviewActionMarkup({ kind: 'rel', label: peopleText('relationships.manageRelationships'), targetId: people[0].id })}
+            <button class="button primary" type="button" data-close>${escapeHtml(peopleText('common.done'))}</button>
+        </div>
+    </div>`);
+    modalBackdrop.querySelectorAll('[data-review-edit-person]').forEach(button =>
+        button.addEventListener('click', () =>
+        {
+            const id = button.dataset.reviewEditPerson;
+            closeModal();
+            if (getPerson(id)) openEditPersonModal(id);
+        }));
+    modalBackdrop.querySelector('[data-review-manage-rel]')?.addEventListener('click', () =>
+    {
+        closeModal();
+        openManageRelationshipsModal(people[0].id, 'people');
+    });
+    modalBackdrop.querySelector('[data-distinct]')?.addEventListener('click', () =>
+    {
+        closeModal();
+        dismissReviewAndAdvance(projectId, finding.id);
+    });
 }
 
 function renderPeopleReviewPersonCard(person, finding, primaryAction)
@@ -248,11 +242,13 @@ function renderPeopleReviewPersonCard(person, finding, primaryAction)
     const lifespan = [birth, death].filter(Boolean).join(' – ');
     return `
         <div class="people-review-person-card">
-          ${renderPersonAvatar(person, 'small-avatar')}
-          <div class="people-review-person-card-info">
+          <button type="button" class="review-profile" data-review-open-profile="${escapeHtml(person.id)}">
+            ${renderPersonAvatar(person, 'small-avatar')}
+          <span class="people-review-person-card-info">
             <strong data-user-content>${escapeHtml(name)}</strong>
             ${lifespan ? `<span>${escapeHtml(lifespan)}</span>` : ''}
-          </div>
+            </span>
+          </button>
           <button
             class="more-button people-review-person-more"
             type="button"
@@ -357,8 +353,7 @@ function renderPeopleReviewInspector(finding, projectId)
         ? peopleText('review.contradiction')
         : peopleText('review.warning');
     const affectedPeople = (finding.affectedPersonIds || []).map(id => getPerson(id)).filter(Boolean);
-    const action = isDismissed ? null : reviewPrimaryActionForFinding(finding);
-    const primaryAction = action?.kind === 'compare' ? null : action;
+    const primaryAction = isDismissed ? null : reviewPrimaryActionForFinding(finding);
 
     const toolbar = `<div class="app-review-inspector-toolbar has-severity">
         ${collapseBtn}
@@ -372,9 +367,16 @@ function renderPeopleReviewInspector(finding, projectId)
         <aside class="app-review-inspector people-review-inspector side-panel" aria-label="${escapeHtml(peopleText('review.findingDetails'))}">
           ${toolbar}
           <div class="app-review-inspector-body">
-            <div class="app-review-inspector-summary">
-              <h2>${escapeHtml(formatted.ruleTitle)}</h2>
+            <h2 data-user-content>${escapeHtml(formatted.leadTitle)}</h2>
+            <div class="app-review-inspector-summary review-notice ${sevClass}">
+              <strong>${escapeHtml(formatted.ruleTitle)}</strong>
               <p data-user-content>${escapeHtml(formatted.summary)}</p>
+              <div class="review-actions">
+                ${renderReviewActionMarkup(primaryAction, 'primary small')}
+              ${isDismissed
+                  ? `<button class="button secondary" type="button" data-review-restore="${escapeHtml(finding.dismissal?.id || finding.id)}">${escapeHtml(peopleText('review.restoreFinding'))}</button>`
+                  : `<button class="button ghost app-review-quiet-button" type="button" data-review-dismiss="${escapeHtml(finding.id)}">${escapeHtml(peopleText('review.dismissFinding'))}</button>`}
+              </div>
             </div>
             <div class="app-review-inspector-section">
               <h3>${escapeHtml(peopleText('review.recordedEvidence'))}</h3>
@@ -382,19 +384,14 @@ function renderPeopleReviewInspector(finding, projectId)
                 ${formatted.evidenceLines.map(line => `<li data-user-content>${escapeHtml(line)}</li>`).join('')}
               </ul>
             </div>
-            ${renderDuplicateComparisonCard(finding)}
-            ${primaryAction ? `<div class="people-review-primary-action">${renderReviewActionMarkup(primaryAction, 'primary')}</div>` : ''}
+
             <div class="app-review-inspector-section">
               <h3>${escapeHtml(peopleText('review.openRelatedRecords'))}</h3>
               <div class="people-review-target-cards">
                 ${affectedPeople.map(person => renderPeopleReviewPersonCard(person, finding, primaryAction)).join('')}
               </div>
             </div>
-            <div class="app-review-inspector-footer">
-              ${isDismissed
-                  ? `<button class="button secondary" type="button" data-review-restore="${escapeHtml(finding.dismissal?.id || finding.id)}">${escapeHtml(peopleText('review.restoreFinding'))}</button>`
-                  : `<button class="button ghost app-review-quiet-button" type="button" data-review-dismiss="${escapeHtml(finding.id)}">${escapeHtml(peopleText('review.dismissFinding'))}</button>`}
-            </div>
+
           </div>
         </aside>
     `;
@@ -422,7 +419,7 @@ function renderPeopleReviewZeroState(snapshot, hasQueryOrFilter)
         return `<div class="app-review-empty-state" role="status">
             <strong>${escapeHtml(peopleText('review.noMatchingItems'))}</strong>
             <p>${escapeHtml(peopleText('review.noMatchingItemsDesc'))}</p>
-            <button class="button secondary" type="button" data-review-clear-filters>${escapeHtml(peopleText('directory.clearSearchAndFilters'))}</button>
+            <button class="button secondary" type="button" data-review-clear-filters>${escapeHtml(peopleText('review.clearSearch'))}</button>
         </div>`;
     }
     if (snapshot.status !== 'current')
@@ -439,7 +436,7 @@ function renderPeopleReviewZeroState(snapshot, hasQueryOrFilter)
     if (dismissedCount > 0) qualifiers.push(peopleText('review.dismissedCount', { count: dismissedCount }));
     return `<div class="app-review-empty-state is-positive" role="status">
         <strong>${escapeHtml(peopleText('review.noInconsistencies'))}</strong>
-        <p>${escapeHtml(peopleText('review.noInconsistenciesDesc'))}${qualifiers.length ? ` (${escapeHtml(qualifiers.join(' · '))})` : ''}</p>
+        <p>${escapeHtml(peopleText('review.noInconsistenciesDesc'))}${qualifiers.length ? ` (${escapeHtml(qualifiers.join(', '))})` : ''}</p>
     </div>`;
 }
 
@@ -456,9 +453,8 @@ function renderReviewFindingRow(item, selectedId, inDismissedGroup = false)
           <div class="app-review-row-head">
             <span class="app-review-row-title" data-user-content>${escapeHtml(formatted.leadTitle)}</span>
             ${sevBadge}
-            ${formatted.roleLabel ? `<span class="app-review-row-role">${escapeHtml(formatted.roleLabel)}</span>` : ''}
           </div>
-          <span class="app-review-row-evidence" data-user-content>${escapeHtml(formatted.subtitle)}</span>
+          <span class="app-review-row-evidence" data-user-content>${escapeHtml(formatted.summary)}</span>
         </div>
         <div class="app-review-row-actions">
           ${primary ? `<span class="people-review-queue-primary">${primary}</span>` : ''}
@@ -479,8 +475,8 @@ function renderReviewRowActionMarkup(item, inDismissedGroup)
 function renderReviewActionMarkup(action, style = 'secondary small')
 {
     if (!action) return '';
-    if (action.kind === 'compare')
-        return `<button class="button secondary small" type="button" data-review-compare="${escapeHtml(action.targetId)}">${escapeHtml(action.label)}</button>`;
+    if (action.kind === 'compare' || action.kind === 'dates')
+        return `<button class="button ${style}" type="button" data-review-compare="${escapeHtml(action.targetId)}">${escapeHtml(action.label)}</button>`;
     if (action.kind === 'rel')
         return `<button class="button ${style}" type="button" data-review-manage-rel="${escapeHtml(action.targetId)}">${escapeHtml(action.label)}</button>`;
     return `<button class="button ${style}" type="button" data-review-edit-person="${escapeHtml(action.targetId)}">${escapeHtml(action.label)}</button>`;
@@ -493,15 +489,10 @@ function computePeopleReviewViewData(projectId)
     peopleReviewUiState.search = searchVal;
     const query = searchVal.trim().toLowerCase();
 
-    const matchesFilter = finding =>
-    {
-        if (peopleReviewUiState.severity !== 'all' && finding.severity !== peopleReviewUiState.severity) return false;
-        if (peopleReviewUiState.ruleId !== 'all' && finding.ruleId !== peopleReviewUiState.ruleId) return false;
-        return reviewFindingMatchesQuery(finding, query);
-    };
+    const matchesFilter = finding => reviewFindingMatchesQuery(finding, query);
 
     const activeSource = snapshot?.activeFindings || [];
-    const dismissedSource = peopleReviewUiState.showDismissed ? (snapshot?.dismissedFindings || []) : [];
+    const dismissedSource = snapshot?.dismissedFindings || [];
     const filteredActive = activeSource.filter(matchesFilter);
     const filteredDismissed = dismissedSource.filter(matchesFilter);
     const visibleAll = [...filteredActive, ...filteredDismissed];
@@ -542,7 +533,7 @@ function selectPeopleReviewFinding(findingId, { openMobileDetails = false } = {}
         if (nextInspector)
         {
             currentInspector.replaceWith(nextInspector);
-            bindPeopleReviewInspector(projectId);
+            bindPeopleReviewInspector(projectId, nextInspector);
         }
     }
     if (openMobileDetails && window.innerWidth <= BREAKPOINTS.tablet)
@@ -568,14 +559,7 @@ function renderPeopleReviewCenter(perfTrace = null)
     for (const finding of filteredActive) groupsMap.get(finding.ruleId)?.items.push(finding);
     const nonEmptyGroups = [...groupsMap.values()].filter(g => g.items.length > 0);
 
-    const totalActiveCount = snapshot?.counts?.active || 0;
-    const totalDismissedCount = snapshot?.counts?.dismissed || 0;
-    const filterBadgeCount = (peopleReviewUiState.severity !== 'all' ? 1 : 0)
-        + (peopleReviewUiState.showDismissed ? 1 : 0)
-        + (peopleReviewUiState.ruleId !== 'all' ? 1 : 0);
-    const hasFilter = Boolean(query || filterBadgeCount > 0);
-
-    const activeGroupsHtml = nonEmptyGroups.map(({ rule, items }) =>
+    const activeGroupsHtml = nonEmptyGroups.map(({ rule, items }, index) =>
     {
         if (!peopleReviewUiState.groupOpenState.has(rule.id))
             peopleReviewUiState.groupOpenState.set(rule.id, rule.severity === 'contradiction' || nonEmptyGroups.length <= 3);
@@ -583,16 +567,14 @@ function renderPeopleReviewCenter(perfTrace = null)
         const isOpen = Boolean(query || containsSelected || peopleReviewUiState.groupOpenState.get(rule.id));
         const badgeClass = rule.severity === 'contradiction' ? 'is-contradiction' : 'is-warning';
         return `
+            ${nonEmptyGroups[index - 1]?.rule.severity !== rule.severity ? `<h3 class="review-heading">${escapeHtml(peopleText(rule.severity === 'contradiction' ? 'review.contradictions' : 'review.warnings'))}</h3>` : ''}
             <details class="app-review-group" data-review-group="${escapeHtml(rule.id)}" ${isOpen ? 'open' : ''}>
               <summary>
                 <strong>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.title`, { defaultValue: rule.title }))}</strong>
                 <span class="app-review-group-count ${badgeClass}">${items.length}</span>
               </summary>
               <div class="places-review-group-body">
-                <p class="app-review-group-description">
-                  ${icon.info}
-                  <span>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.description`, { defaultValue: rule.description }))}</span>
-                </p>
+
                 <div role="list">
                   ${items.map(item => renderReviewFindingRow(item, selectedFinding?.id, false)).join('')}
                 </div>
@@ -601,11 +583,10 @@ function renderPeopleReviewCenter(perfTrace = null)
         `;
     }).join('');
 
-    let dismissedGroupHtml = '';
-    if (peopleReviewUiState.showDismissed)
+    let dismissedGroupHtml;
     {
         if (!peopleReviewUiState.groupOpenState.has('__dismissed__'))
-            peopleReviewUiState.groupOpenState.set('__dismissed__', true);
+            peopleReviewUiState.groupOpenState.set('__dismissed__', false);
         const containsSelected = Boolean(selectedFinding && selectedFinding.dismissal);
         const isOpen = Boolean(query || containsSelected || peopleReviewUiState.groupOpenState.get('__dismissed__'));
         dismissedGroupHtml = `
@@ -627,49 +608,15 @@ function renderPeopleReviewCenter(perfTrace = null)
         `;
     }
 
-    const listBodyHtml = (nonEmptyGroups.length > 0 || peopleReviewUiState.showDismissed)
-        ? `${activeGroupsHtml}${dismissedGroupHtml}`
-        : renderPeopleReviewZeroState(snapshot, hasFilter);
-
+    const listBodyHtml = (visibleAll.length ? activeGroupsHtml : renderPeopleReviewZeroState(snapshot, Boolean(query))) + dismissedGroupHtml;
     const statusInfo = reviewCenterStatusInfo(snapshot);
-    const resultCountLabel = !snapshot || !snapshot.hasCompletedScan
-        ? ''
-        : hasFilter
-            ? peopleText('review.showingActiveOfTotal', { shown: filteredActive.length, total: totalActiveCount })
-                + (peopleReviewUiState.showDismissed ? ` · ${peopleText('review.dismissedCount', { count: filteredDismissed.length })}` : '')
-            : peopleText('review.activeCount', { count: totalActiveCount })
-                + (totalDismissedCount > 0 ? ` · ${peopleText('review.dismissedCount', { count: totalDismissedCount })}` : '');
-
-    const chips = [];
-    const renderChip = (key, label) => `<span class="filter-chip active-filter-chip">
-        <span class="active-filter-chip-copy">${escapeHtml(label)}</span>
-        <button class="active-filter-chip-remove" type="button" data-review-clear-chip="${key}"
-          aria-label="${escapeHtml(peopleText('review.removeFilter'))}: ${escapeHtml(label)}"
-          title="${escapeHtml(peopleText('review.removeFilter'))}">${icon.close}</button>
-    </span>`;
-    if (peopleReviewUiState.severity !== 'all')
-    {
-        chips.push(renderChip('severity', peopleReviewUiState.severity === 'contradiction'
-            ? peopleText('review.contradictions')
-            : peopleText('review.warnings')));
-    }
-    if (peopleReviewUiState.ruleId !== 'all')
-    {
-        const ruleObj = PROJECT_INSIGHT_RULE_MAP.get(peopleReviewUiState.ruleId);
-        const ruleTitle = ruleObj
-            ? peopleText(`review.findings.rules.${ruleObj.id}.title`, { defaultValue: ruleObj.title })
-            : peopleReviewUiState.ruleId;
-        chips.push(renderChip('ruleId', ruleTitle));
-    }
-    if (peopleReviewUiState.showDismissed)
-    {
-        chips.push(renderChip('showDismissed', peopleText('review.showDismissed')));
-    }
+    const disabledKey = [...getProjectDisabledWarningRules(validProjectById(projectId))].sort().join(',');
+    if (hiddenReviewNotices.get(projectId) !== disabledKey) hiddenReviewNotices.delete(projectId);
 
     // With nothing to select, the list takes the whole page.
     const shellLayout = !selectedFinding ? 'is-single' : state.peopleReviewInspectorCollapsed ? 'inspector-collapsed' : '';
     const markup = `
-        <div class="app-review-shell ${shellLayout}">
+        <div class="app-review-shell people-review-shell ${shellLayout}">
           <section class="app-review-main" aria-label="${escapeHtml(peopleText('review.title'))}">
             <div class="app-review-controls module-toolbar">
               ${renderModuleSearchToggle({ inputId: 'peopleReviewSearch', label: peopleText('review.searchFindings'), hasQuery: Boolean(peopleReviewUiState.search?.trim()) })}
@@ -677,15 +624,10 @@ function renderPeopleReviewCenter(perfTrace = null)
                 ${icon.search}<input id="peopleReviewSearch" type="search" placeholder="${escapeHtml(peopleText('review.searchPlaceholder'))}" value="${escapeHtml(peopleReviewUiState.search)}">
               </label>
               ${renderModuleSearchClose()}
-              ${renderModuleFilterButton({
-                    id: 'peopleReviewFilterButton',
-                    count: filterBadgeCount,
-                    ariaLabel: peopleText('common.filters'),
-                    activeAriaLabel: peopleText('directory.filtersActiveCount', { count: filterBadgeCount })
-                })}
+
               <div class="module-toolbar-actions">
-                ${resultCountLabel ? `<span class="app-review-summary-meta" aria-live="polite">${escapeHtml(resultCountLabel)}</span>` : ''}
-                <span class="app-review-freshness is-${statusInfo.tone}">${escapeHtml(statusInfo.label)}</span>
+
+                ${statusInfo.tone !== 'current' ? `<span class="app-review-freshness is-${statusInfo.tone}">${escapeHtml(statusInfo.label)}</span>` : ''}
                 <button class="button secondary module-toolbar-secondary" type="button" data-review-refresh title="${escapeHtml(peopleText('common.refresh'))}" ${snapshot?.status === 'scanning' ? 'disabled' : ''}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M20 10a8 8 0 1 0-.8 7"/></svg><span class="module-toolbar-label">${escapeHtml(peopleText('common.refresh'))}</span>
                 </button>
@@ -695,16 +637,10 @@ function renderPeopleReviewCenter(perfTrace = null)
               </div>
             </div>
 
-            ${chips.length ? `<div class="people-filterbar app-review-active-filters">
-              ${chips.join('')}
-              <span class="active-filter-actions">
-                <button class="text-action" type="button" data-review-clear-filters>${escapeHtml(sharedFilterText('resetFilters'))}</button>
-              </span>
-            </div>` : ''}
-
-            ${(snapshot?.counts?.disabledRules || 0) > 0 ? `<div class="app-review-banner" role="status">
+            ${(snapshot?.counts?.disabledRules || 0) > 0 && !hiddenReviewNotices.has(projectId) ? `<div class="app-review-banner" role="status">
               <span>${escapeHtml(peopleText('review.someRulesDisabled'))}</span>
-              <button class="link" type="button" data-review-open-rules>${escapeHtml(peopleText('review.manageRules'))}</button>
+              <button class="button secondary small" type="button" data-review-open-rules>${escapeHtml(peopleText('review.manageRules'))}</button>
+              <button type="button" class="button ghost small" data-hide-notice>${escapeHtml(peopleText('review.hideNotice'))}</button>
             </div>` : ''}
 
             <div class="app-review-content">
@@ -719,6 +655,13 @@ function renderPeopleReviewCenter(perfTrace = null)
     `;
 
     replaceSharedSearchMarkup(main, markup);
+    const badge = sidebar.querySelector('[data-people-review-badge]');
+    if (badge) updatePeopleReviewBadgeElement(badge);
+    main.querySelector('[data-hide-notice]')?.addEventListener('click', () =>
+    {
+        hiddenReviewNotices.set(projectId, disabledKey);
+        renderPeopleReviewCenter();
+    });
     const listPanel = main.querySelector('.app-review-list-panel');
     if (listPanel && peopleReviewUiState.listScrollTop > 0)
         listPanel.scrollTop = peopleReviewUiState.listScrollTop;
@@ -735,23 +678,32 @@ function renderPeopleReviewCenter(perfTrace = null)
     }
 }
 
-function bindPeopleReviewInspector(projectId)
+function dismissReviewAndAdvance(projectId, id)
+{
+    const { filteredActive } = computePeopleReviewViewData(projectId);
+    const index = filteredActive.findIndex(item => item.id === id);
+    if (index < 0 || !dismissProjectInsight(projectId, id)) return;
+    if (peopleReviewUiState.selectedId === id)
+        peopleReviewUiState.selectedId = (filteredActive[index + 1] || filteredActive[index - 1])?.id || '';
+    renderPeopleReviewCenter();
+}
+
+function bindPeopleReviewInspector(projectId, root = main)
 {
     const selectedFinding = computePeopleReviewViewData(projectId).visibleAll
         .find(item => item.id === peopleReviewUiState.selectedId) || null;
     const primaryAction = selectedFinding && !selectedFinding.dismissal
         ? reviewPrimaryActionForFinding(selectedFinding)
         : null;
-    const inspectorPrimary = primaryAction?.kind === 'compare' ? null : primaryAction;
 
-    main.querySelectorAll('[data-review-person-menu]').forEach(btn =>
+    root.querySelectorAll('[data-review-person-menu]').forEach(btn =>
         btn.addEventListener('click', event =>
         {
             event.stopPropagation();
-            openReviewPersonActionsMenu(btn.dataset.reviewPersonMenu, selectedFinding, inspectorPrimary, btn);
+            openReviewPersonActionsMenu(btn.dataset.reviewPersonMenu, selectedFinding, primaryAction, btn);
         })
     );
-    main.querySelectorAll('[data-review-inspector-toggle]').forEach(btn =>
+    root.querySelectorAll('[data-review-inspector-toggle]').forEach(btn =>
         btn.addEventListener('click', () =>
         {
             state.peopleReviewInspectorCollapsed = !state.peopleReviewInspectorCollapsed;
@@ -759,38 +711,31 @@ function bindPeopleReviewInspector(projectId)
             main.querySelector('[data-review-inspector-toggle]')?.focus();
         })
     );
-    main.querySelectorAll('[data-review-dismiss]').forEach(btn =>
+    root.querySelectorAll('[data-review-dismiss]').forEach(btn =>
         btn.addEventListener('click', event =>
         {
             event.stopPropagation();
-            if (dismissProjectInsight(projectId, btn.dataset.reviewDismiss))
-            {
-                renderPeopleReviewCenter();
-                const badge = sidebar.querySelector('[data-people-review-badge]');
-                if (badge) updatePeopleReviewBadgeElement(badge);
-            }
+            dismissReviewAndAdvance(projectId, btn.dataset.reviewDismiss);
         })
     );
-    main.querySelectorAll('[data-review-restore]').forEach(btn =>
+    root.querySelectorAll('[data-review-restore]').forEach(btn =>
         btn.addEventListener('click', event =>
         {
             event.stopPropagation();
             if (restoreProjectInsight(projectId, btn.dataset.reviewRestore))
             {
                 renderPeopleReviewCenter();
-                const badge = sidebar.querySelector('[data-people-review-badge]');
-                if (badge) updatePeopleReviewBadgeElement(badge);
             }
         })
     );
-    main.querySelectorAll('[data-review-edit-person]').forEach(btn =>
+    root.querySelectorAll('[data-review-edit-person]').forEach(btn =>
         btn.addEventListener('click', () =>
         {
             const id = btn.dataset.reviewEditPerson;
             if (id && getPerson(id)) openEditPersonModal?.(id);
         })
     );
-    main.querySelectorAll('[data-review-open-profile]').forEach(btn =>
+    root.querySelectorAll('[data-review-open-profile]').forEach(btn =>
         btn.addEventListener('click', () =>
         {
             const id = btn.dataset.reviewOpenProfile;
@@ -799,7 +744,7 @@ function bindPeopleReviewInspector(projectId)
             openPeopleProfileFromRow?.(id);
         })
     );
-    main.querySelectorAll('[data-review-show-tree]').forEach(btn =>
+    root.querySelectorAll('[data-review-show-tree]').forEach(btn =>
         btn.addEventListener('click', () =>
         {
             const id = btn.dataset.reviewShowTree;
@@ -808,22 +753,25 @@ function bindPeopleReviewInspector(projectId)
             showPersonInFamilyTree?.(id);
         })
     );
-    main.querySelectorAll('[data-review-manage-rel]').forEach(btn =>
+    root.querySelectorAll('[data-review-manage-rel]').forEach(btn =>
         btn.addEventListener('click', () =>
         {
             const id = btn.dataset.reviewManageRel;
             if (id && getPerson(id)) openManageRelationshipsModal?.(id, 'people');
         })
     );
-    bindToasts(main);
+    root.querySelectorAll('[data-review-compare]').forEach(btn =>
+        btn.addEventListener('click', () =>
+        {
+            const finding = computePeopleReviewViewData(projectId).filteredActive.find(item => item.id === btn.dataset.reviewCompare);
+            openReviewComparison(projectId, finding);
+        }));
+    bindToasts(root);
 }
 
 function bindPeopleReviewCenter(projectId)
 {
     bindSearchInput(main, '#peopleReviewSearch', 'peopleReviewSearch', renderPeopleReviewCenter);
-
-    main.querySelector('#peopleReviewFilterButton')?.addEventListener('click', event =>
-        openReviewFilterModal(event.currentTarget));
 
     main.querySelectorAll('[data-review-refresh]').forEach(btn =>
         btn.addEventListener('click', () =>
@@ -835,24 +783,13 @@ function bindPeopleReviewCenter(projectId)
     main.querySelectorAll('[data-review-open-rules]').forEach(btn =>
         btn.addEventListener('click', () => openReviewRulesModal(projectId))
     );
-    main.querySelectorAll('[data-review-clear-chip]').forEach(btn =>
-        btn.addEventListener('click', () =>
-        {
-            const key = btn.dataset.reviewClearChip;
-            if (key === 'severity') peopleReviewUiState.severity = 'all';
-            else if (key === 'ruleId') peopleReviewUiState.ruleId = 'all';
-            else if (key === 'showDismissed') peopleReviewUiState.showDismissed = false;
-            renderPeopleReviewCenter();
-        })
-    );
+
     main.querySelectorAll('[data-review-clear-filters]').forEach(btn =>
         btn.addEventListener('click', () =>
         {
             state.peopleReviewSearch = '';
             peopleReviewUiState.search = '';
-            peopleReviewUiState.severity = 'all';
-            peopleReviewUiState.ruleId = 'all';
-            peopleReviewUiState.showDismissed = false;
+
             renderPeopleReviewCenter();
         })
     );
@@ -877,18 +814,6 @@ function bindPeopleReviewCenter(projectId)
             selectPeopleReviewFinding(row.dataset.reviewSelect);
         });
     });
-    main.querySelectorAll('[data-review-compare]').forEach(btn =>
-        btn.addEventListener('click', event =>
-        {
-            event.stopPropagation();
-            if (state.peopleReviewInspectorCollapsed)
-            {
-                state.peopleReviewInspectorCollapsed = false;
-                renderPeopleReviewCenter();
-            }
-            selectPeopleReviewFinding(btn.dataset.reviewCompare, { openMobileDetails: true });
-        })
-    );
 
     bindPeopleReviewInspector(projectId);
 }

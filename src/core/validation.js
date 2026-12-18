@@ -27,6 +27,8 @@ const PROJECT_DRAFT_COLLECTIONS = Object.freeze(PROJECT_OWNED_COLLECTIONS.filter
 
 const PROJECT_VALIDATION_WARNING_RULE_IDS = Object.freeze([
     'unusual-biological-parent-age',
+    'biological-parent-under-14',
+    'biological-parent-over-50',
     'unusually-long-lifespan',
     'unusually-young-marriage-age',
     'potential-duplicate-people',

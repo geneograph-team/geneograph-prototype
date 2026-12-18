@@ -368,19 +368,19 @@ function makePerson(id, overrides = {}, context = null)
     assert.ok(!byRuleAndKey.has('life-event-outside-lifespan|person:p-lifeevents|event:ev-buri'), 'Posthumous BURI excluded');
     assert.ok(!byRuleAndKey.has('life-event-outside-lifespan|person:p-lifeevents|event:attr-reli'), 'Non-living RELI excluded');
 
-    assert.ok(byRuleAndKey.has('unusual-biological-parent-age|parent:m-young|child:c-young-13|family:fam-m-young'));
-    assert.ok(!byRuleAndKey.has('unusual-biological-parent-age|parent:m-young|child:c-young-14|family:fam-m-young'));
-    assert.ok(!byRuleAndKey.has('unusual-biological-parent-age|parent:m-old|child:c-mom-50|family:fam-m-old'));
-    assert.ok(byRuleAndKey.has('unusual-biological-parent-age|parent:m-old|child:c-mom-51|family:fam-m-old'));
+    assert.ok(byRuleAndKey.has('biological-parent-under-14|parent:m-young|child:c-young-13|family:fam-m-young'));
+    assert.ok(!byRuleAndKey.has('biological-parent-under-14|parent:m-young|child:c-young-14|family:fam-m-young'));
+    assert.ok(!byRuleAndKey.has('biological-parent-over-50|parent:m-old|child:c-mom-50|family:fam-m-old'));
+    assert.ok(byRuleAndKey.has('biological-parent-over-50|parent:m-old|child:c-mom-51|family:fam-m-old'));
     assert.ok(byRuleAndKey.has('biological-mother-deceased-before-childbirth|mother:m-old|child:c-mom-dead|family:fam-m-old'));
-    assert.ok(!byRuleAndKey.has('unusual-biological-parent-age|parent:f-main|child:c-dad-65|family:fam-dad'));
-    assert.ok(byRuleAndKey.has('unusual-biological-parent-age|parent:f-main|child:c-dad-66|family:fam-dad'));
+    assert.ok(byRuleAndKey.has('biological-parent-over-50|parent:f-main|child:c-dad-65|family:fam-dad'));
+    assert.ok(byRuleAndKey.has('biological-parent-over-50|parent:f-main|child:c-dad-66|family:fam-dad'));
 
     assert.ok(!byRuleAndKey.has('possible-posthumous-paternity|father:f-main|child:c-post-safe|family:fam-dad'), 'Feb 27 < 9 mo must NOT flag');
     assert.ok(byRuleAndKey.has('possible-posthumous-paternity|father:f-main|child:c-post-flag|family:fam-dad'), 'Feb 28 == 9 calendar months inclusive MUST flag');
 
     assert.ok(!byRuleAndKey.has('biological-parent-born-after-child|parent:p-adopt-after|child:c-adopt|family:fam-adopt'), 'Non-biological adoptive link excluded');
-    assert.ok(!byRuleAndKey.has('unusual-biological-parent-age|parent:p-ambig|child:c-ambig|family:fam-ambig'), 'Ambiguous role skips role-specific threshold');
+    assert.ok(!byRuleAndKey.has('biological-parent-under-14|parent:p-ambig|child:c-ambig|family:fam-ambig'), 'Ambiguous role skips role-specific threshold');
 
     assert.ok(byRuleAndKey.has('marriage-outside-lifespan|person:s-husband|family:fam-spouse|event:ev-marr-dead'));
     assert.ok(byRuleAndKey.has('unusually-young-marriage-age|person:s-husband|family:fam-spouse|event:ev-marr-young'));
@@ -408,7 +408,7 @@ function makePerson(id, overrides = {}, context = null)
     context.invalidateProjectReadModel('p1', ['people', 'families']);
     const snap2 = context.runProjectInsightsScanSync('p1');
     assert.ok(snap2.activeFindings.some(f => f.ruleId === 'biological-parent-born-after-child' && f.primaryPersonId === 'p-born-after'));
-    assert.ok(!snap2.activeFindings.some(f => f.ruleId === 'unusual-biological-parent-age' && f.targetKey.includes('p-born-after')), 'Parent born after child should not duplicate <14 warning');
+    assert.ok(!snap2.activeFindings.some(f => f.ruleId === 'biological-parent-under-14' && f.targetKey.includes('p-born-after')), 'Parent born after child should not duplicate <14 warning');
 }
 
 // ---------- 2. Dismissals (Unrelated vs Evidence Edit), Rule Toggles, Orphan Pruning & #341 Exclusion ----------
@@ -519,7 +519,7 @@ function makePerson(id, overrides = {}, context = null)
     const syncSnap = context.runProjectInsightsScanSync('p1');
     assert.ok(syncSnap.metrics.personCount >= 10, `Expected seeded Whiskerfield people, got ${syncSnap.metrics.personCount}`);
     assert.equal(syncSnap.counts.contradictions, 0, 'Whiskerfield sample data should have 0 contradictions');
-    assert.equal(syncSnap.counts.warnings, 0, 'Whiskerfield sample data should have 0 warnings');
+    assert.deepEqual(Array.from(syncSnap.activeFindings, f => f.ruleId), ['biological-parent-over-50']);
 
     // Cooperative async scan parity & project-switch cancellation
     context.sampleData.projects.push({ id: 'p-other', name: 'Other', createdAt: '2026-01-01T00:00:00Z', modifiedAt: '2026-01-01T00:00:00Z', status: 'Local project', cover: 'paper', desc: '' });
@@ -595,18 +595,41 @@ function makePerson(id, overrides = {}, context = null)
     context.renderPersonAvatar = (_person, className) => `<div class="${className}"></div>`;
     context.renderPeople('render');
     assert.match(context.main.innerHTML, /app-review-shell/, 'Review Center should render .app-review-shell');
-    assert.match(context.main.innerHTML, /id="peopleReviewFilterButton"/, 'Review Center should render shared Filters trigger');
+    assert.doesNotMatch(context.main.innerHTML, /id="peopleReviewFilterButton"/, 'Review Center should omit shared Filters trigger');
     assert.doesNotMatch(context.main.innerHTML, /data-review-rule-filter/, 'Toolbar rule dropdown must be removed');
-    assert.doesNotMatch(context.main.innerHTML, /data-review-group="__dismissed__"/, 'Dismissed group must be hidden by default');
+    assert.match(context.main.innerHTML, /data-review-group="__dismissed__"/, 'Dismissed group must be present by default');
     assert.match(context.sidebar.innerHTML, /data-people-side="review"/, 'People sidebar should expose Review center link');
 
-    // Explicit group collapse persistence & Show dismissed filter
+    assert.doesNotMatch(context.main.innerHTML, /app-review-row-role|app-review-summary-meta/);
+    assert.match(context.main.innerHTML, /data-review-open-profile/);
+    const legacy = context.getProjectDisabledWarningRules({ reviewSettings: { disabledWarningRules: ['unusual-biological-parent-age'] } });
+    assert.deepEqual([...legacy], ['biological-parent-under-14', 'biological-parent-over-50']);
+    const age = stressSnap.activeFindings.find(f => f.ruleId === 'biological-parent-over-50');
+    assert.ok(age);
+    const oldDismissals = context.sampleData.reviewDismissals;
+    context.sampleData.reviewDismissals = [{ projectId: age.projectId, ruleId: 'unusual-biological-parent-age',
+        targetKey: age.targetKey, ruleVersion: age.ruleVersion, evidenceFingerprint: age.evidenceFingerprint }];
+    assert.equal(context.buildProjectedSnapshot(age.projectId, 1, [age], 'current').dismissedFindings.length, 1);
+    context.sampleData.reviewDismissals = oldDismissals;
+
+    const duplicate = stressSnap.activeFindings.find(f => f.duplicateComparison);
+    let dialog = '';
+    context.openModal = html => { dialog = html; };
+    context.modalBackdrop = { querySelectorAll: () => [], querySelector: () => null };
+    context.openReviewComparison(duplicate.projectId, duplicate);
+    assert.equal((dialog.match(/data-review-edit-person/g) || []).length, 2);
+    assert.match(dialog, /review-pair/);
+    assert.match(dialog, /data-distinct/);
+    context.openReviewComparison(age.projectId, age);
+    assert.match(dialog, /data-review-manage-rel/);
+    assert.doesNotMatch(dialog, /data-distinct/);
+
+    // Explicit group collapse persistence
     vm.runInContext(`
         peopleReviewUiState.groupOpenState.set('potential-duplicate-people', false);
-        peopleReviewUiState.showDismissed = true;
     `, context);
     context.renderPeopleReviewCenter();
-    assert.match(context.main.innerHTML, /data-review-group="__dismissed__"/, 'Enabling showDismissed must render Dismissed group');
+    assert.match(context.main.innerHTML, /data-review-group="__dismissed__"/, 'Re-render must retain Dismissed group');
     assert.doesNotMatch(context.main.innerHTML, /data-review-group="potential-duplicate-people"[^>]*open/, 'Explicitly collapsed group must stay collapsed');
 
     // Presentation-time EN/RU localization & bilingual search

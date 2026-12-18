@@ -1,0 +1,1 @@
+Use the existing project insight snapshot, Places queue styles and person and relationship editors. Scope event binding to replaced inspector content. Keep disabled-rule notice visibility in session memory. Different people uses the existing evidence-sensitive dismissal path. The age rules retain the original fingerprint namespace for older backups.
