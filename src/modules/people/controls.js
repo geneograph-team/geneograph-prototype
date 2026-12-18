@@ -112,6 +112,10 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
         project.defaultPersonId = getPeople(project.id)[0]?.id || '';
     });
 
+    if (typeof rewriteSessionRecordReferences === 'function')
+        for (const projectId of new Set(deletedPeople.map(item => item.projectId)))
+            rewriteSessionRecordReferences(projectId, 'person',
+                new Map(deletedPeople.filter(item => item.projectId === projectId).map(item => [item.id, ''])));
     Object.entries(state.treeProjectViews || {}).forEach(
         ([projectId, view]) =>
         {

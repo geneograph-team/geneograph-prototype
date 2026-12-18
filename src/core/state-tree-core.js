@@ -560,6 +560,41 @@ function setTreeOrientation(orientation)
     renderFamilyTree(null, trace);
 }
 
+// Filters, saved People views and Tree preferences name people and places by ID. After a
+// delete or merge, each ID follows the kept record or is dropped (#1042). `idMap` maps an old
+// ID to the ID that replaces it, or to '' when the record is gone.
+function rewriteSessionRecordReferences(projectId, kind, idMap)
+{
+    if (!idMap?.size) return;
+    const next = id => idMap.has(id) ? idMap.get(id) : id;
+    const list = ids => Array.isArray(ids) ? [...new Set(ids.map(next).filter(Boolean))] : ids;
+    const one = id => typeof id === 'string' && id ? next(id) : id;
+    const fields = kind === 'person'
+        ? { scalars: ['relativesOf', 'personId'], lists: ['personIds'] }
+        : { scalars: ['placeId'], lists: ['birthPlaceIds', 'deathPlaceIds', 'placeIds'] };
+    const rewrite = filters =>
+    {
+        if (!filters || typeof filters !== 'object') return;
+        for (const key of fields.scalars) if (Object.hasOwn(filters, key)) filters[key] = one(filters[key]) || '';
+        for (const key of fields.lists) if (Object.hasOwn(filters, key)) filters[key] = list(filters[key]);
+    };
+    if (projectId === state.currentProjectId)
+        for (const key of ['peopleFilters', 'placesFilters', 'albumsFilters', 'archiveFileFilters', 'notesFilters'])
+            rewrite(state[key]);
+    if (typeof peopleSavedViews !== 'undefined')
+        for (const view of peopleSavedViews) if (view.projectId === projectId) rewrite(view.filters);
+    const view = state.treeProjectViews?.[projectId];
+    if (kind !== 'person' || !view) return;
+    if (Array.isArray(view.recentPersonIds)) view.recentPersonIds = list(view.recentPersonIds);
+    if (view.colors?.reference) view.colors.reference = one(view.colors.reference) || '';
+    for (const holder of [view.preferredParentalFamilies, view.temporaryParentalFamilies])
+    {
+        // A preferred parent family belongs to the child it was chosen for.
+        if (typeof holder?.delete === 'function' && typeof holder.keys === 'function') [...holder.keys()].filter(id => idMap.has(id)).forEach(id => holder.delete(id));
+        else if (holder) Object.keys(holder).filter(id => idMap.has(id)).forEach(id => delete holder[id]);
+    }
+}
+
 function treeProjectViewState(projectId = currentFamilyTreeProjectId())
 {
     if (!state.treeProjectViews[projectId])

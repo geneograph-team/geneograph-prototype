@@ -605,6 +605,8 @@ function rewriteProjectPlaceReferences(place, replacement = null, changes = null
     for (const file of changedFiles)
         file.linkedPlaceIds = (file.linkedPlaceIds || []).filter(id => id !== file.documentPlaceId);
     for (const board of changedBoards) board.modifiedAt = new Date().toISOString();
+    if (typeof rewriteSessionRecordReferences === 'function')
+        rewriteSessionRecordReferences(projectId, 'place', new Map([[place.id, keepId || '']]));
     if (!replacement && typeof geneoForgetBoardHistory === 'function') geneoForgetBoardHistory(changedBoards);
 
     // Deduplicate redirected links, never unrelated authored evidence.
