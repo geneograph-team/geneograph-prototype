@@ -113,6 +113,48 @@ function gedcomMatchingJobCurrent(job)
         && gedcomImportReports.get(job.project.id) === job.report;
 }
 
+// A finished job whose verified merges were blocked by an open editor keeps them here and
+// retries for a few minutes, instead of dropping them (#1042).
+const gedcomPendingReconciles = new Map();
+const GEDCOM_RECONCILE_RETRY_MS = 2000;
+const GEDCOM_RECONCILE_RETRY_LIMIT = 90;
+
+function gedcomMatchingReconcileCurrent(job)
+{
+    const projectId = job.project.id;
+    return (gedcomPlaceMatchingJobs.get(projectId) === job
+            || (!gedcomPlaceMatchingJobs.has(projectId) && gedcomPendingReconciles.get(projectId) === job))
+        && sampleData.projects.some(project => project === job.project)
+        && gedcomImportReports.get(projectId) === job.report;
+}
+
+function scheduleGedcomPendingReconcile(job, attempt = 0)
+{
+    const projectId = job.project.id;
+    if (attempt >= GEDCOM_RECONCILE_RETRY_LIMIT)
+    {
+        if (gedcomPendingReconciles.get(projectId) === job) gedcomPendingReconciles.delete(projectId);
+        return;
+    }
+    gedcomPendingReconciles.set(projectId, job);
+    setTimeout(() =>
+    {
+        if (gedcomPendingReconciles.get(projectId) !== job) return;
+        if (!gedcomMatchingReconcileCurrent(job))
+        {
+            gedcomPendingReconciles.delete(projectId);
+            return;
+        }
+        if (!gedcomMatchingCanReconcile(job)) return scheduleGedcomPendingReconcile(job, attempt + 1);
+        const mergedIds = reconcileGedcomMatchingPlaces(job);
+        gedcomPendingReconciles.delete(projectId);
+        if (!mergedIds.length) return;
+        if (job.report.placeMatching) job.report.placeMatching.merged = job.mergedCount || 0;
+        updateGedcomMatchingStatus(projectId);
+        if (typeof schedulePlacesMatchingRefresh === 'function') schedulePlacesMatchingRefresh(projectId, mergedIds);
+    }, GEDCOM_RECONCILE_RETRY_MS);
+}
+
 function gedcomMatchingPlaceCurrent(job, item)
 {
     const snapshot = job.snapshots.get(item.id);
@@ -138,6 +180,7 @@ function invalidateGedcomPlaceMatch(place)
 
 function cancelGedcomPlaceMatching(projectId, { discard = false } = {})
 {
+    if (discard) gedcomPendingReconciles.delete(projectId);
     const job = gedcomPlaceMatchingJobs.get(projectId);
     if (!job) return;
     job.controller.abort();
@@ -224,7 +267,7 @@ function gedcomMatchingCanReconcile(job)
 function reconcileGedcomMatchingPlaces(job)
 {
     if (!job.verified?.size || typeof mergeSavedPlaces !== 'function'
-        || typeof matchDuplicatePlaces !== 'function' || !gedcomMatchingJobCurrent(job)
+        || typeof matchDuplicatePlaces !== 'function' || !gedcomMatchingReconcileCurrent(job)
         || !gedcomMatchingCanReconcile(job)) return [];
     const changed = [];
     const entries = [...job.verified].sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }));
@@ -303,6 +346,7 @@ function flushGedcomMatchingJob(job)
         if (typeof schedulePlacesMatchingRefresh === 'function') schedulePlacesMatchingRefresh(job.project.id, changed);
     }
     if (!job.result) return;
+    const reconcileBlocked = !gedcomMatchingCanReconcile(job);
     const mergedIds = reconcileGedcomMatchingPlaces(job);
     // Preserve session-only evidence for a later explicit retry of a second
     // name. Never re-use edited/deleted records or an old project incarnation.
@@ -328,6 +372,7 @@ function flushGedcomMatchingJob(job)
     job.report.matchingState = stats.quota ? 'quota' : stats.unavailable ? 'unavailable'
         : job.controller.signal.aborted ? 'stopped' : 'completed';
     gedcomPlaceMatchingJobs.delete(job.project.id);
+    if (reconcileBlocked && job.newlyVerified.size && job.verified.size > 1) scheduleGedcomPendingReconcile(job);
     updateGedcomMatchingStatus(job.project.id);
     if (typeof schedulePlacesMatchingRefresh === 'function')
         schedulePlacesMatchingRefresh(job.project.id, [...diagnostics.map(item => item.id), ...mergedIds]);
