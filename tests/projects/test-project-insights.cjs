@@ -647,6 +647,14 @@ function makePerson(id, overrides = {}, context = null)
     const same = context.renderDuplicateComparisonCard(duplicate);
     assert.equal((same.match(/<span data-user-content>1838</g) || []).length, 2);
     assert.doesNotMatch(same, /differs/);
+    // A locality and its fuller name are the same place, as in the finding (#1042).
+    left.birth = { ...left.birth, placeId: null, placeText: 'Pawford' };
+    right.birth = { ...right.birth, placeId: null, placeText: 'Pawford, UK' };
+    const locality = context.renderDuplicateComparisonCard(duplicate);
+    assert.match(locality, /<h4>Birth place<\/h4>/);
+    assert.doesNotMatch(locality, /differs/);
+    right.birth = { ...right.birth, placeText: 'Catford' };
+    assert.match(context.renderDuplicateComparisonCard(duplicate), /<h4>Birth place<span>Different<\/span><\/h4>/);
     context.getPerson = originalLookup;
     const sameName = { ...left, id: 'other' };
     const familyHtml = context.renderReviewRelatives(

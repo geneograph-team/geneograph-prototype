@@ -246,16 +246,20 @@ function renderDuplicateComparisonCard(finding)
     const relatives = renderReviewRelatives(reviewRelatives(left, index), reviewRelatives(right, index));
     const place = (person, key) => peopleDisplayPlaceEvent('person', person, key + '.placeText',
         person[key]?.placeId, person[key]?.placeText || '');
+    // Places are told apart by the rule the finding used, so "Pawford" and
+    // "Pawford, UK", or a place and its alternative name, are not different.
+    const places = { get: id => getPlace(id) };
+    const samePlace = key => PersonIdentity.placesAgree(left[key], right[key], places);
     const rows = [
         [peopleText('profile.birthDate'), formatGenealogyDateLabel(left.birth), formatGenealogyDateLabel(right.birth)],
         [peopleText('profile.deathDate'), formatGenealogyDateLabel(left.death), formatGenealogyDateLabel(right.death)],
-        [peopleText('common.birthPlace'), place(left, 'birth'), place(right, 'birth')],
-        [peopleText('common.deathPlace'), place(left, 'death'), place(right, 'death')]
+        [peopleText('common.birthPlace'), place(left, 'birth'), place(right, 'birth'), samePlace('birth')],
+        [peopleText('common.deathPlace'), place(left, 'death'), place(right, 'death'), samePlace('death')]
     ];
-    const facts = rows.map(([label, a, b]) =>
+    const facts = rows.map(([label, a, b, same = a === b]) =>
     {
         if (!a && !b) return '';
-        const differs = a && b && a !== b;
+        const differs = a && b && !same;
         return `<section class="review-fact">
             <h4>${escapeHtml(label)}${differs ? `<span>${escapeHtml(peopleText('review.differentValue'))}</span>` : ''}</h4>
             <div class="review-pair ${differs ? 'differs' : ''}">
