@@ -1954,7 +1954,7 @@ function openPlaceMergeModal(leftId, rightId, { onComplete = null } = {})
         review: draft =>
         {
             const result = placeMergeFieldResult(getPlace(draft.keepId), getPlace(draft.removeId), options(draft));
-            if (!result) return { error: placesText('editor.theChosenLocationAndRadius') };
+            if (!result) return { errors: [placesText('editor.theChosenLocationAndRadius')] };
             return { notes: result.alternativeNames.length ? [placesText('editor.mergedAlternativeNames', {
                 names: placeMergeFieldText('alternativeNames', result.alternativeNames, [left, right]) })] : [] };
         },

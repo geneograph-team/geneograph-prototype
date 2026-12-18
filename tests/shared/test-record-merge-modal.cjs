@@ -28,6 +28,17 @@ assert.deepEqual(plain(context.recordMergePicks(fields, 'a')), { birth: 'a', dea
 assert.deepEqual(plain(context.recordMergePicks(fields, 'b')), { birth: 'b', death: 'b', gender: 'a' });
 assert.deepEqual(plain(context.recordMergePicks(fields, 'a', { birth: 'b', death: 'a' })), { birth: 'b', death: 'a', gender: 'a' });
 
+// A field may start with a given record's value, until the user picks another.
+const preset = [{ ...field('status', 'Living', 'Deceased'), defaultId: 'b' }];
+assert.deepEqual(plain(context.recordMergePicks(preset, 'a')), { status: 'b' });
+assert.deepEqual(plain(context.recordMergePicks(preset, 'a', { status: 'a' })), { status: 'a' });
+
+// Parts that are added are ticked until left out.
+const items = context.renderRecordMergeItems([{ key: 'x', label: '<i>Job', text: 'Baker' }, { key: 'y', label: 'Skill', text: '' }], ['y'], 'Facts', 'Hint');
+assert.match(items, /data-merge-item="x" checked[^]*&lt;i&gt;Job[^]*Baker/);
+assert.match(items, /data-merge-item="y" >/);
+assert.equal(context.renderRecordMergeItems([], [], 'Facts', 'Hint'), '');
+
 const render = (keepId, chosen) => context.renderRecordMergeFields(records, fields,
     { keepId, picks: context.recordMergePicks(fields, keepId, chosen) });
 const card = (html, key, id) => html.match(new RegExp(`<button[^>]*data-merge-field="${key}" data-source="${id}"[^]*?</button>`))[0];

@@ -629,6 +629,7 @@ function makePerson(id, overrides = {}, context = null)
     assert.equal((dialog.match(/data-review-edit-person/g) || []).length, 2);
     assert.match(dialog, /review-pair/);
     assert.match(dialog, /data-distinct/);
+    assert.match(dialog, /data-merge-people/);
     assert.doesNotMatch(dialog, /\[object Object\]/);
     assert.equal((dialog.match(/data-review-show-tree/g) || []).length, 2);
     assert.ok((dialog.match(/data-review-open-profile/g) || []).length >= 4);

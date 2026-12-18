@@ -412,6 +412,7 @@ function openReviewComparison(projectId, finding)
         </div>
         <div class="modal-footer">
             <button class="button secondary" type="button" data-close>${escapeHtml(peopleText('common.close'))}</button>
+            <button class="button secondary" type="button" data-merge-people>${escapeHtml(peopleText('merge.open'))}</button>
             <button class="button primary" type="button" data-distinct>${escapeHtml(peopleText('review.different'))}</button>
         </div>
     </div>`);
@@ -427,6 +428,8 @@ function openReviewComparison(projectId, finding)
             if (reviewOpenProfile) openPeopleProfileFromRow(id);
             else showPersonInFamilyTree(id);
         }));
+    modalBackdrop.querySelector('[data-merge-people]')?.addEventListener('click', () =>
+        openPersonMergeModal(projectId, people[0].id, people[1].id));
     modalBackdrop.querySelector('[data-distinct]')?.addEventListener('click', () =>
     {
         closeModal();
@@ -877,8 +880,9 @@ function renderPeopleReviewCenter(perfTrace = null)
 function dismissReviewAndAdvance(projectId, id)
 {
     const { filteredActive } = computePeopleReviewViewData(projectId);
+    // A finding that the search hides is dismissed too; the first visible one follows it.
     const index = filteredActive.findIndex(item => item.id === id);
-    if (index < 0 || !dismissProjectInsight(projectId, id)) return;
+    if (!dismissProjectInsight(projectId, id)) return;
     if (peopleReviewUiState.selectedId === id)
         peopleReviewUiState.selectedId = (filteredActive[index + 1] || filteredActive[index - 1])?.id || '';
     renderPeopleReviewCenter();

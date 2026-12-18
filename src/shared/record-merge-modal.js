@@ -5,12 +5,17 @@
 // - records: the two records as { id, name, icon }, in display order;
 // - renderCard(id): the inside of a record's card;
 // - fields(keepId, removeId): the values that differ, as { key, label, texts }, with
-//   texts keyed by record ID and '' for an empty value;
-// - review(draft): { error, notes } for the current choices. An error blocks the
-//   merge; notes are paragraphs shown below the fields;
+//   texts keyed by record ID and '' for an empty value. media holds HTML shown before
+//   a text, and defaultId the record whose value a field starts with;
+// - items(keepId, removeId), optional: parts of the removed record that are added to
+//   the kept one, as { key, label, text }, under itemsTitle and itemsHint. Each can be
+//   left out;
+// - review(draft): { errors, notes } for the current choices. An error blocks the
+//   merge; both are lists of paragraphs;
 // - confirm(draft): merges, and returns whether it did.
-// A draft is { keepId, removeId, picks }, with the kept record ID of each field in
-// picks. Nothing is written before confirm.
+// A draft is { keepId, removeId, picks, excluded }, with the kept record ID of each
+// field in picks and the keys of left out items in excluded. Nothing is written
+// before confirm.
 
 // The record whose value stays. An empty value never replaces a filled one unless
 // the user picks it.
@@ -21,7 +26,7 @@ function recordMergePick(field, preferredId)
 
 function recordMergePicks(fields, keepId, chosen = {})
 {
-    return Object.fromEntries(fields.map(field => [field.key, chosen[field.key] || recordMergePick(field, keepId)]));
+    return Object.fromEntries(fields.map(field => [field.key, chosen[field.key] || field.defaultId || recordMergePick(field, keepId)]));
 }
 
 function renderRecordMergeFields(records, fields, { keepId, picks })
@@ -35,7 +40,7 @@ function renderRecordMergeFields(records, fields, { keepId, picks })
             const text = field.texts[record.id] || emptyText;
             const other = records[1 - index];
             return {
-                key: record.id, text, caption: caption(record), icon: record.icon,
+                key: record.id, text, caption: caption(record), icon: record.icon, media: field.media?.[record.id],
                 description: i18nT('shared:merge.useValue', { value: text, name: caption(record) }),
                 // Only the kept record changes; the other one is removed.
                 changesTo: record.id === keepId && picks[field.key] !== record.id ? field.texts[other.id] || emptyText : null
@@ -53,9 +58,17 @@ function renderRecordMergeFields(records, fields, { keepId, picks })
         <p class="record-merge-hint">${escapeHtml(i18nT('shared:merge.pickHint'))}</p>${rows}`;
 }
 
-function openRecordMergeModal({ title, description, prompt, keepLabel, records, renderCard, fields, review, confirm })
+function renderRecordMergeItems(items, excluded, title, hint)
 {
-    const draft = { keepId: '', removeId: '', picks: {} };
+    if (!items.length) return '';
+    return `<section class="record-merge-items"><h3>${escapeHtml(title)}</h3><p class="record-merge-hint">${escapeHtml(hint)}</p>
+        ${items.map(item => `<label class="checkbox-row"><input type="checkbox" data-merge-item="${escapeHtml(item.key)}" ${excluded.includes(item.key) ? '' : 'checked'}>
+            <span data-user-content><strong>${escapeHtml(item.label)}</strong>${item.text ? `<small>${escapeHtml(item.text)}</small>` : ''}</span></label>`).join('')}</section>`;
+}
+
+function openRecordMergeModal({ title, description, prompt, keepLabel, records, renderCard, fields, items = () => [], itemsTitle, itemsHint, review, confirm })
+{
+    const draft = { keepId: '', removeId: '', picks: {}, excluded: [] };
     let chosen = {};
     openModal(`<div class="modal record-merge-modal" role="dialog" aria-modal="true" aria-labelledby="recordMergeTitle">
         <div class="modal-header"><div><h2 id="recordMergeTitle">${escapeHtml(title)}</h2><p>${escapeHtml(description)}</p></div>
@@ -93,11 +106,12 @@ function openRecordMergeModal({ title, description, prompt, keepLabel, records, 
         }
         const rows = currentFields();
         draft.picks = recordMergePicks(rows, draft.keepId, chosen);
-        const { error = '', notes = [] } = review(draft);
+        const { errors = [], notes = [] } = review(draft);
         host.innerHTML = `${renderRecordMergeFields(records, rows, draft)}
+            ${renderRecordMergeItems(items(draft.keepId, draft.removeId), draft.excluded, itemsTitle, itemsHint)}
             ${notes.map(note => `<p class="record-merge-note">${escapeHtml(note)}</p>`).join('')}
-            ${error ? `<p class="record-merge-error" role="alert">${escapeHtml(error)}</p>` : ''}`;
-        confirmButton.disabled = Boolean(error);
+            ${errors.length ? `<div role="alert">${errors.map(error => `<p class="record-merge-error">${escapeHtml(error)}</p>`).join('')}</div>` : ''}`;
+        confirmButton.disabled = errors.length > 0;
     };
 
     root.addEventListener('click', event =>
@@ -110,14 +124,23 @@ function openRecordMergeModal({ title, description, prompt, keepLabel, records, 
             draft.keepId = mergeKeep;
             draft.removeId = records.find(record => record.id !== mergeKeep).id;
             chosen = {};
+            draft.excluded = [];
         }
         else if (mergeField) chosen[mergeField] = source;
-        else chosen = recordMergePicks(currentFields(), mergeAll);
+        else chosen = Object.fromEntries(currentFields().map(field => [field.key, recordMergePick(field, mergeAll)]));
         render();
         const selector = mergeKeep ? `[data-merge-keep="${CSS.escape(mergeKeep)}"]`
             : mergeField ? `[data-merge-field="${CSS.escape(mergeField)}"][data-source="${CSS.escape(source)}"]`
                 : `[data-merge-all="${CSS.escape(mergeAll)}"]`;
         root.querySelector(selector)?.focus({ preventScroll: true });
+    });
+    host.addEventListener('change', event =>
+    {
+        const { mergeItem } = event.target.dataset;
+        if (!mergeItem) return;
+        draft.excluded = event.target.checked ? draft.excluded.filter(key => key !== mergeItem) : [...draft.excluded, mergeItem];
+        render();
+        root.querySelector(`[data-merge-item="${CSS.escape(mergeItem)}"]`)?.focus({ preventScroll: true });
     });
     confirmButton.addEventListener('click', () =>
     {

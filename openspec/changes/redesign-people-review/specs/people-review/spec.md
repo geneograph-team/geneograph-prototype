@@ -8,6 +8,13 @@ The People queue and inspector SHALL offer contextual correction actions, search
 - **THEN** the dialog shows both identities, aligned facts, a brief match explanation and Profile, Family Tree and edit actions for each person
 - **AND** only differing recorded values are highlighted, absent facts are muted and shared relatives are paired by person ID
 - **AND** choosing Different people dismisses the finding reversibly without merging records
+- **AND** this also works for a finding that the current search hides
+
+#### Scenario: Merge two people
+- **WHEN** a user chooses Merge in the comparison and picks the person to keep
+- **THEN** only differing values are listed, each with the value that stays, and other facts of the removed person are added unless unticked
+- **AND** the dialog names the relatives and the number of linked records that move, and gives the reason when a merge is refused
+- **AND** nothing changes before the user confirms; afterwards the kept person's profile opens and the findings are evaluated again
 
 #### Scenario: Compare relatives
 - **WHEN** the two people have relatives

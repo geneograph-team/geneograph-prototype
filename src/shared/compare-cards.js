@@ -16,7 +16,8 @@ function renderCompareDirection(changing = '')
 }
 
 // One differing value as two cards. Each side has a key, text, caption, icon and
-// description (its accessible action); changesTo holds the text it will be
+// description (its accessible action), and may have media, HTML shown before its
+// text; changesTo holds the text it will be
 // replaced with, and blocked disables its card.
 function renderCompareRow({ label, sides, picked, attributes, emptyText = i18nT('shared:compare.empty') })
 {
@@ -29,7 +30,7 @@ function renderCompareRow({ label, sides, picked, attributes, emptyText = i18nT(
             changes ? i18nT('shared:compare.changesTo', { value: side.changesTo }) : ''].filter(Boolean).join('. ');
         return `<button type="button" class="compare-pick ${chosen ? 'is-selected' : ''} ${changes ? 'is-changing' : ''}" ${attributes} data-source="${escapeHtml(side.key)}" aria-pressed="${chosen}" aria-label="${escapeHtml(description)}" ${side.blocked ? 'disabled' : ''}>
             <span class="compare-pick-caption"><span aria-hidden="true">${side.icon}</span>${escapeHtml(side.caption)}${changes ? `<span class="compare-badge">${escapeHtml(badge)}</span>` : ''}</span>
-            <span class="compare-pick-body">${changes ? renderCompareOutcome(side.text, side.changesTo, emptyText) : `<strong class="compare-pick-value">${escapeHtml(side.text)}</strong>`}</span>${chosen ? `<span class="compare-pick-check" aria-hidden="true">${icon.check}</span>` : ''}</button>`;
+            <span class="compare-pick-body">${side.media || ''}${changes ? renderCompareOutcome(side.text, side.changesTo, emptyText) : `<strong class="compare-pick-value">${escapeHtml(side.text)}</strong>`}</span>${chosen ? `<span class="compare-pick-check" aria-hidden="true">${icon.check}</span>` : ''}</button>`;
     };
     const [left, right] = sides;
     const changing = typeof left.changesTo === 'string' ? 'left' : typeof right.changesTo === 'string' ? 'right' : '';

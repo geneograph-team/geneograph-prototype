@@ -848,3 +848,19 @@
     --activity-outline: var(--gg-accent-heritage-green-outline);
 }
 
+.review-duplicates .modal-footer {
+    flex-wrap: wrap;
+}
+
+/* A person in the Merge people dialog. */
+.person-merge-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.person-merge-card > span:last-child {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}

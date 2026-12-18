@@ -99,6 +99,47 @@
     color: var(--red);
 }
 
+.record-merge-modal .button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.record-merge-modal .compare-pick-body .small-avatar {
+    margin-top: 4px;
+}
+
+.record-merge-items {
+    margin-top: var(--space-5);
+}
+
+.record-merge-items .checkbox-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 10px;
+    cursor: pointer;
+}
+
+.record-merge-items .checkbox-row input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 1px 0 0;
+}
+
+.record-merge-items .checkbox-row span {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.record-merge-items .checkbox-row small {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
 @media (max-width: 600px) {
     .record-merge-pair {
         grid-template-columns: 1fr;

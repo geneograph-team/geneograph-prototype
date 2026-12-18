@@ -269,4 +269,35 @@ assert.deepEqual([result.ok, codes(result)], [false, ['invalid']]);
 assert.equal(snapshot(), before);
 assert.equal(activity.length, 0);
 
+// The dialog: only differing values, the facts to add, what moves and why a merge is refused.
+let dialog = null;
+let opened = '';
+Object.assign(context, {
+    openRecordMergeModal: options => { dialog = options; }, renderPersonAvatar: () => '', showToast() {}, closeModal() {},
+    openPeopleProfileFromRow: id => { opened = id; }, photoDisplayTitle: photo => photo?.title || '',
+    i18nLanguage: () => 'en', timelineYearFromValue: value => value?.first?.year ? String(value.first.year) : ''
+});
+vm.runInContext(read('modules/people/person-repeatable-facts.js'), context, { filename: 'person-repeatable-facts' });
+vm.runInContext(read('modules/people/biography.js'), context, { filename: 'biography' });
+vm.runInContext(read('modules/people/person-merge-dialog.js'), context, { filename: 'person-merge-dialog' });
+reset([person('a', { names: { first: '<b>Anna', last: 'Example' } }), person('b', { attributes: [job('b1', 'Baker')] }), person('x')],
+    [family('fb', 'b', 'x', [])], { notes: [note('n', { linkedPersonIds: ['b'] })] });
+context.openPersonMergeModal('p', 'a', 'b');
+assert.deepEqual(plain(dialog.fields('a', 'b').map(field => [field.label, field.texts])), [['First name', { a: '<b>Anna', b: 'Ann' }]]);
+assert.deepEqual(plain(dialog.items('a', 'b')), [{ key: 'b1', label: 'Occupation', text: 'Baker · 1920 – …' }]);
+assert.doesNotMatch(dialog.renderCard('a'), /<b>/);
+const draft = { keepId: 'a', removeId: 'b', picks: {}, excluded: ['b1'] };
+const shown = plain(dialog.review(draft));
+assert.deepEqual(shown.errors, []);
+assert.match(shown.notes.join(' '), /Partners: Ann Example.*1 linked record/);
+assert.equal(dialog.confirm(draft), true);
+assert.deepEqual([opened, get('people', 'b'), get('people', 'a').attributes.length], ['a', undefined, 0]);
+reset([person('a'), person('b')], [family('couple', 'a', 'b')]);
+context.openPersonMergeModal('p', 'a', 'b');
+assert.match(plain(dialog.review(draft)).errors.join(), /recorded as partners/);
+assert.equal(dialog.confirm(draft), false);
+for (const code of ['unavailable', 'partners', 'parentChild', 'sharedPartner', 'parentage', 'cycle', 'parents', 'living', 'invalid'])
+    for (const language of ['en', 'ru'])
+        assert.ok(JSON.parse(fs.readFileSync(path.join(__dirname, `../../locales/${language}/people.json`), 'utf8')).merge.blocked[code], code);
+
 console.log('Person merge: values, facts, families, references, refusals and atomic application passed.');

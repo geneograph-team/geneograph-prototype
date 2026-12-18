@@ -1344,6 +1344,34 @@
     "hideNotice": "Hide",
     "clearSearch": "Clear search"
   },
+  "merge": {
+    "open": "Merge…",
+    "title": "Merge people",
+    "description": "Choose the person to keep. The other record will be removed permanently and its relatives and links moved.",
+    "prompt": "Select the person to keep to review the values.",
+    "keepPerson": "Keep this person",
+    "primaryPhoto": "Primary photo",
+    "noDetails": "Recorded without details",
+    "facts": "Other facts to add",
+    "factsHint": "Clear a fact to leave it out. It is then deleted together with its links.",
+    "addedRelatives": "Relatives added to the kept person. {{relatives}}.",
+    "combinedPartner": "Both records have a family with {{partners}}. They will become one family.",
+    "partnershipType": "The relationship with {{partner}} stays recorded as: {{type}}.",
+    "movedLinks_one": "{{count}} linked record will point to the kept person.",
+    "movedLinks_other": "{{count}} linked records will point to the kept person.",
+    "done": "People merged.",
+    "blocked": {
+      "unavailable": "These people are no longer available for merging.",
+      "partners": "These people are recorded as partners, so they cannot be one person.",
+      "parentChild": "These people are recorded as parent and child, so they cannot be one person.",
+      "sharedPartner": "Both records have a relationship with {{partner}} with its own events or sources. Remove one of them first.",
+      "parentage": "The records give different relationship types between {{parent}} and {{child}}. Make them the same first.",
+      "cycle": "The merged person would be their own ancestor. Check the family links first.",
+      "parents": "{{child}} would have too many biological parents: {{parents}}. If some of them are duplicates, merge them first.",
+      "living": "A living person cannot have death or burial details. Choose “Deceased” or clear those details.",
+      "invalid": "These people could not be merged. Nothing in the project changed."
+    }
+  },
   "relationshipDiagram": {
     "viewTitle": "Relationships",
     "firstPerson": "First person",
