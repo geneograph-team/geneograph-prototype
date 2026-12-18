@@ -116,4 +116,24 @@ assert.equal(sampleData.sourceLinks.length, 1);
 assert.equal(sampleData.sourceLinks[0].id, 'keep-link');
 assert.equal(sampleData.links.length, 1);
 assert.equal(sampleData.links[0].id, 'keep-typed');
-console.log('Unlinked Places: 21 sole-reference cases, merge/delete, cross-project isolation, deduplication and independent missing-coordinate and unlinked review lifecycle passed.');
+// Deleting a Place keeps its name wherever the record can hold place text.
+reset();
+sampleData.people = [{ ...base, birth: { placeId: 'p' }, death: { placeId: 'p', placeText: 'Typed town' },
+    events: [{ gedcomTag: 'BURI', placeId: 'p' }], attributes: [{ fromDate: { placeId: 'p' } }] }];
+sampleData.families = [{ ...base, events: [{ placeId: 'p' }] }];
+sampleData.media = [{ ...base, placeId: 'p', date: { placeId: 'p' } }];
+sampleData.archiveFiles = [{ ...base, documentPlaceId: 'p', linkedPlaceIds: ['p'], documentDate: { placeId: 'p' } }];
+sampleData.sources = [{ ...base, placeId: 'p', accessedDate: { placeId: 'p' } }];
+sampleData.notes = [{ ...base, linkedPlaceIds: ['p'] }];
+assert.equal(run("deleteSavedPlace('p')"), true);
+const [person] = sampleData.people;
+for (const kept of [person.birth, person.events[0], person.attributes[0].fromDate, sampleData.families[0].events[0],
+    sampleData.media[0], sampleData.media[0].date, sampleData.archiveFiles[0].documentDate, sampleData.sources[0].accessedDate])
+    assert.deepEqual([kept.placeId, kept.placeText], [null, 'Town']);
+assert.deepEqual([person.death.placeId, person.death.placeText], [null, 'Typed town']);
+assert.equal(sampleData.archiveFiles[0].documentPlaceId, null);
+assert.equal(sampleData.archiveFiles[0].linkedPlaceIds.length, 0);
+assert.equal(sampleData.notes[0].linkedPlaceIds.length, 0);
+assert.equal(sampleData.sources[0].placeId, null);
+assert.equal(Object.hasOwn(sampleData.sources[0], 'placeText'), false);
+console.log('Unlinked Places: 21 sole-reference cases, merge/delete, cross-project isolation, deduplication, kept place names on delete and independent missing-coordinate and unlinked review lifecycle passed.');

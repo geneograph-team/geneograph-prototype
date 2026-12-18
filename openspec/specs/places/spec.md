@@ -37,11 +37,15 @@ represent production persistence.
 - **THEN** the canonical seeded Places are restored
 
 ### Requirement: Canonical reference-safe Place changes
-Place review, deletion and merge SHALL use an authoritative project-scoped canonical reference traversal. Confirmed merge SHALL retarget authored references and deduplicate redirected evidence; general confirmed deletion SHALL clear references without leaving dangling IDs. The `unlinked` review dismissal SHALL be accepted by the canonical validator without changing the Place shape or backup scope.
+Place review, deletion and merge SHALL use an authoritative project-scoped canonical reference traversal. Confirmed merge SHALL retarget authored references and deduplicate redirected evidence; general confirmed deletion SHALL clear references without leaving dangling IDs and SHALL keep the Place's name as plain place text wherever the referring record or date holds place text and has none. The `unlinked` review dismissal SHALL be accepted by the canonical validator without changing the Place shape or backup scope.
 
 #### Scenario: Merge or delete a referenced Place
 - **WHEN** the researcher confirms a merge or general deletion
 - **THEN** canonical references are redirected or removed safely, without changing unrelated project records.
+
+#### Scenario: Delete a Place used by people, events and photos
+- **WHEN** the researcher deletes a Place that a birth, a family event, a fact date or a photo refers to
+- **THEN** each of them shows the Place's name as plain text, and Notes, Archive and Source links to it are cleared
 
 ### Requirement: Shared Places association semantics
 

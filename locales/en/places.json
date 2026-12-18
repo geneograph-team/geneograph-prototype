@@ -411,7 +411,7 @@
   },
   "deletePlace": {
     "title": "Delete place?",
-    "links": "Structured links from connected records will be cleared.",
+    "links": "Events, facts and photos with this place keep its name as plain text. Other links to it will be cleared.",
     "recordsRemain": "Connected people, events, files, photos, and notes will remain.",
     "mentions": "Textual mentions may remain in free-text content."
   },

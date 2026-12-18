@@ -549,6 +549,12 @@ function invalidateLinkedPlaceDismissals(projectIds = null)
             !shouldCheck(issue) || !projects.get(issue.projectId).linked.has(issue.placeId));
 }
 
+function placeTextKeptOnDelete(domain, owner, record)
+{
+    // A Source's own place has no text field; its dates and every other placeId can hold text.
+    return !(domain === 'sources' && record === owner);
+}
+
 function rewriteProjectPlaceReferences(place, replacement = null, changes = null)
 {
     const projectId = place.projectId;
@@ -588,7 +594,8 @@ function rewriteProjectPlaceReferences(place, replacement = null, changes = null
             record[key] = [...new Set(record[key].map(id => id === place.id ? keepId : id).filter(Boolean))];
         else
         {
-            if (!replacement && boards.has(owner) && key === 'placeId' && !record.placeText)
+            // A deleted place stays readable wherever the record can hold place text.
+            if (!replacement && key === 'placeId' && !record.placeText && placeTextKeptOnDelete(domain, owner, record))
                 record.placeText = place.name;
             record[key] = keepId;
         }
