@@ -903,21 +903,6 @@
     display: block;
 }
 
-.module-filter-count {
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 999px;
-    background: var(--brand-green-500);
-    color: var(--gg-primary);
-    font-size: 10px;
-    font-weight: 900;
-    line-height: 1;
-}
-
 .module-toolbar.fold-sort .app-sort-trigger {
     width: 44px;
     padding: 0;

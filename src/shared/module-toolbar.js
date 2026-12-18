@@ -82,7 +82,6 @@ function renderModuleFilterButton({
         aria-label="${escapeHtml(count ? activeAriaLabel : ariaLabel)}" title="${escapeHtml(ariaLabel)}">
         <span class="module-filter-icon" aria-hidden="true">${count ? icon.filterclear : icon.filter}</span>
         <span class="module-toolbar-label">${escapeHtml(i18nT('common:toolbar.filters'))}</span>
-        ${count ? `<span class="module-filter-count">${count}</span>` : ''}
       </button>`;
 }
 

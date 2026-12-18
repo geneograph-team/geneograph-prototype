@@ -1149,6 +1149,7 @@ details.people-saved-view-filters .people-saved-view-section-header {
 }
 
 .shared-filter-combobox.is-compact .shared-filter-selected:not([hidden]) {
+    margin: 0;
     display: flex;
     flex: 1 1 0;
     flex-wrap: nowrap;
