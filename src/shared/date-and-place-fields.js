@@ -252,6 +252,16 @@ function revealGenealogyDateError(root)
     return true;
 }
 
+// A date the app could not read (such as an imported "FROM spring 1890 TO 1895")
+// is kept as recorded while its text is unchanged, so it never blocks saving
+// other edits. Typing new text makes it an ordinary date again.
+function genealogyDateFieldKeepsUnparsed(model, text, text2 = '')
+{
+    return model?.state === 'unparsed' && Boolean(cleanGenealogyDateText(model.originalText))
+        && cleanGenealogyDateText(text) === cleanGenealogyDateText(model.originalText)
+        && !cleanGenealogyDateText(text2);
+}
+
 function collectGenealogyDateField(fieldId, options = {})
 {
     const root = document.querySelector(`[data-genealogy-date-field="${CSS.escape(fieldId)}"]`);
@@ -262,6 +272,11 @@ function collectGenealogyDateField(fieldId, options = {})
     const inputTo = root.querySelector('[data-genealogy-date-input-to]');
     const text = input ? input.value : '';
     const text2 = inputTo ? inputTo.value : '';
+    if (genealogyDateFieldKeepsUnparsed(model, text, text2))
+    {
+        setGenealogyDateFieldError(root, '');
+        return { ...normalizeGenealogyDateInput(model), placeId: cleanDatePlaceId(model.placeId), reason: model.reason || '' };
+    }
     const parsed = parseGenealogyDateTextAsType(text, type, {
         calendar: model.calendar,
         date2: type === 'Between' ? text2 : model.date2 || model.date2Label,
@@ -1003,6 +1018,11 @@ function bindGenealogyDateFields(root = document)
             {
                 active.value = String(calculation.year);
                 active.dataset.sourceValue = active.value;
+            }
+            if (genealogyDateFieldKeepsUnparsed(readGenealogyDateModel(field), input?.value, inputTo?.value))
+            {
+                clearError();
+                return;
             }
             const parsed = parseGenealogyDateTextAsType(input?.value, type?.value,
                 { calendar: readGenealogyDateModel(field).calendar, date2: inputTo?.value });
