@@ -104,12 +104,12 @@ Project activity SHALL preserve committed session-only events with project-scope
 
 ### Requirement: Session-derived genealogical insights and persistent review decisions
 
-Computed consistency findings and scan state SHALL remain session-derived and bound to `projectReadGeneration` (`shared/project-insights.js`), while authored per-project warning rule toggles (`project.reviewSettings`) and evidence-fingerprinted dismissal decisions (`sampleData.reviewDismissals`) SHALL persist as project-owned data validated by `prepareProjectDraft` and remappable across `#332` restore with fresh record IDs without emitting Recent activity rows.
+Computed consistency findings and scan state SHALL remain session-derived and bound to `projectReadGeneration` (`shared/project-insights.js`), while authored per-project warning rule toggles (`project.reviewSettings`) and evidence-fingerprinted dismissal decisions (`sampleData.reviewDismissals`) SHALL persist as project-owned data validated by `prepareProjectDraft` without emitting Recent activity rows.
 
-#### Scenario: Evidence-aware dismissal and ID remapping
+#### Scenario: Evidence-aware dismissal
 
-- **WHEN** a consistency finding is dismissed, unrelated facts change, and the project is later restored under remapped IDs
-- **THEN** the ID-independent `evidenceFingerprint` preserves the dismissal across restore and unrelated edits
+- **WHEN** a consistency finding is dismissed and unrelated facts change
+- **THEN** the ID-independent `evidenceFingerprint` preserves the dismissal
 - **AND** changing the finding’s underlying dates or biological parentage reactivates it
 
 ### Requirement: Valid person biography

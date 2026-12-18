@@ -40,16 +40,13 @@ const filters = { surname: 'ross', personId: 'one', eventType: 'Birth', yearFrom
 assert.equal(context.placeMatchesFilters(sampleData.places[0], filters, associations), true);
 assert.equal(context.placeMatchesFilters(sampleData.places[1], filters, associations), false, 'the matching person must be associated with the matching event');
 assert.equal(context.placeMatchesFilters(sampleData.places[0], { ...filters, personId: 'two' }, associations), false, 'surname and ID must match the same person');
-for (const place of sampleData.places.filter(place => place.projectId === project.id))
+const [one, two] = people;
+for (const [placeId, expectedEvent] of [['a', sampleData.events[0]], ['b', sampleData.events[1]]])
 {
-    const options = { projectId: project.id };
-    assert.deepEqual(Array.from(associations.peopleByPlaceId.get(place.id) || []),
-        Array.from(context.getPeopleForPlace(place.id, options)), 'people retain canonical order and deleted records');
-    assert.deepEqual(Array.from(associations.eventsByPlaceId.get(place.id) || []),
-        Array.from(context.getEventsForPlace(place.id, options)), 'events are unique per place');
+    assert.deepEqual(Array.from(associations.peopleByPlaceId.get(placeId)), [one, two], 'people retain canonical order and deleted records');
+    assert.deepEqual(Array.from(associations.eventsByPlaceId.get(placeId)), [expectedEvent], 'events are unique per place');
+    assert.equal(counts.get(placeId), 2);
 }
-for (const place of sampleData.places.filter(place => place.projectId === project.id))
-    assert.equal(counts.get(place.id) || 0, context.getPeopleForPlace(place.id, { projectId: project.id }).length);
 assert.equal(counts.has('foreign'), false);
 assert.equal(context.placeSuggestionPeopleCounts(project.id), counts);
 assert.equal(personPasses, 1, 'tie-breaking must prepare people only once');
@@ -59,7 +56,7 @@ sampleData.events[0].placeIds = ['b'];
 context.invalidateProjectReadModel(project.id, ['events']);
 const edited = context.placeSuggestionPeopleCounts(project.id);
 assert.notEqual(edited, counts);
-assert.equal(edited.get('a'), context.getPeopleForPlace('a', { projectId: project.id }).length);
+assert.equal(edited.get('a'), 1);
 assert.equal(personPasses, 1, 'event edits retain the person index');
 assert.equal(context.placeSuggestionPeopleCounts('other').size, 0);
 

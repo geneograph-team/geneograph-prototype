@@ -848,32 +848,6 @@ function placeAssociationIndex(projectId = currentProjectId())
     });
 }
 
-// Per-place reference queries. Views read the indexed place associations; tests
-// use these to check that index against a direct scan.
-function getEventsForPlace(placeId, { projectId = currentProjectId() } = {})
-{
-    return (sampleData.events || []).filter(event =>
-        event.projectId === projectId
-        && recordHasPlaceReference(event, placeId)
-    );
-}
-
-function getPeopleForPlace(placeId, { projectId = currentProjectId() } = {})
-{
-    const eventPersonIds = new Set(
-        getEventsForPlace(placeId, { projectId }).flatMap(event => event.personIds || [])
-    );
-    return (sampleData.people || []).filter(person =>
-    {
-        if (person.projectId !== projectId) return false;
-        return eventPersonIds.has(person.id)
-          || recordHasPlaceReference(person.birth, placeId)
-          || recordHasPlaceReference(person.death, placeId)
-          || (person.attributes || []).some(attribute => recordHasPlaceReference(attribute, placeId))
-          || (person.events || []).some(event => recordHasPlaceReference(event, placeId));
-    });
-}
-
 function getPhotosForPlace(
     placeId,
     {

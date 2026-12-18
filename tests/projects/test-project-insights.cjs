@@ -465,7 +465,7 @@ function makePerson(id, overrides = {}, context = null)
     assert.equal(context.sampleData.reviewDismissals.length, 0);
 }
 
-// ---------- 3. #332 Validation Contract & Detached ID-Remapping Round-Trip ----------
+// ---------- 3. Review Metadata Validation Contract ----------
 {
     const { context } = createInsightsContext();
     const owned = vm.runInContext('PROJECT_OWNED_COLLECTIONS', context);
@@ -506,29 +506,6 @@ function makePerson(id, overrides = {}, context = null)
         reviewDismissals: [{ ...rawRecords.reviewDismissals[0], targetRefs: { personIds: ['old-a', 'missing-id'] } }]
     });
     assert.ok(badRef.errors.length > 0, 'Must reject dangling personId in reviewDismissals');
-
-    // Detached ID remapping (#332 restore simulation where IDs flip sort order too!)
-    const remapped = context.remapProjectReviewMetadata(rawProject, rawRecords, {
-        projectId: 'p-restored',
-        people: new Map([['old-a', 'z-person-1'], ['old-b', 'a-person-2']])
-    });
-    remapped.records.people = remapped.records.people.map(p => ({
-        ...p,
-        id: p.id === 'old-a' ? 'z-person-1' : 'a-person-2',
-        projectId: 'p-restored'
-    }));
-    const preparedRestored = context.prepareProjectDraft(remapped.project, remapped.records);
-    assert.deepEqual(Array.from(preparedRestored.errors), [], 'Remapped project draft must pass validation');
-    assert.equal(remapped.records.reviewDismissals[0].targetKey, 'pair:a-person-2|z-person-1', 'Sorted pair key must be rebuilt on remap');
-
-    // Load restored project and verify dismissal STILL suppresses the finding!
-    context.sampleData.projects.push(preparedRestored.project);
-    context.sampleData.people.push(...preparedRestored.records.people);
-    context.sampleData.reviewDismissals.push(...preparedRestored.records.reviewDismissals);
-    const restoredSnap = context.runProjectInsightsScanSync('p-restored');
-    assert.equal(restoredSnap.counts.active, 0, 'ID-independent fingerprint must preserve dismissal after #332 remap');
-    assert.equal(restoredSnap.counts.dismissed, 1);
-    assert.equal(restoredSnap.counts.disabledRules, 1);
 }
 
 // ---------- 4. Whiskerfield Seed Sanity & Cancellation / Async Parity + 6,481-person Benchmark ----------
