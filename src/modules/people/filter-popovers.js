@@ -162,14 +162,20 @@ function generatePeopleSavedViewName(
     return entries
         .slice(0, 2)
         .map(([, , value]) => value)
-        .join(' · ');
+        .join(' ');
 }
 
 function setPeopleSavedViewModalError(message = '', focusSelector = '')
 {
-    const error = modalBackdrop.querySelector(
-        '[data-people-saved-view-error]'
-    );
+    const name = modalBackdrop.querySelector('#peopleSavedViewName');
+    const nameError = modalBackdrop.querySelector('#peopleSavedNameError');
+    const error = modalBackdrop.querySelector('[data-people-saved-view-error]');
+    const invalidName = Boolean(message && focusSelector === '#peopleSavedViewName');
+    name.setAttribute('aria-invalid', String(invalidName));
+    nameError.hidden = !invalidName;
+    nameError.textContent = invalidName ? message : '';
+    if (invalidName) message = '';
+    if (message) modalBackdrop.querySelector('.people-saved-view-filters').open = true;
 
     if (error)
     {
@@ -177,7 +183,7 @@ function setPeopleSavedViewModalError(message = '', focusSelector = '')
         error.hidden = !message;
     }
 
-    if (message && focusSelector)
+    if ((message || invalidName) && focusSelector)
     {
         modalBackdrop.querySelector(focusSelector)?.focus();
     }
@@ -250,11 +256,12 @@ function openPeopleSavedViewModal({
                 <div class="field">
                   <label for="peopleSavedViewName">${escapeHtml(peopleText('filters.filterName'))}</label>
                   <input
-                    id="peopleSavedViewName"
+                    id="peopleSavedViewName" aria-describedby="peopleSavedNameError"
                     required
                     maxlength="80"
                     value="${escapeHtml(name)}"
                     placeholder="${escapeHtml(peopleText('filters.savedFilterNamePlaceholder'))}">
+                  <span class="people-saved-view-error" id="peopleSavedNameError" role="alert" hidden></span>
                 </div>
 
                 <div class="field">
@@ -265,13 +272,11 @@ function openPeopleSavedViewModal({
                 </div>
               </div>
 
-              <section
-                class="people-saved-view-filters"
-                aria-labelledby="peopleSavedViewFiltersTitle">
+              <details class="people-saved-view-filters" ${!existingView && initialName ? '' : 'open'}>
+                <summary>${escapeHtml(peopleText('common.filters'))}</summary>
 
                 <div class="people-saved-view-section-header">
                   <div>
-                    <h3 id="peopleSavedViewFiltersTitle">${escapeHtml(peopleText('common.filters'))}</h3>
                     <p>${escapeHtml(peopleText('filters.requireFilterCondition'))}</p>
                   </div>
 
@@ -294,7 +299,7 @@ function openPeopleSavedViewModal({
                   role="alert"
                   hidden>
                 </p>
-              </section>
+              </details>
             </div>
 
             <div class="modal-footer">
@@ -414,6 +419,7 @@ function openPeopleSavedViewModal({
                 setPeopleSavedViewModalError(
                     peopleText('filters.chooseAtLeastOneOption'),
                     [
+                        '[data-shared-filter-text]',
                         '[data-shared-filter-input]',
                         '[data-shared-filter-year-mode]',
                         '[data-shared-filter-select]'

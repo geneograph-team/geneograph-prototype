@@ -467,6 +467,9 @@
       "validEndYear": "Enter a valid ending year.",
       "yearOrder": "The starting year must not be later than the ending year."
     },
+    "exact": "Exact year",
+    "exactYear": "In {{year}}",
+    "moreCriteria": "Relatives and sources",
     "beforeYear": "Before {{year}}",
     "afterYear": "After {{year}}",
     "anyYear": "Any year",

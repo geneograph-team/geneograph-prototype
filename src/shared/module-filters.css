@@ -1086,3 +1086,131 @@
     border-radius: var(--radius-sm);
     background: var(--surface-card);
 }
+
+/* Compact filter forms keep common criteria in the same two-column grid. */
+:is(.shared-filter-modal, .people-saved-view-modal) .shared-filter-section-title,
+.filter-more .is-disabled {
+    display: none;
+}
+
+.shared-filter-modal .modal-header,
+.shared-filter-modal .modal-footer {
+    padding-block: var(--space-3);
+}
+
+.shared-filter-modal .modal-footer {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+}
+
+.shared-filter-modal [data-shared-filter-modal-reset] {
+    margin-inline-end: auto;
+}
+
+:is(.shared-filter-modal, .people-saved-view-modal) .shared-filter-fields {
+    gap: var(--space-3) var(--space-4);
+}
+
+:is(.shared-filter-modal, .people-saved-view-modal) .shared-filter-combobox-input input {
+    font-weight: 400;
+}
+
+:is(.shared-filter-modal, .people-saved-view-modal) .shared-filter-boolean-control {
+    border: 0;
+    background: transparent;
+    padding-inline: 0;
+}
+
+.filter-more {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--border-default);
+    margin-top: var(--space-1);
+}
+
+.filter-more > summary,
+details.people-saved-view-filters > summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding-block: var(--space-3);
+}
+
+details.people-saved-view-filters {
+    display: block;
+    padding-top: 0;
+}
+
+details.people-saved-view-filters .people-saved-view-section-header {
+    margin-bottom: var(--space-3);
+}
+
+.shared-filter-combobox.is-compact .shared-filter-combobox-input {
+    flex-wrap: nowrap;
+    min-width: 0;
+}
+
+.shared-filter-combobox.is-compact .shared-filter-selected:not([hidden]) {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    align-items: center;
+    cursor: text;
+    min-width: 0;
+}
+
+.shared-filter-combobox.is-compact .shared-filter-token {
+    flex: 1;
+    max-width: 100%;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    min-width: 0;
+}
+
+.shared-filter-combobox.is-compact .shared-filter-selected:not([hidden]) + input {
+    flex: 0 0 0;
+}
+
+.shared-filter-combobox.is-compact:has(input:focus) .shared-filter-selected:not([hidden]) {
+    display: none;
+}
+
+.shared-filter-combobox.is-compact .shared-filter-selected:not([hidden]) + input:focus {
+    flex: 1;
+}
+
+.shared-filter-option:not(.has-identity) .shared-filter-option-label,
+.people-filter-modal .shared-filter-person strong,
+.people-saved-view-modal .shared-filter-person strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.shared-filter-option:not(.has-identity) {
+    height: auto;
+    min-height: 38px;
+    padding-block: 8px;
+}
+
+:is(.people-filter-modal, .people-saved-view-modal) .shared-filter-person {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px var(--space-2);
+}
+
+:is(.people-filter-modal, .people-saved-view-modal) .shared-filter-person-avatar {
+    grid-row: 1 / span 2;
+}
+
+:is(.people-filter-modal, .people-saved-view-modal) .shared-filter-person small {
+    grid-column: 2;
+}
+
+@media (max-width: 600px) {
+    .shared-filter-modal .modal-footer {
+        gap: var(--space-1);
+    }
+
+    .shared-filter-modal .modal-footer .button {
+        padding-inline: var(--space-2);
+    }
+}

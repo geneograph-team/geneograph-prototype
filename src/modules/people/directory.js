@@ -99,8 +99,6 @@ function peopleEventPlaceFilterField(key, eventKey, labelKey, placeholderKey)
         multiple: true,
         get placeholder() { return peopleText(placeholderKey); },
         searchOnly: true,
-        getPinnedOptions: () => peopleEventPlaceFilterOptions(eventKey)
-            .filter(option => option.value === SHARED_FILTER_UNKNOWN_VALUE),
         getOptions: () => peopleEventPlaceFilterOptions(eventKey)
     });
 }
@@ -120,7 +118,7 @@ function peopleRelativesReferenceId(value, projectId = currentProjectId())
 function peopleRelativesDefaultOption(projectId = currentProjectId())
 {
     const person = getPerson(treeDefaultPersonId(projectId));
-    const name = person ? formatPersonFullName(person) : '';
+    const name = person ? peopleDisplayPersonName(person) : '';
     return { value: PEOPLE_RELATIVES_DEFAULT, person, localize: true,
         label: name ? peopleText('filters.defaultPersonNamed', { name }) : peopleText('filters.defaultPerson') };
 }
@@ -129,7 +127,7 @@ function peopleRelativesPersonOptions()
 {
     const projectId = currentProjectId();
     return [peopleRelativesDefaultOption(projectId), ...peopleDirectoryPeople(projectId)
-        .map(person => ({ value: person.id, label: formatPersonFullName(person) || unknownPersonName(person),
+        .map(person => ({ value: person.id, label: peopleDisplayPersonName(person) || unknownPersonName(person),
             person, recordKind: 'person', records: [person] }))];
 }
 
@@ -138,12 +136,12 @@ function peopleRelativesSummary(filters)
 {
     const relations = filters.relations.map(value => peopleText(`filters.relations.${value}`)).join(', ');
     const generations = filters.relativesGenerations === 'all'
-        ? '' : ` · ${peopleText('filters.generationsCount', { count: Number(filters.relativesGenerations) })}`;
+        ? '' : `, ${peopleText('filters.generationsCount', { count: Number(filters.relativesGenerations) })}`;
     const reference = peopleRelativesReferenceId(filters.relativesOf);
     const person = peopleDirectoryPerson(reference);
-    const name = person ? formatPersonFullName(person) : peopleText('filters.personNotFound');
+    const name = person ? peopleDisplayPersonName(person) : peopleText('filters.personNotFound');
     const label = reference === peopleReferenceId() ? '' : peopleRelationshipLabel(reference);
-    return `${name}${label ? ` (${label})` : ''} · ${relations}${generations}`;
+    return `${name}${label ? ` (${label})` : ''}, ${relations}${generations}`;
 }
 
 // The person relationship labels are computed from: the project's default person.
@@ -256,6 +254,7 @@ const peopleFilterSchema =
         Object.freeze({
             get section() { return peopleText('filters.sections.records'); },
             key: 'sourceLinks',
+            disclosure: 'moreCriteria',
             get label() { return peopleText('common.sources'); },
             control: 'select',
             defaultValue: 'all',
@@ -270,19 +269,25 @@ const peopleFilterSchema =
             key: 'relativesOf',
             get label() { return peopleText('filters.relativesOf'); },
             control: 'combobox',
-            layout: 'full',
             defaultValue: '',
             get placeholder() { return peopleText('filters.searchPeople'); },
             searchOnly: true,
             personSearch: true,
             getPinnedOptions: () => [peopleRelativesDefaultOption()],
             getOptions: peopleRelativesPersonOptions,
+            renderOptionIdentity: option =>
+            {
+                if (!option.person) return escapeHtml(option.label);
+                const years = [timelineYearFromValue(option.person.birth), timelineYearFromValue(option.person.death)].filter(Boolean);
+                const note = [years.join(' – '), option.value === PEOPLE_RELATIVES_DEFAULT ? peopleText('filters.defaultTag') : ''].filter(Boolean).join(', ');
+                return sharedFilterPersonIdentity(option.person, peopleDisplayPersonName(option.person), note);
+            },
             // One person, shown as in the Tree settings branch picker.
             renderSelectedIdentity: (value, label) =>
             {
                 const person = peopleDirectoryPerson(peopleRelativesReferenceId(value));
                 return value === PEOPLE_RELATIVES_DEFAULT && person
-                    ? sharedFilterPersonIdentity(person, formatPersonFullName(person), peopleText('filters.defaultTag'))
+                    ? sharedFilterPersonIdentity(person, peopleDisplayPersonName(person))
                     : sharedFilterPersonIdentity(person, label, person && person.id !== peopleReferenceId()
                         ? peopleRelationshipDetail(person.id) : '');
             }
@@ -554,7 +559,7 @@ function peopleDirectoryContext(projectId = currentProjectId())
                 maiden: person.names?.maiden || '',
                 gender: person.gender || 'unknown',
                 givenNameText: normalizeSharedFilterSearch([person.names?.first, person.names?.middle,
-                    peopleDisplayPersonSegment(person, 'first', ''), peopleDisplayPersonSegment(person, 'middle', '')]
+                    peopleDisplayPersonSegment(person, 'first'), peopleDisplayPersonSegment(person, 'middle')]
                     .filter(Boolean).join(' ')),
                 sourceCount: sourceIdsByPerson.get(person.id)?.size || 0
             };

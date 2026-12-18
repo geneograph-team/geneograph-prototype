@@ -39,6 +39,11 @@ for (const interfaceLanguage of ['en', 'ru', 'uk'])
 }
 
 // 2. Display text follows the language: words from the catalog, month names from Intl.
+const exact = { mode: 'exact', from: '1915', to: '2000' };
+for (const date of ['1915', '14 FEB 1915', 'about 1915'])
+    assert.equal(context.genealogyDateMatchesYearFilter(parse(date).value, exact), true, date);
+for (const date of ['1914', '1916', ''])
+    assert.equal(context.genealogyDateMatchesYearFilter(parse(date).value, exact), false, date);
 const about = parse('about 14 FEB 1915').value;
 const between = parse('between 1890 and Mar 1900').value;
 assert.equal(display(about, 'en'), 'About 14 Feb 1915');

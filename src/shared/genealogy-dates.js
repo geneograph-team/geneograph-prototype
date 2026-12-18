@@ -588,7 +588,7 @@ function genealogyDateMatchesYearFilter(input, range)
     if (!value.first?.year && !value.second?.year) return false;
     const bounds = genealogyDateBounds(value) || genealogyPartBounds(value.first, value.calendar);
     if (!bounds) return false;
-    const first = Number(range.from), last = Number(range.to || range.from);
+    const first = Number(range.from), last = range.mode === 'exact' ? first : Number(range.to || range.from);
     const min = range.mode === 'before' ? -Infinity : range.mode === 'after'
         ? genealogyDayNumber(first, 12, 31) + 1 : genealogyDayNumber(first, 1, 1);
     const max = range.mode === 'after' ? Infinity : range.mode === 'before'

@@ -538,6 +538,8 @@ function bindSharedFilterFields(
         }
 
         const inlineChips = !definition.renderSelectedIdentity;
+        const compact = definition.multiple && definition.searchOnly;
+        if (compact) combobox.classList.add('is-compact');
         const emptyPlaceholder = input.placeholder;
         const removeValue = value =>
         {
@@ -592,7 +594,7 @@ function bindSharedFilterFields(
             selectedRoot.hidden =
                 valuesToRender.length === 0;
             // Chips inside the box stand in for the placeholder.
-            if (inlineChips) input.placeholder = valuesToRender.length ? '' : emptyPlaceholder;
+            if (inlineChips) input.placeholder = !compact && valuesToRender.length ? '' : emptyPlaceholder;
 
             const options =
                 valuesToRender.length
@@ -602,7 +604,7 @@ function bindSharedFilterFields(
                     : [];
 
             selectedRoot.innerHTML =
-                valuesToRender.map(value =>
+                (compact ? valuesToRender.slice(0, 1) : valuesToRender).map(value =>
                 {
                     const option =
                         options.find(item =>
@@ -655,6 +657,8 @@ function bindSharedFilterFields(
                 </span>
               `;
                 }).join('');
+            if (compact && valuesToRender.length > 1)
+                selectedRoot.insertAdjacentHTML('beforeend', '<strong>+' + (valuesToRender.length - 1) + '</strong>');
         };
 
         const positionListbox = () =>
@@ -782,6 +786,15 @@ function bindSharedFilterFields(
             input.setAttribute('aria-activedescendant', optionId(index));
         };
 
+        const hasChoices = () => definition.getPinnedOptions || (compact && selectedValues().length);
+        const initialChoices = () =>
+        {
+            const pinned = sharedFilterPinnedOptions(definition);
+            if (!compact || !selectedValues().length) return pinned;
+            const selected = new Set(selectedValues());
+            for (const option of pinned) selected.delete(option.value);
+            return pinned.concat(sharedFilterOptions(definition).filter(option => selected.has(option.value)));
+        };
         const renderOptions = () =>
         {
             const personTokens = definition.personSearch ? personSearchTokens(query) : null;
@@ -790,7 +803,7 @@ function bindSharedFilterFields(
             // Search-only pickers never build the unfiltered option list. Before typing they
             // offer only their pinned choices, such as "No people tagged".
             const pinnedOnly = definition.searchOnly && !normalizedQuery;
-            if (pinnedOnly && !definition.getPinnedOptions)
+            if (pinnedOnly && !hasChoices())
             {
                 visibleOptions = [];
                 activeIndex = -1;
@@ -801,7 +814,7 @@ function bindSharedFilterFields(
             }
 
             visibleOptions =
-                (pinnedOnly ? sharedFilterPinnedOptions(definition) : sharedFilterOptions(
+                (pinnedOnly ? initialChoices() : sharedFilterOptions(
                     definition
                 )).filter(option =>
                 {
@@ -982,7 +995,7 @@ function bindSharedFilterFields(
         const open = () =>
         {
             if (definition.searchOnly && !normalizeSharedFilterSearch(query)
-                && !definition.getPinnedOptions)
+                && !hasChoices())
             {
                 renderOptions();
                 close();
@@ -1072,7 +1085,8 @@ function bindSharedFilterFields(
                 input.value = '';
 
                 renderSelected();
-                renderOptions();
+                if (compact && !hasChoices()) close();
+                else renderOptions();
                 notifyChange();
 
                 input.focus();
@@ -1108,6 +1122,12 @@ function bindSharedFilterFields(
             }
         );
 
+        if (compact) selectedRoot.addEventListener('click', event =>
+        {
+            if (event.target.closest('button')) return;
+            input.focus();
+            open();
+        });
         input.addEventListener(
             'pointerdown',
             () =>
@@ -1159,7 +1179,7 @@ function bindSharedFilterFields(
                 }
                 if (definition.searchOnly
                     && !normalizeSharedFilterSearch(query)
-                    && !definition.getPinnedOptions
+                    && !hasChoices()
                     && (event.key === 'ArrowDown' || event.key === 'ArrowUp'))
                 {
                     return;
@@ -1579,13 +1599,13 @@ function openSharedFilterModal({
         <div class="modal-header">
           <div>
             <h2 id="${escapeHtml(titleId)}">${escapeHtml(title)}</h2>
-            ${intro ? `<p>${escapeHtml(intro)}</p>` : ''}
           </div>
           <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
         </div>
         <div class="modal-body shared-filter-modal-body">${renderSharedFilterFields({ schema, values, prefix })}</div>
         <div class="modal-footer">
           <button class="button secondary" type="button" data-shared-filter-modal-reset>${escapeHtml(sharedFilterText('resetFilters'))}</button>
+          <button type="button" class="button ghost" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
           <button class="button primary" type="button" data-shared-filter-modal-apply>
             <span aria-live="polite" data-shared-filter-modal-apply-label>${escapeHtml(applyLabel(values))}</span>
           </button>

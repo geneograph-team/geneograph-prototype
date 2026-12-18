@@ -42,6 +42,7 @@ function normalizeSharedFilterYearRange(
 
     const mode =
         [
+            'exact',
             'before',
             'after',
             'between',
@@ -61,7 +62,7 @@ function normalizeSharedFilterYearRange(
 
         to:
           String(
-              source.to ?? ''
+              mode === 'exact' ? '' : source.to ?? ''
           ).trim()
     };
 }
@@ -69,7 +70,7 @@ function normalizeSharedFilterYearRange(
 // "Known date" and "Unknown date" (fields with knownModes) need no year.
 function sharedFilterYearModeNeedsYear(mode)
 {
-    return ['before', 'after', 'between'].includes(mode);
+    return ['exact', 'before', 'after', 'between'].includes(mode);
 }
 
 // Property descriptors for a field's translated texts ({ label: 'people' } reads
@@ -194,6 +195,7 @@ function sharedFilterYearRangeLabel(
         }`;
     }
 
+    if (range.mode === 'exact') return sharedFilterText('exactYear', { year: range.from });
     if (range.mode === 'known') return sharedFilterText('knownDate');
     if (range.mode === 'unknown') return sharedFilterText('unknownDate');
     return '';
@@ -575,8 +577,13 @@ function renderSharedFilterFields({
         return heading;
     };
 
+    const split = schema.findIndex(field => field.disclosure);
+    const expanded = split >= 0 && schema.slice(split).some(field =>
+        !field.requires && sharedFilterValueIsActive(field, normalized[field.key]));
     const fields =
-        schema.map(definition => sectionHeading(definition) + (() =>
+        schema.map((definition, index) => (index === split
+            ? `<details class="filter-more" ${expanded ? 'open' : ''}><summary>${escapeHtml(sharedFilterText(definition.disclosure))}</summary><div class="shared-filter-fields">`
+            : sectionHeading(definition)) + (() =>
         {
             const fieldId =
                 `${prefix}-${
@@ -766,6 +773,7 @@ function renderSharedFilterFields({
                                 sharedFilterText(definition.knownModes ? 'anyDate' : 'anyYear')
                             )}
                         </option>
+                        <option value="exact" ${range.mode === 'exact' ? 'selected' : ''}>${escapeHtml(sharedFilterText('exact'))}</option>
                         ${knownOption('known')}
                         ${knownOption('unknown')}
 
@@ -1035,7 +1043,7 @@ function renderSharedFilterFields({
                 escapeHtml(prefix)
             }">
 
-          ${fields}
+          ${fields}${split >= 0 ? '</div></details>' : ''}
         </div>
       `;
 }

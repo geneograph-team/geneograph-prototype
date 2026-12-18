@@ -279,7 +279,6 @@ const albumsFilterSchema =
             get placeholder() { return albumsText('filters.searchPlaces'); },
             defaultValue: '',
             searchOnly: true,
-            getPinnedOptions: () => albumsPlaceFilterOptions().filter(option => option.value === 'none'),
             getOptions: albumsPlaceFilterOptions
         }),
         Object.freeze({

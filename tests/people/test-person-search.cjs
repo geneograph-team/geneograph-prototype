@@ -100,3 +100,22 @@ const large = Array.from({ length: 6500 }, (_, index) => api.personSearchHaystac
 const tokens = api.personSearchTokens('Per Mid 6499');
 assert.equal(large.filter(text => api.personSearchMatches(tokens, text)).length, 1);
 console.log('Shared person matching, Tree focus, directory metadata/filters and large prepared list passed.');
+
+{
+    const fields = require('node:vm').runInNewContext(
+        read('shared/filter-fields.js') + '\n' + read('shared/filter-interactions.js') +
+        '\n({bindSharedFilterFields, normalizeSharedFilterYearRange})', { CustomEvent: class {} });
+    const input = { addEventListener(event, handler) { this[event] = handler; } };
+    const container = {
+        dataset: { sharedFilterRoot: 'people' },
+        querySelector: selector => selector.includes('data-shared-filter-text') ? input : null,
+        querySelectorAll: () => [], closest: () => null, dispatchEvent() {}
+    };
+    const controller = fields.bindSharedFilterFields({ querySelectorAll: () => [container] }, {
+        prefix: 'people', schema: [{ key: 'givenName', control: 'text', defaultValue: '' }], values: {}
+    });
+    input.value = 'mab';
+    input.input();
+    assert.deepEqual(ids(controller.getValues()), ['luna', 'other']);
+    assert.equal(fields.normalizeSharedFilterYearRange({ mode: 'exact', from: '1915', to: '2000' }).to, '');
+}

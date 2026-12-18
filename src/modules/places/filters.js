@@ -212,6 +212,7 @@ function placeFilterYearRange(filters)
 {
     const { yearFrom, yearTo } = placeFiltersWithDefaults(filters);
     const from = Number(yearFrom), to = Number(yearTo);
+    if (yearFrom && yearFrom === yearTo) return { mode: 'exact', from: yearFrom, to: '' };
     if (yearFrom && yearTo) return { mode: 'between', from: yearFrom, to: yearTo };
     if (yearFrom && from > 1) return { mode: 'after', from: String(from - 1), to: '' };
     if (yearTo && to < 9999) return { mode: 'before', from: String(to + 1), to: '' };
@@ -222,6 +223,7 @@ function placeFilterYearBounds(range)
 {
     const { mode, from, to } = normalizeSharedFilterYearRange(range);
     const clamp = value => String(Math.min(9999, Math.max(1, value)));
+    if (mode === 'exact') return { yearFrom: from, yearTo: from };
     if (mode === 'between') return { yearFrom: from, yearTo: to };
     if (mode === 'after' && from) return { yearFrom: clamp(Number(from) + 1), yearTo: '' };
     if (mode === 'before' && from) return { yearFrom: '', yearTo: clamp(Number(from) - 1) };
@@ -309,7 +311,7 @@ function activePlaceFilterEntries(
     const range = placeFilterYearRange(normalized);
     if (range.mode)
     {
-        const value = range.mode === 'between'
+        const value = range.mode === 'exact' ? sharedFilterYearRangeLabel(range) : range.mode === 'between'
             ? `${range.from}–${range.to}`
             : sharedFilterText(range.mode === 'after' ? 'afterYear' : 'beforeYear', { year: range.from });
         entries.push(['dateRange', label('date'), value, false]);

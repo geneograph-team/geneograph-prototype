@@ -345,6 +345,7 @@ function archiveDocumentYearMatches(
 
     let filterFrom = 1;
     let filterTo = 9999;
+    if (range.mode === 'exact') filterFrom = filterTo = fromYear;
 
     if (range.mode === 'before')
     {
