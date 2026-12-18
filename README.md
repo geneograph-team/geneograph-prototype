@@ -10,7 +10,7 @@ sure about.
 
 This repository holds the interactive prototype.
 
-- **Try it:** the [interactive demo](https://geneograph-team.github.io/geneograph-prototype/)
+- **Try it:** the [interactive demo](https://demo.geneograph.com/)
   runs in your browser, with no account required.
 - **Website:** [geneograph.com](https://geneograph.com/)
 - **Stay in touch:** join the

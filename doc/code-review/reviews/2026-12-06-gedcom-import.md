@@ -1,6 +1,6 @@
 # GEDCOM import module review - 2026-12-06
 
-Batch 1 review of [gedcom-import.js](../../../src/modules/projects/gedcom-import.js), the first file in the approved largest-files-first track. Review only: no source was changed.
+Batch 1 review of [gedcom-import.js](https://github.com/geneograph-team/geneograph-prototype/blob/2ab3c1717255f479d2d43f419b28f09ca4cb4e22/src/modules/projects/gedcom-import.js), the first file in the approved largest-files-first track. Review only: no source was changed.
 
 | Field | Value |
 | --- | --- |

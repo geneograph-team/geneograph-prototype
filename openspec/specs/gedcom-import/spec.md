@@ -45,9 +45,16 @@ Qualified and bounded dates SHALL use canonical date fields, with unsupported da
 - **WHEN** a supported file contains uncertain, qualified or bounded dates
 - **THEN** the importer keeps supported date precision in canonical date fields and retains and discloses unsupported date text
 
-### Requirement: Identify the version and encoding
+### Requirement: Identify the version
 
 The importer SHALL read the version from the file header before it checks the text encoding or the records. Versions other than 5.5 and 5.5.1 SHALL stop the import with a message that names the file's version and asks for an export in GEDCOM 5.5.1 or 5.5. A file without a readable version SHALL get its own message. Requirements for the file SHALL NOT be listed before a file is chosen.
+
+#### Scenario: Refuse an unsupported version
+
+- **WHEN** a person chooses a GEDCOM 7.0 file
+- **THEN** the window names version 7.0 and the supported versions, even when the file also has encoding or record problems
+
+### Requirement: Identify the encoding
 
 The importer SHALL identify the encoding itself and never ask about it. A file that is valid UTF-8 is read as UTF-8 whatever its header declares, including after the repair of characters split across CONC lines. Any other file is read as Windows-1251 only when its text reads as Russian, Ukrainian or Belarusian; a header that declares Windows-1251 only replaces the check of letter frequency. Otherwise nothing is imported, and the message suggests exporting the file again as UTF-8.
 
@@ -61,23 +68,23 @@ The importer SHALL identify the encoding itself and never ask about it. A file t
 - **WHEN** a file uses another encoding, such as KOI8-R, CP866 or ANSEL accents, or contains damaged UTF-8
 - **THEN** nothing is imported, and the window suggests exporting the file again as UTF-8
 
-#### Scenario: Refuse an unsupported version
-
-- **WHEN** a person chooses a GEDCOM 7.0 file
-- **THEN** the window names version 7.0 and the supported versions, even when the file also has encoding or record problems
-
 ### Requirement: Fail without partial imports
 
 Invalid encoding, unsupported versions, invalid graph references, and structural errors SHALL stop the import before commit. File size, line length, the number of lines, records and values, and elapsed time SHALL NOT stop an import; only the device limits them. Nesting deeper than 32 GEDCOM levels SHALL stop it, because it indicates a broken file. Cancel and failed validation SHALL leave the existing project and view unchanged.
-
-Reading, mapping and checking SHALL run in slices that name the current step and let Cancel stop the import. When the browser cannot hold the data, the window SHALL say that the file is too large for this device and create nothing.
-
-The project overview dropzone SHALL remain inactive until import into an existing project is supported.
 
 #### Scenario: Reject a malformed genealogy
 
 - **WHEN** encoding, version, nesting or structural validation fail
 - **THEN** no project or partial graph is committed and the existing view remains unchanged
+
+#### Scenario: Drop a file on the project overview
+
+- **WHEN** a person drops a file on the project overview dropzone
+- **THEN** the dropzone SHALL remain inactive until import into an existing project is supported
+
+### Requirement: Import in slices that can be cancelled
+
+Reading, mapping and checking SHALL run in slices that name the current step and let Cancel stop the import. When the browser cannot hold the data, the window SHALL say that the file is too large for this device and create nothing.
 
 #### Scenario: Import a large tree
 

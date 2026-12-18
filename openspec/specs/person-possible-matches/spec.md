@@ -107,10 +107,35 @@ The Family Tree/People and Geneograph person dialogs SHALL use the same
 identity and life event fields, the same possible matches panel and the same
 confirmation before unsaved changes are discarded. Each dialog SHALL keep its
 own save: Family Tree and People create a project person, Geneograph creates
-a person on the canvas only. Photos, files, notes, additional facts and place
-addresses SHALL stay in the project person dialog. Geneograph SHALL still
-accept a person with no details, shown as Unknown.
+a person on the canvas only.
 
+#### Scenario: Fields only the project person has
+- **WHEN** the Geneograph person dialog is open
+- **THEN** photos, files, notes, additional facts and place addresses SHALL stay
+  in the project person dialog
+
+#### Scenario: A canvas person with no details
+- **WHEN** the user saves a Geneograph person without any details
+- **THEN** Geneograph SHALL still accept the person, shown as Unknown
+
+#### Scenario: Close a changed canvas person dialog
+- **WHEN** the user closes the Geneograph person dialog after changing a field
+- **THEN** it SHALL ask before discarding the changes, and SHALL close without
+  asking when nothing was changed or after a save
+
+#### Scenario: Use a possible match
+- **WHEN** the user confirms a selected match without adding a relative
+- **THEN** Family Tree and People SHALL open that person, and Geneograph SHALL
+  add them to the canvas
+
+#### Scenario: Open a match with unsaved changes
+- **WHEN** the user opens a match in Family Tree or People after changing the
+  form
+- **THEN** the app SHALL ask before discarding the changes and SHALL move to
+  that person only after the user discards them
+- **AND** continuing to edit SHALL keep the form and the current person
+
+### Requirement: Name fields and starting gender
 Name fields SHALL follow the order First, Middle / Patronymic, Last, Maiden on
 screen and with Tab. Maiden name SHALL be hidden only while the gender is Male
 and the field is empty. Add person from Family Tree and People SHALL start with
@@ -127,41 +152,26 @@ the gender chosen in its toolbar.
   and saves without changes
 - **THEN** the maiden name SHALL be kept
 
-#### Scenario: Close a changed canvas person dialog
-- **WHEN** the user closes the Geneograph person dialog after changing a field
-- **THEN** it SHALL ask before discarding the changes, and SHALL close without
-  asking when nothing was changed or after a save
-
 #### Scenario: Add a child or father on the canvas
 - **WHEN** the user adds a child, or a father, to a person on the canvas
 - **THEN** the surname SHALL be suggested as in Family Tree (the parent's
   surname, or the child's birth surname for a father) and stay editable
 
-#### Scenario: Use a possible match
-- **WHEN** the user confirms a selected match without adding a relative
-- **THEN** Family Tree and People SHALL open that person, and Geneograph SHALL
-  add them to the canvas
-
-#### Scenario: Open a match with unsaved changes
-- **WHEN** the user opens a match in Family Tree or People after changing the
-  form
-- **THEN** the app SHALL ask before discarding the changes and SHALL move to
-  that person only after the user discards them
-- **AND** continuing to edit SHALL keep the form and the current person
-
 ### Requirement: Compact match item with a preview
 In both person dialogs a possible match SHALL show only the photo, the name on
 one line and the recorded dates, with a preview button on the name row. The
-place and the matching evidence SHALL NOT be listed on the item. The preview
-SHALL open over the form and show the person's name, maiden name, birth, death,
-parents, partners and children, leaving out empty rows. Rows compared with the
-form SHALL be marked as matching or SHALL show the differing entry; fields left
-empty in the form SHALL get neither.
+place and the matching evidence SHALL NOT be listed on the item.
 
 #### Scenario: More than three matches
 - **WHEN** more than three people qualify
 - **THEN** the three best SHALL show with Show more, which reveals up to five
   more in ranked order; a selected match SHALL always stay visible
+
+### Requirement: Preview a possible match
+The preview SHALL open over the form and show the person's name, maiden name,
+birth, death, parents, partners and children, leaving out empty rows. Rows
+compared with the form SHALL be marked as matching or SHALL show the differing
+entry; fields left empty in the form SHALL get neither.
 
 #### Scenario: Compare a differing birth year
 - **WHEN** the form has the birth year 1947 and the previewed person was born

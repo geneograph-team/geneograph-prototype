@@ -128,12 +128,17 @@ Relationship editing and detached project and board validation SHALL apply the s
 
 ### Requirement: Edit the parentage of a canvas line
 
-The inspector of a single selected Geneograph parent-child line SHALL show Relationship details above Appearance, with one relationship type control for the parent or couple the line comes from, labelled with their names. A change SHALL apply to that child and every parent of the line's canvas family, as one undo step on the canvas, and SHALL NOT change Family Tree until the researcher applies it in Sync. When the recorded types of a couple differ, the control SHALL show Mixed until a type is picked.
+The inspector of a single selected Geneograph parent-child line SHALL show Relationship details above Appearance, with one relationship type control for the parent or couple the line comes from, labelled with their names. A change SHALL apply to that child and every parent of the line's canvas family, as one undo step on the canvas, and SHALL NOT change Family Tree until the researcher applies it in Sync.
 
 #### Scenario: Change the type for a couple
 
 - **WHEN** a researcher picks a type, including Unknown parentage, on a line that comes from a couple
 - **THEN** both parents take that type for the child, the child's siblings stay unchanged, and Undo restores the previous types
+
+#### Scenario: A couple with different recorded types
+
+- **WHEN** the recorded types of the couple a line comes from differ
+- **THEN** the control SHALL show Mixed until a type is picked
 
 #### Scenario: Reject a second biological father or mother
 

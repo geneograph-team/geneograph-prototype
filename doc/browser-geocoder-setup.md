@@ -32,9 +32,9 @@ Geocoding falls back to manual entry when no configured provider can return
 suggestions. Both keys enable the intended primary-plus-fallback behavior,
 but each provider can work independently; a missing primary triggers the
 secondary when it is configured and authorized.
-A direct `file://` checkout can still create places manually. API
+A local build without keys can still create places manually. API
 testing should use an approved hosted origin; a token restricted to
-GitHub Pages cannot usually make requests from localhost or `file://`.
+GitHub Pages cannot usually make requests from localhost.
 
 ### When will the configured secrets be used?
 
@@ -203,7 +203,7 @@ settlements manually; do not assume modern names resolve historical
 ambiguity. Verify Geoapify primary results, simulated blocked Geoapify
 fallback, no-results fallback, cancellation, restricted-key denial,
 both-provider outage, credits in both place pickers, keyboard, mobile,
-About credits and `file://` manual editing.
+About credits and manual editing without keys.
 
 ## 6. Troubleshooting and release gate
 
@@ -214,7 +214,7 @@ About credits and `file://` manual editing.
 | HTTP 401/403 from Geoapify | The primary provider denied access; LocationIQ should silently handle the query if authorized. Inspect the failing request's **Request Headers → Referer and Origin** and the page URL in DevTools. Compare with the *Geoapify-specific* allowed-referrer/origin regular expressions, key validity and project. Hosted `https://geneograph-team.github.io/` and local `http://localhost:8000/` are different origins. Do not use a production key without restrictions or confuse response CORS configuration with API-key authorization. |
 | HTTP 429 or quota exceeded | Monitor both accounts; client pacing cannot enforce a shared daily quota. Wait for provider resets or reduce usage; manual entry stays available. |
 | Geoapify has no result | The fallback runs automatically; verify LocationIQ separately in Network if needed. |
-| Local `file://` or localhost cannot search | Keys are absent locally or blocked by restricted origins. Use direct GitHub Pages for API testing. Manual names and coordinates remain available. |
+| Localhost cannot search | Keys are absent locally or blocked by restricted origins. Use direct GitHub Pages for API testing. Manual names and coordinates remain available. |
 | Unexpected place coordinates | Check source settlement identity and its modern/historical names. Do not blindly accept autocomplete suggestions. |
 | Unexpected requests to a legacy provider (such as MapTiler) | Hard-reload the website (or use a private window), confirm the current Pages artifact, and inspect request hosts. |
 

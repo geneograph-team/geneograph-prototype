@@ -343,12 +343,22 @@ PDF export SHALL draw the whole visible canvas, including formatted notes, as ve
 
 ### Requirement: Add several places at once
 
-The canvas Add place picker SHALL take several choices with checkboxes, like Existing note: project places, map results and a typed canvas-only name, kept selected across searches, with the selected count and names in the footer and an Add N places action. A project place already on the canvas SHALL show as already added and cannot be picked again, and a map result that resolves to a picked or present project place adds no second card. Adding SHALL make one card per choice in one Undo step, laid out around the view, and select them; Cancel adds nothing and removes no place. Changing or linking one card's place SHALL keep a single choice with radio buttons.
+The canvas Add place picker SHALL take several choices with checkboxes, like Existing note: project places, map results and a typed canvas-only name, kept selected across searches, with the selected count and names in the footer and an Add N places action. Adding SHALL make one card per choice in one Undo step, laid out around the view, and select them; Cancel adds nothing and removes no place.
 
 #### Scenario: Pick places across searches
 
 - **WHEN** a user checks two project places, searches again, checks a third and adds them
 - **THEN** three place cards appear and one Undo removes them all
+
+#### Scenario: A place already on the canvas
+
+- **WHEN** the picker lists a project place already on the canvas, or a map result resolves to a picked or present project place
+- **THEN** the project place SHALL show as already added and cannot be picked again, and the map result adds no second card
+
+#### Scenario: Change one card's place
+
+- **WHEN** a user changes or links the place of one card
+- **THEN** the picker SHALL keep a single choice with radio buttons
 
 ### Requirement: Places on the canvas keep their own details
 
@@ -389,12 +399,20 @@ A place card SHALL keep its own name, alternative names, point and approximate r
 
 ### Requirement: One status row for linked people, places and notes
 
-The inspector SHALL show how a canvas person, place or note stands against its project record with one compact row: an icon, a title, a short hint and a chevron that opens the next step. Its tones are normal (linked, nothing known to differ; Sync with Family Tree stays available for a linked person, since it also reviews relationships), divergent (an amber icon for a place or note that differs from its record), unavailable (an amber row for a person whose tree person is gone, with Repair Tree link below it) and unlinked (a muted icon on a canvas-only person, place or sticky, opening Link to Family Tree, Link to a place or Save as note). The rows keep the existing actions and never sync on their own.
+The inspector SHALL show how a canvas person, place or note stands against its project record with one compact row: an icon, a title, a short hint and a chevron that opens the next step. Its tones SHALL be normal, divergent, unavailable and unlinked. The rows keep the existing actions and never sync on their own.
 
 #### Scenario: A canvas-only place
 
 - **WHEN** a canvas-only place is selected
 - **THEN** below its details a Canvas only row opens Link to a place
+
+#### Scenario: Tones of the status row
+
+- **WHEN** a canvas person, place or note is selected
+- **THEN** the row is normal when it is linked and nothing is known to differ; Sync with Family Tree stays available for a linked person, since it also reviews relationships
+- **AND** it is divergent, with an amber icon, for a place or note that differs from its record
+- **AND** it is unavailable, an amber row with Repair Tree link below it, for a person whose tree person is gone
+- **AND** it is unlinked, with a muted icon, on a canvas-only person, place or sticky, opening Link to Family Tree, Link to a place or Save as note
 
 ### Requirement: Copied people keep what their cards showed
 
@@ -406,20 +424,30 @@ Copying or duplicating person cards SHALL create canvas-only people that keep th
 
 ### Requirement: Copied objects keep their lines
 
-Copy and paste, Duplicate and Cut and paste SHALL bring the lines among the objects they take: a line comes along when both its cards, both partners of the couple it starts from, or the line it is attached to come along. Family lines SHALL bring their board family with only the members those lines join, with parentage to the parents that come along. Pasted objects, people, families and lines SHALL get new board IDs, except that cut people keep theirs, with each reference, branch, bend and family rail moved with the cards and the line styles, visibility and panel membership kept. Lines to objects left behind SHALL stay behind, and a paste SHALL NOT change the originals or the Family Tree.
+Copy and paste, Duplicate and Cut and paste SHALL bring the lines among the objects they take: a line comes along when both its cards, both partners of the couple it starts from, or the line it is attached to come along. Family lines SHALL bring their board family with only the members those lines join, with parentage to the parents that come along. Lines to objects left behind SHALL stay behind, and a paste SHALL NOT change the originals or the Family Tree.
 
 #### Scenario: Copy a family with a note
 - **WHEN** a user copies two partners, their child and a note whose line is attached to the partner line, and pastes them twice
 - **THEN** each paste has its own partner line, child line and note line between the copies, and its own family of the copied people, in one Undo step
 - **AND** a line from a copied card to a card left behind is not copied
 
+#### Scenario: Identity and layout of pasted objects
+- **WHEN** objects, people, families and lines are pasted
+- **THEN** they SHALL get new board IDs, except that cut people keep theirs
+- **AND** each reference, branch, bend and family rail SHALL move with the cards, and line styles, visibility and panel membership SHALL be kept
+
 ### Requirement: Portrait cards keep a steady photo
 
-A person card in the Photo (portrait) style SHALL draw its photo or initials at one size and position for every card of the same size, whatever the name, the name size or the semantic stage, on the canvas and in exports; the photo SHALL NOT shrink to make room for text, and the card SHALL NOT grow. The name SHALL take at most two lines below the photo and end with an ellipsis when it needs more; dates and maiden names give way first. A card that shows less than the whole name SHALL offer it on pointer hover, and the inspector SHALL show it in full.
+A person card in the Photo (portrait) style SHALL draw its photo or initials at one size and position for every card of the same size, whatever the name, the name size or the semantic stage, on the canvas and in exports; the photo SHALL NOT shrink to make room for text, and the card SHALL NOT grow.
 
 #### Scenario: Long and short names at the largest name size
 - **WHEN** portrait cards of one size show "Новое дитя", "Д" and a long three-part name at the largest name size
 - **THEN** their photos have the same size and position, and the long name ends its last line with "…"
+
+#### Scenario: A name that does not fit
+- **WHEN** a name needs more room than the card has below the photo
+- **THEN** it SHALL take at most two lines and end with an ellipsis, and dates and maiden names give way first
+- **AND** a card that shows less than the whole name SHALL offer it on pointer hover, and the inspector SHALL show it in full
 
 ### Requirement: Place card content scales together
 
@@ -532,11 +560,15 @@ An automatic visual line between two top sockets or two bottom sockets SHALL lea
 - **THEN** it SHALL pass around the nearer card's side
 
 ### Requirement: Available connection points
-With the Connect tool, sockets and the points in the middle of partner lines SHALL show on every card, whether or not "Always show connection points" is on. Every socket SHALL look and respond like the sockets of a selected card, whether the card is selected, shown by the Connect tool, shown by "Always show connection points" or pointed at. Once a line is started, only the points it can end on SHALL stay, following the rules that decide whether the connection is created. Showing them never changes lines or records.
+With the Connect tool, sockets and the points in the middle of partner lines SHALL show on every card, whether or not "Always show connection points" is on. Once a line is started, only the points it can end on SHALL stay, following the rules that decide whether the connection is created. Showing them never changes lines or records.
 
 #### Scenario: Before a line is started
 - **WHEN** the Connect tool is on and no line is started
 - **THEN** all sockets and family points SHALL show in one neutral style
+
+#### Scenario: Sockets look the same everywhere
+- **WHEN** a card's sockets show because it is selected, the Connect tool is on, "Always show connection points" is on or the card is pointed at
+- **THEN** every socket SHALL look and respond like the sockets of a selected card
 
 #### Scenario: While a line is drawn
 - **WHEN** a line is started from a socket, a family point or another line

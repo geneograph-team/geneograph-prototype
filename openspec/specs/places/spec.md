@@ -212,12 +212,17 @@ Map suggestions and newly saved map-selected place names SHALL prefer structured
 
 ### Requirement: Two-line place rows in pickers and suggestions
 
-Every list where a place is picked or suggested SHALL show the place name in bold on the first line and its region and country on a smaller second line, in the shown language, for localized and plain records alike. This covers place fields in People and Family Tree, the Places editor name suggestions, the canvas place picker and the shared record picker in Archive and Notes. Map results keep their name and returned context in the same two lines. A row MAY add its own status after the context, and a place without wider context MAY show one line or the list's own fallback.
+Every list where a place is picked or suggested SHALL show the place name in bold on the first line and its region and country on a smaller second line, in the shown language, for localized and plain records alike. Map results keep their name and returned context in the same two lines. A row MAY add its own status after the context, and a place without wider context MAY show one line or the list's own fallback.
 
 #### Scenario: Pick a localized sample place
 
 - **WHEN** a Russian interface lists Whiskerfield in a place field
 - **THEN** the row shows the translated settlement name first and the translated region and country below it
+
+#### Scenario: Lists that use two-line rows
+
+- **WHEN** a place is picked or suggested in a place field in People or Family Tree, the Places editor name suggestions, the canvas place picker, or the shared record picker in Archive or Notes
+- **THEN** its rows follow this two-line layout
 
 ### Requirement: Recall-first automatic import matching
 

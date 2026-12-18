@@ -1,7 +1,7 @@
 # person-profile Specification
 
 ## Purpose
-TBD - created by archiving change profile-family-card-scroll. Update Purpose after archive.
+Define how a person's profile page lays out its cards, so every recorded fact and relative stays reachable without cut-off content or empty space.
 
 ## Requirements
 

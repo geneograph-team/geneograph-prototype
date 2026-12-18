@@ -91,6 +91,6 @@ Review EN/RU and Cyrillic labels, contrast of place names and boundaries,
 attribution, selected/draft markers, route stops/lines, approximate areas,
 and repeated light/dark theme switches on desktop and mobile. A static
 JSON audit or palette chips cannot substitute for hosted MapLibre visual
-QA. Founder approval of the actual rendered palette is required. Direct
-`file://` still offers manual coordinates, not an interactive map.
+QA. Founder approval of the actual rendered palette is required. When the
+map is unavailable, manual coordinates still work.
 

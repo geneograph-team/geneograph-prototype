@@ -15,7 +15,7 @@ The prototype SHALL provide accessible localized links to legal notices and reta
 - **WHEN** a user opens About or accesses distributed license notices
 - **THEN** the following rules apply:
 
-    The GeneoGraph website SHALL provide the shared user-facing privacy and licensing notices for the website and prototype. Settings → About SHALL link to the appropriate localized website privacy and license sections without duplicating the legal document in the prototype. Original distributed license files, upstream bundled-dependency notices, and first-party GPL text SHALL remain available with the prototype, and documented advisory dispositions SHALL be recorded alongside dependency pins. Notices SHALL distinguish first-party software from third-party components and assets, retain applicable original license terms and explain browser-local research and external requests. Contextual provider and map credits SHALL remain in the prototype.
+    The GeneoGraph website SHALL provide the shared user-facing privacy and licensing notices for the website and prototype. Settings → About SHALL link to the appropriate localized website privacy and license sections without duplicating the legal document in the prototype. Original distributed license files, upstream bundled-dependency notices, and the first-party proprietary license text SHALL remain available with the prototype, and documented advisory dispositions SHALL be recorded alongside dependency pins. Notices SHALL distinguish first-party software from third-party components and assets, retain applicable original license terms and explain browser-local research and external requests. Contextual provider and map credits SHALL remain in the prototype.
 
 #### Scenario: Open notices from the prototype
 
@@ -23,13 +23,13 @@ The prototype SHALL provide accessible localized links to legal notices and reta
 - **THEN** the corresponding website Legal section opens in a new tab in that language
 - **AND** the prototype remains open with its state unchanged.
 
-#### Scenario: Open the prototype directly from local files
+#### Scenario: Serve the built prototype over HTTP(S)
 
-- **WHEN** the prototype is opened through a local file URL
-- **THEN** its normal local behavior remains available, with original license files included in the distribution
+- **WHEN** the built `bin/` is served over HTTP(S), locally or hosted
+- **THEN** original license files are included in the distribution; opening it through a local file URL is unsupported
 - **AND** the website notice links are external and require network access.
 
-#### Scenario: Build verifies GPL parity and notice coverage
+#### Scenario: Build verifies license parity and notice coverage
 
 - **WHEN** `npm run build` produces `bin/`
 - **THEN** `bin/LICENSE.txt` matches repository and source-tree `LICENSE.txt` byte-for-byte
@@ -47,12 +47,12 @@ The hosted demo SHALL count page loads with Cloudflare Web Analytics on `https:/
 
 #### Scenario: Other hosts or addresses with parameters
 
-- **WHEN** the demo runs on another origin, such as a GitHub Pages default URL, a local server or a local file, or its address or referrer still carries a query string or fragment
+- **WHEN** the demo runs on another origin, such as a GitHub Pages default URL or a local server, or its address or referrer still carries a query string or fragment
 - **THEN** neither the Cloudflare beacon nor PostHog is loaded and no usage event is sent.
 
 ### Requirement: Cookieless usage events and heatmaps on the hosted demo
 
-On the same origin and address rules as visit counting, the hosted demo SHALL send to PostHog EU Cloud, without cookies or browser storage, only these usage events: `demo_opened`, `sample_project_opened`, `view_switched` (`view`), `file_imported` (`format`), `board_exported` (`format`), `language_changed` (`language`) and `error_shown` (`code`), each property limited to a fixed list of values, plus heatmap batches of pointer coordinates. It SHALL reject any other event, property or value, SHALL NOT send names, notes, places, file contents, search text, entered values, element text or attributes, and SHALL strip query strings and fragments from every URL it sends. Autocapture, page views, session recording, surveys, exception capture and feature flags SHALL be off. The SDK SHALL be the pinned, bundled `posthog-js` build that loads no external scripts, fetched from the demo only after the address checks pass, so the browser contacts no PostHog host other than the event endpoint.
+On the same origin and address rules as visit counting, the hosted demo SHALL send to PostHog EU Cloud, without cookies or browser storage, only these usage events: `demo_opened`, `sample_project_opened`, `view_switched` (`view`), `file_imported` (`format`), `board_exported` (`format`), `language_changed` (`language`) and `error_shown` (`code`), each property limited to a fixed list of values, plus heatmap batches of pointer coordinates.
 
 #### Scenario: Use the sample project on the hosted demo
 
@@ -61,7 +61,21 @@ On the same origin and address rules as visit counting, the hosted demo SHALL se
 - **AND** heatmap batches carry only coordinates, a fixed-position flag and a point type under parameter-free URLs
 - **AND** no cookie or PostHog storage entry is created.
 
+### Requirement: Usage events carry no entered data
+
+The hosted demo SHALL reject any usage event, property or value outside the listed ones, SHALL NOT send names, notes, places, file contents, search text, entered values, element text or attributes, and SHALL strip query strings and fragments from every URL it sends. Autocapture, page views, session recording, surveys, exception capture and feature flags SHALL be off.
+
 #### Scenario: Unlisted data
 
 - **WHEN** code passes an unlisted event, property or value, or PostHog produces any other event
 - **THEN** it is not sent.
+
+### Requirement: Bundled usage SDK
+
+The SDK SHALL be the pinned, bundled `posthog-js` build that loads no external scripts, fetched from the demo only after the address checks pass, so the browser contacts no PostHog host other than the event endpoint.
+
+#### Scenario: Load the usage SDK
+
+- **WHEN** the demo's address passes the checks
+- **THEN** the browser fetches the SDK from the demo and contacts only the PostHog event endpoint
+- **AND** when the checks fail, the SDK is not fetched.
