@@ -219,7 +219,7 @@ function renderDuplicateComparisonCard(finding)
     const rows = [
         [peopleText('common.birth'), cmp.leftBirth || '—', cmp.rightBirth || '—'],
         [peopleText('common.death'), cmp.leftDeath || '—', cmp.rightDeath || '—'],
-        [peopleText('review.birthplace'), leftBirthPlace, rightBirthPlace]
+        [peopleText('common.birthPlace'), leftBirthPlace, rightBirthPlace]
     ];
     return `
         <div class="people-review-compare-card">
