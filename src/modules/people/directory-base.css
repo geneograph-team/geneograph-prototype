@@ -574,6 +574,16 @@
     color: var(--notice);
 }
 
+/* The page notice keeps its text and actions on one line until they no longer fit. */
+.review-notice.app-review-banner {
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+}
+
+.app-review-banner .review-actions {
+    margin: 0;
+    align-items: center;
+}
+
 .review-actions {
     display: flex;
     flex-wrap: wrap;

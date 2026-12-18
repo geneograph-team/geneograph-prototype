@@ -809,10 +809,12 @@ function renderPeopleReviewCenter(perfTrace = null)
               </div>
             </div>
 
-            ${(snapshot?.counts?.disabledRules || 0) > 0 && !hiddenReviewNotices.has(projectId) ? `<div class="app-review-banner" role="status">
-              <span>${escapeHtml(peopleText('review.someRulesDisabled'))}</span>
-              <button class="button secondary small" type="button" data-review-open-rules>${escapeHtml(peopleText('review.manageRules'))}</button>
-              <button type="button" class="button ghost small" data-hide-notice>${escapeHtml(peopleText('review.hideNotice'))}</button>
+            ${(snapshot?.counts?.disabledRules || 0) > 0 && !hiddenReviewNotices.has(projectId) ? `<div class="app-review-banner review-notice" role="status">
+              <strong>${escapeHtml(peopleText('review.someRulesDisabled'))}</strong>
+              <div class="review-actions">
+                <button class="button secondary small" type="button" data-review-open-rules>${escapeHtml(peopleText('review.manageRules'))}</button>
+                <button class="button ghost small app-review-quiet-button" type="button" data-hide-notice>${escapeHtml(peopleText('review.hideNotice'))}</button>
+              </div>
             </div>` : ''}
 
             <div class="app-review-content">
