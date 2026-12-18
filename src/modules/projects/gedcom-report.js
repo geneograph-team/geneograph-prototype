@@ -29,13 +29,24 @@ function gedcomImportReport(draft)
         exporter: draft.exporter || '' };
 }
 
+// The report fields that depend on staged attachments, for a report that
+// keeps its place matching state when photos are added after import.
+function gedcomImportAttachmentOutcome(draft)
+{
+    const { rows, warnings, attachments, attachmentCount, distinctFilesFound, onlinePhotoCount, remoteAttachments,
+        onlinePhotoLines, localAttachmentLines, onlineFailedCount, unsupportedRemoteCount } = gedcomImportReport(draft);
+    return { rows, warnings, attachments, attachmentCount, distinctFilesFound, onlinePhotoCount, remoteAttachments,
+        onlinePhotoLines, localAttachmentLines, onlineFailedCount, unsupportedRemoteCount };
+}
+
 function gedcomImportSummary(report)
 {
     return '<dl class="gedcom-counts" tabindex="0" aria-label="' + escapeHtml(gedcomText('summary.label')) + '">' + report.rows.map(([labelKey, value]) => '<div><dt>' + escapeHtml(gedcomText(`summary.${labelKey}`)) + '</dt><dd>' + value + '</dd></div>').join('')
         + '</dl>';
 }
 
-function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress = false } = {})
+// canDownload: the result shown right after import still offers the photo download.
+function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress = false, canDownload = false } = {})
 {
     const outcomes = [];
     const totalCount = entries => entries.reduce((sum, item) => sum + item.count, 0);
@@ -85,7 +96,7 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
                 severity: 'warning',
                 title: gedcomText('outcomes.notDownloaded', { items: itemsPhrase }),
                 reason: gedcomText('outcomes.online.notDownloadedReason'),
-                action: gedcomText('outcomes.online.notDownloadedAction'),
+                action: gedcomText(canDownload ? 'outcomes.online.downloadAction' : 'outcomes.online.notDownloadedAction'),
                 tags: report.onlinePhotoLines || []
             });
         }
@@ -271,9 +282,9 @@ function gedcomAttachmentStatusText(status)
     return gedcomText('attachments.statuses.' + status);
 }
 
-function gedcomImportWarnings(report, { phase = 'final', hasOnlineProgress = false } = {})
+function gedcomImportWarnings(report, { phase = 'final', hasOnlineProgress = false, canDownload = false } = {})
 {
-    const outcomes = buildGedcomImportOutcomes(report, { phase, hasOnlineProgress });
+    const outcomes = buildGedcomImportOutcomes(report, { phase, hasOnlineProgress, canDownload });
     if (!outcomes.length) return '';
 
     return '<div class="gedcom-outcome-list">' + outcomes.map(outcome =>

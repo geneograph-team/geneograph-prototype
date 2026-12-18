@@ -186,6 +186,13 @@ For MyHeritage GEDCOM files, the importer SHALL offer an explicit download actio
 - **WHEN** a supported MyHeritage image is referenced and the user explicitly opts in
 - **THEN** the image is staged and validated within existing limits, with failure nonblocking; selecting a GEDCOM alone makes no image request
 
+#### Scenario: Download remaining photos right after import
+
+- **WHEN** eligible online photos were skipped, stopped or failed before import, and the "GEDCOM imported" result shown right after import is still open
+- **THEN** that result offers the same explicit download with progress, Stop, Resume and Retry failed, and Done and other ways of closing it wait while photos are downloading or being added
+- **AND** when a run ends, its photos are added to the imported project as if they had been downloaded before import: the file is mapped again with every staged photo, and only the project's photos, archive files, Imported album and primary photos are replaced in one step that restores them if saving fails. Photos already in the project keep their ids, repeated runs add no duplicates, people, places and evidence are not changed, and the same report object updates its counts and warnings while place matching continues
+- **AND** the shared attachment limits still apply, and once the result is closed, or when it is reopened from Projects or activity, no download is offered
+
 ### Requirement: Preserve readable imported research text
 
 GEDCOM import SHALL preserve readable research text while handling supported HTML safely.

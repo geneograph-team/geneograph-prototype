@@ -2676,9 +2676,155 @@ async function verifyPreparedDraftReuse()
     assert.ok(![old, latest].includes(committed[2]));
 }
 
+// Photos downloaded in the result shown right after import (#1047) join the
+// imported project as if they had been downloaded before import.
+async function verifyPhotosAfterImport()
+{
+    const previous = {};
+    const names = ['fetch', 'createPhotoUploadDraft', 'sampleData', 'markPrototypeSessionEdited', 'render',
+        'renderGedcomResultReport', 'uploadPaint'];
+    for (const name of names) previous[name] = context[name];
+    const reports = vm.runInContext('gedcomImportReports', context);
+    const bytes = vm.runInContext('archiveDocumentBytes', context);
+    try
+    {
+        const base = 'https://sites-cf.mhcache.com/';
+        const [first, second, third] = ['first.jpg', 'second.jpg', 'third.jpg'].map(name => base + name);
+        const input = parse(file(['1 SOUR MYHERITAGE',
+            '0 @I1@ INDI', '1 OBJE', '2 FILE ' + first, '2 _PERSONALPHOTO Y',
+            '0 @I2@ INDI', '1 OBJE', '2 FILE ' + second,
+            '0 @I3@ INDI', '1 OBJE', '2 FILE ' + third, '2 _PERSONALPHOTO Y']));
+        const refs = context.gedcomAttachmentReferences(input, false);
+        const onlineRefs = context.gedcomAttachmentReferences(input, true);
+        let fetched = [];
+        const failing = new Set([first]);
+        context.uploadPaint = () => new Promise(resolve => setImmediate(resolve));
+        context.createPhotoUploadDraft = async entryFile => ({ filename: entryFile.name, src: 'blob:' + entryFile.name,
+            mimeType: 'image/jpeg', width: 800, height: 600, sizeBytes: entryFile.size || 1 });
+        context.fetch = async key =>
+        {
+            fetched.push(key);
+            return failing.has(key) ? new Response(null, { status: 404 })
+                : new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } });
+        };
+        // Before import only the third photo was downloaded, then the download was stopped.
+        const all = await context.downloadGedcomPhotos(onlineRefs, new Map(), new AbortController().signal, () => {});
+        const beforeImport = new Map([[third, all.get(third)]]);
+        const metadata = { ...project, id: 'after-import' };
+        const staged = matches => new Map([...refs, ...[...onlineRefs].filter(([key]) => matches.has(key))]);
+        const draft = context.mapGedcomImport(input, metadata, beforeImport, staged(beforeImport));
+        assert.deepEqual(Array.from(draft.errors), []);
+        const report = context.gedcomImportReport(draft);
+        const dialog = { parsed: input, project: metadata, references: refs, onlineReferences: onlineRefs,
+            matches: new Map(), onlineMatches: beforeImport };
+        const resume = context.gedcomPhotoDownloadResume(dialog, draft);
+        assert.equal(resume.projectId, 'after-import');
+        assert.ok(context.gedcomPhotoDownloadResume({ ...dialog, onlineMatches: all }, draft), 'a failed photo can be retried');
+        const done = new Map([...onlineRefs.keys()].map(key => [key, { status: 'readyToImport' }]));
+        assert.equal(context.gedcomPhotoDownloadResume({ ...dialog, onlineMatches: done }, draft), null,
+            'nothing left to download or retry offers no download');
+        assert.equal(context.gedcomPhotoDownloadResume({ ...dialog, onlineReferences: new Map() }, draft), null);
+        assert.ok(context.gedcomImportWarnings(report, { phase: 'final', canDownload: true }).includes('Use Download linked photos above'));
+        assert.ok(!context.gedcomImportWarnings(report, { phase: 'final' }).includes('Use Download linked photos above'));
+
+        // The committed project, with a record of another project that must stay as it is.
+        const otherPhoto = { id: 'other-photo-1', projectId: 'other', src: 'blob:third.jpg' };
+        const live = { projects: [draft.project, { id: 'other' }], people: [...draft.records.people],
+            media: [otherPhoto, ...draft.records.media], archiveFiles: [...draft.records.archiveFiles], albums: [...draft.records.albums] };
+        const [firstPerson, secondPerson, thirdPerson] = draft.records.people;
+        const thirdPhotoId = thirdPerson.primaryPhotoId;
+        assert.ok(thirdPhotoId);
+        reports.set('after-import', report);
+        const edited = [];
+        Object.assign(context, { sampleData: live, markPrototypeSessionEdited: (...args) => edited.push(args) });
+
+        const attach = async onlineMatches =>
+        {
+            const result = { parsed: input, project: metadata, references: refs, onlineReferences: onlineRefs,
+                matches: new Map(), onlineMatches, report, error: { hidden: true }, revision: 1 };
+            result.isCurrent = request => request === result.revision;
+            return { applied: await context.attachGedcomDownloadedPhotos(result, 1), result };
+        };
+        let renders = 0;
+        Object.assign(context, { render: () => renders++, renderGedcomResultReport: () => {} });
+
+        // Download in the result: second succeeds, first fails; third is not fetched again.
+        fetched = [];
+        const afterImport = await context.downloadGedcomPhotos(onlineRefs, new Map(), new AbortController().signal, () => {}, beforeImport);
+        assert.deepEqual(fetched, [first, second]);
+        const { applied } = await attach(afterImport);
+        assert.equal(applied, true);
+        assert.equal(renders, 1);
+        const own = live.media.filter(photo => photo.projectId === 'after-import');
+        assert.equal(own.length, 2);
+        assert.equal(live.media[0], otherPhoto);
+        const thirdPhoto = own.find(photo => photo.src === 'blob:third.jpg');
+        const secondPhoto = own.find(photo => photo.src === 'blob:second.jpg');
+        assert.equal(thirdPhoto.id, thirdPhotoId, 'a photo imported earlier keeps its id');
+        assert.notEqual(secondPhoto.id, thirdPhotoId);
+        assert.deepEqual(Array.from(secondPhoto.personIds), [secondPerson.id]);
+        assert.equal(thirdPerson.primaryPhotoId, thirdPhotoId);
+        assert.equal(firstPerson.primaryPhotoId, undefined);
+        assert.equal(live.albums.length, 1);
+        assert.ok(own.every(photo => photo.albumIds.includes(live.albums[0].id)));
+        assert.equal(reports.get('after-import'), report, 'the report stays the one place matching updates');
+        assert.equal(report.rows.find(([key]) => key === 'photos')[1], 2);
+        assert.equal(report.onlineFailedCount, 1);
+        assert.equal(JSON.stringify(edited.at(-1).slice(0, 2)), JSON.stringify(['after-import', ['media', 'albums', 'archive', 'people']]));
+        assert.deepEqual(JSON.parse(JSON.stringify(context.validateProjectDraft(draft.project, {
+            people: live.people, families: draft.records.families, places: draft.records.places, media: own,
+            albums: live.albums, archiveFiles: live.archiveFiles, notes: draft.records.notes, sources: draft.records.sources,
+            sourceLinks: draft.records.sourceLinks, noteCollections: draft.records.noteCollections, events: draft.records.events
+        }))), []);
+
+        // Retrying the failed photo adds it as the person's primary photo, with no duplicates.
+        failing.clear();
+        fetched = [];
+        const retried = await context.downloadGedcomPhotos(onlineRefs, new Map(), new AbortController().signal, () => {}, afterImport);
+        assert.deepEqual(fetched, [first]);
+        assert.equal((await attach(retried)).applied, true);
+        const final = live.media.filter(photo => photo.projectId === 'after-import');
+        assert.equal(final.length, 3);
+        assert.equal(new Set(final.map(photo => photo.id)).size, 3);
+        assert.ok(final.some(photo => photo.id === secondPhoto.id && photo.src === 'blob:second.jpg'));
+        assert.equal(firstPerson.primaryPhotoId, final.find(photo => photo.src === 'blob:first.jpg').id);
+        assert.equal(report.onlineFailedCount, 0);
+        assert.ok(!context.gedcomImportWarnings(report, { phase: 'final', canDownload: true }).includes('not downloaded'));
+        assert.equal((await attach(retried)).applied, true);
+        assert.equal(live.media.filter(photo => photo.projectId === 'after-import').length, 3, 'applying again adds nothing');
+
+        // A failed save leaves the project and the report as they were.
+        const snapshot = JSON.stringify({ live, report });
+        context.markPrototypeSessionEdited = () => { throw new Error('Simulated failed save'); };
+        const warn = console.warn;
+        console.warn = () => {};
+        try
+        {
+            const failed = await attach(new Map());
+            assert.equal(failed.applied, false);
+            assert.equal(failed.result.error.hidden, false);
+        }
+        finally { console.warn = warn; }
+        assert.equal(JSON.stringify({ live, report }), snapshot);
+        assert.equal(bytes.size, 0);
+
+        // Once the project is deleted, nothing is added.
+        reports.delete('after-import');
+        context.markPrototypeSessionEdited = () => {};
+        console.warn = () => {};
+        try { assert.equal((await attach(retried)).applied, false); }
+        finally { console.warn = warn; }
+    }
+    finally
+    {
+        reports.delete('after-import');
+        Object.assign(context, previous);
+    }
+}
+
 verifyAttachments().then(verifyOnlinePhotos).then(verifyMyHeritageCutouts).then(verifyImplicitPortrait).then(verifyNotesStayNotes)
     .then(verifyUmbrella575Fixes).then(verifyCancellableOnlinePhotos).then(verifyImportReportOutcomes).then(verifyAutomaticPlaceMatching)
-    .then(verifySessionMatchingJobs).then(verifyPreparedDraftReuse).then(() =>
+    .then(verifySessionMatchingJobs).then(verifyPreparedDraftReuse).then(verifyPhotosAfterImport).then(() =>
 {
     console.log('GEDCOM decoding, canonical mapping, warnings, attachment matching, and invalid inputs passed.');
 }).catch(error =>

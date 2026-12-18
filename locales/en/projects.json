@@ -104,7 +104,12 @@
       "updatingPreview": "Updating import preview…",
       "stopped": "Photo download stopped",
       "finishedWithIssues": "Linked photo download finished with issues",
-      "complete": "Linked photo download complete"
+      "complete": "Linked photo download complete",
+      "downloaded": "{{count}} photos downloaded",
+      "added": "{{count}} photos added to the project",
+      "addingPhotos": "Adding photos to the project…",
+      "addFailed": "Photos not added",
+      "addFailedDetail": "The downloaded photos could not be added to the project. The project is unchanged, so you can try again or close without them."
     },
     "matching": {
       "status": {
@@ -163,7 +168,8 @@
         "availableReason": "Online photos are not downloaded automatically.",
         "availableAction": "Use Download linked photos above, or import now without them.",
         "notDownloadedReason": "These linked photographs were not downloaded before import.",
-        "notDownloadedAction": "You can add the missing photographs manually later."
+        "notDownloadedAction": "You can add the missing photographs manually later.",
+        "downloadAction": "Use Download linked photos above, or add the missing photographs manually later."
       },
       "nameConflict": {
         "reason": "Conflicting surname values were recorded, so ambiguous or existing values were not overwritten.",

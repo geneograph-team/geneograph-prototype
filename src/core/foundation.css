@@ -1408,12 +1408,17 @@ button.app-chip:disabled,
 }
 
 .gedcom-import-body [hidden],
+.gedcom-result-modal [hidden],
 .gedcom-preview:empty {
     display: none;
 }
 
 .gedcom-import-modal form [hidden] {
     display: none;
+}
+
+.gedcom-result-modal .gedcom-file-row {
+    margin-top: var(--space-3);
 }
 
 .gedcom-import-modal form {

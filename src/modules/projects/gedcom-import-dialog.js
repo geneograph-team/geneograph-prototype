@@ -81,6 +81,11 @@ function gedcomImportDialogState(form, modal)
         downloadController: null, downloading: false, stopping: false,
         progressFrame: null, pendingSummary: null, revision: 0
     };
+    Object.assign(dialog, {
+        root: form, fallbackFocus: dialog.submit, applyingPhase: 'download.updatingPreview', committed: false,
+        setBusy: busy => { dialog.folderChoose.disabled = dialog.folderRemove.disabled = dialog.submit.disabled = busy; },
+        applyDownloads: request => refreshGedcomAttachmentPreview(dialog, request)
+    });
     dialog.isCurrent = request => form.isConnected && request === dialog.revision;
     return dialog;
 }
@@ -105,15 +110,18 @@ function openImportModal()
     form.addEventListener('submit', event => submitGedcomImport(dialog, event));
 }
 
-function gedcomPhotoDownloadDetail(summary, { stopped = false } = {})
+// After import (committed), downloaded photos join the project once a run ends
+// (added), and stopping skips nothing.
+function gedcomPhotoDownloadDetail(summary, { stopped = false, committed = false, added = false } = {})
 {
     const parts = [];
+    const readyKey = !committed ? 'download.ready' : added ? 'download.added' : 'download.downloaded';
     if (summary.processed > 0) parts.push(gedcomText('download.processed', { count: summary.processed }));
-    if (summary.ready > 0) parts.push(gedcomText('download.ready', { count: summary.ready }));
+    if (summary.ready > 0) parts.push(gedcomText(readyKey, { count: summary.ready }));
     if (summary.consolidated > 0) parts.push(gedcomText('attachments.portraitsMatched', { count: summary.consolidated }));
     if (summary.failed > 0) parts.push(gedcomText('download.failed', { count: summary.failed }));
     if (summary.remaining > 0) parts.push(gedcomText('download.remaining', { count: summary.remaining }));
-    if (stopped && summary.remaining > 0) parts.push(gedcomText('download.skipsRemaining'));
+    if (stopped && !committed && summary.remaining > 0) parts.push(gedcomText('download.skipsRemaining'));
     return parts.join(' · ');
 }
 
@@ -415,16 +423,20 @@ function scheduleGedcomDownloadProgress(dialog, request, summary)
         const latest = dialog.pendingSummary;
         dialog.pendingSummary = null;
         if (!latest || !dialog.isCurrent(request) || !dialog.downloading || dialog.stopping) return;
-        dialog.downloadProgress.update(latest.processed, latest.failed, false, gedcomPhotoDownloadDetail(latest));
+        dialog.downloadProgress.update(latest.processed, latest.failed, false,
+            gedcomPhotoDownloadDetail(latest, { committed: dialog.committed }));
     };
     dialog.progressFrame = typeof requestAnimationFrame === 'function'
         ? requestAnimationFrame(flush)
         : setTimeout(flush, 16);
 }
 
+// Shared by the import dialog and the result shown right after import. Each
+// dialog supplies how downloaded photos apply (preview or project) and which
+// of its controls wait meanwhile.
 async function startGedcomPhotoDownload(dialog)
 {
-    const { form, download, downloadProgress, onlineReferences, folderChoose, folderRemove, submit, error } = dialog;
+    const { root, download, downloadProgress, onlineReferences, error } = dialog;
     const request = ++dialog.revision;
     error.hidden = true;
     const controller = new AbortController();
@@ -434,16 +446,17 @@ async function startGedcomPhotoDownload(dialog)
     const hadFocus = document.activeElement === download;
     const closeObserver = new MutationObserver(() =>
     {
-        if (!form.isConnected) controller.abort();
+        if (!root.isConnected) controller.abort();
     });
     closeObserver.observe(modalBackdrop, { childList: true });
-    folderChoose.disabled = folderRemove.disabled = submit.disabled = true;
+    dialog.setBusy(true);
     dialog.onlineRow.dataset.hasProgress = 'true';
     syncGedcomDownloadButton(dialog);
+    const detail = (summary, options = {}) => gedcomPhotoDownloadDetail(summary, { ...options, committed: dialog.committed });
     const initialSummary = gedcomPhotoDownloadSummary(onlineReferences, dialog.onlineMatches);
-    downloadProgress.begin(gedcomText('download.downloading'), onlineReferences.size, gedcomPhotoDownloadDetail(initialSummary));
+    downloadProgress.begin(gedcomText('download.downloading'), onlineReferences.size, detail(initialSummary));
     if (initialSummary.processed > 0)
-        downloadProgress.update(initialSummary.processed, initialSummary.failed, true, gedcomPhotoDownloadDetail(initialSummary));
+        downloadProgress.update(initialSummary.processed, initialSummary.failed, true, detail(initialSummary));
     try
     {
         const result = await downloadGedcomPhotos(onlineReferences, dialog.matches, controller.signal,
@@ -452,15 +465,25 @@ async function startGedcomPhotoDownload(dialog)
         cancelGedcomDownloadFrame(dialog);
         if (!dialog.isCurrent(request)) return;
         const wasStopped = controller.signal.aborted;
+        const previousMatches = dialog.onlineMatches;
         dialog.onlineMatches = result;
         if (dialog.onlineMatches.size > 0)
-            downloadProgress.setPhase(gedcomText('download.updatingPreview'), { indeterminate: true });
-        await refreshGedcomAttachmentPreview(dialog, request);
+            downloadProgress.setPhase(gedcomText(dialog.applyingPhase), { indeterminate: true });
+        const applied = await dialog.applyDownloads(request);
         if (!dialog.isCurrent(request)) return;
+        if (!applied && dialog.committed)
+        {
+            // Nothing was added, so the photos stay offered for another try.
+            dialog.onlineMatches = previousMatches;
+            const kept = gedcomPhotoDownloadSummary(onlineReferences, previousMatches);
+            downloadProgress.complete(gedcomText('download.addFailed'), detail(kept),
+                { processed: kept.processed, total: kept.total, state: 'issues', announce: true });
+            return;
+        }
         const summary = gedcomPhotoDownloadSummary(onlineReferences, dialog.onlineMatches);
         const finalPhase = gedcomText(wasStopped ? 'download.stopped'
             : summary.failed > 0 ? 'download.finishedWithIssues' : 'download.complete');
-        downloadProgress.complete(finalPhase, gedcomPhotoDownloadDetail(summary, { stopped: wasStopped }), {
+        downloadProgress.complete(finalPhase, detail(summary, { stopped: wasStopped, added: true }), {
             processed: summary.processed, total: summary.total,
             state: wasStopped ? 'stopped' : summary.failed > 0 ? 'issues' : 'complete', announce: true
         });
@@ -470,7 +493,7 @@ async function startGedcomPhotoDownload(dialog)
         cancelGedcomDownloadFrame(dialog);
         if (!dialog.isCurrent(request)) return;
         const summary = gedcomPhotoDownloadSummary(onlineReferences, dialog.onlineMatches);
-        downloadProgress.complete(gedcomText('attachments.statuses.downloadFailed'), gedcomPhotoDownloadDetail(summary), {
+        downloadProgress.complete(gedcomText('attachments.statuses.downloadFailed'), detail(summary), {
             processed: summary.processed, total: summary.total, state: 'issues', announce: true
         });
     }
@@ -487,10 +510,10 @@ async function startGedcomPhotoDownload(dialog)
         }
         if (dialog.isCurrent(request))
         {
-            folderChoose.disabled = folderRemove.disabled = submit.disabled = false;
+            dialog.setBusy(false);
             syncGedcomDownloadButton(dialog);
             if (error.hidden && (wasStopping || hadFocus || document.activeElement === document.body))
-                (!download.hidden && !download.disabled ? download : submit).focus();
+                (!download.hidden && !download.disabled ? download : dialog.fallbackFocus).focus();
         }
     }
 }
@@ -532,27 +555,131 @@ async function submitGedcomImport(dialog, event)
             syncGedcomDownloadButton(dialog);
         }
     }
+    const resume = gedcomPhotoDownloadResume(dialog, draft);
     closeModal();
     trackUsageEvent('file_imported', { format: 'gedcom' });
     try { startGedcomPlaceMatchingJob(draft, report); }
     catch { report.matchingState = 'unavailable'; }
-    showGedcomImportResult(report);
+    showGedcomImportResult(report, resume);
 }
 
-function showGedcomImportResult(report)
+// What the result dialog needs to keep downloading linked photos (#1047): the
+// parsed file and staged attachments, only while that dialog stays open.
+function gedcomPhotoDownloadResume(dialog, draft)
+{
+    const { parsed, project, references, onlineReferences, matches, onlineMatches } = dialog;
+    if (!onlineReferences?.size) return null;
+    const summary = gedcomPhotoDownloadSummary(onlineReferences, onlineMatches);
+    if (!summary.remaining && !summary.failed) return null;
+    return { parsed, project: { ...project, name: draft.project.name }, projectId: draft.project.id,
+        references, onlineReferences, matches, onlineMatches };
+}
+
+function gedcomResultCountsMarkup(report)
+{
+    return gedcomImportSummary(report) + gedcomAttachmentSummary(report, true);
+}
+
+// The photo download is offered only in the result shown right after import:
+// a report reopened from Projects or activity has no resume context.
+function showGedcomImportResult(report, resume = null)
 {
     const projectId = [...gedcomImportReports].find(([, value]) => value === report)?.[0];
     const matchingPanel = projectId ? renderGedcomMatchingStatus(projectId) : '';
     const cleanNotice = gedcomImportCleanNotice(report);
-    openModal('<div class="modal" role="dialog" aria-modal="true" aria-labelledby="gedcomResultTitle">'
+    const download = projectId && resume?.projectId === projectId ? resume : null;
+    openModal('<div class="modal gedcom-result-modal" role="dialog" aria-modal="true" aria-labelledby="gedcomResultTitle">'
         + '<div class="modal-header"><h2 id="gedcomResultTitle">' + escapeHtml(i18nT('projects:activity.gedcom.title')) + '</h2></div>'
-        + '<div class="modal-body">' + gedcomImportSummary(report) + gedcomAttachmentSummary(report, true)
-        + '<p>' + escapeHtml(gedcomText('modal.sessionNote')) + '</p>' + gedcomImportWarnings(report, { phase: 'final' })
+        + '<div class="modal-body"><div data-gedcom-result-counts>' + gedcomResultCountsMarkup(report) + '</div>'
+        + (download ? '<div class="gedcom-file-row" data-gedcom-online><button type="button" class="button secondary" data-gedcom-download>'
+            + escapeHtml(gedcomText('download.start')) + '</button></div>'
+            + '<p class="gedcom-error-panel" data-gedcom-error role="alert" tabindex="-1" hidden></p>' : '')
+        + '<p>' + escapeHtml(gedcomText('modal.sessionNote')) + '</p>'
+        + '<div data-gedcom-result-warnings>' + gedcomImportWarnings(report, { phase: 'final', canDownload: Boolean(download) }) + '</div>'
         + matchingPanel
         + (!matchingPanel && (report.matchingState || report.placeMatching?.lookups) ? geneographGeocoder.attributionHtml() : '') + '</div>'
         + '<div class="modal-footer gedcom-result-footer">'
         + (cleanNotice ? '<p class="gedcom-outcome-clean">' + escapeHtml(cleanNotice) + '</p>' : '')
-        + '<button class="button primary" type="button" data-close>'
+        + '<button class="button primary" type="button" data-close data-gedcom-done>'
         + escapeHtml(gedcomText('modal.done')) + '</button></div></div>');
     bindGedcomMatchingStatus(modalBackdrop);
+    if (download) bindGedcomResultPhotoDownload(report, download);
+}
+
+function bindGedcomResultPhotoDownload(report, resume)
+{
+    const modal = modalBackdrop.querySelector('.gedcom-result-modal');
+    const find = selector => modal.querySelector(selector);
+    const onlineRow = find('[data-gedcom-online]');
+    const dialog = {
+        ...resume, report, root: modal, find, onlineRow,
+        download: find('[data-gedcom-download]'), error: find('[data-gedcom-error]'), done: find('[data-gedcom-done]'),
+        downloadProgress: createUploadProgress(modal, null, null, {
+            container: onlineRow, lockModal: false, ariaLabel: gedcomText('download.progressLabel')
+        }),
+        downloadController: null, downloading: false, stopping: false,
+        progressFrame: null, pendingSummary: null, revision: 0,
+        committed: true, applyingPhase: 'download.addingPhotos'
+    };
+    Object.assign(dialog, {
+        fallbackFocus: dialog.done,
+        // Done waits for the download and for its photos to be added.
+        setBusy: busy => { dialog.done.disabled = busy; },
+        applyDownloads: request => attachGedcomDownloadedPhotos(dialog, request),
+        isCurrent: request => modal.isConnected && request === dialog.revision
+    });
+    modalBackdrop.beforeClose = () => !dialog.downloading;
+    dialog.download.addEventListener('click', () => toggleGedcomPhotoDownload(dialog));
+    syncGedcomDownloadButton(dialog);
+}
+
+// Maps the file again with every staged photo and puts the photo records in the project.
+async function attachGedcomDownloadedPhotos(dialog, request)
+{
+    const { parsed, project, references, onlineReferences, matches, onlineMatches, report, error } = dialog;
+    try
+    {
+        const staged = new Map([...references, ...[...onlineReferences].filter(([key]) => onlineMatches.has(key))]);
+        const draft = await runGedcomSteps(mapGedcomImportSteps(parsed, project, new Map([...matches, ...onlineMatches]), staged),
+            { kind: 'gedcomMap', isCurrent: () => dialog.isCurrent(request), onPhase: () => {} });
+        if (!draft) return false;
+        if (draft.errors.length)
+        {
+            const failure = new GedcomImportError('The GEDCOM records could not be validated.');
+            failure.diagnostic = draft.errors[0];
+            throw failure;
+        }
+        commitGedcomPhotoAttachments(draft, report);
+    }
+    catch (failure)
+    {
+        // The technical reason is English and names internal records, so it stays in the console.
+        console.warn('GEDCOM photos could not be added after import:', failure.diagnostic || failure);
+        if (dialog.isCurrent(request))
+        {
+            error.textContent = gedcomText('download.addFailedDetail');
+            error.hidden = false;
+        }
+        return false;
+    }
+    render();
+    renderGedcomResultReport(dialog);
+    return true;
+}
+
+function renderGedcomResultReport(dialog)
+{
+    const { report, find } = dialog;
+    find('[data-gedcom-result-counts]').innerHTML = gedcomResultCountsMarkup(report);
+    find('[data-gedcom-result-warnings]').innerHTML = gedcomImportWarnings(report, { phase: 'final', canDownload: true });
+    const footer = find('.gedcom-result-footer');
+    footer.querySelector('.gedcom-outcome-clean')?.remove();
+    const cleanNotice = gedcomImportCleanNotice(report);
+    if (cleanNotice)
+    {
+        const notice = document.createElement('p');
+        notice.className = 'gedcom-outcome-clean';
+        notice.textContent = cleanNotice;
+        footer.prepend(notice);
+    }
 }
