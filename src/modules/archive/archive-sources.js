@@ -736,12 +736,6 @@ function setSourceIdsForTarget(
     target.updatedAt =
         now;
 
-    if (targetType === 'file')
-    {
-        target.updated =
-            'Just now';
-    }
-
     if (notify)
     {
         markPrototypeSessionEdited(targetProjectId, sourceLinkMutationDomains(targetType),

@@ -42,7 +42,6 @@ function saveGeneographPartnerRelationship(editor)
         endDate,
         endPlace: definition.hasEnd ? readPlaceInputValue('[data-partner-relationship-end-place]', editor) : { text: '', selectedPlaceId: '' }
     }, { resolvePlace: geneoResolveBoardPersonPlace });
-    resolved.relationship.updatedAt = 'Just now';
     touchGeneographBoard();
     renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
     if (focusedId) requestAnimationFrame(() => main.querySelector(`#${CSS.escape(focusedId)}`)?.focus({ preventScroll: true }));

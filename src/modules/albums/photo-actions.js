@@ -269,7 +269,7 @@ function toggleAlbumPhotoFavouriteBody(
 
     photo.favorite =
         !photo.favorite;
-    photo.favoriteUpdatedAt =
+    photo.updatedAt =
         new Date().toISOString();
     markPrototypeSessionEdited(photo.projectId, ['media'], { placeReferences: false });
 
