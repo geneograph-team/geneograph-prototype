@@ -181,6 +181,13 @@ for (const value of ['', 'e'])
     assert.equal(snapshot(), before);
 }
 
+// The same person on both sides is refused before anything is looked up.
+reset(['c']);
+const beforeSelf = snapshot();
+const selfResult = context.unlinkPartnerRelationship({ personAId: 'a', personBId: 'a', familyId: 'couple', keepChildrenWithParentId: 'a' });
+assert.equal(selfResult.ok, false);
+assert.equal(snapshot(), beforeSelf);
+
 // The dialog does not open for a wrong family, a lost partner or a partner from another project.
 for (const prepare of [
     () => ({ familyId: 'other' }),

@@ -245,7 +245,8 @@ function unlinkParentChildRelationship({ parentId, childId, familyId = '' } = {}
 
 function unlinkPartnerRelationship({ personAId, personBId, familyId = '', keepChildrenWithParentId = '' } = {})
 {
-    if (!personAId || !personBId)
+    // A person is never their own partner, so there is no such relationship to remove.
+    if (!personAId || !personBId || personAId === personBId)
     {
         return { ok: false, message: peopleText('relationships.missingInfo') };
     }
