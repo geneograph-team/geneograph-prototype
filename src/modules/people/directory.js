@@ -419,7 +419,7 @@ const peopleColumnGroups = [
     ['lifeEvents', [
         ['birth', 140, true], ['birthPlace', 240, true],
         ['death', 120, true], ['deathPlace', 240, true],
-        ['age', 285], ['baptismDate', 150],
+        ['age', 150], ['baptismDate', 150],
         ['baptismPlace', 175], ['burialPlace', 175], ['causeOfDeath', 160]
     ]],
     ['family', [['relationship', 150], ['children', 155]]],
