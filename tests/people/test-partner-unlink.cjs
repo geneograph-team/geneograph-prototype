@@ -146,6 +146,30 @@ for (const [kept, removed, types] of [['a', 'b', ['Biological', 'Adoptive']], ['
     assert.equal(context.sampleData.families.length, 2);
 }
 
+// A recorded child count stays with the children; the dialog says what evidence and records go (#1033).
+reset(['c']);
+couple().events.push({ id: 'count', gedcomTag: 'NCHI', description: '1' });
+context.sampleData.notes = [{ id: 'n', projectId: 'p', linkedEventIds: ['event-couple-couple-marriage'] }];
+context.sampleData.archiveFiles = [{ id: 'f', projectId: 'p', linkedEventIds: ['event-couple-couple-marriage'] },
+    { id: 'g', projectId: 'q', linkedEventIds: ['event-couple-couple-marriage'] }];
+context.sampleData.sourceLinks = [{ id: 's', projectId: 'p', sourceId: 'src', targetType: 'event', targetId: 'event-couple-count' }];
+open();
+assert.ok(dialog.html.includes('2 linked files, notes or source citations will lose that link'), 'the child count keeps its citation');
+assert.equal(dialog.html.includes('own notes, citations and media'), false, 'the record stays with the children');
+choose('a');
+dialog.confirm.listeners.click();
+assert.deepEqual(plain(couple().events), [{ id: 'count', gedcomTag: 'NCHI', description: '1' }]);
+reset();
+context.sampleData.notes = [];
+context.sampleData.archiveFiles = [];
+context.sampleData.sourceLinks = [];
+open();
+assert.ok(dialog.html.includes('The family’s own notes, citations and media are removed with it.'));
+assert.equal(dialog.html.includes('lose that link'), false);
+delete context.sampleData.notes;
+delete context.sampleData.archiveFiles;
+delete context.sampleData.sourceLinks;
+
 // A missing or foreign parent choice is refused.
 for (const value of ['', 'e'])
 {

@@ -130,6 +130,25 @@ function unlinkEndFamilyPartnership(family, now = new Date().toISOString())
     family.updatedAt = now;
 }
 
+// What removing a partnership takes with it, for the dialog: evidence linked to the couple's
+// events and, when the childless record goes, its own notes, citations and media.
+function unlinkPartnershipLosses(family)
+{
+    if (!family) return { evidence: 0, records: false };
+    const childless = !unlinkFamilyChildrenIds(family).length;
+    const eventIds = new Set((family.events || [])
+        .filter(event => childless || !unlinkFamilyEventOutlivesPartnership(event))
+        .map(event => `event-${family.id}-${event.id}`));
+    const inProject = record => record?.projectId === family.projectId;
+    const linked = record => inProject(record) && (record.linkedEventIds || []).some(id => eventIds.has(id));
+    const evidence = (sampleData.notes || []).filter(linked).length
+        + (sampleData.archiveFiles || []).filter(linked).length
+        + (sampleData.sourceLinks || []).filter(link => inProject(link) && link.targetType === 'event'
+            && eventIds.has(link.targetId)).length;
+    const records = childless && ['notes', 'citations', 'mediaIds', 'attributes'].some(key => (family[key] || []).length > 0);
+    return { evidence, records };
+}
+
 function unlinkRemoveFamilyIfEmptyAndOrphaned(family)
 {
     if (!family?.id) return false;
@@ -254,10 +273,7 @@ function unlinkPartnerRelationship({ personAId, personBId, familyId = '', keepCh
         if (family.partnerAId === removedParentId) family.partnerAId = family.partnerARoleHint = '';
         else family.partnerBId = family.partnerBRoleHint = '';
         childIds.forEach(childId => removeParentChildRelationshipType(family, removedParentId, childId));
-        family.relationshipType = 'Single parent';
-        family.relationshipStatus = 'active';
-        family.events = [];
-        family.updatedAt = new Date().toISOString();
+        unlinkEndFamilyPartnership(family);
     }
     else unlinkRemoveFamilyById(family.id);
 

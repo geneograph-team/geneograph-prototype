@@ -333,13 +333,13 @@ function unlinkRelationshipDescription(context)
     if (context.kind === 'partner')
     {
         const base = peopleText('relationships.unlinkPartnerBody', { first: personDisplayName(context.personAId), second: personDisplayName(context.personBId) });
-
-        if (context.childrenIds.length)
-        {
-            return `${base} ${peopleText('relationships.unlinkPartnerChildrenNote')}`;
-        }
-
-        return base;
+        const losses = unlinkPartnershipLosses(centralFamilyRecords().find(family => family.id === context.familyId));
+        return [
+            base,
+            context.childrenIds.length ? peopleText('relationships.unlinkPartnerChildrenNote') : '',
+            losses.evidence ? peopleText('relationships.unlinkPartnerEvidenceNote', { count: losses.evidence }) : '',
+            losses.records ? peopleText('relationships.unlinkPartnerRecordsNote') : ''
+        ].filter(Boolean).join(' ');
     }
 
     return peopleText('relationships.unlinkDefaultBody');

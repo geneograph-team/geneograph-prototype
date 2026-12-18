@@ -73,7 +73,12 @@ Removing a partner relationship SHALL name both partners, change only the select
 
 - **WHEN** a parent is chosen and the removal is confirmed
 - **THEN** the same family record continues as that parent's single-parent family, keeping its ID, all children, their recorded types with that parent, linked birth evidence, notes and citations
-- **AND** the other partner, their parentage types in this family and the couple's events are removed
+- **AND** the other partner, their parentage types in this family and the couple's events are removed; a recorded child count stays with the children
+
+#### Scenario: Say what goes with the partnership
+
+- **WHEN** the couple's events have linked files, notes or source citations, or a childless family records its own notes, citations or media
+- **THEN** the removal dialog says how many linked items lose their link and that the family's own records go with it
 
 #### Scenario: Removal from Edit person
 
