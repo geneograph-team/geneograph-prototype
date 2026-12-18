@@ -483,9 +483,14 @@
 }
 
 .review-missing {
-    color: var(--text-secondary);
-    font-style: italic;
-    align-self: center;
+    display: flex;
+    align-items: center;
+    color: var(--text-tertiary);
+}
+
+/* Level with the relative's name, which has a line of dates below it. */
+.review-pair:has(.review-profile-meta) > .review-missing {
+    padding-bottom: calc(var(--space-2) + 1.5em);
 }
 
 .review-pair.differs > span {
@@ -516,6 +521,10 @@
         flex-direction: column;
         align-items: start;
         gap: 4px;
+    }
+
+    .review-pair:has(.review-profile) > .review-missing {
+        align-items: end;
     }
 
     .review-person-links {

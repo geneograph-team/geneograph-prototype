@@ -12,7 +12,7 @@ The People queue and inspector SHALL offer contextual correction actions, search
 #### Scenario: Compare relatives
 - **WHEN** the two people have relatives
 - **THEN** shared and other relatives use the same aligned two-column rows, with shared relatives marked inline on both sides
-- **AND** a person without any relatives of that kind shows Not recorded
+- **AND** a person without any relatives of that kind shows Not recorded once, in the quiet empty-value style and level with the other person's first relative
 
 #### Scenario: No active findings
 - **WHEN** every finding is dismissed or its rule is off

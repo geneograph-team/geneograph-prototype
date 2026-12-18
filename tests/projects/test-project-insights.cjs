@@ -662,6 +662,17 @@ function makePerson(id, overrides = {}, context = null)
     assert.equal((familyHtml.match(/class="review-pair"/g) || []).length, 2, 'Shared and other relatives use the same rows');
     assert.equal((familyHtml.match(/class="review-shared"/g) || []).length, 2, 'A shared relative is marked on both sides');
     assert.doesNotMatch(familyHtml, /Siblings/);
+    // The empty label appears once, on the first row of an empty side (#1043).
+    const relativeCells = (a, b) => [...context.renderReviewRelatives({ parents: a, children: [] }, { parents: b, children: [] })
+        .matchAll(/<button|<span class="review-missing">([^<]*)<\/span>|<span><\/span>/g)]
+        .map(([cell, label]) => label || (cell === '<button' ? 'person' : ''));
+    assert.deepEqual(relativeCells([], [left, right]), ['Not recorded', 'person', '', 'person']);
+    assert.deepEqual(relativeCells([left, right], []), ['person', 'Not recorded', 'person', '']);
+    assert.deepEqual(relativeCells([left], [sameName, right]), ['person', 'person', '', 'person'],
+        'A side with fewer relatives has blank cells, not the label');
+    assert.deepEqual(relativeCells([left], [left, right]), ['person', 'person', '', 'person'],
+        'A side whose only relative is shared is not empty');
+    assert.equal(context.renderReviewRelatives({ parents: [], children: [] }, { parents: [], children: [] }), '');
     context.bindGenealogyDateFields = () => {};
     context.renderGenealogyDateField = id => '<input id="' + id + '">';
     context.modalBackdrop.querySelector = () => ({ addEventListener() {} });
