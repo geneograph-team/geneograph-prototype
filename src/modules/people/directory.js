@@ -2002,10 +2002,7 @@ function renderPeopleSidebarInner(profileAvailable = peopleProjectHasPeople())
 
             ${(() =>
             {
-                const snap = getProjectInsightsSnapshot(currentProjectId(), { scheduleIfMissing: true });
-                const badgeText = !snap || snap.status === 'idle' ? ''
-                    : snap.status === 'scanning' && !snap.rawFindings.length ? '…'
-                    : snap.counts.active > 0 ? String(snap.counts.active) : '';
+                const badgeText = peopleReviewBadgeText(getProjectInsightsSnapshot(currentProjectId(), { scheduleIfMissing: true }));
                 return `<button
               class="side-link ${state.peopleView !== 'profile' && state.peopleSide === 'review' ? 'active' : ''}"
               type="button"

@@ -710,6 +710,54 @@ function makePerson(id, overrides = {}, context = null)
     assert.match(context.main.innerHTML, /data-review-group="__dismissed__"/, 'Re-render must retain Dismissed group');
     assert.doesNotMatch(context.main.innerHTML, /data-review-group="potential-duplicate-people"[^>]*open/, 'Explicitly collapsed group must stay collapsed');
 
+    // A warning rule change, a dismissal and a restore update the sidebar badge at once (#1028)
+    {
+        const projectId = duplicate.projectId;
+        const badge = { textContent: 'stale', hidden: true };
+        const originalQuery = context.sidebar.querySelector;
+        context.sidebar.querySelector = selector => selector === '[data-people-review-badge]' ? badge : null;
+        const counts = () => context.getProjectInsightsSnapshot(projectId, { scheduleIfMissing: false }).counts;
+        const expectBadge = (expected, message) =>
+        {
+            context.renderPeopleReviewCenter();
+            assert.equal(counts().active, expected, message);
+            assert.equal(badge.textContent, expected ? String(expected) : '', message);
+            assert.equal(badge.hidden, !expected, message);
+        };
+        const total = counts().active;
+        const duplicates = context.getProjectInsightsSnapshot(projectId).activeFindings
+            .filter(f => f.ruleId === duplicate.ruleId).length;
+        expectBadge(total, 'Initial badge');
+        context.setProjectWarningRuleEnabled(projectId, duplicate.ruleId, false);
+        expectBadge(total - duplicates, 'A disabled rule must leave the badge');
+        assert.match(context.main.innerHTML, /app-review-banner review-notice/);
+        context.setProjectWarningRuleEnabled(projectId, duplicate.ruleId, true);
+        expectBadge(total, 'A re-enabled rule must return to the badge');
+
+        context.dismissProjectInsight(projectId, duplicate.id);
+        expectBadge(total - 1, 'A dismissed finding must leave the badge');
+        const { dismissal } = context.getProjectInsightsSnapshot(projectId).dismissedFindings
+            .find(f => f.targetKey === duplicate.targetKey);
+        context.restoreProjectInsight(projectId, dismissal.id);
+        expectBadge(total, 'A restored finding must return to the badge');
+
+        // Contradictions cannot be switched off, so zero needs them dismissed as well.
+        const warningRules = new Set(context.getProjectInsightsSnapshot(projectId).activeFindings
+            .filter(f => f.severity === 'warning').map(f => f.ruleId));
+        const dismissalsBefore = context.sampleData.reviewDismissals;
+        context.sampleData.reviewDismissals = [...dismissalsBefore];
+        for (const ruleId of warningRules) context.setProjectWarningRuleEnabled(projectId, ruleId, false);
+        for (const finding of context.getProjectInsightsSnapshot(projectId).activeFindings)
+            context.dismissProjectInsight(projectId, finding);
+        expectBadge(0, 'Zero active findings must hide the badge');
+        assert.match(context.main.innerHTML, /No inconsistencies detected/);
+        assert.match(context.main.innerHTML, /data-review-group="__dismissed__"/, 'Dismissed stays reachable with no active findings');
+        context.sampleData.reviewDismissals = dismissalsBefore;
+        for (const ruleId of warningRules) context.setProjectWarningRuleEnabled(projectId, ruleId, true);
+        expectBadge(total, 'The original state must be restored');
+        context.sidebar.querySelector = originalQuery;
+    }
+
     // Presentation-time EN/RU localization & bilingual search
     const ruFinding = stressSnap.activeFindings.find(f => f.summaryTemplate);
     assert.ok(ruFinding, 'Findings must carry structured summaryTemplate');

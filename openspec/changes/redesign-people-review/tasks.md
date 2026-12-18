@@ -5,3 +5,4 @@
 - [ ] 1.4 Founder checks desktop and narrow layouts, editing and restoration in English and Russian.
 - [x] 1.5 Format duplicate dates and support direct vital and marriage date corrections with validation and targeted review invalidation.
 - [x] 1.6 Compare live facts and relatives side by side, with profile and tree navigation and a neutral close action.
+- [x] 1.7 Refine the rules notice, Review rules dialog, person cards and comparison rows, and test the sidebar count after rule changes.
