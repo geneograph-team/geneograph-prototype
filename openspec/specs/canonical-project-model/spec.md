@@ -57,6 +57,12 @@ Family records SHALL remain distinct even when partners overlap. They SHALL supp
 - **THEN** edits, relationship projections and Geneograph Sync preserve each explicit family identity and parent-child type
 - **AND** targeted unlink removes only the chosen membership
 
+#### Scenario: Delete a person
+
+- **WHEN** a researcher deletes people
+- **THEN** only families they were a partner or child in change, and every other family and its events stay as recorded, in the same project and in others
+- **AND** a family with one partner left is kept with its events, a family with no partner left is removed, and a one-parent family that loses its last child is removed only when nothing else is recorded in or linked to it
+
 ### Requirement: Stable derived event evidence
 
 Derived events SHALL remain reproducible from authored fact/family identities, and regeneration SHALL preserve valid Source, Archive and Notes references. Removing a truly deleted target SHALL not prune unrelated valid evidence.

@@ -54,11 +54,6 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
         'person',
         [...deletedIds]
     );
-    const partnerAFields = ['partnerAId'];
-    const partnerBFields = ['partnerBId'];
-    const partnerAHints = ['partnerARoleHint'];
-    const partnerBHints = ['partnerBRoleHint'];
-
     const now = new Date().toISOString();
     sampleData.media.forEach(photo =>
     {
@@ -125,63 +120,28 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
         }
     );
 
-    sampleData.families = centralFamilyRecords().map(family =>
+    // Only families a deleted person belonged to change. One partner is enough for a
+    // valid family; without a partner the record is invalid and goes too.
+    for (const family of [...centralFamilyRecords()])
     {
-        const removedPartnerA = partnerAFields.some(field => deletedIds.has(family[field]));
-        const removedPartnerB = partnerBFields.some(field => deletedIds.has(family[field]));
+        const childIds = unlinkFamilyChildrenIds(family);
+        const removedPartnerA = deletedIds.has(family.partnerAId);
+        const removedPartnerB = deletedIds.has(family.partnerBId);
+        const removedChild = childIds.some(personId => deletedIds.has(personId));
+        if (!removedPartnerA && !removedPartnerB && !removedChild) continue;
 
-        partnerAFields.forEach(field =>
-        {
-            if (deletedIds.has(family[field])) family[field] = '';
-        });
-        partnerBFields.forEach(field =>
-        {
-            if (deletedIds.has(family[field])) family[field] = '';
-        });
-        if (removedPartnerA) partnerAHints.forEach(field =>
-        {
-            family[field] = '';
-        });
-        if (removedPartnerB) partnerBHints.forEach(field =>
-        {
-            family[field] = '';
-        });
-
-        unlinkSetFamilyChildren(
-            family,
-            unlinkFamilyChildrenIds(family).filter(personId => !deletedIds.has(personId))
-        );
-
+        if (removedPartnerA) family.partnerAId = family.partnerARoleHint = '';
+        if (removedPartnerB) family.partnerBId = family.partnerBRoleHint = '';
+        unlinkSetFamilyChildren(family, childIds.filter(personId => !deletedIds.has(personId)));
         family.parentChildTypes = Object.fromEntries(
             Object.entries(sanitizeParentChildTypes(family.parentChildTypes))
                 .filter(([key]) => !key.split('|').some(personId => deletedIds.has(personId)))
         );
 
-        return family;
-    }).filter(family =>
-    {
-        const memberIds = new Set([
-            familyPartnerAId(family),
-            familyPartnerBId(family),
-            ...unlinkFamilyChildrenIds(family)
-        ].filter(Boolean));
-        return memberIds.size >= 2;
-    });
-
-    const survivingFamilyIds = new Set(sampleData.families.map(family => family.id));
-    sampleData.events = (sampleData.events || []).map(event => ({
-        ...event,
-        personIds: Array.isArray(event.personIds)
-            ? event.personIds.filter(personId => !deletedIds.has(personId))
-            : event.personIds,
-        relatedPersonIds: Array.isArray(event.relatedPersonIds)
-            ? event.relatedPersonIds.filter(personId => !deletedIds.has(personId))
-            : event.relatedPersonIds
-    })).filter(event =>
-    {
-        if (event.familyId && !survivingFamilyIds.has(event.familyId)) return false;
-        return !Array.isArray(event.personIds) || event.personIds.length > 0;
-    });
+        if (!familyPartnerAId(family) && !familyPartnerBId(family)) unlinkRemoveFamilyById(family.id);
+        // As when unlinking: a one-parent family that lost its last child and records nothing else.
+        else if (!removedPartnerA && !removedPartnerB) unlinkRemoveFamilyIfEmptyAndOrphaned(family);
+    }
 
     sampleData.links = (sampleData.links || []).filter(link =>
         !(link.fromType === 'person' && deletedIds.has(link.fromId))

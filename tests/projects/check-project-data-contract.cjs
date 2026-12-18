@@ -1426,8 +1426,43 @@ assert.equal(retained.partnerARoleHint, '');
 Object.assign(sample, JSON.parse(before));
 sample.events = context.buildSampleEvents(sample);
 
+// Deleting a person leaves families they were not part of alone, in every project.
+const recordedMarriage = sample.families.flatMap(family => family.events).find(event => event.gedcomTag === 'MARR');
+const loneFamily = (id, partner, extra = {}) => ({ ...structuredClone(oneParent), id, projectId: partner.projectId,
+    partnerAId: partner.id, partnerBId: '', childIds: [], parentChildTypes: {}, relationshipType: 'Married',
+    events: [{ ...structuredClone(recordedMarriage), id: id + '-marriage' }], ...extra });
+const otherPartner = { ...structuredClone(sample.people.find(person => person.id === 'luna')), id: 'other-partner', projectId: 'other-project' };
+const otherChild = { ...structuredClone(otherPartner), id: 'other-child' };
+sample.people.push(otherPartner, otherChild);
+const unrelatedFamilies = [
+    loneFamily('lone-same-project', sample.people.find(person => person.id === 'luna')),
+    loneFamily('lone-other-project', otherPartner),
+    loneFamily('parent-other-project', otherPartner, { childIds: [otherChild.id] })
+];
+sample.families.push(...unrelatedFamilies,
+    loneFamily('lone-deleted', sample.people.find(person => person.id === 'silver')),
+    loneFamily('widowed', sample.people.find(person => person.id === 'silver'), { partnerBId: 'luna' }));
+sample.events = context.buildSampleEvents(sample);
+const unrelatedBefore = JSON.stringify(unrelatedFamilies);
+const otherEventsBefore = JSON.stringify(sample.events.filter(event => event.projectId === 'other-project'));
+assert.ok(otherEventsBefore.includes('parent-other-project'));
 const initialCards = sample.boards[0].diagram.people.length;
 context.deletePeopleRecords(['silver']);
+assert.equal(JSON.stringify(unrelatedFamilies.map(({ id }) => sample.families.find(family => family.id === id))), unrelatedBefore);
+assert.equal(JSON.stringify(sample.events.filter(event => event.projectId === 'other-project')), otherEventsBefore);
+assert.equal(sample.families.some(family => family.id === 'lone-deleted'), false, 'a family without a partner is removed');
+const widowed = sample.families.find(family => family.id === 'widowed');
+assert.deepEqual([widowed.partnerAId, widowed.partnerBId, widowed.events.length], ['', 'luna', 1], 'the remaining partner keeps the family');
+context.deletePeopleRecords([otherChild.id]);
+assert.equal(sample.families.find(family => family.id === 'parent-other-project').events.length, 1, 'recorded events keep a one-partner family');
+const bareParent = loneFamily('bare-parent', otherPartner, { childIds: [otherChild.id], events: [] });
+sample.people.push(otherChild);
+sample.families.push(bareParent);
+context.deletePeopleRecords([otherChild.id]);
+assert.equal(sample.families.includes(bareParent), false, 'an emptied one-parent family is removed, as when unlinking');
+sample.people = sample.people.filter(person => person.projectId !== 'other-project');
+sample.families = sample.families.filter(family => family.projectId !== 'other-project');
+sample.events = context.buildSampleEvents(sample);
 assert.equal(sample.people.some(person => person.id === 'silver'), false);
 assert.equal(sample.boards[0].diagram.people.length, initialCards);
 assert.ok(sample.boards[0].diagram.people.every(person => person.treePersonId !== 'silver'));
