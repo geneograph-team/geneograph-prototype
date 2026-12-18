@@ -76,18 +76,7 @@ function renderArchiveFileSectionAction(
         return '';
     }
 
-    return `
-        <button
-          class="panel-action"
-          type="button"
-          ${attribute}>
-
-          ${renderPanelButtonLabel(
-                icon.plus,
-                label
-            )}
-        </button>
-      `;
+    return renderSectionAddButton(entityType, attribute, label);
 }
 
 function archiveSearchText(file)

@@ -122,7 +122,7 @@ Compatible main-view search refreshes retain the connected native input and its 
 
 ### Right-sidebar record previews
 
-Every section stays in place when it has no records: the same header with its count (such as "0 photos"), chevron and add action, and a short localized message such as "No photos linked to this person." when open. People Profile's connected records follow the same rule. Summary chips, unlike sections, are left out at zero.
+Every section stays in place when it has no records: the same header with its count (such as "0 photos"), chevron and add action, and a short localized message such as "No photos linked to this person." when open. People Profile's connected records follow the same rule. Summary chips, unlike sections, are left out at zero. When the heading names the resource, the add action for photos, files, notes, sources and places shows only "+ Add" and keeps the full label, such as "Add sources", as its accessible name; other actions, such as "+ Tag people", and standalone buttons and dialog titles keep their full wording.
 
 Across Family Tree, People, Places, Albums, Archive and Notes, right-side inspectors display **all** Timeline, Relationships, People, Events, Places, Collections/Albums, Checklist items and historical/alternative names. The Places inspector keeps its existing grouped People/Events preview (five person groups, three events per person and three other events, with a Show all control).
 

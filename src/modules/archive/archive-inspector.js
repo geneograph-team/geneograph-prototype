@@ -1070,24 +1070,11 @@ function renderArchiveSourceSectionAction(
         return '';
     }
 
-    return `
-        <button
-          class="panel-action"
-          type="button"
-          data-archive-add-connection="${escapeHtml(
-                entityType
-            )}"
-          data-archive-owner-type="source"
-          data-archive-owner-id="${escapeHtml(
-                source.id
-            )}">
-
-          ${renderPanelButtonLabel(
-                icon.plus,
-                archiveEntityText(entityType, 'add')
-            )}
-        </button>
-      `;
+    return renderSectionAddButton(
+        entityType,
+        `data-archive-add-connection="${escapeHtml(entityType)}" data-archive-owner-type="source" data-archive-owner-id="${escapeHtml(source.id)}"`,
+        archiveEntityText(entityType, 'add')
+    );
 }
 
 function renderArchiveSourceConnectionContent(
@@ -1817,7 +1804,7 @@ function renderArchiveFileInspector(
             'places',
             archiveEntityText('place', 'title'),
             renderArchiveFilePlaces(file),
-            `<button class="panel-action" type="button" data-archive-add-file-place="${escapeHtml(file.id)}">${renderPanelButtonLabel(icon.plus, archiveEntityText('place', 'add'))}</button>`,
+            renderSectionAddButton('place', `data-archive-add-file-place="${escapeHtml(file.id)}"`, archiveEntityText('place', 'add')),
             archiveEntityText('place', 'count', { count: placeCount })
         )}
         </div>

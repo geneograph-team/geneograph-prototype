@@ -970,19 +970,7 @@ function renderPersonSidebar(
             peopleText('profile.photos'),
             peopleText('profile.photosCount', { count: photoCount }),
             photosContent,
-            `
-            <button
-              class="panel-action"
-              type="button"
-              data-person-add-photos="${
-                    escapeHtml(person.id)
-                }">
-              ${renderPanelButtonLabel(
-                    icon.plus,
-                    peopleText('relationships.addPhotos')
-                )}
-            </button>
-          `,
+            renderSectionAddButton('photo', `data-person-add-photos="${escapeHtml(person.id)}"`, peopleText('relationships.addPhotos')),
             {
                 inlineAction: true,
 
@@ -1000,20 +988,7 @@ function renderPersonSidebar(
             peopleText('profile.archive'),
             peopleText('profile.filesCount', { count: archiveCount }),
             archiveContent,
-            `
-            <button
-              class="panel-action"
-              type="button"
-              data-person-add-files="${escapeHtml(
-                    person.id
-                )}">
-
-              ${renderPanelButtonLabel(
-                    icon.plus,
-                    peopleText('relationships.addFile')
-                )}
-            </button>
-          `,
+            renderSectionAddButton('file', `data-person-add-files="${escapeHtml(person.id)}"`, peopleText('relationships.addFile')),
             {
                 inlineAction: true,
 
@@ -1031,19 +1006,7 @@ function renderPersonSidebar(
             peopleText('profile.notes'),
             peopleText('profile.notesCount', { count: noteCount }),
             notesContent,
-            `
-            <button
-              class="panel-action"
-              type="button"
-              data-person-add-note="${escapeHtml(
-                    person.id
-                )}">
-              ${renderPanelButtonLabel(
-                    icon.plus,
-                    peopleText('relationships.addNote')
-                )}
-            </button>
-          `,
+            renderSectionAddButton('note', `data-person-add-note="${escapeHtml(person.id)}"`, peopleText('relationships.addNote')),
             {
                 inlineAction: true,
 
@@ -1061,20 +1024,7 @@ function renderPersonSidebar(
             peopleText('profile.sourcesCount', { count: sourceCount }),
             sourcesContent,
             centralPerson
-                ? `
-              <button
-                class="panel-action"
-                type="button"
-                data-person-manage-sources="${escapeHtml(
-                    centralPerson.id
-                )}">
-
-                ${renderPanelButtonLabel(
-                    icon.plus,
-                    i18nT('tree:inspector.addSource')
-                )}
-              </button>
-            `
+                ? renderSectionAddButton('source', `data-person-manage-sources="${escapeHtml(centralPerson.id)}"`, i18nT('tree:inspector.addSource'))
                 : '',
             {
                 inlineAction:

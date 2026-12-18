@@ -2788,20 +2788,7 @@ function renderNoteLinkedEntitySection(
         meta:
           countLabel,
 
-        action: `
-          <button
-            class="panel-action"
-            type="button"
-            data-note-manage-links="${escapeHtml(
-                type
-            )}">
-
-            ${renderPanelButtonLabel(
-                icon.plus,
-                noteEntityText(type, 'add')
-            )}
-          </button>
-        `,
+        action: renderSectionAddButton(type, `data-note-manage-links="${escapeHtml(type)}"`, noteEntityText(type, 'add')),
 
         body:
           rows
@@ -3044,18 +3031,7 @@ function renderNoteRelatedSection(
         meta:
           noteEntityText('related', 'count', { count: related.length }),
 
-        action: `
-          <button
-            class="panel-action"
-            type="button"
-            id="notesManageRelated">
-
-            ${renderPanelButtonLabel(
-                icon.plus,
-                notesText('actions.addNote')
-            )}
-          </button>
-        `,
+        action: renderSectionAddButton('note', 'id="notesManageRelated"', notesText('actions.addNote')),
 
         body:
           rows

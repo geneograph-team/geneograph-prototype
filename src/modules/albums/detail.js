@@ -513,8 +513,7 @@ function renderAlbumsDetailPaneWithDiagnosticsBody()
     const photoSources = sourcesForTarget('photo', photo.id, photo.projectId);
     const peopleCount = getPhotoPeople(photo).length;
     const albumCount = (photo.albumIds || []).filter(id => getAlbumName(id)).length;
-    const action = (id, iconHtml, key) =>
-        `<button class="panel-action" type="button" id="${id}">${renderPanelButtonLabel(iconHtml, albumsText(key))}</button>`;
+    const addAction = (resource, id, key) => renderSectionAddButton(resource, `id="${id}"`, albumsText(key));
 
     return `<aside class="albums-detail side-panel" aria-label="${escapeHtml(albumsText('detail.label'))}">
           ${renderAlbumsPhotoToolbar(photo)}
@@ -522,13 +521,13 @@ function renderAlbumsDetailPaneWithDiagnosticsBody()
           ${renderAlbumsDetailSection('details', albumsText('detail.details'), renderAlbumsPhotoDetails(photo),
                 `<button class="panel-action" type="button" id="albumsEditPhoto">${renderPanelButtonLabel(icon.edit, albumsText('detail.edit'))}</button>`)}
           ${renderAlbumsDetailSection('albums', albumsText('nav.albums'), renderAlbumsPhotoAlbums(photo),
-                action('albumsLinkAlbum', icon.plus, 'selection.addToAlbum'), albumsText('counts.album', { count: albumCount }))}
+                addAction('album', 'albumsLinkAlbum', 'selection.addToAlbum'), albumsText('counts.album', { count: albumCount }))}
           ${renderAlbumsDetailSection('people', albumsText('list.people'), renderAlbumsPhotoPeople(photo),
-                action('albumsTagPeople', icon.plus, 'detail.tagPerson'), albumsText('counts.person', { count: peopleCount }))}
+                addAction('person', 'albumsTagPeople', 'detail.tagPerson'), albumsText('counts.person', { count: peopleCount }))}
           ${renderAlbumsDetailSection('notes', albumsText('detail.notes'), renderAlbumsPhotoNotes(photo, photoNotes),
-                action('albumsManagePhotoNotes', icon.plus, 'detail.addNote'), albumsText('counts.note', { count: photoNotes.length }))}
+                addAction('note', 'albumsManagePhotoNotes', 'detail.addNote'), albumsText('counts.note', { count: photoNotes.length }))}
           ${renderAlbumsDetailSection('sources', albumsText('detail.sources'), renderAlbumsPhotoSources(photo),
-                action('albumsManagePhotoSources', icon.plus, 'detail.addSource'), albumsText('counts.source', { count: photoSources.length }))}
+                addAction('source', 'albumsManagePhotoSources', 'detail.addSource'), albumsText('counts.source', { count: photoSources.length }))}
           ${renderAlbumsDetailSection('metadata', albumsText('metadata.title'), renderAlbumsPhotoMetadata(photo))}
           <div class="albums-face-floating-preview" data-albums-face-floating hidden aria-hidden="true">
             ${renderAlbumsPreviewHost(photo, { className: 'albums-detail-preview', layout: 'detail' })}
