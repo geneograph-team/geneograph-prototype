@@ -38,7 +38,7 @@ const files = [
     'modules/geneograph/geneograph-board-files', ...geneographFiles.files('pickers'), 'modules/geneograph/geneograph-shadow', 'modules/geneograph/geneograph-link-indicator',
     'assets/boards/whiskerfield-tree-research', 'seed/seed-boards', 'core/validation', 'core/project-board-validation',
     ...relationshipFiles.files('relationship-editor'), 'modules/people/controls',
-    'core/project-read-model', 'shared/project-read-providers',
+    'core/project-read-model', 'shared/project-read-providers', 'shared/compare-cards',
     'modules/geneograph/geneograph-tree-review-model', 'modules/geneograph/geneograph-tree-review-relatives',
     'modules/geneograph/geneograph-sync-records', 'modules/geneograph/geneograph-tree-import', 'modules/geneograph/geneograph-relationships'
 ];

@@ -1,0 +1,51 @@
+/* Two values side by side as a pair of cards, shared by Geneograph Sync and the
+   merge dialogs. The green card is kept, the amber one changes, and the arrow
+   between them points at the change. */
+.compare-row + .compare-row { margin-top: 14px; }
+.compare-row > h4 { margin: 0 0 6px; color: var(--text-primary); font-size: 13px; font-weight: 600; }
+.compare-picks { display: grid; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr); }
+.compare-pick { position: relative; display: grid; align-content: center; gap: 2px; min-width: 0; min-height: 56px; padding: 8px 12px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--surface-input); color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; box-sizing: border-box; }
+.compare-pick:hover:not(:disabled) { border-color: var(--border-strong); }
+.compare-pick.is-selected { padding-right: 40px; border-color: var(--brand-green-500); }
+.compare-pick.is-changing { border-color: var(--gg-status-warning-accent); background: var(--gg-status-warning-subtle-container); }
+.compare-pick-caption { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 12px; }
+.compare-pick-caption svg { display: block; width: 14px; height: 14px; }
+.compare-picks .compare-pick:first-child .compare-pick-caption svg { color: var(--gg-accent-creative-blue-accent); }
+.compare-picks .compare-pick:last-child .compare-pick-caption svg { color: var(--brand-green-500); }
+.compare-pick-body { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-width: 0; }
+.compare-pick-value { font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.compare-pick-check { position: absolute; right: 12px; top: 50%; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--brand-green-500); color: var(--on-primary); transform: translateY(-50%); }
+.compare-pick-check svg { width: 12px; height: 12px; }
+.compare-old { color: var(--text-secondary); font-size: 14px; overflow-wrap: anywhere; }
+.compare-to { display: inline-flex; color: var(--gg-status-warning-accent); }
+.compare-to svg { width: 14px; height: 14px; transform: rotate(180deg); }
+.compare-badge { margin-left: auto; color: var(--gg-status-warning-accent); font-weight: 600; }
+.compare-direction { display: grid; place-items: center; align-self: center; color: var(--text-tertiary); }
+.compare-direction:is(.is-right, .is-left) { color: var(--gg-status-warning-accent); }
+.compare-direction svg { width: 20px; height: 20px; }
+.compare-direction.is-right svg { transform: rotate(180deg); }
+
+/* One choice for every row below it. */
+.compare-quick { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--border-default); }
+.compare-quick > p { flex: 1; margin: 0; color: var(--text-secondary); font-size: 14px; }
+.compare-quick > p strong { color: var(--text-primary); font-weight: 600; }
+.compare-quick-side { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font: inherit; font-size: 14px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.compare-quick-side:hover { background: var(--surface-card-hover); color: var(--text-primary); }
+.compare-quick-side:disabled { opacity: .45; cursor: not-allowed; background: transparent; color: var(--text-secondary); }
+.compare-quick-side[aria-pressed="true"] { background: var(--surface-selected); color: var(--brand-green-500); }
+.compare-quick-side svg { display: block; width: 18px; height: 18px; }
+.compare-quick-side:first-of-type svg { color: var(--gg-accent-creative-blue-accent); }
+.compare-quick-side:last-of-type svg { color: var(--brand-green-500); }
+
+:is(.compare-pick, .compare-quick-side):focus-visible { outline: 2px solid var(--brand-green-500); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+    .compare-quick-side { min-height: 44px; }
+}
+@media (max-width: 600px) {
+    .compare-picks { grid-template-columns: minmax(0, 1fr); }
+    .compare-direction { min-height: 12px; }
+    .compare-direction svg { transform: rotate(90deg); margin: 4px 0; }
+    .compare-direction.is-right svg { transform: rotate(-90deg); }
+    .compare-quick > p { flex-basis: 100%; }
+}

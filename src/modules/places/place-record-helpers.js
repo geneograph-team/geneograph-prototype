@@ -681,15 +681,17 @@ function placeMergeConflictingFields(keep, removed)
         && JSON.stringify(keep[key]) !== JSON.stringify(removed[key]));
 }
 
-// Build a preview without mutating either saved Place.
+// Build a preview without mutating either saved Place. A field choice is 'keep',
+// 'remove' for the other Place's value (even an empty one), or 'clear' to leave the
+// field empty. An empty kept value is filled from the other Place unless cleared.
 function placeMergeFieldResult(keep, removed, { aliases = true, locationChoice, fieldChoices = {} } = {})
 {
     if (!keep || !removed) return null;
     const result = structuredClone(keep);
-    const isChoice = choice => ['keep', 'remove'].includes(choice);
+    const isChoice = choice => ['keep', 'remove', 'clear'].includes(choice);
     const nameChoice = fieldChoices.name || 'keep';
     const alternativeChoice = fieldChoices.alternativeNames || 'keep';
-    if (!isChoice(nameChoice) || !isChoice(alternativeChoice)) return null;
+    if (![nameChoice, alternativeChoice].every(choice => ['keep', 'remove'].includes(choice))) return null;
     if (nameChoice === 'remove') result.name = removed.name;
     if (!String(result.name || '').trim()) return null;
 
@@ -706,14 +708,14 @@ function placeMergeFieldResult(keep, removed, { aliases = true, locationChoice, 
     for (const key of ['coordinates', 'approximateRadiusMeters'])
     {
         const original = keep[key] ?? null;
-        const incoming = removed[key] ?? null;
-        const different = JSON.stringify(original) !== JSON.stringify(incoming);
         const choice = fieldChoices[key] || locationChoice;
+        const incoming = choice === 'clear' ? null : removed[key] ?? null;
+        const different = JSON.stringify(original) !== JSON.stringify(incoming);
         if (different && !isChoice(choice)) return null;
         if (choice && !isChoice(choice)) return null;
         // Missing values are filled automatically; copying an empty value is
         // an explicit user decision and may clear the survivor's value.
-        if (choice === 'remove')
+        if (['remove', 'clear'].includes(choice))
         {
             if (placeMergeValuePresent(incoming)) result[key] = structuredClone(incoming);
             else if (key === 'coordinates') result.coordinates = null;
@@ -725,14 +727,14 @@ function placeMergeFieldResult(keep, removed, { aliases = true, locationChoice, 
 
     for (const key of placeMergeEditableFieldKeys(keep, removed))
     {
+        const choice = fieldChoices[key];
         const current = keep[key];
-        const incoming = removed[key];
+        const incoming = choice === 'clear' ? null : removed[key];
         const conflict = placeMergeValuePresent(current) && placeMergeValuePresent(incoming)
             && JSON.stringify(current) !== JSON.stringify(incoming);
-        const choice = fieldChoices[key];
         if (conflict && !isChoice(choice)) return null;
         if (choice && !isChoice(choice)) return null;
-        if (choice === 'remove')
+        if (['remove', 'clear'].includes(choice))
         {
             if (placeMergeValuePresent(incoming)) result[key] = structuredClone(incoming);
             else delete result[key];

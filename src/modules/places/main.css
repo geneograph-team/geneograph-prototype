@@ -367,33 +367,6 @@
     outline-offset: -3px;
 }
 
-.place-merge-pair {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
-}
-
-.place-merge-card {
-    position: relative;
-    display: grid;
-    gap: 4px;
-    width: 100%;
-    min-width: 0;
-    padding: var(--space-3);
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    background: var(--surface-card);
-    color: var(--text-primary);
-    text-align: start;
-    overflow-wrap: anywhere;
-    cursor: pointer;
-}
-
-.place-merge-card small {
-    color: var(--text-secondary);
-    line-height: 1.45;
-}
-
 .places-review-pair-names {
     display: flex;
     align-items: baseline;
@@ -443,112 +416,8 @@
 .places-pair-inspector-member p { margin: 0; color: var(--text-secondary); font-size: 13px; overflow-wrap: anywhere; }
 .places-pair-inspector-member .button { justify-self: start; }
 
-.place-merge-modal {
-    width: min(920px, calc(100vw - 32px));
-    max-width: 920px;
-    max-height: calc(100dvh - 32px);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-}
-.place-merge-modal .modal-header,
-.place-merge-modal .modal-footer { flex: none; }
-.place-merge-modal .modal-body {
-    min-height: 0;
-    overflow-y: auto;
-    display: grid;
-    gap: var(--space-4);
-}
-.place-merge-modal .modal-body > p { margin: 0; color: var(--text-secondary); }
-.place-merge-card:hover { background: var(--table-row-hover); }
-.place-merge-card.is-selected {
-    border-color: var(--brand-green-300);
-    background: var(--surface-selected);
-}
-.place-merge-card:focus-visible {
-    outline: 2px solid var(--brand-green-300);
-    outline-offset: 2px;
-}
-.place-merge-card-status {
-    color: var(--text-secondary);
-    font-size: 12px;
-}
-.place-merge-card.is-selected .place-merge-card-status {
-    color: var(--brand-green-500);
-    font-weight: 700;
-}
-.place-merge-fields { display: grid; gap: var(--space-3); }
-.place-merge-fields > h3 { margin: 0; font-size: 15px; }
-.place-merge-prompt { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
-.place-merge-field {
-    display: grid;
-    gap: var(--space-2);
-    padding-bottom: var(--space-3);
-    border-bottom: 1px solid var(--border-default);
-}
-.place-merge-field > h4 { margin: 0; font-size: 13px; }
-.place-merge-field-values {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: var(--space-3);
-}
-.place-merge-value {
-    box-sizing: border-box;
-    min-width: 0;
-    min-height: 42px;
-    display: flex;
-    align-items: center;
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    background: var(--surface-input);
-    color: var(--text-primary);
-    overflow-wrap: anywhere;
-    font-size: 13px;
-}
-.place-merge-value.is-survivor {
-    border-color: var(--brand-green-300);
-    background: var(--surface-selected);
-}
-.place-merge-value.is-updated {
-    border-color: var(--brand-green-500);
-    color: var(--text-primary);
-}
-.place-merge-transfer {
-    display: grid;
-    gap: 4px;
-    justify-items: center;
-    align-content: center;
-}
-.place-merge-transfer button:disabled { opacity: .4; cursor: default; }
-.place-merge-copy { display: grid; place-items: center; width: 34px; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--text-secondary); cursor: pointer; }
-.place-merge-copy svg { width: 18px; height: 18px; transform: rotate(180deg); }
-.place-merge-copy.is-left svg { transform: none; }
-.place-merge-copy:hover:not(:disabled) { background: var(--surface-card-hover); color: var(--text-primary); }
-.place-merge-copy.is-selected, .place-merge-copy.is-selected:hover:not(:disabled) { background: var(--brand-green-500); color: var(--on-primary); }
-.place-merge-reset {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-secondary);
-}
-.place-merge-reset svg { width: 18px; height: 18px; }
-.place-merge-reset:hover { background: var(--surface-card-hover); color: var(--text-primary); }
-.place-merge-error { margin: 0; color: var(--red); font-size: 13px; }
-
-@media (max-width: 900px) {
-    .place-merge-copy { width: 44px; }
-    .place-merge-reset { width: 44px; height: 44px; }
-}
-
 @media (max-width: 600px) {
-    .places-review-pair-members,
-    .place-merge-pair { grid-template-columns: 1fr; }
+    .places-review-pair-members { grid-template-columns: 1fr; }
     .places-review-pair-member + .places-review-pair-member {
         border-left: 0;
         border-top: 1px solid var(--border-default);

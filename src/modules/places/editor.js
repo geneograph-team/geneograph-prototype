@@ -1901,162 +1901,83 @@ function placeMergeFieldText(key, value, places = [])
     return String(value);
 }
 
+// Fields the merge dialog offers: those where the two places hold different values.
+// Alternative names are not a choice, because the merged place keeps them all.
+function placeMergeDifferences(left, right)
+{
+    const labels = {
+        name: placesText('editor.place'), coordinates: placesText('editor.mapLocation'),
+        approximateRadiusMeters: placesText('editor.approximateRadius'), marker: placesText('editor.marker.title')
+    };
+    const text = (key, place) => placeMergeValuePresent(place[key]) ? placeMergeFieldText(key, place[key], [left, right]) : '';
+    return ['name', 'coordinates', 'approximateRadiusMeters', ...placeMergeEditableFieldKeys(left, right)]
+        .map(key => ({ key, label: labels[key] || key, texts: { [left.id]: text(key, left), [right.id]: text(key, right) } }))
+        .filter(field => field.texts[left.id] !== field.texts[right.id]);
+}
+
+// The dialog's picks as placeMergeFieldResult() choices. Fields it does not show keep
+// the survivor's value.
+function placeMergeChoices(keep, removed, picks)
+{
+    const choices = {};
+    for (const key of ['coordinates', 'approximateRadiusMeters', ...placeMergeConflictingFields(keep, removed)])
+        choices[key] = 'keep';
+    for (const [key, id] of Object.entries(picks))
+        choices[key] = id === removed.id ? 'remove' : placeMergeValuePresent(keep[key]) ? 'keep' : 'clear';
+    return choices;
+}
+
 function openPlaceMergeModal(leftId, rightId, { onComplete = null } = {})
 {
     const left = getPlace(leftId);
     const right = getPlace(rightId);
     if (!matchDuplicatePlaces(left, right) || left.projectId !== currentProjectId()) return;
 
-    const mergeDraft = { keepId: '', fields: {} };
-    const placeCard = place => `<button class="place-merge-card" type="button"
-        data-place-merge-survivor="${escapeHtml(place.id)}" aria-pressed="false">
-        <span class="place-merge-card-status" data-place-merge-status></span>
-        <strong data-user-content>${escapeHtml(placeLocalizedDisplayText(place))}</strong>
-        <small>${escapeHtml(placeMergeLocationLabel(place))}</small>
-        ${placeAlternativeNames(place).length ? `<small data-user-content>${escapeHtml(placeDisplayAlternativeNames(place).join(', '))}</small>` : ''}
-        <small>${escapeHtml(placesText('directory.linkedRecords'))}: ${placeReviewConnectionTotal(place)}</small>
-    </button>`;
-
-    openModal(`<div class="modal place-merge-modal" role="dialog" aria-modal="true" aria-labelledby="placeMergeTitle">
-        <div class="modal-header"><div><h2 id="placeMergeTitle">${escapeHtml(placesText('editor.mergePlaces'))}</h2>
-        <p>${escapeHtml(placesText('editor.chooseThePlaceToKeep'))}</p></div>
-        <button class="close-button" type="button" data-close aria-label="${escapeHtml(placesText('editor.close'))}">${icon.close}</button></div>
-        <div class="modal-body">
-            <div class="place-merge-pair" role="group" aria-label="${escapeHtml(placesText('editor.keepThisPlace'))}">
-                ${placeCard(left)}${placeCard(right)}
-            </div>
-            <div class="place-merge-fields" data-place-merge-fields></div>
-        </div>
-        <div class="modal-footer">
-            <button class="button secondary" type="button" data-close>${escapeHtml(placesText('directory.cancel'))}</button>
-            <button class="button danger" type="button" data-place-merge-confirm disabled>${escapeHtml(placesText('editor.mergePlaces'))}</button>
-        </div></div>`);
-
-    const root = modalBackdrop.querySelector('.place-merge-modal');
-    const host = root.querySelector('[data-place-merge-fields]');
-    const confirm = root.querySelector('[data-place-merge-confirm]');
-    const fieldKeys = ['name', 'alternativeNames', 'coordinates', 'approximateRadiusMeters',
-        ...placeMergeEditableFieldKeys(left, right)];
-    const fieldLabel = key => ({
-        name: placesText('editor.place'), alternativeNames: placesText('editor.historicalAlternativeNames'),
-        coordinates: placesText('editor.mapLocation'), approximateRadiusMeters: placesText('editor.approximateRadius'),
-        marker: placesText('editor.marker.title')
-    })[key] || key;
-    const choicesFor = (keep, removed) =>
-    {
-        const fields = { ...mergeDraft.fields };
-        for (const key of ['coordinates', 'approximateRadiusMeters', ...placeMergeConflictingFields(keep, removed)])
-            if (!fields[key]) fields[key] = 'keep';
-        return fields;
-    };
-    const render = () =>
-    {
-        root.querySelectorAll('[data-place-merge-survivor]').forEach(card =>
+    const options = ({ keepId, removeId, picks }) => ({
+        locationChoice: 'keep', fieldChoices: placeMergeChoices(getPlace(keepId), getPlace(removeId), picks)
+    });
+    openRecordMergeModal({
+        title: placesText('editor.mergePlaces'),
+        description: placesText('editor.chooseThePlaceToKeep'),
+        prompt: placesText('editor.selectThePlaceToKeep'),
+        keepLabel: placesText('editor.keepThisPlace'),
+        records: [left, right].map(place => ({ id: place.id, name: placeLocalizedDisplayText(place), icon: icon.mapPin })),
+        renderCard: id =>
         {
-            const selected = card.dataset.placeMergeSurvivor === mergeDraft.keepId;
-            card.classList.toggle('is-selected', selected);
-            card.setAttribute('aria-pressed', String(selected));
-            card.querySelector('[data-place-merge-status]').textContent = !mergeDraft.keepId
-                ? placesText('editor.chooseToKeep')
-                : placesText(selected ? 'editor.selectedToKeep' : 'editor.willBeMerged');
-        });
-        const keep = mergeDraft.keepId && getPlace(mergeDraft.keepId);
-        const removed = keep && getPlace(keep.id === leftId ? rightId : leftId);
-        if (!keep || !removed)
+            const place = getPlace(id);
+            return `<strong data-user-content>${escapeHtml(placeLocalizedDisplayText(place))}</strong>
+                <small>${escapeHtml(placeMergeLocationLabel(place))}</small>
+                ${placeAlternativeNames(place).length ? `<small data-user-content>${escapeHtml(placeDisplayAlternativeNames(place).join(', '))}</small>` : ''}
+                <small>${escapeHtml(placesText('directory.linkedRecords'))}: ${placeReviewConnectionTotal(place)}</small>`;
+        },
+        fields: () => placeMergeDifferences(left, right),
+        review: draft =>
         {
-            host.innerHTML = `<p class="place-merge-prompt">${escapeHtml(placesText('editor.selectThePlaceToKeep'))}</p>`;
-            confirm.disabled = true;
-            return;
-        }
-        const fields = choicesFor(keep, removed);
-        const result = placeMergeFieldResult(keep, removed, { locationChoice: 'keep', fieldChoices: fields });
-        const invalid = !result;
-        host.innerHTML = `<h3>${escapeHtml(placesText('editor.fieldsToMerge'))}</h3>
-            ${fieldKeys.map(key =>
+            const result = placeMergeFieldResult(getPlace(draft.keepId), getPlace(draft.removeId), options(draft));
+            if (!result) return { error: placesText('editor.theChosenLocationAndRadius') };
+            return { notes: result.alternativeNames.length ? [placesText('editor.mergedAlternativeNames', {
+                names: placeMergeFieldText('alternativeNames', result.alternativeNames, [left, right]) })] : [] };
+        },
+        confirm: draft =>
+        {
+            const { keepId, removeId } = draft;
+            const keep = getPlace(keepId);
+            const removed = getPlace(removeId);
+            if (!keep || !removed || !matchDuplicatePlaces(keep, removed) || keep.projectId !== currentProjectId())
             {
-                const current = keep[key];
-                const incoming = removed[key];
-                const keepLeft = keep.id === leftId;
-                const copied = mergeDraft.fields[key] === 'remove';
-                const different = JSON.stringify(current ?? null) !== JSON.stringify(incoming ?? null);
-                const autoFilled = !placeMergeValuePresent(current) && placeMergeValuePresent(incoming);
-                const value = result ? result[key] : copied || autoFilled ? incoming : current;
-                const copyLabel = `${placesText('editor.copyToSurvivingPlace')}: ${fieldLabel(key)}`;
-                const resetLabel = `${placesText('editor.keepOriginalValue')}: ${fieldLabel(key)}`;
-                const canCopy = different && !(autoFilled && !copied)
-                    && (key !== 'name' || placeMergeValuePresent(incoming));
-                const valueCell = (place, destination) => `<div class="place-merge-value ${destination ? `is-survivor ${copied || autoFilled ? 'is-updated' : ''}` : ''}"
-                    ${destination ? `data-place-merge-destination="${escapeHtml(key)}" aria-live="polite"` : ''} data-user-content>
-                    ${escapeHtml(placeMergeFieldText(key, destination ? value : place[key], [left, right]))}
-                </div>`;
-                return `<section class="place-merge-field" data-place-merge-field="${escapeHtml(key)}">
-                    <h4>${escapeHtml(fieldLabel(key))}</h4>
-                    <div class="place-merge-field-values">
-                        ${valueCell(left, keepLeft)}
-                        <div class="place-merge-transfer">
-                            <button class="place-merge-copy ${keepLeft ? 'is-left' : ''} ${copied ? 'is-selected' : ''}"
-                                type="button" data-place-merge-copy="${escapeHtml(key)}"
-                                aria-label="${escapeHtml(copyLabel)}" title="${escapeHtml(copyLabel)}"
-                                aria-pressed="${copied}" ${canCopy ? '' : 'disabled'}>${icon.arrow}</button>
-                            ${copied ? `<button class="place-merge-reset" type="button"
-                                data-place-merge-reset="${escapeHtml(key)}"
-                                aria-label="${escapeHtml(resetLabel)}" title="${escapeHtml(resetLabel)}">${icon.undo}</button>` : ''}
-                        </div>
-                        ${valueCell(right, !keepLeft)}
-                    </div>
-                </section>`;
-            }).join('')}
-            ${invalid ? `<p class="place-merge-error" role="alert">${escapeHtml(placesText('editor.theChosenLocationAndRadius'))}</p>` : ''}`;
-        confirm.disabled = invalid;
-    };
-
-    root.addEventListener('click', event =>
-    {
-        const card = event.target.closest('[data-place-merge-survivor]');
-        if (card)
-        {
-            mergeDraft.keepId = card.dataset.placeMergeSurvivor;
-            mergeDraft.fields = {};
-            render();
-            card.focus({ preventScroll: true });
-            return;
-        }
-        const copy = event.target.closest('[data-place-merge-copy]');
-        const reset = event.target.closest('[data-place-merge-reset]');
-        if (copy || reset)
-        {
-            const key = (copy || reset).dataset.placeMergeCopy || reset?.dataset.placeMergeReset;
-            if (reset) delete mergeDraft.fields[key];
-            else mergeDraft.fields[key] = 'remove';
-            render();
-            root.querySelector(`[data-place-merge-copy="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+                showToast(placesText('editor.thesePlacesAreNoLonger'));
+                return true;
+            }
+            if (!mergeSavedPlaces(keepId, removeId, options(draft)))
+            {
+                showToast(placesText('editor.thesePlacesCouldNotBe'));
+                return false;
+            }
+            closeModal({ force: true });
+            if (state.activeModule === 'Places') renderPlaces();
+            if (onComplete) requestAnimationFrame(() => onComplete(getPlace(keepId), { merged: true }));
+            showToast(placesText('editor.placesMerged'));
+            return true;
         }
     });
-    confirm.addEventListener('click', () =>
-    {
-        const keepId = mergeDraft.keepId;
-        const removeId = keepId === leftId ? rightId : leftId;
-        const keep = getPlace(keepId);
-        const removed = getPlace(removeId);
-        if (!keep || !removed || !matchDuplicatePlaces(keep, removed)
-            || keep.projectId !== currentProjectId())
-        {
-            showToast(placesText('editor.thesePlacesAreNoLonger'));
-            return;
-        }
-        const fields = choicesFor(keep, removed);
-        if (!placeMergeFieldResult(keep, removed, { locationChoice: 'keep', fieldChoices: fields })
-            || !mergeSavedPlaces(keepId, removeId, { locationChoice: 'keep', fieldChoices: fields }))
-        {
-            showToast(placesText('editor.thesePlacesCouldNotBe'));
-            render();
-            return;
-        }
-        closeModal({ force: true });
-        if (state.activeModule === 'Places') renderPlaces();
-        if (onComplete) requestAnimationFrame(() => onComplete(getPlace(keepId), { merged: true }));
-        showToast(placesText('editor.placesMerged'));
-    });
-    render();
 }
-

@@ -5,6 +5,7 @@
 .geneo-family-review .modal-header { padding: 18px 24px; flex: none; border-bottom: 1px solid var(--border-default); }
 .geneo-family-review .modal-header h2 { font-size: 20px; margin: 0; }
 .geneo-family-review button:not(.button), .geneo-family-review select { font: inherit; }
+.geneo-family-review .compare-quick-side:not(.button) { font-size: 14px; }
 .geneo-family-review button:not(.button):focus-visible, .geneo-family-review select:focus-visible { outline: 2px solid var(--brand-green-500); outline-offset: 2px; }
 .geneo-family-review button:not(.button):disabled { opacity: .45; cursor: not-allowed; }
 .geneo-family-review .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -86,17 +87,7 @@
 .gr-final { padding: 16px 24px; }
 .gr-detail:has(> .gr-review-empty) { display: flex; flex-direction: column; }
 .gr-review-empty { display: grid; place-items: center; flex: 1; min-height: 140px; margin: 16px 0; color: var(--text-secondary); font-size: 15px; text-align: center; }
-.gr-quick { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--border-default); }
-.gr-quick > p { flex: 1; margin: 0; color: var(--text-secondary); font-size: 14px; }
-.gr-quick > p strong { color: var(--text-primary); font-weight: 600; }
-.gr-quick-side { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font-size: 14px !important; font-weight: 500; cursor: pointer; }
-.gr-quick-side:hover { background: var(--surface-card-hover); color: var(--text-primary); }
-.gr-quick-side:disabled { opacity: .45; cursor: not-allowed; background: transparent; color: var(--text-secondary); }
-.gr-quick-side[aria-pressed="true"] { background: var(--surface-selected); color: var(--brand-green-500); }
-.gr-quick-side svg { display: block; width: 18px; height: 18px; }
-.gr-quick-side:first-of-type svg { color: var(--gg-accent-creative-blue-accent); }
-.gr-quick-side:last-of-type svg { color: var(--brand-green-500); }
-.gr-pick-caption svg, .gr-link-state svg { display: block; width: 14px; height: 14px; }
+.gr-link-state svg { display: block; width: 14px; height: 14px; }
 .gr-head { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .gr-head > .gr-avatar { width: 48px; height: 58px; flex-basis: 48px; }
 .gr-head > .gr-record-icon { height: 48px; }
@@ -111,31 +102,6 @@
 .gr-section > h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
 .gr-hint { margin: 0 0 12px; color: var(--text-secondary); font-size: 13px; }
 .gr-section > h3 + .gr-relation { margin-top: 8px; }
-
-/* A field that differs: the green card is kept, the amber one changes, and the
-   arrow between them points at the change. */
-.gr-fact + .gr-fact { margin-top: 14px; }
-.gr-fact > h4 { margin: 0 0 6px; color: var(--text-primary); font-size: 13px; font-weight: 600; }
-.gr-picks { display: grid; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr); }
-.gr-pick { position: relative; display: grid; align-content: center; gap: 2px; min-width: 0; min-height: 56px; padding: 8px 12px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--surface-input); color: var(--text-primary); text-align: left; cursor: pointer; box-sizing: border-box; }
-.gr-pick:hover:not(:disabled) { border-color: var(--border-strong); }
-.gr-pick.is-selected { padding-right: 40px; border-color: var(--brand-green-500); }
-.gr-pick.is-changing { border-color: var(--gg-status-warning-accent); background: var(--gg-status-warning-subtle-container); }
-.gr-pick-body { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-width: 0; }
-.gr-old { color: var(--text-secondary); font-size: 14px; overflow-wrap: anywhere; }
-.gr-to { display: inline-flex; color: var(--gg-status-warning-accent); }
-.gr-to svg { width: 14px; height: 14px; transform: rotate(180deg); }
-.gr-badge { margin-left: auto; color: var(--gg-status-warning-accent); font-weight: 600; }
-.gr-direction { display: grid; place-items: center; align-self: center; color: var(--text-tertiary); }
-.gr-direction[class*="is-to-"] { color: var(--gg-status-warning-accent); }
-.gr-direction svg { width: 20px; height: 20px; }
-.gr-direction.is-to-project svg { transform: rotate(180deg); }
-.gr-pick-caption { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 12px; }
-.gr-pick-value { font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-.gr-pick-check { position: absolute; right: 12px; top: 50%; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--brand-green-500); color: var(--on-primary); transform: translateY(-50%); }
-.gr-pick-check svg { width: 12px; height: 12px; }
-.gr-picks .gr-pick:first-child .gr-pick-caption svg { color: var(--gg-accent-creative-blue-accent); }
-.gr-picks .gr-pick:last-child .gr-pick-caption svg { color: var(--brand-green-500); }
 
 /* Family relationships: one row per relative. */
 .gr-relation { padding: 10px 0; }
@@ -210,10 +176,10 @@
 /* Note content (#942): the two headings are the choice, the paragraphs align below. */
 .geneo-note-sync-diff { display: grid; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr); }
 .geneo-note-sync-diff > .is-canvas { grid-column: 1; }
-.geneo-note-sync-diff > .gr-direction { grid-column: 2; }
+.geneo-note-sync-diff > .compare-direction { grid-column: 2; }
 .geneo-note-sync-diff > .is-notes { grid-column: 3; }
 .geneo-note-sync-diff.is-to-project > .is-notes.is-changed, .geneo-note-sync-diff.is-to-canvas > .is-canvas.is-changed { color: var(--text-secondary); text-decoration: line-through; }
-.geneo-note-sync-heading.gr-pick { min-height: 44px; border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.geneo-note-sync-heading.compare-pick { min-height: 44px; border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
 .geneo-note-sync-cell, .geneo-note-sync-fold, .geneo-note-sync-end { border-inline: 1px solid var(--border-default); background: var(--surface-input); }
 .geneo-note-sync-cell { position: relative; min-width: 0; padding: 5px 12px 5px 24px; color: var(--text-primary); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
 .geneo-note-sync-end { min-height: 8px; border-bottom: 1px solid var(--border-default); border-radius: 0 0 5px 5px; }
@@ -248,28 +214,22 @@
     .gr-back-list { display: inline-block; margin-bottom: 12px; }
     .gr-final { box-sizing: border-box; padding: 16px; }
     .gr-tick { width: 22px; height: 22px; }
-    .gr-type-tabs button, .gr-quick-side, .gr-add, .gr-added, .gr-text, .gr-filter-menu button, .gr-menu-list button { min-height: 44px; }
+    .gr-type-tabs button, .gr-add, .gr-added, .gr-text, .gr-filter-menu button, .gr-menu-list button { min-height: 44px; }
     .geneo-family-review .modal-footer { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
     .gr-footer-summary { width: 100%; }
     .gr-errors { padding: 0 16px; }
 }
 @media (max-width: 600px) {
-    .gr-picks { grid-template-columns: minmax(0, 1fr); }
     .geneo-note-sync-diff { display: flex; flex-direction: column; }
     .geneo-note-sync-diff > .geneo-note-sync-heading.is-canvas { order: 0; }
     .geneo-note-sync-diff > .is-canvas { order: 1; }
-    .geneo-note-sync-diff > .gr-direction { order: 2; }
+    .geneo-note-sync-diff > .compare-direction { order: 2; }
     .geneo-note-sync-diff > .geneo-note-sync-heading.is-notes { order: 2; }
     .geneo-note-sync-diff > .is-notes { order: 3; }
-    .gr-quick > p { flex-basis: 100%; }
     .gr-head { flex-wrap: wrap; }
     .gr-head-status { order: 1; width: 100%; justify-content: flex-start; }
     .gr-relation-head { flex-wrap: wrap; }
     .gr-relation-action { width: 100%; padding-left: 48px; }
     .gr-relation-match { margin-left: 0; }
-    .gr-direction { min-height: 12px; }
-    .gr-direction svg { transform: rotate(90deg); margin: 4px 0; }
-    .gr-direction:not([class*="is-to-"]) svg { transform: rotate(90deg); }
-    .gr-direction.is-to-project svg { transform: rotate(-90deg); }
     .gr-bulk-head { flex-wrap: wrap; }
 }

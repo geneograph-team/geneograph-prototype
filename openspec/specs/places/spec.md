@@ -441,29 +441,31 @@ Merge review SHALL let the user choose the surviving Place and resolve field cho
 - **WHEN** a user opens a duplicate merge review
 - **THEN** the following rules apply:
 
-    Merge SHALL open directly without a Compare-only dialog. The user
-    SHALL select the surviving Place through its card. The left and right
-    field columns SHALL correspond to the left and right Place cards in
-    that order. The survivor's column SHALL be visibly highlighted.
-    Field arrows SHALL point from the non-surviving Place toward the
-    survivor (leftwards when keeping the left Place, rightwards when
-    keeping the right Place). A field transfer SHALL immediately update
-    the surviving column's staged value; Reset SHALL restore it without
-    modifying saved data.
+    Merge SHALL open directly without a Compare-only dialog, in the merge
+    dialog shared with other records. The user SHALL select the surviving
+    Place through its card. Only fields whose values differ SHALL be listed.
+    Each listed field SHALL show both values as side-by-side cards in the
+    order of the Place cards, and the user SHALL pick the value that stays;
+    the other value is discarded. The survivor's card SHALL say when its
+    value will change or be cleared. Alternative names are not a choice,
+    because the survivor keeps the names of both Places.
 
-#### Scenario: Keep the left Place
-- **WHEN** the user selects the left Place to keep
-- **THEN** the left field values are highlighted and arrows point right-to-left
-- **AND** a transfer updates the left column while the right column retains its original values
+#### Scenario: Default picks
+- **WHEN** the user selects the Place to keep
+- **THEN** a field with two values starts with the survivor's value
+- **AND** a field with one value starts with that value, whichever Place holds it
 
-#### Scenario: Keep the right Place
-- **WHEN** the user selects the right Place to keep
-- **THEN** the right field values are highlighted and arrows point left-to-right
-- **AND** a transfer updates the right column while the left column retains its original values
+#### Scenario: Clear a field
+- **WHEN** the user picks the empty side of a field
+- **THEN** the merged Place has no value for that field
+
+#### Scenario: Choose all values from one Place
+- **WHEN** several fields differ and the user keeps all values from one Place
+- **THEN** every field takes that Place's value, except that an empty value does not replace a filled one
 
 #### Scenario: Choose a different survivor
 - **WHEN** the user selects the other Place to keep
-- **THEN** pending field choices reset and only the newly selected side is highlighted
+- **THEN** pending field choices reset to the defaults for that survivor
 
 ### Requirement: Safe merge confirmation
 The result SHALL preserve the survivor's ID/project/creation metadata,

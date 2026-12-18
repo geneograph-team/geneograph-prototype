@@ -121,6 +121,21 @@ assert.equal(sampleData.sourceLinks.length, 1);
 assert.equal(sampleData.sourceLinks[0].id, 'keep-link');
 assert.equal(sampleData.links.length, 1);
 assert.equal(sampleData.links[0].id, 'keep-typed');
+// An empty kept value fills from the other Place unless it is cleared; copying an empty value clears (#1041).
+const mergeResult = (keep, removed, fieldChoices) => JSON.parse(JSON.stringify(ctx.placeMergeFieldResult(
+    { ...place, ...keep }, { ...other, ...removed }, { locationChoice: 'keep', fieldChoices })));
+const point = { lat: 50, lng: 30 };
+const marker = { color: '3', icon: 'home' };
+assert.deepEqual(mergeResult({}, { coordinates: point, marker }, {}).coordinates, point);
+assert.deepEqual(mergeResult({}, { coordinates: point, marker }, {}).marker, marker);
+const cleared = mergeResult({}, { coordinates: point, marker }, { coordinates: 'clear', marker: 'clear' });
+assert.equal(cleared.coordinates, null);
+assert.equal(Object.hasOwn(cleared, 'marker'), false);
+assert.equal(mergeResult({ coordinates: point }, {}, { coordinates: 'remove' }).coordinates, null);
+assert.equal(ctx.placeMergeFieldResult({ ...place }, { ...other }, { fieldChoices: { name: 'clear' } }), null);
+// A radius needs a center, whichever Place each one comes from.
+assert.equal(ctx.placeMergeFieldResult({ ...place, coordinates: point, approximateRadiusMeters: 100 }, { ...other },
+    { locationChoice: 'keep', fieldChoices: { coordinates: 'remove' } }), null);
 // Deleting a Place keeps its name wherever the record can hold place text.
 reset();
 sampleData.people = [{ ...base, birth: { placeId: 'p' }, death: { placeId: 'p', placeText: 'Typed town' },

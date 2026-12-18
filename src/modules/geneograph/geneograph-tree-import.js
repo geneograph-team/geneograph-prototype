@@ -185,37 +185,17 @@ function geneoReviewDuplicate(draft, personId, treeId)
 // One field that differs: the canvas value and the project value as two cards.
 // Choosing a card keeps that value in both places: 'board' keeps the canvas
 // value and copies it to the project, 'tree' keeps the project value.
-// What a place will hold after Apply: the old value struck through, then the new one.
-function geneoReviewOutcome(before, after)
-{
-    const empty = geneoReviewText('empty');
-    return `${before === empty ? `<span class="gr-old">${escapeHtml(before)}</span>` : `<s class="gr-old">${escapeHtml(before)}</s>`}
-        <span class="gr-to" aria-hidden="true">${icon.arrow}</span><strong class="gr-pick-value">${escapeHtml(after)}</strong>`;
-}
-
-// The arrow between the two sides: both ways until a side is chosen, then
-// pointing at the one that changes.
-function geneoReviewDirection(source)
-{
-    return `<span class="gr-direction ${source ? `is-${source === 'board' ? 'to-project' : 'to-canvas'}` : ''}" aria-hidden="true">${source ? icon.arrow : icon.swap}</span>`;
-}
-
-// One differing value: the side that is kept, and what happens to the other one.
 function geneoReviewComparisonRow(label, boardText, treeText, source, attributes, options = {})
 {
-    const empty = geneoReviewText('empty');
-    const card = (direction, value, incoming, caption, svg) =>
-    {
-        const chosen = source === direction;
-        const changes = Boolean(source) && !chosen;
-        const badge = changes ? geneoText(incoming === empty ? 'sync.willClear' : 'sync.willChange') : '';
-        const description = [`${label}: ${geneoText(direction === 'board' ? 'sync.useCanvasValue' : 'sync.useProjectValue', { value })}`,
-            changes ? geneoText('sync.changesTo', { value: incoming }) : ''].filter(Boolean).join('. ');
-        return `<button type="button" class="gr-pick ${chosen ? 'is-selected' : ''} ${changes ? 'is-changing' : ''}" ${attributes} data-source="${direction}" aria-pressed="${chosen}" aria-label="${escapeHtml(description)}" ${options[direction + 'Blocked'] ? 'disabled' : ''}>
-            <span class="gr-pick-caption"><span aria-hidden="true">${svg}</span>${escapeHtml(caption)}${changes ? `<span class="gr-badge">${escapeHtml(badge)}</span>` : ''}</span>
-            <span class="gr-pick-body">${changes ? geneoReviewOutcome(value, incoming) : `<strong class="gr-pick-value">${escapeHtml(value)}</strong>`}</span>${chosen ? `<span class="gr-pick-check" aria-hidden="true">${icon.check}</span>` : ''}</button>`;
-    };
-    return `<div class="gr-fact" role="group" aria-label="${escapeHtml(label)}"><h4>${escapeHtml(label)}</h4><div class="gr-picks">${card('board', boardText, treeText, geneoText('sync.canvas'), icon.whiteboard)}${geneoReviewDirection(source)}${card('tree', treeText, boardText, options.projectLabel || geneoReviewText('familyTree'), options.projectIcon || icon.tree)}</div></div>`;
+    const side = (key, text, incoming, caption, svg) => ({
+        key, text, caption, icon: svg, blocked: options[key + 'Blocked'],
+        changesTo: source && source !== key ? incoming : null,
+        description: geneoText(key === 'board' ? 'sync.useCanvasValue' : 'sync.useProjectValue', { value: text })
+    });
+    return renderCompareRow({ label, attributes, picked: source, emptyText: geneoReviewText('empty'), sides: [
+        side('board', boardText, treeText, geneoText('sync.canvas'), icon.whiteboard),
+        side('tree', treeText, boardText, options.projectLabel || geneoReviewText('familyTree'), options.projectIcon || icon.tree)
+    ] });
 }
 
 // A section of fields with the one hint the cards need.
@@ -238,9 +218,10 @@ function geneoReviewFactRows(draft, person, tree, section = true)
 // and is unavailable when it would change nothing.
 function geneoReviewQuickBar({ side, attribute, updateLabel, projectIcon, canvasEnabled = true, projectEnabled = true })
 {
-    const button = (value, label, svg, enabled) => `<button type="button" class="gr-quick-side" ${attribute}="${value}" aria-pressed="${side === value}" ${enabled ? '' : 'disabled'}><span aria-hidden="true">${svg}</span>${escapeHtml(label)}</button>`;
-    return `<div class="gr-quick" role="group" aria-label="${escapeHtml(geneoText('sync.quickSync'))}"><p><strong>${escapeHtml(geneoText('sync.quickSync'))}</strong></p>
-        ${button('tree', geneoText('sync.updateCanvas'), icon.whiteboard, canvasEnabled)}${button('board', updateLabel, projectIcon, projectEnabled)}</div>`;
+    return renderCompareQuickBar({ label: geneoText('sync.quickSync'), attribute, picked: side, sides: [
+        { key: 'tree', label: geneoText('sync.updateCanvas'), icon: icon.whiteboard, enabled: canvasEnabled },
+        { key: 'board', label: updateLabel, icon: projectIcon, enabled: projectEnabled }
+    ] });
 }
 
 // The choices one linked person has: details, relationship fields and relatives

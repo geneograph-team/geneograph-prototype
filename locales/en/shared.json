@@ -624,5 +624,22 @@
     "saving": "Saving…",
     "keepArea": "Keep the area of {{name}}",
     "discardArea": "Discard the area of {{name}}"
+  },
+  "compare": {
+    "empty": "Empty",
+    "willChange": "Will change",
+    "willClear": "Will be cleared",
+    "changesTo": "Will change to {{value}}"
+  },
+  "merge": {
+    "chooseToKeep": "Choose to keep",
+    "selectedToKeep": "Selected to keep",
+    "willBeMerged": "Will be merged",
+    "keptRecord": "{{name}} (kept)",
+    "useValue": "use {{value}} from {{name}}",
+    "keepAllFrom": "Keep all values from",
+    "differences": "Values that differ",
+    "pickHint": "Pick the value that stays. The other one is discarded.",
+    "noDifferences": "These records have no differing values."
   }
 }

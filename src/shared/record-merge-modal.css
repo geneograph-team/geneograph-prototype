@@ -1,0 +1,106 @@
+/* The dialog that merges two duplicate records (record-merge-modal.js). */
+.record-merge-modal {
+    width: min(920px, calc(100vw - 32px));
+    max-width: 920px;
+    max-height: calc(100dvh - 32px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.record-merge-modal .modal-header,
+.record-merge-modal .modal-footer {
+    flex: none;
+}
+
+.record-merge-modal .modal-body {
+    min-height: 0;
+    overflow-y: auto;
+    display: grid;
+    gap: var(--space-5);
+}
+
+.record-merge-modal .modal-body h3 {
+    margin: 0 0 4px;
+    font-size: 15px;
+}
+
+.record-merge-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+}
+
+.record-merge-card {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.record-merge-card small {
+    color: var(--text-secondary);
+    line-height: 1.45;
+}
+
+.record-merge-card:hover {
+    background: var(--table-row-hover);
+}
+
+.record-merge-card.is-selected {
+    border-color: var(--brand-green-300);
+    background: var(--surface-selected);
+}
+
+.record-merge-card:focus-visible {
+    outline: 2px solid var(--brand-green-300);
+    outline-offset: 2px;
+}
+
+.record-merge-card-status {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.record-merge-card.is-selected .record-merge-card-status {
+    color: var(--brand-green-500);
+    font-weight: 700;
+}
+
+.record-merge-hint,
+.record-merge-note,
+.record-merge-error {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.record-merge-hint + .compare-row {
+    margin-top: 12px;
+}
+
+.record-merge-note,
+.record-merge-error {
+    margin-top: var(--space-4);
+}
+
+.record-merge-error {
+    color: var(--red);
+}
+
+@media (max-width: 600px) {
+    .record-merge-pair {
+        grid-template-columns: 1fr;
+    }
+}
