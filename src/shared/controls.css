@@ -1728,11 +1728,47 @@
     flex-wrap: wrap;
 }
 
-.app-review-quiet-button {
-    color: var(--text-secondary);
+/* People and Places review lists share these buttons. Their hover mixes over the
+   row, so it stays visible on a hovered or selected row. */
+:is(.app-review-row-actions, .places-review-row-actions, .app-review-banner) .button {
+    min-height: 34px;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0;
 }
 
-.app-review-quiet-button:hover {
+:is(.app-review-row-actions, .places-review-row-actions) .button svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+}
+
+:is(.app-review-row-actions, .places-review-row-actions, .app-review-banner) .button.secondary {
+    border-color: var(--border-strong);
+    background: transparent;
+}
+
+:is(.app-review-row-actions, .places-review-row-actions, .app-review-banner) .button:is(.secondary, .ghost):hover {
+    border-color: var(--text-secondary);
+    background: color-mix(in srgb, var(--gg-text) 12%, transparent);
+    color: var(--text-primary);
+}
+
+:is(.app-review-row-actions, .places-review-row-actions) .button.danger:hover {
+    border-color: var(--gg-status-error-accent);
+    background: color-mix(in srgb, var(--gg-status-error-accent) 18%, transparent);
+}
+
+:is(.app-review-row-actions, .places-review-row-actions, .app-review-banner) .button.app-review-quiet-button {
+    border-color: transparent;
+    color: var(--text-secondary);
+    font-weight: 600;
+    padding-inline: var(--space-2);
+}
+
+:is(.app-review-row-actions, .places-review-row-actions, .app-review-banner) .button.app-review-quiet-button:hover {
+    border-color: transparent;
     color: var(--text-primary);
 }
 
@@ -1892,6 +1928,11 @@
 
     .app-review-row-actions {
         justify-content: flex-start;
+    }
+
+    :is(.app-review-row-actions, .app-review-banner) .button {
+        min-height: 44px;
+        white-space: normal;
     }
 
     .app-review-list-row .mobile-item-details span {

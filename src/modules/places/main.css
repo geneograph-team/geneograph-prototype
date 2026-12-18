@@ -625,50 +625,6 @@
     }
 }
 
-.places-review-row-actions .button {
-    min-height: 34px;
-    white-space: nowrap;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0;
-}
-
-.places-review-row-actions :is(.places-review-position-button, .places-review-restore-button) {
-    border-color: var(--border-strong);
-    background: transparent;
-    color: var(--text-primary);
-}
-
-.places-review-row-actions :is(.places-review-position-button, .places-review-restore-button):hover {
-    border-color: var(--border-strong);
-    background: var(--table-row-hover);
-}
-
-.places-review-position-icon {
-    display: inline-flex;
-    align-items: center;
-}
-
-.places-review-position-icon svg {
-    width: 16px;
-    height: 16px;
-    display: block;
-}
-
-.places-review-row-actions .places-review-quiet-button {
-    border-color: transparent;
-    background: transparent;
-    color: var(--text-secondary);
-    font-weight: 600;
-    padding-inline: var(--space-2);
-}
-
-.places-review-row-actions .places-review-quiet-button:hover {
-    border-color: transparent;
-    background: var(--table-row-hover);
-    color: var(--text-primary);
-}
-
 .places-review-reason {
     display: grid;
     gap: var(--space-2);
@@ -2034,7 +1990,7 @@
     color: var(--text-primary);
 }
 
-.places-attention button:focus-visible {
+:is(.places-attention, .places-attention-actions) button:focus-visible {
     outline: 2px solid var(--brand-green-300);
     outline-offset: 2px;
 }
@@ -3632,7 +3588,8 @@ body.mobile-surface-open:has(.places-shell) .menu-popover {
     }
 
     .places-review-row-actions .button,
-    .places-review-reason-actions .button {
+    .places-review-reason-actions .button,
+    .places-attention-actions button {
         min-height: 44px;
         white-space: normal;
     }

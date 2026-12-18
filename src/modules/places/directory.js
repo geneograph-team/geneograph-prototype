@@ -1047,19 +1047,19 @@ function renderPlaceReviewListRow(item, owners)
         ? placesText('directory.coordinatesNeedCorrection')
         : placesText(issue.type === 'unlinked' ? 'review.noLinkedRecords' : 'review.noMapPosition');
     const actions = dismissal
-        ? `<button class="button ghost places-review-quiet-button" type="button"
+        ? `<button class="button ghost app-review-quiet-button" type="button"
               data-place-review-edit-reason="${placeId}"
               data-place-review-type="${issueType}">${escapeHtml(placesText('directory.editReason'))}</button>
-            <button class="button secondary places-review-restore-button" type="button"
+            <button class="button secondary" type="button"
               data-place-review-restore="${placeId}"
               data-place-review-type="${issueType}">${escapeHtml(placesText('review.restore'))}</button>`
         : placeReviewActionsInOrder(issue.type,
-            `<button class="button ${issue.type === 'unlinked' ? 'danger' : 'secondary places-review-position-button'}" type="button"
+            `<button class="button ${issue.type === 'unlinked' ? 'danger' : 'secondary'}" type="button"
               data-place-review-fix="${placeId}"
               data-place-review-type="${issueType}">
-              <span class="places-review-position-icon" aria-hidden="true">${issue.type === 'unlinked' ? icon.trash : icon.mapPin}</span>
+              ${issue.type === 'unlinked' ? icon.trash : icon.mapPin}
               <span>${escapeHtml(issue.actionLabel)}</span></button>`,
-            `<button class="button ghost places-review-quiet-button" type="button"
+            `<button class="button ghost app-review-quiet-button" type="button"
               data-place-review-dismiss="${placeId}"
               data-place-review-type="${issueType}">${escapeHtml(issue.type === 'unlinked' ? placesText('directory.keep') : placesText('review.dismiss'))}</button>`);
     const matching = !dismissal && issue.type === 'missing_coordinates' && typeof gedcomPlaceReviewDiagnostic === 'function'
@@ -1098,7 +1098,7 @@ function renderPlaceReviewListRow(item, owners)
           ${matching ? `<small>${escapeHtml(matching.label)}</small>${matching.detail ? `<small>${escapeHtml(matching.detail)}</small>` : ''}` : ''}
           ${reasonMarkup}
         </div>
-        <div class="places-review-row-actions">${matching?.retry ? `<button class="button ghost places-review-quiet-button" type="button" data-place-review-retry="${placeId}">${escapeHtml(placesText('directory.retryLookup'))}</button>` : ''}${actions}${selected ? `<button class="mobile-item-details" type="button" data-mobile-open-details aria-label="${escapeHtml(placesText('directory.details'))}" title="${escapeHtml(placesText('directory.details'))}">${icon.info}<span>${escapeHtml(placesText('directory.details'))}</span></button>` : ''}</div>
+        <div class="places-review-row-actions">${matching?.retry ? `<button class="button ghost app-review-quiet-button" type="button" data-place-review-retry="${placeId}">${escapeHtml(placesText('directory.retryLookup'))}</button>` : ''}${actions}${selected ? `<button class="mobile-item-details" type="button" data-mobile-open-details aria-label="${escapeHtml(placesText('directory.details'))}" title="${escapeHtml(placesText('directory.details'))}">${icon.info}<span>${escapeHtml(placesText('directory.details'))}</span></button>` : ''}</div>
       </div>`;
 }
 
@@ -1119,7 +1119,7 @@ function renderPlaceDuplicateReviewRow({ pair, dismissal }, owners)
     const rightId = escapeHtml(pair.right.id);
     const selected = state.selectedPlaceReviewPairKey === pair.key;
     const actions = dismissal
-        ? `<button class="button secondary places-review-restore-button" type="button"
+        ? `<button class="button secondary" type="button"
             data-place-pair-restore="${escapeHtml(pair.key)}">${escapeHtml(placesText('review.restore'))}</button>`
         : `<button class="button primary" type="button" data-place-pair-merge="${leftId}" data-place-pair-other="${rightId}">${escapeHtml(placesText('directory.merge'))}</button>
            <button class="button ghost" type="button" data-place-pair-dismiss="${leftId}" data-place-pair-other="${rightId}">${escapeHtml(placesText('directory.keepSeparate'))}</button>`;
