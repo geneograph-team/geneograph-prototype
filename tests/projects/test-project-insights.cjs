@@ -630,6 +630,8 @@ function makePerson(id, overrides = {}, context = null)
     context.getPerson = id => id === leftId ? left : id === rightId ? right : originalLookup(id);
     const comparison = context.renderDuplicateComparisonCard(duplicate);
     assert.match(comparison, /differs[^>]*>\s*<span data-user-content>1838<\/span><span data-user-content>1836/);
+    assert.match(comparison, /<h4>Birth date<span>Different<\/span><\/h4>/);
+    assert.match(comparison, /<h4>Death date<\/h4>/);
     assert.match(comparison, /review-missing">Not recorded<\/span><span data-user-content>1841/);
     right.birth = left.birth;
     const same = context.renderDuplicateComparisonCard(duplicate);

@@ -247,8 +247,8 @@ function renderDuplicateComparisonCard(finding)
     const place = (person, key) => peopleDisplayPlaceEvent('person', person, key + '.placeText',
         person[key]?.placeId, person[key]?.placeText || '');
     const rows = [
-        [peopleText('common.birth'), formatGenealogyDateLabel(left.birth), formatGenealogyDateLabel(right.birth)],
-        [peopleText('common.death'), formatGenealogyDateLabel(left.death), formatGenealogyDateLabel(right.death)],
+        [peopleText('profile.birthDate'), formatGenealogyDateLabel(left.birth), formatGenealogyDateLabel(right.birth)],
+        [peopleText('profile.deathDate'), formatGenealogyDateLabel(left.death), formatGenealogyDateLabel(right.death)],
         [peopleText('common.birthPlace'), place(left, 'birth'), place(right, 'birth')],
         [peopleText('common.deathPlace'), place(left, 'death'), place(right, 'death')]
     ];

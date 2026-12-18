@@ -478,6 +478,7 @@
 
 .review-fact h4 {
     display: flex;
+    justify-content: space-between;
     gap: var(--space-3);
     font-size: 13px;
     color: var(--text-secondary);
