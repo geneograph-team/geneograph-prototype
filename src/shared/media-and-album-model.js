@@ -38,8 +38,10 @@ function getPhoto(
 {
     const photo =
         sampleData.media.find(
+            // IDs are unique only within a project.
             item =>
                 item.id === photoId
+                && (!projectId || item.projectId === projectId)
         )
         || null;
 

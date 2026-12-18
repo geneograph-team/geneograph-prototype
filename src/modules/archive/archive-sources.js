@@ -195,6 +195,12 @@ const SOURCE_LINK_TARGET_TYPES =
         'place'
     ]);
 
+// IDs are unique only within a project, so a target is found by both.
+function sourceTargetProjectRecord(records, id, projectId)
+{
+    return (records || []).find(record => record.id === id && (!projectId || record.projectId === projectId)) || null;
+}
+
 function sourceTargetRecord(
     targetType,
     targetId,
@@ -240,8 +246,8 @@ function sourceTargetRecord(
     )
     {
         record =
-            getPerson(
-                targetId
+            sourceTargetProjectRecord(
+                sampleData.people, targetId, projectId
             );
     }
     else if (
@@ -249,12 +255,9 @@ function sourceTargetRecord(
     )
     {
         record =
-            (
-                sampleData.events || []
-            ).find(event =>
-                event.id === targetId
-            )
-          || null;
+            sourceTargetProjectRecord(
+                sampleData.events, targetId, projectId
+            );
     }
     else if (
         targetType === 'note'
@@ -275,8 +278,8 @@ function sourceTargetRecord(
     )
     {
         record =
-            getPlace(
-                targetId
+            sourceTargetProjectRecord(
+                sampleData.places, targetId, projectId
             );
     }
 

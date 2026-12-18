@@ -2100,7 +2100,9 @@ function getGeneographBoard(
             sampleData.boards
           || []
         ).find(item =>
+            // IDs are unique only within a project.
             item.id === boardId
+            && (!projectId || item.projectId === projectId)
         )
         || null;
 

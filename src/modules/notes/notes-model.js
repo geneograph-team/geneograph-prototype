@@ -122,8 +122,10 @@ function getNote(
         (
             sampleData.notes || []
         ).find(
+            // IDs are unique only within a project.
             item =>
                 item.id === noteId
+                && (!projectId || item.projectId === projectId)
         )
         || null;
 
