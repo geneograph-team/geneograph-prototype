@@ -320,9 +320,8 @@ function renderRelationshipDiagramLineList(lines, selected)
       </li>`).join('')}</ol>`;
 }
 
-// The line switcher: previous and next, the current line, and the full list in a menu.
-// The modal's compact form folds All lines into the current line, which opens the menu.
-function renderRelationshipDiagramLineBar(lines, selected, { compact = false } = {})
+// The line switcher: previous, the current line, which opens All lines as a menu, and next.
+function renderRelationshipDiagramLineBar(lines, selected)
 {
     if (lines.length < 2) return '';
     const current = relationshipDiagramText('lineOf', { index: selected + 1, count: lines.length });
@@ -331,8 +330,7 @@ function renderRelationshipDiagramLineBar(lines, selected, { compact = false } =
         return `<button class="relationship-line-switch${next ? ' is-next' : ''}" type="button" data-relationship-line-step="${next ? 1 : -1}"
           aria-label="${escapeHtml(relationshipDiagramText(next ? 'nextLine' : 'previousLine'))}" ${(next ? selected < lines.length - 1 : selected) ? '' : 'disabled'}>${icon.chevron}</button>`;
     };
-    const panel = `<div class="relationship-lines-panel" id="relationshipDiagramLines" hidden>${renderRelationshipDiagramLineList(lines, selected)}</div>`;
-    if (compact) return `<div class="relationship-line-bar is-compact">
+    return `<div class="relationship-line-bar">
         <div class="relationship-line-switcher" role="group" aria-label="${escapeHtml(relationshipDiagramText('lines'))}">
           ${step(-1)}
           <button class="relationship-lines-toggle" type="button" data-relationship-lines-toggle aria-expanded="false" aria-controls="relationshipDiagramLines"
@@ -341,18 +339,7 @@ function renderRelationshipDiagramLineBar(lines, selected, { compact = false } =
           </button>
           ${step(1)}
         </div>
-        ${panel}
-      </div>`;
-    return `<div class="relationship-line-bar">
-        <div class="relationship-line-switcher" role="group" aria-label="${escapeHtml(relationshipDiagramText('lines'))}">
-          ${step(-1)}
-          <span aria-live="polite">${escapeHtml(current)}</span>
-          ${step(1)}
-        </div>
-        <button class="button secondary relationship-lines-toggle" type="button" data-relationship-lines-toggle aria-expanded="false" aria-controls="relationshipDiagramLines">
-          <span>${escapeHtml(relationshipDiagramText('allLines'))}</span>${icon.chevron}
-        </button>
-        ${panel}
+        <div class="relationship-lines-panel" id="relationshipDiagramLines" hidden>${renderRelationshipDiagramLineList(lines, selected)}</div>
       </div>`;
 }
 
@@ -437,7 +424,7 @@ function openRelationshipDiagramModal(fromId, toId, { line = 0, focus = '' } = {
               ${renderRelationshipDiagramIdentity(to, label, false)}
             </div>
             <div class="relationship-modal-tools">
-              ${renderRelationshipDiagramLineBar(lines, selected, { compact: true })}
+              ${renderRelationshipDiagramLineBar(lines, selected)}
               <button class="relationship-open-view" type="button" data-relationship-open-view aria-label="${escapeHtml(openLabel)}" title="${escapeHtml(openLabel)}">${icon.route}</button>
             </div>
           </div>

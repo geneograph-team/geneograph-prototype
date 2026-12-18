@@ -311,22 +311,18 @@
     overflow-wrap: anywhere;
 }
 
-/* The switcher and All lines side by side, always in one row and the same size. */
+/* Previous, the current line that opens All lines, and next, in one control. */
 .relationship-line-bar {
     position: relative;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
 }
 
 .relationship-line-switcher {
     min-width: 0;
-    min-height: 44px;
+    min-height: 36px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 2px;
-    padding: 2px;
+    padding: 1px;
     border: 1px solid var(--border-default);
     border-radius: var(--radius-sm);
     background: var(--surface-card);
@@ -334,17 +330,10 @@
     font-weight: 600;
 }
 
-.relationship-line-switcher > span {
-    flex: 1;
-    min-width: 0;
-    padding: 0 var(--space-2);
-    text-align: center;
-}
-
 .relationship-line-switch {
     flex: none;
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
     display: grid;
     place-items: center;
     border: 0;
@@ -373,14 +362,31 @@
 }
 
 .relationship-lines-toggle {
+    flex: 1;
     min-width: 0;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
     justify-content: center;
+    gap: 6px;
+    padding: 0 var(--space-2);
+    border: 0;
+    border-inline: 1px solid var(--border-default);
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
     white-space: nowrap;
 }
 
+.relationship-lines-toggle:hover {
+    background: var(--surface-hover);
+}
+
 .relationship-lines-toggle svg {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
+    color: var(--text-secondary);
     transform: rotate(90deg);
 }
 
@@ -545,45 +551,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-}
-
-/* The compact switcher: previous, the current line that opens All lines, and next. */
-.relationship-line-bar.is-compact {
-    display: block;
-}
-
-.relationship-line-bar.is-compact .relationship-line-switcher {
-    min-height: 36px;
-    padding: 1px;
-}
-
-.relationship-line-bar.is-compact .relationship-line-switch {
-    width: 32px;
-    height: 32px;
-}
-
-.relationship-line-bar.is-compact .relationship-lines-toggle {
-    height: 32px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0 var(--space-2);
-    border: 0;
-    border-inline: 1px solid var(--border-default);
-    border-radius: 0;
-    background: transparent;
-    color: var(--text-primary);
-    font: inherit;
-}
-
-.relationship-line-bar.is-compact .relationship-lines-toggle:hover {
-    background: var(--surface-hover);
-}
-
-.relationship-line-bar.is-compact .relationship-lines-toggle svg {
-    width: 14px;
-    height: 14px;
-    color: var(--text-secondary);
 }
 
 .relationship-open-view {

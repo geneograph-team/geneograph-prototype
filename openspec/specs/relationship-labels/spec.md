@@ -142,10 +142,9 @@ When two people are related more than once, every line SHALL be offered, at most
 - **THEN** the lines are "Aunt" and then "Mother-in-law"
 
 #### Scenario: Choosing a line
-- **WHEN** a modal has several lines
-- **THEN** a "Line 1 of N" switcher beside the two people steps through them, and All lines opens a menu listing each with its route or shared ancestors
-- **AND** in the Relationships view the switcher and All lines sit side by side at the same width and height
-- **AND** in the modal the current line itself opens All lines, between the previous and next arrows
+- **WHEN** the modal or the Relationships view has several lines
+- **THEN** one "Line 1 of N" switcher steps through them with its previous and next arrows
+- **AND** the current line between the arrows opens All lines, a menu listing each with its route or shared ancestors
 
 #### Scenario: The label follows the line
 - **WHEN** the user moves from "Spouse" to the "First cousin" line by Next or from All lines
@@ -173,4 +172,4 @@ People SHALL offer a Relationships view under Review center comparing any two pe
 
 #### Scenario: Narrower page
 - **WHEN** the page is too narrow for three columns
-- **THEN** the relationship label gets smaller and wraps before it meets the controls, the people move to a second row, and at phone width the relationship, the line controls and the people stack, with the two line controls still side by side
+- **THEN** the relationship label gets smaller and wraps before it meets the controls, the people move to a second row, and at phone width the relationship, the line switcher and the people stack
