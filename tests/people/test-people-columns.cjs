@@ -263,7 +263,7 @@ function assertTable()
     assert.equal(currentTable.style.minWidth, context.peopleTableMinimumWidth(state.peopleVisibleColumns) + 'px');
     assert.ok(currentTable.html.includes('people-actions-column'), 'sticky Actions remain in the table');
 }
-for (const [width, birth, death, minWidth] of [[590, false, false, 560], [780, false, false, 692], [960, true, false, 932], [1260, true, true, 1172]])
+for (const [width, birth, death, minWidth] of [[590, false, false, 580], [780, false, false, 712], [960, true, false, 952], [1260, true, true, 1192]])
 {
     firstMount(width);
     assert.equal(snapshot().birth && snapshot().death, true, 'birth and death dates are always shown by default');

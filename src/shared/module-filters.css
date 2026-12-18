@@ -913,14 +913,10 @@
     text-overflow: ellipsis;
 }
 
-/* Headers wrap rather than truncate, and a date that outgrows its column
-   (a range, a long Russian month) wraps whole words instead of being cut.
-   The table keeps its minimum width and scrolls sideways in its wrapper. */
-.people-table th {
-    white-space: normal;
-    overflow-wrap: break-word;
-}
-
+/* Headers stay on one line; each column is wide enough for its longest
+   label. A date that outgrows its column (a range, a long Russian month)
+   wraps whole words instead of being cut. The table keeps its minimum
+   width and scrolls sideways in its wrapper. */
 .people-table td:is([data-people-table-column="birth"], [data-people-table-column="death"],
     [data-people-table-column="baptismDate"], [data-people-table-column="created"],
     [data-people-table-column="updated"]) {

@@ -410,18 +410,19 @@ function resetPeopleFilterFields(
 }
 
 // [key, width, shown by default]; the header is people:directory.columnHeaders.<key>.
+// Each width fits its longest English or Russian header on one line.
 const peopleColumnGroups = [
     ['identityPersonal', [
         ['living', 132, true], ['gender', 104],
-        ['middle', 200], ['maiden', 145], ['religion', 135]
+        ['middle', 210], ['maiden', 160], ['religion', 135]
     ]],
     ['lifeEvents', [
-        ['birth', 120, true], ['birthPlace', 240, true],
+        ['birth', 140, true], ['birthPlace', 240, true],
         ['death', 120, true], ['deathPlace', 240, true],
-        ['age', 150], ['baptismDate', 150],
+        ['age', 285], ['baptismDate', 150],
         ['baptismPlace', 175], ['burialPlace', 175], ['causeOfDeath', 160]
     ]],
-    ['family', [['relationship', 150], ['children', 130]]],
+    ['family', [['relationship', 150], ['children', 155]]],
     ['recordMetadata', [['created', 150], ['updated', 150]]]
 ];
 const peopleColumns = peopleColumnGroups.flatMap(([, columns]) => columns);
