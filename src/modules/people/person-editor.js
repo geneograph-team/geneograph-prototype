@@ -1285,9 +1285,11 @@ function upsertPersonAttribute(person, tag, values = {})
     return attribute;
 }
 
+// The editor shows the first record with a tag, so removing its card removes that record only.
 function removePersonAttribute(person, tag)
 {
-    person.attributes = person.attributes.filter(attribute => attribute.tag !== tag);
+    const attribute = personAttributeByTag(person, tag);
+    person.attributes = person.attributes.filter(item => item !== attribute);
 }
 
 function personEventByTag(person, tag)
@@ -1318,7 +1320,8 @@ function upsertPersonEvent(person, tag, values = {})
 
 function removePersonEvent(person, tag)
 {
-    person.events = person.events.filter(event => event.gedcomTag !== tag);
+    const event = personEventByTag(person, tag);
+    person.events = person.events.filter(item => item !== event);
 }
 
 function hasTextValue(value)
@@ -1331,16 +1334,16 @@ function hasGenealogyDateValue(value, fallbackType = 'Exact date')
     return Boolean(value && formatGenealogyDateLabel(normalizeGenealogyDateInput(value, fallbackType)));
 }
 
+// A record counts even without a value, date or place: imported ones often carry only notes,
+// sources or media, and saving the editor must not remove them unseen.
 function personHasReligionFact(person)
 {
-    const fact = personAttributeByTag(person, 'RELI');
-    return Boolean(fact && hasTextValue(fact.value));
+    return Boolean(personAttributeByTag(person, 'RELI'));
 }
 
 function personHasBaptismFact(person)
 {
-    const event = personEventByTag(person, 'BAPM');
-    return Boolean(event && (hasTextValue(event.placeText) || hasTextValue(event.placeId) || hasGenealogyDateValue(event.date, 'Exact date')));
+    return Boolean(personEventByTag(person, 'BAPM'));
 }
 
 function peopleProfileDetailsFor(person)

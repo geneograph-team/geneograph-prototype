@@ -64,6 +64,15 @@ Family records SHALL remain distinct even when partners overlap. They SHALL supp
 - **AND** a family with one partner left ends like a removed partnership: it becomes a single-parent family that keeps its children, its own notes, citations and media and a recorded child count, and drops the couple's events, so a later partner or child never inherits them
 - **AND** a family with no partner left is removed, and a one-parent family left without children is removed only when nothing else is recorded in or linked to it
 
+### Requirement: Edit Person keeps recorded facts
+
+Edit Person SHALL show every recorded Baptism and Religion record, including one that holds only notes, sources, media, an address or an imported restriction, and SHALL save recorded values such as "Unknown" or "-" unchanged. Removing a fact card SHALL remove only the record that card showed.
+
+#### Scenario: Save an unrelated change
+
+- **WHEN** a researcher edits a person whose Baptism records only a source, or whose cause of death is "Unknown", and changes only the name
+- **THEN** the Baptism, its evidence links and the cause of death stay as recorded
+
 ### Requirement: Stable derived event evidence
 
 Derived events SHALL remain reproducible from authored fact/family identities, and regeneration SHALL preserve valid Source, Archive and Notes references. Removing a truly deleted target SHALL not prune unrelated valid evidence.

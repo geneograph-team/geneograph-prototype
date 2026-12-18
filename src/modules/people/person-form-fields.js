@@ -9,6 +9,13 @@ function cleanEditFieldValue(value)
     return text;
 }
 
+// An editor field shows what is recorded, so saving keeps it. A recorded "Unknown" or "-" is a
+// value, unlike the display placeholders cleanEditFieldValue hides.
+function editFieldRecordedValue(value)
+{
+    return String(value ?? '').trim();
+}
+
 // Identity and life events of the tree and canvas person windows. nameAttrs(segment) and
 // place(vital) supply what differs; afterIdentity goes between the two sections.
 function renderPersonBasicFields({ gender, status, names, birth, death, place, nameAttrs = () => '',
@@ -346,7 +353,7 @@ function editPersonFormValues(person)
 
         deathDate: editDateValue(person?.death),
         deathPlace: placeInputDisplayValue(person?.death?.placeId, person?.death?.placeText),
-        deathReason: cleanEditFieldValue(person?.death?.cause),
+        deathReason: editFieldRecordedValue(person?.death?.cause),
         burialPlace: burial.ambiguous ? '' : placeInputDisplayValue(burial.placeId, burial.placeText)
     };
 }
@@ -686,12 +693,12 @@ function addPersonAddedFactsFromPerson(person)
     if (!person) return [];
     const details = peopleProfileDetailsFor({ id: person.id });
     const facts = [];
-    if (cleanEditFieldValue(person.names?.prefix || details.prefix)) facts.push('prefix');
-    if (cleanEditFieldValue(person.names?.suffix || details.suffix)) facts.push('suffix');
-    if (cleanEditFieldValue(person.death?.cause)) facts.push('causeOfDeath');
+    if (editFieldRecordedValue(person.names?.prefix || details.prefix)) facts.push('prefix');
+    if (editFieldRecordedValue(person.names?.suffix || details.suffix)) facts.push('suffix');
+    if (editFieldRecordedValue(person.death?.cause)) facts.push('causeOfDeath');
     const existingBurial = resolvePersonBurialRecord(person);
     if (existingBurial.hasData && !existingBurial.ambiguous) facts.push('burialPlace');
-    if (cleanEditFieldValue(person.profile?.alternativeNames || details.alternativeNames)) facts.push('alternativeNames');
+    if (editFieldRecordedValue(person.profile?.alternativeNames || details.alternativeNames)) facts.push('alternativeNames');
     if (person.attributes.some(record => record.tag === 'EDUC')) facts.push('education');
     if (person.attributes.some(record => record.tag === 'OCCU')) facts.push('occupation');
     if (personHasReligionFact(person)) facts.push('religion');
@@ -722,8 +729,8 @@ function addPersonFactCardHtml(factId, person = null)
     const details = centralPerson ? peopleProfileDetailsFor({ id: centralPerson.id }) : defaultPeopleProfileDetails();
     const death = centralPerson?.death || {};
     const baptism = centralPerson ? personEventByTag(centralPerson, 'BAPM') : null;
-    const prefixValue = cleanEditFieldValue(centralPerson?.names?.prefix || details.prefix);
-    const suffixValue = cleanEditFieldValue(centralPerson?.names?.suffix || details.suffix);
+    const prefixValue = editFieldRecordedValue(centralPerson?.names?.prefix || details.prefix);
+    const suffixValue = editFieldRecordedValue(centralPerson?.names?.suffix || details.suffix);
     const removeLabel = peopleText('facts.removeFact');
     const header = `<div class="add-person-fact-card-header"><div class="add-person-fact-card-title"><span class="fact-button-icon" aria-hidden="true">${definition.icon}</span><span>${escapeHtml(definition.label)}</span></div><button class="add-person-fact-remove" type="button" data-add-person-remove-fact="${escapeHtml(factId)}" aria-label="${escapeHtml(removeLabel)}" title="${escapeHtml(removeLabel)}">${icon.trash}</button></div>`;
     const fieldWrap = content => `<div class="add-person-fact-card" data-add-person-fact-card="${escapeHtml(factId)}">${header}<div class="add-person-fact-grid">${content}</div></div>`;
@@ -755,7 +762,7 @@ function addPersonFactCardHtml(factId, person = null)
     }
     if (factId === 'causeOfDeath')
     {
-        const causeDisplay = createPeopleFormFieldSession('person', centralPerson, 'death.cause', cleanEditFieldValue(death.cause)).displayedValue;
+        const causeDisplay = createPeopleFormFieldSession('person', centralPerson, 'death.cause', editFieldRecordedValue(death.cause)).displayedValue;
         return fieldWrap(`<div class="field full"><label for="addPersonFactCauseOfDeath">${escapeHtml(peopleText('facts.causeOfDeath'))}</label><input id="addPersonFactCauseOfDeath"${centralPerson ? ' data-sample-field="death.cause"' : ''} value="${escapeHtml(causeDisplay)}" placeholder="${escapeHtml(peopleText('facts.causeOrReason'))}"></div>`);
     }
     if (factId === 'burialPlace')

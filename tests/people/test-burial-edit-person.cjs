@@ -179,6 +179,40 @@ collectAddPersonAdditionalFacts = () => ({ activeFactIds: [], targetEventId: '' 
 saveEditPersonModalValues(eventOnly.id);
 assert.equal(eventOnly.events.filter(e => e.gedcomTag === 'BURI').length, 0);
 
+// Records with only notes, sources or media, and recorded "Unknown" values, survive an
+// unrelated save; removing a card removes only the record it showed (#1032).
+const evidenceOnly = {
+    id: 'person-evidence-only', projectId: 'p1', names: { first: 'Eva', last: 'Sample' }, gender: 'female',
+    livingStatus: 'Deceased', birth: emptyGenealogyDate(), death: { ...emptyGenealogyDate(), cause: 'Unknown' },
+    profile: {},
+    events: [
+        { id: 'bapm-1', gedcomTag: 'BAPM', date: null, placeId: null, placeText: '', citations: ['cite'], notes: 'Parish register' },
+        { id: 'bapm-2', gedcomTag: 'BAPM', date: build, placeId: null, placeText: '', citations: [] }
+    ],
+    attributes: [
+        { id: 'reli-1', tag: 'RELI', value: '', citations: ['cite'] },
+        { id: 'reli-2', tag: 'RELI', value: 'Quaker', citations: [] }
+    ]
+};
+sampleData.people.push(evidenceOnly);
+sampleData.notes.push({ id: 'n-2', projectId: 'p1', title: 'Baptism', body: '', linkedEventIds: ['event-bapm-1'], linkedPersonIds: [] });
+const shownFacts = addPersonAddedFactsFromPerson(evidenceOnly);
+assert.deepEqual(['causeOfDeath', 'religion', 'baptism'].filter(id => shownFacts.includes(id)), ['causeOfDeath', 'religion', 'baptism']);
+assert.equal(editPersonFormValues(evidenceOnly).deathReason, 'Unknown');
+applyAddPersonAdditionalFacts(evidenceOnly, { activeFactIds: shownFacts, deathReason: 'Unknown', religion: '',
+    baptism: { place: { text: '', selectedPlaceId: '' }, date: emptyGenealogyDate() } });
+assert.equal(evidenceOnly.death.cause, 'Unknown');
+assert.deepEqual(evidenceOnly.events.map(event => event.id), ['bapm-1', 'bapm-2']);
+assert.deepEqual(evidenceOnly.events[0].citations, ['cite']);
+assert.deepEqual(evidenceOnly.attributes.map(record => record.id), ['reli-1', 'reli-2']);
+sampleData.events = buildSampleEvents();
+rebuildSampleEventsAndPruneSourceLinks();
+assert.deepEqual(sampleData.notes.find(note => note.id === 'n-2').linkedEventIds, ['event-bapm-1']);
+applyAddPersonAdditionalFacts(evidenceOnly, { activeFactIds: shownFacts.filter(id => !['religion', 'baptism'].includes(id)),
+    deathReason: 'Unknown' });
+assert.deepEqual(evidenceOnly.events.map(event => event.id), ['bapm-2']);
+assert.deepEqual(evidenceOnly.attributes.map(record => record.id), ['reli-2']);
+
 // A person saved as Living has no death date; Unknown keeps the recorded one.
 const statusFields = readAddPersonModalValue;
 eventOnly.death = { ...build, placeId: null, placeText: '', address: '', cause: 'Fever' };
