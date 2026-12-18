@@ -1402,7 +1402,8 @@ button.app-chip:disabled,
 }
 
 .gedcom-import-body,
-.gedcom-preview {
+.gedcom-preview,
+.gedcom-result-body {
     display: grid;
     gap: var(--space-4);
 }
@@ -1417,10 +1418,6 @@ button.app-chip:disabled,
     display: none;
 }
 
-.gedcom-result-modal .gedcom-file-row {
-    margin-top: var(--space-3);
-}
-
 .gedcom-import-modal form {
     display: flex;
     flex-direction: column;
@@ -1429,6 +1426,7 @@ button.app-chip:disabled,
 
 .gedcom-import-body,
 .gedcom-preview,
+.gedcom-result-body,
 .gedcom-attachments {
     min-width: 0;
     grid-template-columns: minmax(0, 1fr);
@@ -1436,6 +1434,17 @@ button.app-chip:disabled,
 
 .gedcom-import-body {
     overflow: auto;
+}
+
+/* Keep rows at content height when a mobile sheet sizes and scrolls the body. */
+.gedcom-result-body {
+    grid-auto-rows: max-content;
+}
+
+/* The refreshable wrappers add no row or gap of their own. */
+.gedcom-result-body > [data-gedcom-result-counts],
+.gedcom-result-body > [data-gedcom-result-warnings] {
+    display: contents;
 }
 
 .gedcom-attachments {
@@ -1678,6 +1687,7 @@ button.app-chip:disabled,
 }
 
 .gedcom-import-body p,
+.gedcom-result-body p,
 .gedcom-counts,
 .gedcom-counts dd {
     margin: 0;
@@ -1711,7 +1721,6 @@ button.app-chip:disabled,
     grid-template-columns: 36px minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-3);
-    margin-top: var(--space-4);
     padding: var(--space-3);
     border: 1px solid var(--border-default);
     border-radius: var(--radius-sm);

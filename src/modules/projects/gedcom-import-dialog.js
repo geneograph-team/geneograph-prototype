@@ -590,7 +590,7 @@ function showGedcomImportResult(report, resume = null)
     const download = projectId && resume?.projectId === projectId ? resume : null;
     openModal('<div class="modal gedcom-result-modal" role="dialog" aria-modal="true" aria-labelledby="gedcomResultTitle">'
         + '<div class="modal-header"><h2 id="gedcomResultTitle">' + escapeHtml(i18nT('projects:activity.gedcom.title')) + '</h2></div>'
-        + '<div class="modal-body"><div data-gedcom-result-counts>' + gedcomResultCountsMarkup(report) + '</div>'
+        + '<div class="modal-body gedcom-result-body"><div data-gedcom-result-counts>' + gedcomResultCountsMarkup(report) + '</div>'
         + (download ? '<div class="gedcom-file-row" data-gedcom-online><button type="button" class="button secondary" data-gedcom-download>'
             + escapeHtml(gedcomText('download.start')) + '</button></div>'
             + '<p class="gedcom-error-panel" data-gedcom-error role="alert" tabindex="-1" hidden></p>' : '')
