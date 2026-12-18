@@ -1407,6 +1407,24 @@ function createCowBucketMap(sourceMap)
     };
 }
 
+// Surname bucket keys of one person's surname: the surname itself and, from
+// four letters, near keys that pair the surname, or the surname with one
+// letter left out, with the first-name initial. Two people whose surnames are
+// one edit apart (Smith and Smyth, Smith and Smiths) and whose first names
+// begin alike then share a key, so they are compared the way PersonIdentity
+// grades a near surname.
+function insightsSurnameBucketKeys(surnameKey, firstInitial = '')
+{
+    const keys = [surnameKey];
+    // Spelling variants are a matter of letters: a numbered placeholder
+    // surname such as 2573 gets no near keys.
+    if (surnameKey.length < 4 || !firstInitial || !/^[\p{L}' -]+$/u.test(surnameKey)) return keys;
+    keys.push(`~${surnameKey}|${firstInitial}`);
+    for (let i = 0; i < surnameKey.length; i += 1)
+        keys.push(`~${surnameKey.slice(0, i)}${surnameKey.slice(i + 1)}|${firstInitial}`);
+    return keys;
+}
+
 function insightsAddBucketEntry(map, key, personId)
 {
     if (!key) return;
@@ -1849,9 +1867,13 @@ function stepInsightsJob(job, budgetMs = INSIGHTS_SLICE_BUDGET_MS)
             for (const surname of tokens.surnames)
             {
                 const key = PersonIdentity.nameKey(surname);
-                if (!key || seenSurnames.has(key)) continue;
-                seenSurnames.add(key);
-                insightsAddBucketEntry(job.surnameBuckets, key, person.id);
+                if (!key) continue;
+                for (const bucketKey of insightsSurnameBucketKeys(key, firstInit))
+                {
+                    if (seenSurnames.has(bucketKey)) continue;
+                    seenSurnames.add(bucketKey);
+                    insightsAddBucketEntry(job.surnameBuckets, bucketKey, person.id);
+                }
             }
             const birthYear = job.intervalsById.get(person.id)?.birth?.exactYear;
             const yearFirst = birthYear && firstInit ? `${birthYear}|${firstInit}` : '';

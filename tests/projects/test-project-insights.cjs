@@ -298,6 +298,10 @@ function makePerson(id, overrides = {}, context = null)
         // Pair A/B: same name + same birth year + same birthplace -> Flag!
         makePerson('dup-a', { first: 'Arthur', last: 'Pendleton', gender: 'male', birth: { ...exactDate(1885), placeText: 'Pawford' } }),
         makePerson('dup-b', { first: 'Arthur', last: 'Pendleton', gender: 'male', birth: { ...exactDate(1885), placeText: 'Pawford, UK' } }),
+        // Pair near-A/B: one letter apart in the surname, about 1850 and 1851, same
+        // birthplace and no shared parent -> Flag! (#1042)
+        makePerson('near-a', { first: 'Walter', last: 'Smith', gender: 'male', birth: { ...exactDate(1850, null, null, { dateType: 'About / Circa' }), placeText: 'Catford' } }),
+        makePerson('near-b', { first: 'Walter', last: 'Smyth', gender: 'male', birth: { ...exactDate(1851), placeText: 'Catford' } }),
         // Pair C/D: same name ONLY, no dates/places/parents -> Must NOT flag!
         makePerson('nodup-c', { first: 'Thomas', last: 'Wright', gender: 'male' }),
         makePerson('nodup-d', { first: 'Thomas', last: 'Wright', gender: 'male' }),
@@ -394,8 +398,9 @@ function makePerson(id, overrides = {}, context = null)
     assert.deepEqual([...(snap.activeFindings.find(f => f.ruleId === 'life-event-outside-lifespan' && f.targetKey === 'person:p-lifeevents|event:attr-grad')?.targetRefs.eventIds || [])], ['event-attr-grad'], 'a Graduation fact is checked by its stored type');
 
     // Duplicates
-    assert.equal(snap.activeFindings.filter(f => f.ruleId === 'potential-duplicate-people').length, 1);
+    assert.equal(snap.activeFindings.filter(f => f.ruleId === 'potential-duplicate-people').length, 2);
     assert.ok(byRuleAndKey.has('potential-duplicate-people|pair:dup-a|dup-b'));
+    assert.ok(byRuleAndKey.has('potential-duplicate-people|pair:near-a|near-b'), 'Smith and Smyth share a near-surname bucket');
     assert.equal(snap.byPersonId.get('dup-a').some(f => f.ruleId === 'potential-duplicate-people'), true);
     assert.equal(snap.byPersonId.get('dup-b').some(f => f.ruleId === 'potential-duplicate-people'), true);
 
