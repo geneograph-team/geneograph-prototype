@@ -151,6 +151,10 @@ People SHALL offer a Relationships view under Review center comparing any two pe
 - **WHEN** the user removes the second person's tile
 - **THEN** a focused person search takes its place, and picking someone shows the new pair
 
+#### Scenario: Recognize a search result
+- **WHEN** the user types in either person search
+- **THEN** each result shows the avatar or initials, the full name and the years on the diagram's cards, and a person with no recorded dates shows only the name
+
 #### Scenario: Not connected
 - **WHEN** the two people have no family connection
 - **THEN** the view says they are not connected by any family link in this project

@@ -753,6 +753,35 @@ function bindSharedFilterFields(
             }
         };
 
+        // Record rows (renderOptionIdentity) are drawn near the visible part of the list; the rest
+        // hold the plain name until scrolled to, so a long result list stays quick.
+        const identityRows = 20;
+        const renderVisibleIdentities = () =>
+        {
+            const rows = definition.renderOptionIdentity
+                ? listbox.querySelectorAll('.shared-filter-option') : [];
+            if (!rows[0]?.offsetHeight) return;
+            const first = Math.max(0, Math.floor(listbox.scrollTop / rows[0].offsetHeight) - identityRows / 2);
+            for (let index = first; index < Math.min(first + identityRows * 2, rows.length); index++)
+            {
+                const label = rows[index].querySelector('[data-shared-filter-plain]');
+                if (!label) continue;
+                label.removeAttribute('data-shared-filter-plain');
+                label.innerHTML = definition.renderOptionIdentity(visibleOptions[index]);
+            }
+        };
+
+        // Moves the active option without rebuilding the list.
+        const setActiveOption = index =>
+        {
+            activeIndex = index;
+            listbox.querySelector('.shared-filter-option.is-active')?.classList.remove('is-active');
+            const option = listbox.querySelectorAll('.shared-filter-option')[index];
+            option?.classList.add('is-active');
+            option?.scrollIntoView({ block: 'nearest' });
+            input.setAttribute('aria-activedescendant', optionId(index));
+        };
+
         const renderOptions = () =>
         {
             const personTokens = definition.personSearch ? personSearchTokens(query) : null;
@@ -851,6 +880,7 @@ function bindSharedFilterFields(
                                     ? 'is-active'
                                     : ''
                             }
+                          ${definition.renderOptionIdentity ? 'has-identity' : ''}
                         "
                         id="${
                             escapeHtml(
@@ -884,8 +914,9 @@ function bindSharedFilterFields(
                           class="
                             shared-filter-option-label
                           "
+                          ${definition.renderOptionIdentity && index >= identityRows ? 'data-shared-filter-plain' : ''}
                           ${sharedFilterOptionIsLocalizable(definition, option) ? '' : 'data-user-content'}>
-                          ${escapeHtml(
+                          ${definition.renderOptionIdentity && index < identityRows ? definition.renderOptionIdentity(option) : escapeHtml(
                                 sharedFilterOptionDisplayLabel(
                                     definition,
                                     option,
@@ -918,6 +949,9 @@ function bindSharedFilterFields(
                     )}
                   </div>
                 `;
+
+            // A list scrolled down before it was rebuilt may not scroll again.
+            renderVisibleIdentities();
 
             if (
                 activeIndex >= 0
@@ -1145,23 +1179,13 @@ function bindSharedFilterFields(
                         visibleOptions.length
                     )
                     {
-                        activeIndex =
+                        setActiveOption(
                             Math.min(
                                 activeIndex + 1,
                                 visibleOptions.length - 1
-                            );
-
-                        renderOptions();
+                            )
+                        );
                     }
-
-                    listbox
-                        .querySelector(
-                            '.shared-filter-option.is-active'
-                        )
-                        ?.scrollIntoView({
-                            block:
-                    'nearest'
-                        });
 
                     return;
                 }
@@ -1180,23 +1204,13 @@ function bindSharedFilterFields(
                         visibleOptions.length
                     )
                     {
-                        activeIndex =
+                        setActiveOption(
                             Math.max(
                                 activeIndex - 1,
                                 0
-                            );
-
-                        renderOptions();
+                            )
+                        );
                     }
-
-                    listbox
-                        .querySelector(
-                            '.shared-filter-option.is-active'
-                        )
-                        ?.scrollIntoView({
-                            block:
-                    'nearest'
-                        });
 
                     return;
                 }
@@ -1270,6 +1284,8 @@ function bindSharedFilterFields(
                 }
             }
         );
+
+        listbox.addEventListener('scroll', renderVisibleIdentities, { passive: true });
 
         listbox.addEventListener(
             'pointerdown',

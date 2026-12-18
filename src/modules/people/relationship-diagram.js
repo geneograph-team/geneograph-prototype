@@ -118,11 +118,16 @@ function relationshipDiagramCousins(cards, couples)
     return cousins;
 }
 
+function relationshipDiagramDates(person)
+{
+    return scenePersonCardDates(person.birth, person.death, person.livingStatus, state.language, true, person.gender).join(' ');
+}
+
 function renderRelationshipDiagramCard(personId, className, extra = '')
 {
     const person = relationshipDiagramPerson(personId) || getPerson(personId);
     const name = relationshipDiagramName(person);
-    const dates = person ? scenePersonCardDates(person.birth, person.death, person.livingStatus, state.language, true, person.gender).join(' ') : '';
+    const dates = person ? relationshipDiagramDates(person) : '';
     return `<button class="relationship-card ${className}" type="button" data-relationship-person="${escapeHtml(personId)}"
         aria-label="${escapeHtml([extra, name, dates].filter(Boolean).join(', '))}">
         ${renderPersonAvatar(person, 'relationship-card-avatar', { element: 'span' })}
@@ -461,13 +466,25 @@ function syncRelationshipViewState(projectId)
         if (relationshipViewState[key] && !relationshipDiagramPerson(relationshipViewState[key], projectId)) relationshipViewState[key] = '';
 }
 
+// A search result: the avatar, the full name and the same years as the diagram's cards. Without
+// a recorded birth or death there is only the name.
+function renderRelationshipViewOption({ person })
+{
+    const name = relationshipDiagramName(person);
+    const dated = [person.birth, person.death].some(date => ['known', 'unparsed'].includes(normalizeGenealogyDateInput(date).state));
+    const years = dated ? relationshipDiagramDates(person) : '';
+    return `${renderPersonAvatar(person, 'relationship-identity-avatar', { element: 'span', attrs: 'aria-hidden="true"' })}
+        <span class="relationship-card-copy"><strong title="${escapeHtml(name)}" data-user-content>${escapeHtml(name)}</strong>${years ? `<small>${escapeHtml(years)}</small>` : ''}</span>`;
+}
+
 function relationshipViewPicker(key, label, value, options)
 {
     return {
         schema: [{
             key, label, control: 'combobox', layout: 'full', searchOnly: true, personSearch: true,
             placeholder: relationshipDiagramText('searchPeople'), defaultValue: '', getOptions: options,
-            renderSelectedIdentity: (id, name) => sharedFilterPersonIdentity(getPerson(id), name)
+            renderSelectedIdentity: (id, name) => sharedFilterPersonIdentity(getPerson(id), name),
+            renderOptionIdentity: renderRelationshipViewOption
         }],
         values: { [key]: value },
         prefix: `relationship-view-${key}`

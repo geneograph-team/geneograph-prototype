@@ -30,10 +30,10 @@ function element()
         dispatchEvent() {}
     };
 }
-function setup(searchOnly, personSearch = false)
+function setup(searchOnly, personSearch = false, extra = {})
 {
     let changes = 0, optionReads = 0;
-    const definition = { key: 'person', label: 'Person', control: 'combobox', searchOnly, personSearch,
+    const definition = { key: 'person', label: 'Person', control: 'combobox', searchOnly, personSearch, ...extra,
         defaultValue: '', getOptions() {
             optionReads++;
             return [{ value: 'a', label: 'Alice' }, { value: 'b', label: 'Bob' },
@@ -118,6 +118,16 @@ assert.equal(personPicker.binding.getValues().person, 'luna');
 assert.equal(personPicker.listbox.hidden, true);
 type(personPicker, 'Lu Bob');
 assert.ok(personPicker.listbox.innerHTML.includes('No matching options.'));
+assert.equal(personPicker.listbox.innerHTML.includes('has-identity'), false);
+// A picker may draw its results as records; matching, the active option and choosing stay the same.
+const identityPicker = setup(true, true, { renderOptionIdentity: option => `<i>${option.value}</i>` });
+type(identityPicker, 'l');
+assert.deepEqual(identityPicker.listbox.innerHTML.match(/<i>\w+<\/i>/g), ['<i>a</i>', '<i>luna</i>']);
+assert.ok(identityPicker.listbox.innerHTML.includes('has-identity'));
+assert.equal(key(identityPicker, 'ArrowDown'), true);
+assert.equal(identityPicker.input.attrs['aria-activedescendant'], 'test-person-listbox-option-1');
+assert.equal(key(identityPicker, 'Enter'), true);
+assert.equal(identityPicker.binding.getValues().person, 'luna');
 const dropdown = setup(false);
 assert.ok(dropdown.markup.includes('data-shared-filter-toggle'));
 dropdown.input.focus();

@@ -557,6 +557,27 @@
     white-space: nowrap;
 }
 
+/* A result shown as a record, such as a person's avatar, name and years; its check moves to the end.
+   Every row has the same height, which the visible-row drawing relies on. */
+.shared-filter-option.has-identity {
+    height: 52px;
+}
+
+.shared-filter-option.has-identity .shared-filter-option-label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.shared-filter-option.has-identity small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.shared-filter-option.has-identity .shared-filter-option-check {
+    order: 1;
+}
+
 .shared-filter-option-count {
     flex: 0 0 auto;
     color: var(--text-tertiary);
