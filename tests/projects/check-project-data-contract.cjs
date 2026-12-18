@@ -1448,8 +1448,8 @@ context.deletePeopleRecords(['silver']);
 assert.equal(JSON.stringify(unrelatedFamilies.map(({ id }) => sample.families.find(family => family.id === id))), unrelatedBefore);
 assert.equal(JSON.stringify(sample.events.filter(event => event.projectId === 'other-project')), otherEventsBefore);
 assert.equal(sample.families.some(family => family.id === 'lone-deleted'), false, 'a family without a partner is removed');
-const widowed = sample.families.find(family => family.id === 'widowed');
-assert.deepEqual([widowed.partnerAId, widowed.partnerBId, widowed.events.length], ['', 'luna', 1], 'the remaining partner keeps the family');
+assert.equal(sample.families.some(family => family.id === 'widowed'), false,
+    'a childless family left with one partner and nothing else recorded goes with the couple\'s marriage (#1031)');
 context.deletePeopleRecords([otherChild.id]);
 assert.equal(sample.families.find(family => family.id === 'parent-other-project').events.length, 1, 'recorded events keep a one-partner family');
 const bareParent = loneFamily('bare-parent', otherPartner, { childIds: [otherChild.id], events: [] });

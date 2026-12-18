@@ -122,6 +122,7 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
 
     // Only families a deleted person belonged to change. One partner is enough for a
     // valid family; without a partner the record is invalid and goes too.
+    const endedPartnerships = [];
     for (const family of [...centralFamilyRecords()])
     {
         const childIds = unlinkFamilyChildrenIds(family);
@@ -139,8 +140,15 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
         );
 
         if (!familyPartnerAId(family) && !familyPartnerBId(family)) unlinkRemoveFamilyById(family.id);
+        // As when removing a partnership: the survivor keeps the children, never the couple's
+        // events, so a later partner cannot inherit them.
+        else if (removedPartnerA || removedPartnerB)
+        {
+            unlinkEndFamilyPartnership(family, now);
+            endedPartnerships.push(family);
+        }
         // As when unlinking: a one-parent family that lost its last child and records nothing else.
-        else if (!removedPartnerA && !removedPartnerB) unlinkRemoveFamilyIfEmptyAndOrphaned(family);
+        else unlinkRemoveFamilyIfEmptyAndOrphaned(family);
     }
 
     sampleData.links = (sampleData.links || []).filter(link =>
@@ -157,6 +165,9 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
     rebuildSampleEventsAndPruneSourceLinks();
     for (const projectId of new Set(deletedPeople.map(entry => entry.projectId)))
         pruneOrphanedReviewDismissals(projectId);
+    // Once the couple's timeline rows are gone, a childless family that records nothing else
+    // goes too. With one partner and no children it has no timeline rows of its own.
+    endedPartnerships.forEach(unlinkRemoveFamilyIfEmptyAndOrphaned);
     deletedPeople.forEach(entry =>
     {
         recordProjectActivity({

@@ -61,7 +61,8 @@ Family records SHALL remain distinct even when partners overlap. They SHALL supp
 
 - **WHEN** a researcher deletes people
 - **THEN** only families they were a partner or child in change, and every other family and its events stay as recorded, in the same project and in others
-- **AND** a family with one partner left is kept with its events, a family with no partner left is removed, and a one-parent family that loses its last child is removed only when nothing else is recorded in or linked to it
+- **AND** a family with one partner left ends like a removed partnership: it becomes a single-parent family that keeps its children, its own notes, citations and media and a recorded child count, and drops the couple's events, so a later partner or child never inherits them
+- **AND** a family with no partner left is removed, and a one-parent family left without children is removed only when nothing else is recorded in or linked to it
 
 ### Requirement: Stable derived event evidence
 

@@ -113,6 +113,23 @@ function unlinkRemoveFamilyById(familyId)
     return false;
 }
 
+// A recorded child count describes the children, so it stays with them; every other family
+// event records the couple and ends with the partnership.
+function unlinkFamilyEventOutlivesPartnership(event)
+{
+    return event?.gedcomTag === 'NCHI';
+}
+
+// A family left with one partner keeps its children as a single-parent family, so its ID still
+// resolves in evidence linked to their births.
+function unlinkEndFamilyPartnership(family, now = new Date().toISOString())
+{
+    family.events = (family.events || []).filter(unlinkFamilyEventOutlivesPartnership);
+    family.relationshipType = 'Single parent';
+    family.relationshipStatus = 'active';
+    family.updatedAt = now;
+}
+
 function unlinkRemoveFamilyIfEmptyAndOrphaned(family)
 {
     if (!family?.id) return false;
