@@ -1320,6 +1320,9 @@
         "potentialDuplicateSummary": "{{left}} and {{right}} may represent the same person."
       }
     },
+    "marriageDate": "Marriage date",
+    "saveDates": "Save and recheck",
+    "staleDates": "The record changed. Reopen this finding before editing.",
     "editDates": "Edit dates",
     "comparePeople": "Compare people",
     "different": "Different people",

@@ -3,3 +3,4 @@
 - [x] 1.2 Provide paired comparison, editing and different-person dismissal.
 - [x] 1.3 Split age warnings and test projection and dialog output.
 - [ ] 1.4 Founder checks desktop and narrow layouts, editing and restoration in English and Russian.
+- [x] 1.5 Format duplicate dates and support direct vital and marriage date corrections with validation and targeted review invalidation.

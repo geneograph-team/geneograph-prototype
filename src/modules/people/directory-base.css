@@ -357,6 +357,29 @@
     font-size: 13px;
 }
 
+.people-review-shell .button.app-review-quiet-button {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 500;
+    padding-inline: var(--space-2);
+}
+
+.people-review-shell .button.app-review-quiet-button:hover {
+    background: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.review-date {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border-default);
+    overflow-wrap: anywhere;
+}
+
 .modal.review-comparison {
     width: min(760px, 96vw);
 }

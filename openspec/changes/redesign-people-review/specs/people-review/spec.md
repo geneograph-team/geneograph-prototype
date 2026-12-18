@@ -10,7 +10,13 @@ The People queue and inspector SHALL offer contextual correction actions, search
 
 #### Scenario: Review parental dates
 - **WHEN** the user chooses Edit dates for a parent and child
-- **THEN** the user can edit either record or manage relationships
+- **THEN** the user can correct the relevant dates together with shared genealogy date controls
+- **AND** invalid or stale input leaves both records unchanged
+
+#### Scenario: Correct marriage age
+- **WHEN** a young marriage warning is opened for correction
+- **THEN** the user can edit the flagged participant’s birth and the specific marriage date
+- **AND** saving preserves non-date fields and requests a fresh review
 
 ### Requirement: Independent parent age rules
 The project SHALL support separate warnings for biological parents younger than 14 or older than 50 when the child was born.

@@ -619,9 +619,70 @@ function makePerson(id, overrides = {}, context = null)
     assert.equal((dialog.match(/data-review-edit-person/g) || []).length, 2);
     assert.match(dialog, /review-pair/);
     assert.match(dialog, /data-distinct/);
+    assert.doesNotMatch(dialog, /\[object Object\]/);
+    const comparison = context.renderDuplicateComparisonCard({ duplicateComparison: {
+        ...duplicate.duplicateComparison, leftBirth: { dateText: '1756' }, rightBirth: { dateText: '1756' }, leftDeath: '', rightDeath: ''
+    } });
+    assert.equal((comparison.match(/>1756</g) || []).length, 2);
+    context.bindGenealogyDateFields = () => {};
+    context.renderGenealogyDateField = id => '<input id="' + id + '">';
+    context.modalBackdrop.querySelector = () => ({ addEventListener() {} });
     context.openReviewComparison(age.projectId, age);
-    assert.match(dialog, /data-review-manage-rel/);
+    assert.match(dialog, /data-save-review-dates/);
+    assert.equal((dialog.match(/<input id="reviewDate/g) || []).length, 2);
+    const youngMarriage = stressSnap.activeFindings.find(f => f.ruleId === 'unusually-young-marriage-age');
+    assert.equal(context.reviewPrimaryActionForFinding(youngMarriage).kind, 'dates');
+    const targets = context.reviewDateTargets(youngMarriage.projectId, youngMarriage);
+    assert.equal(targets[0].record.id, youngMarriage.primaryPersonId);
+    assert.equal(targets[0].key, 'birth');
+    assert.equal(targets[1].record.gedcomTag, 'MARR');
+    assert.equal(targets[1].family.id, youngMarriage.targetRefs.familyIds[0]);
+    context.openReviewComparison(youngMarriage.projectId, youngMarriage);
+    assert.doesNotMatch(dialog, /data-review-manage-rel/);
     assert.doesNotMatch(dialog, /data-distinct/);
+
+    // Exercise both edits as one save, without mutating the stress fixture.
+    {
+        const { context: edit, load: loadEditor } = createInsightsContext();
+        loadEditor('modules/people/review-center.js');
+        const person = { id: 'a', projectId: 'p1', birth: { ...exactDate(edit, 1800), placeText: 'York' } };
+        const event = { id: 'm', gedcomTag: 'MARR', date: exactDate(edit, 1812), placeText: 'Leeds' };
+        const family = { id: 'f', projectId: 'p1', partnerAId: 'a', events: [event] };
+        edit.sampleData.people = [person];
+        edit.sampleData.families = [family];
+        const finding = { ...youngMarriage, targetRefs: { personIds: ['a'], familyIds: ['f'], eventIds: ['m'] } };
+        const inputs = [exactDate(edit, 1799), null];
+        let dirty;
+        const domains = new Set();
+        Object.assign(edit, {
+            peopleDisplayPersonName: p => p.id, peopleText: key => key, showToast() {},
+            collectGenealogyDateField: id => inputs[id], partnerRelationshipStartEvent: () => event,
+            partnerRelationshipEndEvent: () => null, recordProjectActivity() {},
+            recordProjectMutation: (_, project, domain) => domains.add(domain),
+            rebuildSampleEventsAndPruneSourceLinks() {}, markPrototypeProjectsEdited() {},
+            notifyProjectInsightsDirty: (_, refs) => { dirty = refs; },
+            closeModal() {}, renderActiveModulePreservingView() {}
+        });
+        const fields = edit.reviewDateTargets('p1', finding).map((field, id) => ({
+            ...field, id, original: JSON.stringify(field.record[field.key])
+        }));
+        edit.saveReviewDates('p1', finding, fields);
+        assert.equal(person.birth.first.year, 1800, 'Invalid second field must prevent partial writes');
+        inputs[1] = exactDate(edit, 1820);
+        event.date = exactDate(edit, 1814);
+        edit.saveReviewDates('p1', finding, fields);
+        assert.equal(event.date.first.year, 1814);
+        assert.equal(domains.size, 0);
+        event.date = exactDate(edit, 1812);
+        edit.saveReviewDates('p1', finding, fields);
+        assert.equal(person.birth.first.year, 1799);
+        assert.equal(person.birth.placeText, 'York');
+        assert.equal(event.date.first.year, 1820);
+        assert.equal(event.placeText, 'Leeds');
+        assert.deepEqual([...domains].sort(), ['families', 'people']);
+        assert.deepEqual([...dirty.personIds], ['a']);
+        assert.deepEqual([...dirty.familyIds], ['f']);
+    }
 
     // Explicit group collapse persistence
     vm.runInContext(`

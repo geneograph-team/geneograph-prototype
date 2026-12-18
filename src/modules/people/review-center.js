@@ -147,7 +147,10 @@ function reviewPrimaryActionForFinding(finding)
         return { kind: 'compare', label: peopleText('review.compare'), targetId: finding.id };
     const firstFamilyId = finding.targetRefs?.familyIds?.[0] || '';
     const liveIds = (finding.affectedPersonIds || []).filter(id => getPerson(id));
-    if (liveIds.length === 2 && (finding.ruleId.startsWith('biological-') || finding.ruleId === 'possible-posthumous-paternity'))
+    if (liveIds.length && (finding.ruleId.startsWith('biological-') || [
+        'possible-posthumous-paternity', 'unusually-young-marriage-age', 'marriage-outside-lifespan',
+        'death-before-birth', 'unusually-long-lifespan'
+    ].includes(finding.ruleId)))
         return { kind: 'dates', label: peopleText('review.editDates'), targetId: finding.id };
     if (firstFamilyId && liveIds.length)
         return { kind: 'rel', label: peopleText('relationships.manageRelationships'), targetId: liveIds[0] };
@@ -179,9 +182,10 @@ function renderDuplicateComparisonCard(finding)
     const rightBirthPlace = rightLive
         ? (peopleDisplayPlaceEvent('person', rightLive, 'birth.placeText', rightLive.birth?.placeId, cmp.rightBirthPlace || '') || cmp.rightBirthPlace || '—')
         : (cmp.rightBirthPlace || '—');
+    const dateLabel = value => formatGenealogyDateLabel(value?.dateText ?? value) || '—';
     const rows = [
-        [peopleText('common.birth'), cmp.leftBirth || '—', cmp.rightBirth || '—'],
-        [peopleText('common.death'), cmp.leftDeath || '—', cmp.rightDeath || '—'],
+        [peopleText('common.birth'), dateLabel(cmp.leftBirth), dateLabel(cmp.rightBirth)],
+        [peopleText('common.death'), dateLabel(cmp.leftDeath), dateLabel(cmp.rightDeath)],
         [peopleText('common.birthPlace'), leftBirthPlace, rightBirthPlace]
     ];
     return `<div class="review-pair">${reviewIdentity(leftLive, leftName)}${reviewIdentity(rightLive, rightName)}</div>
@@ -192,26 +196,139 @@ function renderDuplicateComparisonCard(finding)
             </div></section>`).join('')}`;
 }
 
+function reviewDateTargets(projectId, finding)
+{
+    const [first, second] = finding.targetRefs.personIds.map(id => getPerson(id));
+    if (!first || first.projectId !== projectId) return [];
+    const vital = (record, key) => ({
+        record, key, label: peopleText(`common.${key}`), name: peopleDisplayPersonName(record)
+    });
+    if (finding.ruleId === 'unusually-young-marriage-age' || finding.ruleId === 'marriage-outside-lifespan')
+    {
+        const family = centralFamilyRecords().find(item => item.id === finding.targetRefs.familyIds[0] && item.projectId === projectId);
+        const event = family?.events?.find((item, index) => item.gedcomTag === 'MARR'
+            && (item.id || `${family.id}-ev-${index}`) === finding.targetRefs.eventIds[0]);
+        if (!event || ![family.partnerAId, family.partnerBId].includes(first.id)) return [];
+        const spouse = getPerson(first.id === family.partnerAId ? family.partnerBId : family.partnerAId);
+        return [
+            vital(first, finding.summaryTemplate.key === 'marriageAfterDeathSummary' ? 'death' : 'birth'),
+            { record: event, family, key: 'date', label: peopleText('review.marriageDate'),
+                name: [first, spouse].filter(Boolean).map(p => peopleDisplayPersonName(p)).join(', ') }
+        ];
+    }
+    if (finding.ruleId === 'death-before-birth' || finding.ruleId === 'unusually-long-lifespan')
+        return [vital(first, 'birth'), vital(first, 'death')];
+    if (!second || second.projectId !== projectId) return [];
+    const death = ['biological-mother-deceased-before-childbirth', 'possible-posthumous-paternity'].includes(finding.ruleId);
+    return [vital(first, death ? 'death' : 'birth'), vital(second, 'birth')];
+}
+
+function saveReviewDates(projectId, finding, fields)
+{
+    const live = reviewDateTargets(projectId, finding);
+    if (currentProjectId() !== projectId || fields.some(({ record, key, original }, i) =>
+        live[i]?.record !== record || JSON.stringify(record[key]) !== original))
+    {
+        showToast(peopleText('review.staleDates'));
+        return;
+    }
+    const values = fields.map(field => collectGenealogyDateField(field.id));
+    if (values.some(value => !value)) return;
+    const pending = fields.map((field, i) => ({ ...field, value: values[i] })).filter(({ record, key, value }) =>
+    {
+        const initial = normalizeGenealogyDateInput(record[key]);
+        return ['state', 'dateType', 'calendar', 'date', 'date2'].some(k => (initial[k] || '') !== (value[k] || ''));
+    });
+    if (!pending.length) return closeModal({ force: true });
+    for (const { record, family, value, id } of pending)
+    {
+        const proposed = prop => pending.find(f => f.record === record && f.key === prop)?.value || record[prop];
+        const end = family && partnerRelationshipStartEvent(family) === record && partnerRelationshipEndEvent(family);
+        const invalid = family ? end && genealogyDateDefinitelyAfter(value, end.date)
+            : genealogyDateDefinitelyAfter(proposed('birth'), proposed('death'));
+        if (invalid)
+        {
+            const root = modalBackdrop.querySelector(`[data-genealogy-date-field="${id}"]`);
+            setGenealogyDateFieldError(root, i18nT(family ? 'shared:dates.endBeforeStart' : 'shared:dates.deathBeforeBirth'));
+            revealGenealogyDateError(modalBackdrop);
+            return;
+        }
+    }
+
+    const changes = new Map();
+    const people = new Set();
+    const familyIds = [];
+    for (const { record, key, family, value } of pending)
+    {
+        // Copy only date components. Place, source and restriction fields belong to the record.
+        record[key] = { ...record[key], ...eventDateFields(value) };
+        if (family)
+        {
+            family.updatedAt = new Date().toISOString();
+            familyIds.push(family.id);
+            recordProjectMutation(changes, projectId, 'families');
+        }
+        else people.add(record);
+    }
+    for (const person of people)
+    {
+        updatePersonTimestamp(person);
+        recordProjectMutation(changes, projectId, 'people');
+        recordProjectActivity({ projectId, category: 'person', action: 'updated', module: 'People', targetId: person.id, targetType: 'person' });
+    }
+    rebuildSampleEventsAndPruneSourceLinks(changes);
+    notifyProjectInsightsDirty(projectId, { personIds: [...people].map(p => p.id), familyIds });
+    markPrototypeProjectsEdited(changes);
+    closeModal({ force: true });
+    renderActiveModulePreservingView();
+}
+
+function openReviewDates(projectId, finding)
+{
+    const fields = reviewDateTargets(projectId, finding).map((field, index) => ({
+        ...field, id: `reviewDate${index}`, original: JSON.stringify(field.record[field.key])
+    }));
+    if (!fields.length) return showToast(peopleText('review.staleDates'));
+    openModal(`<div class="modal review-comparison" role="dialog" aria-modal="true" aria-labelledby="reviewDatesTitle">
+        <div class="modal-header">
+            <h2 id="reviewDatesTitle">${escapeHtml(peopleText('review.editDates'))}</h2>
+            <button type="button" class="close-button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button>
+        </div>
+        <div class="modal-body">
+            <p data-user-content>${escapeHtml(formatInsightFinding(finding).summary)}</p>
+            ${fields.map(field => `<section class="review-date">
+                <strong data-user-content>${escapeHtml(field.name)}</strong>
+                ${renderGenealogyDateField(field.id, field.label, field.record[field.key])}
+            </section>`).join('')}
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="button secondary" data-close>${escapeHtml(peopleText('common.cancel'))}</button>
+            <button type="button" class="button primary" data-save-review-dates>${escapeHtml(peopleText('review.saveDates'))}</button>
+        </div>
+    </div>`);
+    bindGenealogyDateFields(modalBackdrop);
+    modalBackdrop.querySelector('[data-save-review-dates]').addEventListener('click', () => saveReviewDates(projectId, finding, fields));
+}
+
 function openReviewComparison(projectId, finding)
 {
     if (!finding || finding.dismissal) return;
-    const duplicate = Boolean(finding.duplicateComparison);
+    if (!finding.duplicateComparison) return openReviewDates(projectId, finding);
     const people = finding.affectedPersonIds.map(id => getPerson(id)).filter(Boolean);
     if (people.length !== 2) return;
     const formatted = formatInsightFinding(finding);
     openModal(`<div class="modal review-comparison" role="dialog" aria-modal="true" aria-labelledby="reviewCompareTitle">
         <div class="modal-header">
-            <h2 id="reviewCompareTitle">${escapeHtml(peopleText(duplicate ? 'review.comparePeople' : 'review.editDates'))}</h2>
+            <h2 id="reviewCompareTitle">${escapeHtml(peopleText('review.comparePeople'))}</h2>
             <button type="button" class="close-button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button>
         </div>
         <div class="modal-body">
-            ${duplicate ? renderDuplicateComparisonCard(finding) : `<div class="review-pair">${people.map(person => reviewIdentity(person, peopleDisplayPersonName(person))).join('')}</div>`}
+            ${renderDuplicateComparisonCard(finding)}
             <h3>${escapeHtml(peopleText('review.recordedEvidence'))}</h3>
             <ul>${formatted.evidenceLines.map(line => `<li data-user-content>${escapeHtml(line)}</li>`).join('')}</ul>
         </div>
         <div class="modal-footer">
-            ${duplicate ? `<button class="button secondary" type="button" data-distinct>${escapeHtml(peopleText('review.different'))}</button>`
-                : renderReviewActionMarkup({ kind: 'rel', label: peopleText('relationships.manageRelationships'), targetId: people[0].id })}
+            <button class="button secondary" type="button" data-distinct>${escapeHtml(peopleText('review.different'))}</button>
             <button class="button primary" type="button" data-close>${escapeHtml(peopleText('common.done'))}</button>
         </div>
     </div>`);
@@ -222,11 +339,6 @@ function openReviewComparison(projectId, finding)
             closeModal();
             if (getPerson(id)) openEditPersonModal(id);
         }));
-    modalBackdrop.querySelector('[data-review-manage-rel]')?.addEventListener('click', () =>
-    {
-        closeModal();
-        openManageRelationshipsModal(people[0].id, 'people');
-    });
     modalBackdrop.querySelector('[data-distinct]')?.addEventListener('click', () =>
     {
         closeModal();

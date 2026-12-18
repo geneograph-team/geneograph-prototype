@@ -1362,6 +1362,9 @@
         "potentialDuplicateSummary": "{{left}} и {{right}} могут представлять одного и того же человека."
       }
     },
+    "marriageDate": "Дата брака",
+    "saveDates": "Сохранить и проверить",
+    "staleDates": "Запись изменилась. Откройте проблему заново.",
     "editDates": "Изменить даты",
     "comparePeople": "Сравнить людей",
     "different": "Разные люди",
