@@ -620,10 +620,27 @@ function makePerson(id, overrides = {}, context = null)
     assert.match(dialog, /review-pair/);
     assert.match(dialog, /data-distinct/);
     assert.doesNotMatch(dialog, /\[object Object\]/);
-    const comparison = context.renderDuplicateComparisonCard({ duplicateComparison: {
-        ...duplicate.duplicateComparison, leftBirth: { dateText: '1756' }, rightBirth: { dateText: '1756' }, leftDeath: '', rightDeath: ''
-    } });
-    assert.equal((comparison.match(/>1756</g) || []).length, 2);
+    assert.equal((dialog.match(/data-review-show-tree/g) || []).length, 2);
+    assert.ok((dialog.match(/data-review-open-profile/g) || []).length >= 4);
+    assert.doesNotMatch(dialog, /Recorded evidence|<ul>|{{reasons}}/);
+    const originalLookup = context.getPerson;
+    const { leftId, rightId } = duplicate.duplicateComparison;
+    const left = { ...originalLookup(leftId), birth: exactDate(context, 1838), death: null };
+    const right = { ...originalLookup(rightId), birth: exactDate(context, 1836), death: exactDate(context, 1841) };
+    context.getPerson = id => id === leftId ? left : id === rightId ? right : originalLookup(id);
+    const comparison = context.renderDuplicateComparisonCard(duplicate);
+    assert.match(comparison, /differs[^>]*>\s*<span data-user-content>1838<\/span><span data-user-content>1836/);
+    assert.match(comparison, /review-missing">Not recorded<\/span><span data-user-content>1841/);
+    right.birth = left.birth;
+    const same = context.renderDuplicateComparisonCard(duplicate);
+    assert.equal((same.match(/<span data-user-content>1838</g) || []).length, 2);
+    assert.doesNotMatch(same, /differs/);
+    context.getPerson = originalLookup;
+    const sameName = { ...left, id: 'other' };
+    const familyHtml = context.renderReviewRelatives(
+        { parents: [left, right], siblings: [] }, { parents: [sameName, right], siblings: [] });
+    assert.equal((familyHtml.match(/review-shared/g) || []).length, 1);
+    assert.doesNotMatch(familyHtml, /Siblings/);
     context.bindGenealogyDateFields = () => {};
     context.renderGenealogyDateField = id => '<input id="' + id + '">';
     context.modalBackdrop.querySelector = () => ({ addEventListener() {} });

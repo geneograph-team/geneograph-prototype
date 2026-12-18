@@ -159,41 +159,107 @@ function reviewPrimaryActionForFinding(finding)
     return null;
 }
 
-function reviewIdentity(person, name)
+function reviewProfileLink(person)
 {
+    const years = [timelineYearFromValue(person.birth), timelineYearFromValue(person.death)];
+    const name = peopleDisplayPersonName(person);
+    const lifespan = years.filter(Boolean).join(' – ');
+    return `<button type="button" class="review-profile" data-review-open-profile="${escapeHtml(person.id)}"
+        title="${escapeHtml(peopleText('review.openProfile'))}">
+        ${renderPersonAvatar(person, 'small-avatar')}
+        <span class="people-review-person-card-info">
+            <strong data-user-content>${escapeHtml(name)}</strong>
+            ${lifespan ? `<span>${escapeHtml(lifespan)}</span>` : ''}
+        </span>
+    </button>`;
+}
+
+function reviewIdentity(person)
+{
+    const id = escapeHtml(person.id);
+    const edit = escapeHtml(peopleText('profile.editPerson'));
     return `<div class="review-identity">
-        ${person ? renderPersonAvatar(person, 'small-avatar') : ''}
-        <strong data-user-content>${escapeHtml(name)}</strong>
-        ${person ? renderReviewActionMarkup({ kind: 'edit', targetId: person.id, label: peopleText('profile.editPerson') }) : ''}
+        ${reviewProfileLink(person)}
+        <div class="review-person-links">
+            <button type="button" data-review-open-profile="${id}">${escapeHtml(peopleText('review.profileLink'))}</button>
+            <button type="button" data-review-show-tree="${id}">${escapeHtml(peopleText('review.treeLink'))}</button>
+            <button type="button" data-review-edit-person="${id}" title="${edit}" aria-label="${edit}">${icon.edit}</button>
+        </div>
     </div>`;
+}
+
+function reviewRelatives(person, index)
+{
+    const parents = getParents(person.id, index);
+    return {
+        parents,
+        partners: uniquePeopleById(getPartnerRelationships(person.id, index)
+            .map(family => index.lookupPerson(familyPartnerId(family, person.id)))),
+        children: getChildren(person.id, index),
+        siblings: getSiblings(person.id, index, parents)
+    };
+}
+
+function renderReviewRelatives(left, right)
+{
+    return Object.keys(left).map(key =>
+    {
+        const a = left[key], b = right[key];
+        if (!a.length && !b.length) return '';
+        const ids = new Set(b.map(person => person.id));
+        const shared = a.filter(person => ids.has(person.id));
+        const paired = new Set(shared.map(person => person.id));
+        const rest = [a, b].map(list => list.filter(person => !paired.has(person.id)));
+        return `<section class="review-fact">
+            <h4>${escapeHtml(peopleText(`relationships.${key}`))}</h4>
+            ${shared.map(person => `<div class="review-pair review-shared">
+                ${reviewProfileLink(person)}
+                <span>${icon.link}${escapeHtml(peopleText('review.sharedRelative'))}</span>
+                ${reviewProfileLink(person)}
+            </div>`).join('')}
+            ${rest.some(list => list.length) ? `<div class="review-pair">
+                ${rest.map(list => `<div class="review-relatives">${list.map(reviewProfileLink).join('')}</div>`).join('')}
+            </div>` : ''}
+        </section>`;
+    }).join('');
 }
 
 function renderDuplicateComparisonCard(finding)
 {
     const cmp = finding.duplicateComparison;
-    if (!cmp) return '';
-    const leftLive = getPerson(cmp.leftId);
-    const rightLive = getPerson(cmp.rightId);
-    const leftName = leftLive ? peopleDisplayPersonName(leftLive) : cmp.leftName;
-    const rightName = rightLive ? peopleDisplayPersonName(rightLive) : cmp.rightName;
-    const leftBirthPlace = leftLive
-        ? (peopleDisplayPlaceEvent('person', leftLive, 'birth.placeText', leftLive.birth?.placeId, cmp.leftBirthPlace || '') || cmp.leftBirthPlace || '—')
-        : (cmp.leftBirthPlace || '—');
-    const rightBirthPlace = rightLive
-        ? (peopleDisplayPlaceEvent('person', rightLive, 'birth.placeText', rightLive.birth?.placeId, cmp.rightBirthPlace || '') || cmp.rightBirthPlace || '—')
-        : (cmp.rightBirthPlace || '—');
-    const dateLabel = value => formatGenealogyDateLabel(value?.dateText ?? value) || '—';
+    const left = getPerson(cmp.leftId), right = getPerson(cmp.rightId);
+    if (!left || !right) return '';
+    const index = projectFamilyIndex(acquireProjectReadModel(finding.projectId || currentProjectId()));
+    const relatives = renderReviewRelatives(reviewRelatives(left, index), reviewRelatives(right, index));
+    const place = (person, key) => peopleDisplayPlaceEvent('person', person, key + '.placeText',
+        person[key]?.placeId, person[key]?.placeText || '');
     const rows = [
-        [peopleText('common.birth'), dateLabel(cmp.leftBirth), dateLabel(cmp.rightBirth)],
-        [peopleText('common.death'), dateLabel(cmp.leftDeath), dateLabel(cmp.rightDeath)],
-        [peopleText('common.birthPlace'), leftBirthPlace, rightBirthPlace]
+        [peopleText('common.birth'), formatGenealogyDateLabel(left.birth), formatGenealogyDateLabel(right.birth)],
+        [peopleText('common.death'), formatGenealogyDateLabel(left.death), formatGenealogyDateLabel(right.death)],
+        [peopleText('common.birthPlace'), place(left, 'birth'), place(right, 'birth')],
+        [peopleText('common.deathPlace'), place(left, 'death'), place(right, 'death')]
     ];
-    return `<div class="review-pair">${reviewIdentity(leftLive, leftName)}${reviewIdentity(rightLive, rightName)}</div>
-        ${rows.map(([label, left, right]) => `<section class="review-fact">
-            <h3>${escapeHtml(label)}</h3>
-            <div class="review-pair ${left !== right ? 'differs' : ''}">
-                <span data-user-content>${escapeHtml(left)}</span><span data-user-content>${escapeHtml(right)}</span>
-            </div></section>`).join('')}`;
+    const facts = rows.map(([label, a, b]) =>
+    {
+        if (!a && !b) return '';
+        const differs = a && b && a !== b;
+        return `<section class="review-fact">
+            <h4>${escapeHtml(label)}${differs ? `<span>${escapeHtml(peopleText('review.differentValue'))}</span>` : ''}</h4>
+            <div class="review-pair ${differs ? 'differs' : ''}">
+                ${[a, b].map(value => value ? `<span data-user-content>${escapeHtml(value)}</span>`
+                    : `<span class="review-missing">${escapeHtml(peopleText('review.notRecorded'))}</span>`).join('')}
+            </div>
+        </section>`;
+    }).join('');
+    return `<div class="review-pair review-identities">${reviewIdentity(left)}${reviewIdentity(right)}</div>
+        ${facts ? `<h3>${escapeHtml(peopleText('review.personalInfo'))}</h3>${facts}` : ''}
+        ${relatives ? `<h3>${escapeHtml(peopleText('common.family'))}</h3>${relatives}` : ''}`;
+}
+
+function reviewMatchSummary(finding)
+{
+    const reasons = finding.evidenceTemplates.map(({ key }) => peopleText(`review.matches.${key}`));
+    return peopleText('review.matchSummary', { reasons: new Intl.ListFormat(i18nLanguage()).format(reasons) });
 }
 
 function reviewDateTargets(projectId, finding)
@@ -316,28 +382,32 @@ function openReviewComparison(projectId, finding)
     if (!finding.duplicateComparison) return openReviewDates(projectId, finding);
     const people = finding.affectedPersonIds.map(id => getPerson(id)).filter(Boolean);
     if (people.length !== 2) return;
-    const formatted = formatInsightFinding(finding);
-    openModal(`<div class="modal review-comparison" role="dialog" aria-modal="true" aria-labelledby="reviewCompareTitle">
+
+    openModal(`<div class="modal review-comparison review-duplicates" role="dialog" aria-modal="true" aria-labelledby="reviewCompareTitle">
         <div class="modal-header">
-            <h2 id="reviewCompareTitle">${escapeHtml(peopleText('review.comparePeople'))}</h2>
+            <div><h2 id="reviewCompareTitle">${escapeHtml(peopleText('review.comparePeople'))}</h2>
+            <p>${escapeHtml(reviewMatchSummary(finding))}</p></div>
             <button type="button" class="close-button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button>
         </div>
         <div class="modal-body">
             ${renderDuplicateComparisonCard(finding)}
-            <h3>${escapeHtml(peopleText('review.recordedEvidence'))}</h3>
-            <ul>${formatted.evidenceLines.map(line => `<li data-user-content>${escapeHtml(line)}</li>`).join('')}</ul>
         </div>
         <div class="modal-footer">
             <button class="button secondary" type="button" data-distinct>${escapeHtml(peopleText('review.different'))}</button>
-            <button class="button primary" type="button" data-close>${escapeHtml(peopleText('common.done'))}</button>
+            <button class="button secondary" type="button" data-close>${escapeHtml(peopleText('common.close'))}</button>
         </div>
     </div>`);
-    modalBackdrop.querySelectorAll('[data-review-edit-person]').forEach(button =>
+    modalBackdrop.querySelectorAll('[data-review-edit-person], [data-review-open-profile], [data-review-show-tree]').forEach(button =>
         button.addEventListener('click', () =>
         {
-            const id = button.dataset.reviewEditPerson;
+            const { reviewEditPerson, reviewOpenProfile, reviewShowTree } = button.dataset;
+            const id = reviewEditPerson || reviewOpenProfile || reviewShowTree;
+            if (getPerson(id)?.projectId !== projectId || currentProjectId() !== projectId) return;
             closeModal();
-            if (getPerson(id)) openEditPersonModal(id);
+            if (reviewEditPerson) return openEditPersonModal(id);
+            appNavigationMarkIntent();
+            if (reviewOpenProfile) openPeopleProfileFromRow(id);
+            else showPersonInFamilyTree(id);
         }));
     modalBackdrop.querySelector('[data-distinct]')?.addEventListener('click', () =>
     {
@@ -346,21 +416,11 @@ function openReviewComparison(projectId, finding)
     });
 }
 
-function renderPeopleReviewPersonCard(person, finding, primaryAction)
+function renderPeopleReviewPersonCard(person)
 {
     const name = peopleDisplayPersonName(person);
-    const birth = timelineYearFromValue(person.birth);
-    const death = timelineYearFromValue(person.death);
-    const lifespan = [birth, death].filter(Boolean).join(' – ');
-    return `
-        <div class="people-review-person-card">
-          <button type="button" class="review-profile" data-review-open-profile="${escapeHtml(person.id)}">
-            ${renderPersonAvatar(person, 'small-avatar')}
-          <span class="people-review-person-card-info">
-            <strong data-user-content>${escapeHtml(name)}</strong>
-            ${lifespan ? `<span>${escapeHtml(lifespan)}</span>` : ''}
-            </span>
-          </button>
+    return `<div class="people-review-person-card">
+          ${reviewProfileLink(person)}
           <button
             class="more-button people-review-person-more"
             type="button"
@@ -500,7 +560,7 @@ function renderPeopleReviewInspector(finding, projectId)
             <div class="app-review-inspector-section">
               <h3>${escapeHtml(peopleText('review.openRelatedRecords'))}</h3>
               <div class="people-review-target-cards">
-                ${affectedPeople.map(person => renderPeopleReviewPersonCard(person, finding, primaryAction)).join('')}
+                ${affectedPeople.map(renderPeopleReviewPersonCard).join('')}
               </div>
             </div>
 
@@ -876,6 +936,7 @@ function bindPeopleReviewInspector(projectId, root = main)
         btn.addEventListener('click', () =>
         {
             const finding = computePeopleReviewViewData(projectId).filteredActive.find(item => item.id === btn.dataset.reviewCompare);
+            if (finding && finding.id !== peopleReviewUiState.selectedId) selectPeopleReviewFinding(finding.id);
             openReviewComparison(projectId, finding);
         }));
     bindToasts(root);

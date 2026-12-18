@@ -5,7 +5,8 @@ The People queue and inspector SHALL offer contextual correction actions, search
 
 #### Scenario: Compare two people
 - **WHEN** a user compares a possible duplicate
-- **THEN** the dialog shows both identities, aligned facts, evidence and editing for either record
+- **THEN** the dialog shows both identities, aligned facts, a brief match explanation and Profile, Family Tree and edit actions for each person
+- **AND** only differing recorded values are highlighted, absent facts are muted and shared relatives are paired by person ID
 - **AND** choosing Different people dismisses the finding reversibly without merging records
 
 #### Scenario: Review parental dates
