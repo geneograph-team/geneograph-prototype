@@ -114,8 +114,9 @@ A relationship line SHALL be drawn with the Family Tree's cards, canvas and conn
 - **AND** the step and cousin labels grow against the zoom as far as the gaps allow, and hide at the Label and Marker levels
 
 #### Scenario: Phone width
-- **WHEN** the diagram is shown in a container narrower than 560 pixels
-- **THEN** the cards form one column in full detail with each step named between them, without cousin labels
+- **WHEN** the diagram is shown in a container up to 580 pixels wide
+- **THEN** the cards form one column of low cards in full detail with each step named between them, without cousin labels
+- **AND** the shared ancestors of each arch sit side by side between its two siblings, under a "Common ancestors" title
 
 ### Requirement: Cousin pairs in the diagram
 
@@ -172,4 +173,13 @@ People SHALL offer a Relationships view under Review center comparing any two pe
 
 #### Scenario: Narrower page
 - **WHEN** the page is too narrow for three columns
-- **THEN** the relationship label gets smaller and wraps before it meets the controls, the people move to a second row, and at phone width the relationship, the line switcher and the people stack
+- **THEN** the two people, side by side with the swap between them at every width, take the first row, and the relationship and the line switcher share the row below, where a long relationship wraps before it meets the switcher
+- **AND** at phone width the people's tiles are smaller and show only the name, without the first and second person roles, and a person search takes a full row
+
+#### Scenario: Scrolling a narrow page
+- **WHEN** the user scrolls down a long diagram
+- **THEN** the relationship and the line switcher stay at the top
+
+#### Scenario: Touch screen
+- **WHEN** the primary pointer is touch
+- **THEN** the line arrows, the remove buttons and the swap are at least 44 pixels in both directions, and the All lines menu stays within the page's margins

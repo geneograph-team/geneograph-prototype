@@ -135,6 +135,11 @@
     list-style: none;
 }
 
+/* Only the narrow chain titles the shared ancestors; the arch shows them above the bar. */
+.relationship-path-common-title {
+    display: none;
+}
+
 .relationship-path-item,
 .relationship-common-card {
     position: absolute;
@@ -186,14 +191,14 @@
 }
 
 /* Narrow space: the same line as a vertical chain, each step named between the cards. */
-@container relationship-diagram (max-width: 560px) {
+@container relationship-diagram (max-width: 580px) {
     .relationship-diagram-scroll {
         --tree-card-width: 100%;
-        --tree-card-height: 106px;
-        --tree-card-padding: 8px;
-        --tree-avatar-size: 68px;
+        --tree-card-height: auto;
+        --tree-card-padding: 6px 8px;
+        --tree-avatar-size: 44px;
         overflow: auto;
-        padding: var(--space-4);
+        padding: var(--space-2);
         cursor: auto;
         touch-action: auto;
         user-select: auto;
@@ -208,13 +213,56 @@
 
     .relationship-diagram-zoom,
     .relationship-diagram-lines,
-    .relationship-diagram-labels,
-    .relationship-common-card {
+    .relationship-diagram-labels {
         display: none;
     }
 
-    .relationship-path-item {
+    .relationship-path-item,
+    .relationship-common-card {
         position: static;
+    }
+
+    .relationship-diagram .tree-person-card {
+        min-height: 60px;
+        align-items: center;
+    }
+
+    /* The shared ancestors sit side by side along the rail between the two siblings,
+       where the line stops climbing and turns down. */
+    .relationship-path-common {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1) var(--space-2);
+        margin-left: 29px;
+        padding: var(--space-2) 0 0 var(--space-3);
+        border-left: 2.4px solid var(--tree-connection);
+    }
+
+    .relationship-path-common-title {
+        display: block;
+        flex: 0 0 100%;
+        color: var(--text-tertiary);
+        font-size: 12px;
+        font-style: italic;
+    }
+
+    .relationship-common-card {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    /* Half the width each: the name and dates take the avatar's room. */
+    .relationship-path-common .tree-person-card {
+        grid-template-columns: minmax(0, 1fr);
+        height: 100%;
+    }
+
+    .relationship-path-common .tree-card-avatar-stack {
+        display: none;
+    }
+
+    .relationship-path-common .tree-card-content {
+        grid-column: 1;
     }
 
     .relationship-path-step {
@@ -224,8 +272,8 @@
         clip-path: none;
         display: flex;
         align-items: center;
-        margin-left: 43px;
-        padding: 8px 0 8px var(--space-4);
+        margin-left: 29px;
+        padding: 4px 0 4px var(--space-3);
         border-left: 2.4px solid var(--tree-connection);
         color: var(--text-secondary);
         font-size: 12px;
@@ -233,16 +281,19 @@
     }
 
     .relationship-diagram .tree-card-avatar-stack > .tree-avatar {
-        font-size: 24px;
+        font-size: 16px;
     }
 
-    /* Three name lines and the dates fit the lower card. */
     .relationship-diagram .tree-name {
-        font-size: 15px;
+        font-size: 14px;
     }
 
     .relationship-diagram :is(.tree-maiden, .tree-dates) {
-        font-size: 13px;
+        font-size: 12px;
+    }
+
+    .relationship-diagram .tree-dates {
+        margin-top: 1px;
     }
 }
 
@@ -400,7 +451,8 @@
     top: calc(100% + 6px);
     right: 0;
     z-index: 20;
-    width: min(380px, calc(100vw - 32px));
+    /* Never wider than the Relationships page inside its margins, or the modal's screen. */
+    width: min(380px, calc(100cqi - 32px));
     max-height: min(420px, 60vh);
     overflow: auto;
     padding: var(--space-2);
@@ -610,7 +662,7 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--space-1);
     overflow: auto;
     padding-bottom: var(--space-6);
     background: var(--surface-app);
@@ -621,14 +673,19 @@
 }
 
 /* Three columns: the relationship, the two people centered, the line switcher. The
-   switcher's column never shrinks below its controls; the relationship's column gives way. */
+   switcher's column never shrinks below its controls; the relationship's column gives way.
+   The header stays in place while the diagram scrolls under it. */
 .relationship-view-head {
+    position: sticky;
+    top: 0;
+    z-index: 5;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
     grid-template-areas: "label pair outcome";
     align-items: center;
     gap: var(--space-3) var(--space-6);
-    padding: var(--space-4) var(--space-6) 0;
+    padding: var(--space-4) var(--space-6) var(--space-3);
+    background: var(--surface-app);
 }
 
 .relationship-view-outcome {
@@ -646,7 +703,7 @@
 
 .relationship-view-slot {
     width: 280px;
-    min-width: 180px;
+    min-width: 0;
     flex: 0 1 auto;
 }
 
@@ -736,8 +793,10 @@
     font-weight: inherit;
 }
 
-/* The diagram fills the rest of the page, centered in it. */
+/* The diagram fills the rest of the page, centered in it, its raised cards always under
+   the header. */
 .relationship-view-result {
+    isolation: isolate;
     flex: 1;
     min-height: 0;
     display: flex;
@@ -756,18 +815,23 @@
     overflow-wrap: break-word;
 }
 
-/* Too narrow for three columns: the relationship and the line switcher share the first
-   row and the two people sit centered below them. */
-@container relationship-view (max-width: 1280px) {
+/* Too narrow for three columns: the two people take the first row, then the relationship
+   and the line switcher share the row above the diagram. Scrolling moves the people away
+   and keeps that second row. */
+@container relationship-view (max-width: 1080px) {
     .relationship-view-head {
+        --relationship-tile-height: 58px;
+        top: calc(-1 * (var(--space-2) + var(--relationship-tile-height)));
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas:
-            "label outcome"
-            "pair pair";
+            "pair pair"
+            "label outcome";
+        gap: var(--space-2) var(--space-4);
+        padding-block: var(--space-2);
     }
 
     .relationship-view-pair {
-        justify-self: center;
+        justify-content: center;
     }
 }
 
@@ -819,42 +883,98 @@
     height: 32px;
 }
 
-@media (max-width: 900px) {
+/* Phone width: the people stay side by side in small tiles, named without their roles. */
+@container relationship-view (max-width: 640px) {
+    .relationship-view-head {
+        --relationship-tile-height: 48px;
+        padding-inline: var(--space-4);
+    }
+
+    .relationship-view-result {
+        padding-inline: var(--space-4);
+    }
+
     .relationship-view-pair {
-        width: 100%;
-        flex-direction: column;
-        align-items: stretch;
+        gap: var(--space-1);
     }
 
     .relationship-view-slot {
-        width: auto;
+        flex: 1 1 0;
     }
 
-    .relationship-view-pair .relationship-swap {
-        align-self: center;
-        transform: rotate(90deg);
+    /* A person search takes a full row, so its results have room for names. There is no
+       relationship or line switcher below while someone is missing. */
+    .relationship-view-pair:has(.is-search) {
+        flex-wrap: wrap;
+    }
+
+    .relationship-view-slot.is-search {
+        flex-basis: 100%;
+    }
+
+    .relationship-person-tile {
+        height: var(--relationship-tile-height);
+        gap: var(--space-2);
+        padding: 0 2px 0 var(--space-2);
+        border-radius: var(--radius-sm);
+    }
+
+    .relationship-person-tile .relationship-identity-avatar {
+        --person-avatar-width: 30px;
+    }
+
+    .relationship-person-tile-copy small {
+        display: none;
+    }
+
+    /* A long name takes a second line before it is cut. */
+    .relationship-person-tile-copy strong {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        font-size: 13px;
+    }
+
+    .relationship-view-slot.is-search .shared-filter-combobox-input {
+        min-height: var(--relationship-tile-height);
+        gap: var(--space-2);
+        padding-inline: var(--space-2);
+        border-radius: var(--radius-sm);
+    }
+}
+
+/* The smallest phones: the diagram below shows the portraits, so the names get the room. */
+@container relationship-view (max-width: 440px) {
+    .relationship-person-tile .relationship-identity-avatar {
+        display: none;
+    }
+}
+
+@media (pointer: coarse) {
+    .relationship-view :is(.relationship-line-switch, .relationship-person-clear, .relationship-swap) {
+        width: 44px;
+        height: 44px;
+    }
+
+    .relationship-view .relationship-lines-toggle {
+        height: 44px;
+    }
+}
+
+@media (max-width: 900px) {
+    /* The window scrolls here, so the view must not be a scroll box of its own or the
+       header could not stay in place. */
+    .main:has(> .relationship-view) {
+        overflow: clip;
+    }
+
+    .relationship-view {
+        overflow: visible;
     }
 
     .relationship-modal-header {
         padding-inline-start: var(--space-4);
-    }
-}
-
-/* Phone width: the relationship, the line switcher and the people stack in one column. */
-@container relationship-view (max-width: 640px) {
-    .relationship-view-head {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas:
-            "label"
-            "outcome"
-            "pair";
-    }
-
-    .relationship-view-outcome {
-        justify-self: stretch;
-    }
-
-    .relationship-view-pair {
-        justify-self: stretch;
     }
 }

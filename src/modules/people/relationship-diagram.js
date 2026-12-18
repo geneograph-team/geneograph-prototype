@@ -142,7 +142,8 @@ function renderRelationshipDiagramCard(personId, { end = false, extra = '' } = {
 // shared parents on the left, the descent to the second person on the right, and partner and
 // step links across. Shared parents sit as a couple above a sibling bar. Each step is named
 // in a label beside its connector. The cards are an ordered list, so the line reads in
-// order; narrow containers show that list as a vertical chain.
+// order; narrow containers show that list as a vertical chain, with the shared parents between
+// the two siblings.
 function renderRelationshipDiagram(line)
 {
     const { width, height, gapX, gapY } = RELATIONSHIP_DIAGRAM_GRID;
@@ -202,22 +203,27 @@ function renderRelationshipDiagram(line)
             label(text, (start + end) / 2, centerY, 'above');
         }
     }
+    // Shared parents come just before the sibling they lead to.
+    const coupleItem = couple => `<li class="relationship-path-common">
+            <span class="relationship-path-common-title" aria-hidden="true">${escapeHtml(relationshipDiagramText('commonAncestor', { count: couple.ids.length }))}</span>
+            ${couple.ids.map((id, index) =>
+    {
+        const left = couple.ids.length > 1 ? x(couple.column + index) : x(couple.column) + (width + gapX) / 2;
+        return `<div class="relationship-common-card" style="--relationship-x:${left}px;--relationship-y:${y(couple.row)}px">
+            ${renderRelationshipDiagramCard(id, { extra: relationshipDiagramText('commonAncestor', { count: 1 }) })}
+          </div>`;
+    }).join('')}
+          </li>`;
     const last = cards.length - 1;
     const pathItems = cards.map(({ step, column, row }, index) =>
     {
         const stepText = relationshipDiagramStepLabel(step);
-        return `<li class="relationship-path-item${step.move === 'partner' || step.move === 'step' ? ' is-link' : ''}" style="--relationship-x:${x(column)}px;--relationship-y:${y(row)}px">
+        const couple = couples.find(item => item.sibling === index);
+        return `${couple ? coupleItem(couple) : ''}<li class="relationship-path-item${step.move === 'partner' || step.move === 'step' ? ' is-link' : ''}" style="--relationship-x:${x(column)}px;--relationship-y:${y(row)}px">
             ${stepText ? `<span class="relationship-path-step">${escapeHtml(stepText)}</span>` : ''}
             ${renderRelationshipDiagramCard(step.id, { end: index === 0 || index === last, extra: stepText })}
           </li>`;
     }).join('');
-    const coupleCards = couples.flatMap(couple => couple.ids.map((id, index) =>
-    {
-        const left = couple.ids.length > 1 ? x(couple.column + index) : x(couple.column) + (width + gapX) / 2;
-        return `<div class="relationship-common-card" style="--relationship-x:${left}px;--relationship-y:${y(couple.row)}px">
-            ${renderRelationshipDiagramCard(id, { extra: relationshipDiagramText('commonAncestor') })}
-          </div>`;
-    })).join('');
     const canvasWidth = columns * width + (columns - 1) * gapX;
     const canvasHeight = (top - bottom) * (height + gapY) + height;
     const zoomButton = (action, label, glyph) =>
@@ -233,7 +239,6 @@ function renderRelationshipDiagram(line)
           <div class="relationship-diagram-canvas tree-stage">
             <svg class="relationship-diagram-lines" width="${canvasWidth}" height="${canvasHeight}" aria-hidden="true" focusable="false">${paths.join('')}</svg>
             <div class="relationship-diagram-labels" aria-hidden="true">${labels.join('')}</div>
-            ${coupleCards}
             <ol class="relationship-path" aria-label="${escapeHtml(relationshipDiagramText('pathLabel'))}">${pathItems}</ol>
           </div>
         </div>
@@ -574,8 +579,7 @@ function renderPeopleRelationshipView({ focus = '' } = {})
         { from: relationshipDiagramName(relationshipDiagramPerson(fromId, projectId)), to: relationshipDiagramName(relationshipDiagramPerson(toId, projectId)) }));
     else result = renderRelationshipDiagram(lines[selected]);
     // The selected line's relationship on the left, both people in the center and the line
-    // switcher on the right. Narrow pages move the people, then the switcher, to rows of
-    // their own.
+    // switcher on the right. Narrow pages move the people to a row of their own on top.
     main.innerHTML = `<section class="relationship-view" aria-label="${escapeHtml(relationshipDiagramText('viewTitle'))}">
         <header class="relationship-view-head">
           ${lines.length ? `<p class="relationship-view-label" aria-live="polite">${escapeHtml(formatKinshipLabel(lines[selected].descriptor))}</p>` : ''}
