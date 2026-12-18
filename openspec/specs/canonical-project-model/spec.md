@@ -73,6 +73,20 @@ Edit Person SHALL show every recorded Baptism and Religion record, including one
 - **WHEN** a researcher edits a person whose Baptism records only a source, or whose cause of death is "Unknown", and changes only the name
 - **THEN** the Baptism, its evidence links and the cause of death stay as recorded
 
+### Requirement: Edit and Add Person save all or nothing
+
+Edit Person and Add Person SHALL leave every record as it was when any step of a save fails or a connection is refused, Places created for the form included. A death place SHALL be resolved, and a Place created for it, only for a deceased person. A gender change SHALL be refused when it would give a child two biological mothers or two biological fathers through a parent whose family does not record their role.
+
+#### Scenario: A save step fails
+
+- **WHEN** a step of an Edit Person save fails after names, dates or Places were written
+- **THEN** the person, their families, linked records and Places are as before, and the dialog says nothing was saved
+
+#### Scenario: Gender change conflicts with a biological parent
+
+- **WHEN** a child's biological father is edited to female while the child has a biological mother
+- **THEN** the save is refused with a message naming the child
+
 ### Requirement: Stable derived event evidence
 
 Derived events SHALL remain reproducible from authored fact/family identities, and regeneration SHALL preserve valid Source, Archive and Notes references. Removing a truly deleted target SHALL not prune unrelated valid evidence.

@@ -883,6 +883,59 @@ function applyAddPersonAdditionalFacts(person, facts = {})
         else removePersonEvent(person, 'BAPM');
     }
 }
+// A biological parent's role follows their gender unless the family records it, so a gender
+// change must not give a child two biological mothers or two biological fathers (#1039).
+function editPersonGenderParentConflict(person, gender)
+{
+    const roleFromGender = value => ({ male: 'father', female: 'mother' })[value] || '';
+    const role = roleFromGender(gender);
+    if (!role || role === roleFromGender(person.gender)) return null;
+    for (const family of partnerFamiliesForPerson(person.id))
+    {
+        if (familyPartnerRole(family, person.id, { explicitOnly: true })) continue;
+        for (const childId of unlinkFamilyChildrenIds(family))
+        {
+            if (parentChildRelationshipType(family, person.id, childId) !== 'Biological') continue;
+            for (const parentFamily of parentFamiliesForPerson(childId))
+                for (const id of [familyPartnerAId(parentFamily), familyPartnerBId(parentFamily)])
+                {
+                    if (!id || id === person.id || parentChildRelationshipType(parentFamily, id, childId) !== 'Biological') continue;
+                    if (familyPartnerRole(parentFamily, id) === role) return { child: getPerson(childId), role };
+                }
+        }
+    }
+    return null;
+}
+
+// Edit and Add Person write to several collections. If a step fails, every collection and
+// the records the form can change go back to how they were, Places created for it included.
+function peopleSaveCheckpoint(personId, projectId)
+{
+    const keys = ['people', 'families', 'places', 'placeIssues', 'media', 'archiveFiles', 'notes', 'sources', 'sourceLinks'];
+    const arrays = keys.filter(key => Array.isArray(sampleData[key])).map(key => [key, sampleData[key], sampleData[key].slice()]);
+    const member = family => [family.partnerAId, family.partnerBId, ...(family.childIds || [])].includes(personId);
+    const records = [
+        ...(sampleData.people || []).filter(person => person.id === personId),
+        ...(sampleData.families || []).filter(family => family.projectId === projectId && member(family)),
+        ...['media', 'archiveFiles', 'notes', 'sources'].flatMap(key =>
+            (sampleData[key] || []).filter(record => record.projectId === projectId))
+    ].map(record => [record, structuredClone(record)]);
+    return function restore()
+    {
+        for (const [key, original, rows] of arrays)
+        {
+            original.length = 0;
+            for (const row of rows) original.push(row);
+            sampleData[key] = original;
+        }
+        for (const [record, copy] of records)
+        {
+            for (const field of Object.keys(record)) if (!Object.hasOwn(copy, field)) delete record[field];
+            Object.assign(record, copy);
+        }
+    };
+}
+
 function saveEditPersonModalValues(personId, initialRelationships = [])
 {
     const person = getPerson(personId);
@@ -918,124 +971,147 @@ function saveEditPersonModalValues(personId, initialRelationships = [])
     }
     const deathDate = livingStatus === 'Deceased' ? collectGenealogyDateField('addPersonDeath') : null;
     if (livingStatus === 'Deceased' && !deathDate) return showAddPersonDateError(peopleText('editor.checkDeathDate'));
+    const genderConflict = editPersonGenderParentConflict(person,
+        genderValue === 'Male' ? 'male' : genderValue === 'Female' ? 'female' : 'unknown');
+    if (genderConflict)
+    {
+        showAddPersonFieldError('#addPersonGender', peopleText(genderConflict.role === 'mother'
+            ? 'editor.genderGivesTwoMothers' : 'editor.genderGivesTwoFathers',
+        { name: personDisplayName(genderConflict.child) }));
+        return;
+    }
 
     const changes = new Map();
-    const placeCount = sampleData.places.length;
-    const beforePersonSnapshot = JSON.stringify([
-        person.names,
-        person.gender,
-        person.livingStatus,
-        person.birth,
-        person.death,
-        person.attributes,
-        person.events
-    ]);
-    const birthPlaceInput = peopleReadPlaceInput('#addPersonBirthPlace', modalBackdrop);
-    const deathPlaceInput = peopleReadPlaceInput('#addPersonDeathPlace', modalBackdrop);
-    const birthPlace = resolvePlaceAssignment(birthPlaceInput, person.birth?.placeId || '');
-    const deathPlace = resolvePlaceAssignment(deathPlaceInput, person.death?.placeId || '');
-
-    const readFieldResult = selector =>
+    let beforePersonSnapshot, changedRelationships, attachmentsOrPlacesChanged, afterPersonSnapshot;
+    const restoreRecords = peopleSaveCheckpoint(person.id, person.projectId);
+    try
     {
-        const hasControl = Boolean(typeof modalBackdrop !== 'undefined' && modalBackdrop?.querySelector?.(selector));
-        if (hasControl)
+        const placeCount = sampleData.places.length;
+        beforePersonSnapshot = JSON.stringify([
+            person.names,
+            person.gender,
+            person.livingStatus,
+            person.birth,
+            person.death,
+            person.attributes,
+            person.events
+        ]);
+        const birthPlaceInput = peopleReadPlaceInput('#addPersonBirthPlace', modalBackdrop);
+        const deathPlaceInput = peopleReadPlaceInput('#addPersonDeathPlace', modalBackdrop);
+        const birthPlace = resolvePlaceAssignment(birthPlaceInput, person.birth?.placeId || '');
+        // A death place is saved, and a new Place created for it, only for a deceased person.
+        const deathPlace = livingStatus === 'Deceased'
+            ? resolvePlaceAssignment(deathPlaceInput, person.death?.placeId || '') : null;
+
+        const readFieldResult = selector =>
         {
-            return readAddPersonModalControlResult(selector);
-        }
-        return { value: readAddPersonModalValue(selector), changed: false, session: null };
-    };
-    const firstRes = readFieldResult('#addPersonFirstName');
-    const lastRes = readFieldResult('#addPersonLastName');
-    const middleRes = readFieldResult('#addPersonMiddleName');
-    const maidenRes = readFieldResult('#addPersonMaidenName');
-
-    person.names.first = firstRes.value;
-    person.names.last = lastRes.value;
-    person.names.middle = middleRes.value;
-    person.names.maiden = maidenRes.value;
-
-    if ([person.names.first, person.names.middle, person.names.last].some(Boolean)
-        && person.meta?.placeholderRole === 'father')
-        delete person.meta.placeholderRole;
-
-    clearNamedPersonPlaceholderRole(person);
-
-
-    person.gender = genderValue === 'Male'
-        ? 'male'
-        : genderValue === 'Female'
-            ? 'female'
-            : 'unknown';
-
-    person.livingStatus = normalizeLivingStatus(livingStatus);
-
-    const birthRestriction = person.birth?.importedRestriction;
-    const deathRestriction = person.death?.importedRestriction;
-    person.birth = {
-        ...birthDate,
-        placeId: birthPlace.placeId,
-        placeText: birthPlace.placeText,
-        address: birthPlace.address
-    };
-
-    if (person.livingStatus === 'Deceased')
-    {
-        person.death = {
-            ...deathDate,
-            placeId: deathPlace.placeId,
-            placeText: deathPlace.placeText,
-            address: deathPlace.address,
-            cause: person.death?.cause || ''
+            const hasControl = Boolean(typeof modalBackdrop !== 'undefined' && modalBackdrop?.querySelector?.(selector));
+            if (hasControl)
+            {
+                return readAddPersonModalControlResult(selector);
+            }
+            return { value: readAddPersonModalValue(selector), changed: false, session: null };
         };
+        const firstRes = readFieldResult('#addPersonFirstName');
+        const lastRes = readFieldResult('#addPersonLastName');
+        const middleRes = readFieldResult('#addPersonMiddleName');
+        const maidenRes = readFieldResult('#addPersonMaidenName');
+
+        person.names.first = firstRes.value;
+        person.names.last = lastRes.value;
+        person.names.middle = middleRes.value;
+        person.names.maiden = maidenRes.value;
+
+        if ([person.names.first, person.names.middle, person.names.last].some(Boolean)
+            && person.meta?.placeholderRole === 'father')
+            delete person.meta.placeholderRole;
+
+        clearNamedPersonPlaceholderRole(person);
+
+
+        person.gender = genderValue === 'Male'
+            ? 'male'
+            : genderValue === 'Female'
+                ? 'female'
+                : 'unknown';
+
+        person.livingStatus = normalizeLivingStatus(livingStatus);
+
+        const birthRestriction = person.birth?.importedRestriction;
+        const deathRestriction = person.death?.importedRestriction;
+        person.birth = {
+            ...birthDate,
+            placeId: birthPlace.placeId,
+            placeText: birthPlace.placeText,
+            address: birthPlace.address
+        };
+
+        if (person.livingStatus === 'Deceased')
+        {
+            person.death = {
+                ...deathDate,
+                placeId: deathPlace.placeId,
+                placeText: deathPlace.placeText,
+                address: deathPlace.address,
+                cause: person.death?.cause || ''
+            };
+        }
+        else
+        {
+            person.death = normalizeGenealogyDateInput(person.death);
+            if (person.livingStatus === 'Living') Object.assign(person.death, emptyGenealogyDate());
+        }
+
+        if (birthRestriction) person.birth.importedRestriction = birthRestriction;
+        if (deathRestriction) person.death.importedRestriction = deathRestriction;
+
+        applyAddPersonAdditionalFacts(person, additionalFacts);
+        commitPeopleSampleFieldAuthored([
+            firstRes,
+            lastRes,
+            middleRes,
+            maidenRes,
+            birthPlaceInput.resolved,
+            deathPlace ? deathPlaceInput.resolved : null,
+            ...(additionalFacts.authoredSessions || [])
+        ]);
+        const initialById = new Map(initialRelationships.map(values => [values.relationshipId, JSON.stringify(values)]));
+        changedRelationships = relationshipValues.relationships.filter(values =>
+            initialById.get(values.relationshipId) !== JSON.stringify(values));
+        const applySubMutations = () =>
+        {
+            savePersonRelationshipBlock(personId, {
+                ...relationshipValues,
+                relationships: changedRelationships
+            }, changes);
+            applyAddPersonAttachmentDrafts(
+                personId, changes
+            );
+        };
+        withActivitySuppression(applySubMutations);
+
+        attachmentsOrPlacesChanged = changes.size > 0 || sampleData.places.length !== placeCount;
+        afterPersonSnapshot = JSON.stringify([
+            person.names,
+            person.gender,
+            person.livingStatus,
+            person.birth,
+            person.death,
+            person.attributes,
+            person.events
+        ]);
+        if (sampleData.places.length !== placeCount) recordProjectMutation(changes, currentProjectId(), 'places');
+        updatePersonTimestamp(person);
+        recordProjectMutation(changes, person.projectId, 'people');
+        rebuildSampleEventsAndPruneSourceLinks(changes);
     }
-    else
+    catch (error)
     {
-        person.death = normalizeGenealogyDateInput(person.death);
-        if (person.livingStatus === 'Living') Object.assign(person.death, emptyGenealogyDate());
+        restoreRecords();
+        console.error(error);
+        showAddPersonDateError(peopleText('editor.changesNotSaved'));
+        return;
     }
-
-    if (birthRestriction) person.birth.importedRestriction = birthRestriction;
-    if (deathRestriction) person.death.importedRestriction = deathRestriction;
-
-    applyAddPersonAdditionalFacts(person, additionalFacts);
-    commitPeopleSampleFieldAuthored([
-        firstRes,
-        lastRes,
-        middleRes,
-        maidenRes,
-        birthPlaceInput.resolved,
-        deathPlaceInput.resolved,
-        ...(additionalFacts.authoredSessions || [])
-    ]);
-    const initialById = new Map(initialRelationships.map(values => [values.relationshipId, JSON.stringify(values)]));
-    const changedRelationships = relationshipValues.relationships.filter(values =>
-        initialById.get(values.relationshipId) !== JSON.stringify(values));
-    const applySubMutations = () =>
-    {
-        savePersonRelationshipBlock(personId, {
-            ...relationshipValues,
-            relationships: changedRelationships
-        }, changes);
-        applyAddPersonAttachmentDrafts(
-            personId, changes
-        );
-    };
-    withActivitySuppression(applySubMutations);
-
-    const attachmentsOrPlacesChanged = changes.size > 0 || sampleData.places.length !== placeCount;
-    const afterPersonSnapshot = JSON.stringify([
-        person.names,
-        person.gender,
-        person.livingStatus,
-        person.birth,
-        person.death,
-        person.attributes,
-        person.events
-    ]);
-    if (sampleData.places.length !== placeCount) recordProjectMutation(changes, currentProjectId(), 'places');
-    updatePersonTimestamp(person);
-    recordProjectMutation(changes, person.projectId, 'people');
-    rebuildSampleEventsAndPruneSourceLinks(changes);
     if ((afterPersonSnapshot !== beforePersonSnapshot || changedRelationships.length > 0 || attachmentsOrPlacesChanged))
     {
         recordProjectActivity({

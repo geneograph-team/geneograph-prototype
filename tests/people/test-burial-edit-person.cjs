@@ -26,7 +26,7 @@ const sampleData = {
 };
 
 const context = vm.createContext({
-    assert,
+    assert, structuredClone, console,
     icon: { info: '<i>', trash: '<trash>', plus: '+' },
     sampleData,
     state: { activeModule: 'People', language: 'en' },
@@ -356,6 +356,43 @@ assert.equal(undatedEvidence.events[0].id, 'buri-undated');
 collectAddPersonAdditionalFacts = () => ({ activeFactIds: [], targetEventId: '' });
 saveEditPersonModalValues(undatedEvidence.id);
 assert.equal(undatedEvidence.events.filter(e => e.gedcomTag === 'BURI').length, 0);
+
+// 8. A failed save changes nothing, and a death place is resolved only for a deceased person (#1039)
+const atomic = { id: 'person-atomic', projectId: 'p1', names: { first: 'Ann', last: 'Atomic' }, gender: 'female',
+    livingStatus: 'Living', birth: emptyGenealogyDate(), death: emptyGenealogyDate(), profile: {}, events: [], attributes: [] };
+sampleData.people.push(atomic);
+readAddPersonModalValue = selector => ({
+    '#addPersonGender': 'Female',
+    '#addPersonLivingStatus': 'Living',
+    '#addPersonFirstName': 'Changed',
+    '#addPersonLastName': 'Atomic'
+})[selector] || '';
+collectAddPersonAdditionalFacts = () => ({ activeFactIds: [], targetEventId: '' });
+let resolvedPlaces = 0;
+resolvePlaceAssignment = () =>
+{
+    resolvedPlaces += 1;
+    sampleData.places.push({ id: 'created-' + resolvedPlaces, projectId: 'p1', name: 'Created' });
+    return { placeId: 'created-' + resolvedPlaces, placeText: 'Created', address: '' };
+};
+savePersonRelationshipBlock = () => { throw new Error('Forced failure'); };
+let shownError = '';
+const showError = showAddPersonDateError;
+showAddPersonDateError = message => { shownError = message; };
+const quietConsole = console.error;
+console.error = () => {};
+const atomicBefore = JSON.stringify(sampleData);
+saveEditPersonModalValues(atomic.id);
+console.error = quietConsole;
+assert.equal(resolvedPlaces, 1, 'Only the birth place is resolved for a living person');
+assert.equal(JSON.stringify(sampleData), atomicBefore, 'The failed save left every record as it was');
+assert.equal(shownError, 'Changes were not saved. Nothing in the project changed.');
+savePersonRelationshipBlock = () => {};
+saveEditPersonModalValues(atomic.id);
+assert.equal(atomic.names.first, 'Changed');
+assert.equal(sampleData.places.filter(place => place.id.startsWith('created-')).length, 1);
+showAddPersonDateError = showError;
+resolvePlaceAssignment = () => ({ placeId: null, placeText: '', address: '' });
 
 // Sample field sessions & authored collision protection in person-form-fields
 const sessionOwner = {

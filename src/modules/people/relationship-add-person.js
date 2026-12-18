@@ -353,48 +353,63 @@ function commitAddPersonModalCreate(options = {})
 
     const projectPeopleBeforeCreate = getPeople(currentProjectId()).length;
     const placesBeforeCreate = sampleData.places.length;
-    const newPerson = createPersonFromAddPersonModal(options, additionalFacts, {
-        birth: birthDate,
-        death: deathDate
-    });
-    if (!newPerson) return null;
+    // A refused connection or a failed step leaves the project as it was (#1039).
+    const restoreRecords = peopleSaveCheckpoint(connectionIntent.anchorPersonId || '', currentProjectId());
     const changes = new Map();
-    recordProjectMutation(changes, newPerson.projectId, 'people');
+    let newPerson = null;
     let connectionResult = null;
-
-    if (connectionIntent.shouldConnect)
+    try
     {
-        connectionResult = connectPeopleByRelationship({
-            anchorPersonId: connectionIntent.anchorPersonId,
-            relativePersonId: newPerson.id,
-            relationshipType: connectionIntent.relationshipType,
-            parentFamilySelection,
-            detailType: connectionDetailType,
-            explicitParentRole: ['father', 'mother'].includes(options.relativeType) ? options.relativeType : '',
-            partnerChildrenMode:
-            addPersonPartnerChildrenMode(options),
-            changes
+        newPerson = createPersonFromAddPersonModal(options, additionalFacts, {
+            birth: birthDate,
+            death: deathDate
         });
-
-        if (connectionResult.ok)
+        if (!newPerson)
         {
-            applyPartnerDetailsToCreatedConnection(connectionResult, relationshipValues);
-        }
-        else
-        {
-            const index = sampleData.people.indexOf(newPerson);
-            if (index >= 0) sampleData.people.splice(index, 1);
-            sampleData.places.splice(placesBeforeCreate);
-            showAddPersonFieldError('#addPersonConnectionDetailType',
-                modalBackdrop.querySelector('[data-biological-parent-note]:not([hidden])')?.textContent
-                || connectionResult.message || peopleText('relationships.cannotCreateRelationship'));
+            restoreRecords();
             return null;
         }
-    }
+        recordProjectMutation(changes, newPerson.projectId, 'people');
 
-    const applyAttachments = () => applyAddPersonAttachmentDrafts(newPerson.id, changes);
-    withActivitySuppression(applyAttachments);
-    recordAddedPerson(newPerson, changes, { placesBefore: placesBeforeCreate, peopleBefore: projectPeopleBeforeCreate });
+        if (connectionIntent.shouldConnect)
+        {
+            connectionResult = connectPeopleByRelationship({
+                anchorPersonId: connectionIntent.anchorPersonId,
+                relativePersonId: newPerson.id,
+                relationshipType: connectionIntent.relationshipType,
+                parentFamilySelection,
+                detailType: connectionDetailType,
+                explicitParentRole: ['father', 'mother'].includes(options.relativeType) ? options.relativeType : '',
+                partnerChildrenMode:
+                addPersonPartnerChildrenMode(options),
+                changes
+            });
+
+            if (connectionResult.ok)
+            {
+                applyPartnerDetailsToCreatedConnection(connectionResult, relationshipValues);
+            }
+            else
+            {
+                restoreRecords();
+                showAddPersonFieldError('#addPersonConnectionDetailType',
+                    modalBackdrop.querySelector('[data-biological-parent-note]:not([hidden])')?.textContent
+                    || connectionResult.message || peopleText('relationships.cannotCreateRelationship'));
+                return null;
+            }
+        }
+
+        const applyAttachments = () => applyAddPersonAttachmentDrafts(newPerson.id, changes);
+        withActivitySuppression(applyAttachments);
+        recordAddedPerson(newPerson, changes, { placesBefore: placesBeforeCreate, peopleBefore: projectPeopleBeforeCreate });
+    }
+    catch (error)
+    {
+        restoreRecords();
+        console.error(error);
+        showAddPersonDateError(peopleText('editor.personNotAdded'));
+        return null;
+    }
     clearPeopleSelection();
 
     const selectedAfterCreateId = newPerson.id;

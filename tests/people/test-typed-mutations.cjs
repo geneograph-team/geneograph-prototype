@@ -14,7 +14,7 @@ const sampleData = {
 };
 let edited = 0;
 const context = vm.createContext({
-    assert, icon: {}, sampleData, state: { activeModule: 'People', language: 'en' },
+    assert, structuredClone, icon: {}, sampleData, state: { activeModule: 'People', language: 'en' },
     document: { documentElement: { lang: 'en' } },
     currentProjectId: () => 'a',
     validProjectById: id => sampleData.projects.find(project => project.id === id),
