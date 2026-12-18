@@ -98,6 +98,12 @@ function albumsPhotoMatchesDateFilter(photo, range)
 
 function filteredAlbumPhotosWithDiagnosticsBody()
 {
+    const photos = matchingAlbumPhotos(state.albumsFilters);
+    return sortAlbumPhotos(photos);
+}
+
+function matchingAlbumPhotos(criteria)
+{
     let photos =
         getProjectPhotos(
             currentProjectId()
@@ -156,7 +162,7 @@ function filteredAlbumPhotosWithDiagnosticsBody()
         photos = photos.filter(photo => photoMatchesSearch(photo, query, tokens, prepare));
     }
 
-    const filters = albumsFiltersWithDefaults(state.albumsFilters);
+    const filters = albumsFiltersWithDefaults(criteria);
     if (filters.sourceId)
     {
         const linkedPhotoIds = new Set(
@@ -186,6 +192,11 @@ function filteredAlbumPhotosWithDiagnosticsBody()
         photos = photos.filter(photo => photo.favorite);
     if (filters.date.mode)
         photos = photos.filter(photo => albumsPhotoMatchesDateFilter(photo, filters.date));
+    return photos;
+}
+
+function sortAlbumPhotos(photos)
+{
     return appSortRecords(photos, {
         field:
           state.albumsSort,

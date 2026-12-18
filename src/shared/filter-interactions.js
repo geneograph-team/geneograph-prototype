@@ -547,7 +547,8 @@ function bindSharedFilterFields(
                 ? selectedValues().filter(item => item !== value)
                 : definition.defaultValue ?? '';
             renderSelected();
-            renderOptions();
+            if (compact && !query && !selectedValues().length) close();
+            else renderOptions();
             notifyChange();
         };
 
@@ -787,6 +788,12 @@ function bindSharedFilterFields(
         };
 
         const hasChoices = () => definition.getPinnedOptions || (compact && selectedValues().length);
+        const renderLabel = label =>
+        {
+            if (!/place/i.test(definition.key)) return escapeHtml(label);
+            const [name, ...region] = String(label).split(', ');
+            return escapeHtml(name) + (region.length ? '<small>' + escapeHtml(region.join(', ')) + '</small>' : '');
+        };
         const initialChoices = () =>
         {
             const pinned = sharedFilterPinnedOptions(definition);
@@ -929,7 +936,7 @@ function bindSharedFilterFields(
                           "
                           ${definition.renderOptionIdentity && index >= identityRows ? 'data-shared-filter-plain' : ''}
                           ${sharedFilterOptionIsLocalizable(definition, option) ? '' : 'data-user-content'}>
-                          ${definition.renderOptionIdentity && index < identityRows ? definition.renderOptionIdentity(option) : escapeHtml(
+                          ${definition.renderOptionIdentity && index < identityRows ? definition.renderOptionIdentity(option) : renderLabel(
                                 sharedFilterOptionDisplayLabel(
                                     definition,
                                     option,
@@ -1029,6 +1036,7 @@ function bindSharedFilterFields(
 
         const close = () =>
         {
+            if (compact) query = input.value = '';
             listbox.hidden = true;
 
             combobox.classList.remove(
@@ -1081,15 +1089,19 @@ function bindSharedFilterFields(
                     close();
                 }
 
-                query = '';
-                input.value = '';
-
+                if (!compact)
+                {
+                    query = '';
+                    input.value = '';
+                }
                 renderSelected();
-                if (compact && !hasChoices()) close();
+                if (compact && !query && !hasChoices()) close();
                 else renderOptions();
                 notifyChange();
 
-                input.focus();
+                if (definition.renderSelectedIdentity && container.closest('.shared-filter-modal, .people-saved-view-modal'))
+                    selectedRoot.querySelector('button')?.focus({ preventScroll: true });
+                else input.focus({ preventScroll: true });
             };
 
         const binding = {
@@ -1101,6 +1113,8 @@ function bindSharedFilterFields(
 
             sync()
             {
+                close();
+                query = input.value = '';
                 renderSelected();
                 renderOptions();
             }
@@ -1171,7 +1185,7 @@ function bindSharedFilterFields(
             event =>
             {
                 // Backspace in an empty search removes the last chip.
-                if (inlineChips && event.key === 'Backspace' && !input.value && selectedValues().length)
+                if (inlineChips && !compact && event.key === 'Backspace' && !input.value && selectedValues().length)
                 {
                     event.preventDefault();
                     removeValue(selectedValues().at(-1));
@@ -1607,7 +1621,7 @@ function openSharedFilterModal({
           <button class="button secondary" type="button" data-shared-filter-modal-reset>${escapeHtml(sharedFilterText('resetFilters'))}</button>
           <button type="button" class="button ghost" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
           <button class="button primary" type="button" data-shared-filter-modal-apply>
-            <span aria-live="polite" data-shared-filter-modal-apply-label>${escapeHtml(applyLabel(values))}</span>
+            <span aria-live="polite" data-shared-filter-modal-apply-label></span>
           </button>
         </div>
       </div>`);

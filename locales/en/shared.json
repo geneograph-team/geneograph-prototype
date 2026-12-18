@@ -489,6 +489,7 @@
     "optionsAvailable_other": "{{count}} options available",
     "removeValue": "Remove {{label}}",
     "resetFilters": "Reset filters",
+    "showMatches": "Show results ({{count}})",
     "applyFilters": "Apply filters",
     "anyDate": "Any date",
     "knownDate": "Known date",

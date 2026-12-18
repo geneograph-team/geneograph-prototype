@@ -22,6 +22,7 @@ function element()
         addEventListener(name, handler) { events[name] = handler; },
         setAttribute(key, value) { this.attrs[key] = value; },
         removeAttribute(key) { delete this.attrs[key]; },
+        insertAdjacentHTML(where, html) { this.innerHTML += html; },
         querySelector() { return null; },
         querySelectorAll() { return []; },
         getBoundingClientRect() { return { top: 100, bottom: 142, width: 280, left: 50 }; },
@@ -139,3 +140,22 @@ assert.ok(dropdown.listbox.innerHTML.includes('No matching options.'));
 dropdown.toggle.events.click();
 assert.equal(dropdown.listbox.hidden, true);
 console.log('Tree settings search-only mode and ordinary dropdown behavior passed.');
+
+const multi = setup(true, false, { multiple: true });
+multi.input.events.click();
+assert.equal(multi.listbox.hidden, true);
+type(multi, 'a');
+key(multi, 'Enter');
+assert.equal(multi.input.value, 'a');
+assert.ok(multi.listbox.innerHTML.includes('Luna'));
+key(multi, 'ArrowDown');
+key(multi, 'Enter');
+assert.deepEqual(multi.binding.getValues().person, ['a', 'luna']);
+key(multi, 'Escape');
+assert.equal(multi.input.value, '');
+multi.input.events.click();
+assert.ok(multi.listbox.innerHTML.includes('Alice'));
+assert.ok(!multi.listbox.innerHTML.includes('Bob'));
+multi.binding.reset();
+assert.equal(multi.listbox.hidden, true);
+assert.deepEqual(multi.binding.getValues().person, []);

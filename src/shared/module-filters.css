@@ -2,7 +2,7 @@
 
 /* The Filters modal (#740): the shared fields in a scrolling body, Reset and Apply in the footer. */
 .shared-filter-modal {
-    width: min(720px, calc(100vw - 32px));
+    width: min(738px, calc(100vw - 32px));
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -1108,7 +1108,7 @@
 }
 
 :is(.shared-filter-modal, .people-saved-view-modal) .shared-filter-fields {
-    gap: var(--space-3) var(--space-4);
+    gap: 15px 20px;
 }
 
 :is(.shared-filter-modal, .people-saved-view-modal) .shared-filter-combobox-input input {
@@ -1170,17 +1170,15 @@ details.people-saved-view-filters .people-saved-view-section-header {
     flex: 0 0 0;
 }
 
-.shared-filter-combobox.is-compact:has(input:focus) .shared-filter-selected:not([hidden]) {
+.shared-filter-combobox.is-compact.is-open .shared-filter-selected:not([hidden]) {
     display: none;
 }
 
-.shared-filter-combobox.is-compact .shared-filter-selected:not([hidden]) + input:focus {
+.shared-filter-combobox.is-compact.is-open .shared-filter-selected:not([hidden]) + input {
     flex: 1;
 }
 
-.shared-filter-option:not(.has-identity) .shared-filter-option-label,
-.people-filter-modal .shared-filter-person strong,
-.people-saved-view-modal .shared-filter-person strong {
+.shared-filter-option:not(.has-identity) .shared-filter-option-label {
     white-space: normal;
     overflow-wrap: anywhere;
 }
@@ -1213,4 +1211,94 @@ details.people-saved-view-filters .people-saved-view-section-header {
     .shared-filter-modal .modal-footer .button {
         padding-inline: var(--space-2);
     }
+}
+
+/* Keep the picker and its selected record in the same grid cell. */
+:is(.shared-filter-modal, .people-saved-view-modal) {
+    --control-height: 39px;
+}
+
+.shared-filter-modal .modal-header { padding: 17px 24px; }
+.shared-filter-modal .modal-body { padding: 21px 24px; }
+.shared-filter-modal .modal-footer { padding: 14px 24px; }
+.shared-filter-modal .modal-header h2 { font-size: 20px; font-weight: 600; }
+.shared-filter-modal .button { font-weight: 600; min-height: 39px; }
+
+.filter-divider {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 5px 0;
+    border: 0;
+    border-top: 1px solid var(--border-default);
+}
+
+:is(.shared-filter-modal, .people-saved-view-modal) .shared-filter-fields {
+    & label, & .shared-filter-field-label, & .shared-filter-year-range > span {
+        font-weight: 500;
+        font-size: 13px;
+    }
+
+    & .shared-filter-combobox-input, & .common-select, & .shared-filter-year-input {
+        height: var(--control-height);
+        min-height: var(--control-height);
+        border-color: var(--control-field-border);
+        border-radius: 7px;
+        font-weight: 400;
+        font-size: 14px;
+    }
+
+    & .shared-filter-combobox-input {
+        padding-block: 0;
+        flex-wrap: nowrap;
+    }
+
+    & .shared-filter-combobox-input:focus-within, & .common-select:focus, & .shared-filter-year-input:focus {
+        border-color: var(--control-field-focus-color);
+    }
+
+    & .shared-filter-combobox-input input::placeholder { font-weight: 400; }
+
+    & .shared-filter-boolean-title { display: none; }
+    & .shared-filter-boolean-field { align-content: end; }
+    & .shared-filter-boolean-control { min-height: var(--control-height); }
+
+    & .has-identity .shared-filter-selected:not([hidden]) {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+    & .has-identity .shared-filter-selected:not([hidden]) + .shared-filter-combobox-input {
+        display: none;
+    }
+    & .shared-filter-person { width: 100%; }
+    & .shared-filter-person small {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+    }
+    & .shared-filter-selected .shared-filter-person small { display: none; }
+    & .shared-filter-selected .shared-filter-person-avatar { grid-row: 1; }
+    & .is-compact .shared-filter-token-label { font-size: 14px; font-weight: 400; }
+    & .is-compact .shared-filter-selected > strong,
+    & .shared-filter-combobox-input:has(.shared-filter-selected:not([hidden])) > svg {
+        color: var(--brand-green-300);
+    }
+    & .is-compact .shared-filter-option-check {
+        border: 1px solid var(--border-strong);
+        border-radius: 4px;
+    }
+    & .is-compact [aria-selected=true] .shared-filter-option-check {
+        background: var(--brand-green-300);
+        color: var(--surface-input);
+    }
+    & .shared-filter-option-label > small {
+        display: block;
+        margin-top: 2px;
+        font-weight: 400;
+        color: var(--text-secondary);
+    }
+}
+
+@media (max-width: 600px) {
+    .shared-filter-modal :is(.modal-header, .modal-body, .modal-footer) { padding: 14px; }
+    .shared-filter-modal .shared-filter-fields { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }

@@ -2426,6 +2426,10 @@ function openArchiveFilterModal(anchor)
             : archiveFileFiltersWithDefaults(),
         prefix: sourcesView ? 'archive-source-filter' : 'archive-file-filter',
         className: 'archive-filter-modal',
+        applyLabel: filters => sharedFilterText('showMatches', {
+            count: sourcesView ? matchingArchiveSources(filters).length
+                : archiveFilesForFilters(filters, state.archiveSelectedFolderId).length
+        }),
         anchor,
         onApply: nextValues =>
         {

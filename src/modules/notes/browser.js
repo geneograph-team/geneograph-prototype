@@ -877,6 +877,7 @@ function openNotesFilterModal(anchor)
         values: notesFiltersWithDefaults(),
         prefix: 'notes-modal-filter',
         className: 'notes-filter-modal',
+        applyLabel: criteria => sharedFilterText('showMatches', { count: matchingNotes(criteria).length }),
         anchor,
         onApply: filters =>
         {

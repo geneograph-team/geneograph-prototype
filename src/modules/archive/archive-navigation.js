@@ -221,8 +221,6 @@ const archiveFileFilterSchema =
                 archiveFilterOption('archive', 'archiveFiles')
             ])
         }, 'fileType', { section: 'sectionFile' }),
-        archiveFilterField({ key: 'favouriteOnly', control: 'boolean', defaultValue: false },
-            'favourites', { checkboxLabel: 'favouritesOnly', section: 'sectionFile' }),
         archiveFilterField({
             key: 'connections', control: 'select', defaultValue: 'all',
             options: Object.freeze([
@@ -246,7 +244,9 @@ const archiveFileFilterSchema =
         archiveFilterField({
             key: 'documentYears', control: 'year-range', knownModes: true,
             defaultValue: Object.freeze({ mode: '', from: '', to: '' })
-        }, 'documentDate', { section: 'sectionDate' })
+        }, 'documentDate', { section: 'sectionDate' }),
+        archiveFilterField({ key: 'favouriteOnly', control: 'boolean', defaultValue: false },
+            'favourites', { checkboxLabel: 'favouritesOnly', section: 'sectionFile' })
     ]);
 
 const archiveSourceFilterSchema =

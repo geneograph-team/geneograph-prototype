@@ -47,6 +47,7 @@ function openAlbumsFilterModal(anchor)
         values: albumsFiltersWithDefaults(),
         prefix: 'albums-modal-filter',
         className: 'albums-filter-modal',
+        applyLabel: criteria => sharedFilterText('showMatches', { count: matchingAlbumPhotos(criteria).length }),
         anchor,
         onApply: filters =>
         {

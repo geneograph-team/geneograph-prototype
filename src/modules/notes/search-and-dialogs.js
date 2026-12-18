@@ -118,7 +118,7 @@ function filteredNotes()
     return result;
 }
 
-function filteredNotesWithDiagnosticsBody()
+function matchingNotes(filters)
 {
     const projectId =
         currentProjectId();
@@ -200,7 +200,6 @@ function filteredNotesWithDiagnosticsBody()
             );
     }
 
-    const filters = notesFiltersWithDefaults();
     list = list.filter(note => noteMatchesNotesFilters(note, filters, projectId));
 
     const query =
@@ -217,8 +216,13 @@ function filteredNotesWithDiagnosticsBody()
         list = list.filter(note => noteSearchText(note, projection).includes(query)
             || projection.resources(note, 'person').some(({ person }) => personSearchMatches(tokens, person)));
     }
-    list =
-        appSortRecords([...list, ...filteredNotesBiographies(projectId, filters, context, query)], {
+    return [...list, ...filteredNotesBiographies(projectId, filters, context, query)];
+}
+
+function filteredNotesWithDiagnosticsBody()
+{
+    const list =
+        appSortRecords(matchingNotes(notesFiltersWithDefaults()), {
             field:
             state.notesSort,
 

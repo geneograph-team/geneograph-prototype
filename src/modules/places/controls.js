@@ -168,6 +168,7 @@ function openPlacesFilterModal(anchor)
         values: placeFilterFieldValues(),
         prefix: 'places-modal-filter',
         className: 'places-filter-modal',
+        applyLabel: criteria => sharedFilterText('showMatches', { count: matchingPlaces(placeFiltersFromFieldValues(criteria)).length }),
         anchor,
         onApply: values =>
         {

@@ -556,8 +556,11 @@ function archiveMatchingFiles()
 
 function archiveMatchingFilesWithDiagnosticsBody()
 {
-    const filters =
-        archiveEffectiveFileFilters();
+    return archiveSortFilteredFiles(archiveFilesForFilters(archiveEffectiveFileFilters(), state.archiveFilterScopeFolderId));
+}
+
+function archiveFilesForFilters(filters, folderId)
+{
 
     const query =
         String(
@@ -578,17 +581,8 @@ function archiveMatchingFilesWithDiagnosticsBody()
         )
     )
     {
-        return archiveSortFilteredFiles(
-            archiveProjectFiles()
-                .filter(file =>
-                    archiveFileFolderId(
-                        file
-                    ) ===
-              archiveNormalizeFolderId(
-                  state.archiveSelectedFolderId
-              )
-                )
-        );
+        return archiveProjectFiles().filter(file =>
+            archiveFileFolderId(file) === archiveNormalizeFolderId(state.archiveSelectedFolderId));
     }
 
     let files =
@@ -598,7 +592,7 @@ function archiveMatchingFilesWithDiagnosticsBody()
     {
         const scopeRoot =
             archiveNormalizeFolderId(
-                state.archiveFilterScopeFolderId
+                folderId
             );
 
         const scopeIds =
@@ -617,16 +611,7 @@ function archiveMatchingFilesWithDiagnosticsBody()
     }
 
     const personTokens = personSearchTokens(query);
-    return archiveSortFilteredFiles(
-        files.filter(file =>
-            archiveFileMatchesFilters(
-                file,
-                filters,
-                query,
-                personTokens
-            )
-        )
-    );
+    return files.filter(file => archiveFileMatchesFilters(file, filters, query, personTokens));
 }
 
 function archiveFolderMatchProjection(
@@ -863,7 +848,7 @@ function archiveFilteredSources()
     return result;
 }
 
-function archiveFilteredSourcesWithDiagnosticsBody()
+function matchingArchiveSources({ sourceCategory, sourceConnections, sourceFavouriteOnly })
 {
     const query =
         String(
@@ -900,20 +885,20 @@ function archiveFilteredSourcesWithDiagnosticsBody()
     }
 
     if (
-        state.archiveSourceCategoryFilter
-        && state.archiveSourceCategoryFilter
+        sourceCategory
+        && sourceCategory
           !== 'all'
     )
     {
         sources =
             sources.filter(source =>
-                state.archiveSourceCategoryFilter === 'uncategorized'
+                sourceCategory === 'uncategorized'
                     ? !SOURCE_CATEGORY_BY_VALUE.has(source.category)
-                    : source.category === state.archiveSourceCategoryFilter
+                    : source.category === sourceCategory
             );
     }
     if (
-        state.archiveSourceConnectionFilter
+        sourceConnections
           === 'linked'
     )
     {
@@ -926,7 +911,7 @@ function archiveFilteredSourcesWithDiagnosticsBody()
     }
 
     if (
-        state.archiveSourceConnectionFilter
+        sourceConnections
           === 'unlinked'
     )
     {
@@ -938,7 +923,7 @@ function archiveFilteredSourcesWithDiagnosticsBody()
             );
     }
     if (
-        state.archiveSourceFavouriteOnly
+        sourceFavouriteOnly
     )
     {
         sources =
@@ -961,6 +946,16 @@ function archiveFilteredSourcesWithDiagnosticsBody()
             }));
     }
 
+    return sources;
+}
+
+function archiveFilteredSourcesWithDiagnosticsBody()
+{
+    const sources = matchingArchiveSources({
+        sourceCategory: state.archiveSourceCategoryFilter,
+        sourceConnections: state.archiveSourceConnectionFilter,
+        sourceFavouriteOnly: state.archiveSourceFavouriteOnly
+    });
     return appSortRecords(
         sources,
         {

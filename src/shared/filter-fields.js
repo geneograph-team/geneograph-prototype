@@ -583,7 +583,7 @@ function renderSharedFilterFields({
     const fields =
         schema.map((definition, index) => (index === split
             ? `<details class="filter-more" ${expanded ? 'open' : ''}><summary>${escapeHtml(sharedFilterText(definition.disclosure))}</summary><div class="shared-filter-fields">`
-            : sectionHeading(definition)) + (() =>
+            : definition.key === 'birthYear' ? '<hr class="filter-divider">' : sectionHeading(definition)) + (() =>
         {
             const fieldId =
                 `${prefix}-${
@@ -641,7 +641,7 @@ function renderSharedFilterFields({
                       ${definition.searchOnly ? 'is-search-only' : ''}
                     ">
 
-                    ${icon.search}
+                    ${/place/i.test(definition.key) ? icon.mapPin : icon.search}
                     ${identity ? '' : selectedMarkup}
 
                     <input

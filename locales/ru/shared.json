@@ -531,6 +531,7 @@
     "optionsAvailable_few": "{{count}} варианта",
     "optionsAvailable_many": "{{count}} вариантов",
     "resetFilters": "Сбросить фильтры",
+    "showMatches": "Показать ({{count}})",
     "applyFilters": "Применить фильтры",
     "anyDate": "Любая дата",
     "knownDate": "Дата известна",

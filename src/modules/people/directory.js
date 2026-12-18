@@ -252,21 +252,9 @@ const peopleFilterSchema =
         peopleYearFilterField('deathYear', 'filters.deathYear', 'death'),
         peopleEventPlaceFilterField('deathPlaceIds', 'death', 'common.deathPlace', 'filters.searchDeathPlaces'),
         Object.freeze({
-            get section() { return peopleText('filters.sections.records'); },
-            key: 'sourceLinks',
-            disclosure: 'moreCriteria',
-            get label() { return peopleText('common.sources'); },
-            control: 'select',
-            defaultValue: 'all',
-            options: Object.freeze([
-                peopleFilterOption('all', 'filters.anySourceStatus'),
-                peopleFilterOption('linked', 'filters.withSources'),
-                peopleFilterOption('unlinked', 'filters.withoutSources')
-            ])
-        }),
-        Object.freeze({
             get section() { return peopleText('filters.sections.relatives'); },
             key: 'relativesOf',
+            disclosure: 'moreCriteria',
             get label() { return peopleText('filters.relativesOf'); },
             control: 'combobox',
             defaultValue: '',
@@ -291,6 +279,18 @@ const peopleFilterSchema =
                     : sharedFilterPersonIdentity(person, label, person && person.id !== peopleReferenceId()
                         ? peopleRelationshipDetail(person.id) : '');
             }
+        }),
+        Object.freeze({
+            get section() { return peopleText('filters.sections.records'); },
+            key: 'sourceLinks',
+            get label() { return peopleText('common.sources'); },
+            control: 'select',
+            defaultValue: 'all',
+            options: Object.freeze([
+                peopleFilterOption('all', 'filters.anySourceStatus'),
+                peopleFilterOption('linked', 'filters.withSources'),
+                peopleFilterOption('unlinked', 'filters.withoutSources')
+            ])
         }),
         // Relation and Generations wait for a person; at least one relation stays on.
         Object.freeze({

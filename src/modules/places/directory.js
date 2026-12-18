@@ -765,13 +765,10 @@ function filteredPlaces()
     return result;
 }
 
-function filteredPlacesWithDiagnosticsBody()
+function matchingPlaces(filters)
 {
     let list =
         projectPlaces();
-
-    const filters =
-        placeFiltersWithDefaults();
 
     const query =
         String(
@@ -795,7 +792,12 @@ function filteredPlacesWithDiagnosticsBody()
 
     const context = list.length && (filters.personId || filters.surname || filters.eventType || filters.yearFrom || filters.yearTo)
         ? createPlaceFilterContext() : null;
-    list = list.filter(place => placeMatchesFilters(place, filters, context));
+    return list.filter(place => placeMatchesFilters(place, filters, context));
+}
+
+function filteredPlacesWithDiagnosticsBody()
+{
+    const list = matchingPlaces(placeFiltersWithDefaults());
 
     return appSortRecords(list, {
         field:
