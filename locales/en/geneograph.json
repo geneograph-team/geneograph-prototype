@@ -1172,7 +1172,8 @@
       "imageRefInvalid": "A canvas image reference is invalid.",
       "connectionInvalid": "A canvas connection is invalid.",
       "viewportInvalid": "The canvas viewport is invalid.",
-      "openProjectFirst": "Open a project before importing a canvas."
+      "openProjectFirst": "Open a project before importing a canvas.",
+      "invalidFile": "The canvas file has data this project cannot use."
     }
   },
   "export": {

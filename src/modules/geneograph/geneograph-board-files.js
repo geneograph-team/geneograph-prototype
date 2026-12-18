@@ -94,6 +94,30 @@ async function geneoBoardEmbeddedSource(src)
     }
 }
 
+// Board vital and family event dates can name a project Place. A file also carries the
+// place's name as text, and an import keeps the link only to a Place of the target project.
+function geneoBoardFileDatePlaces(diagram)
+{
+    const dates = [];
+    for (const person of diagram.people || [])
+        for (const vital of ['birth', 'death']) dates.push(person?.[vital]);
+    for (const family of diagram.families || [])
+        for (const event of family?.events || []) dates.push(event, event?.date);
+    return dates.filter(date => date && typeof date === 'object' && typeof date.placeId === 'string' && date.placeId);
+}
+
+// The board as the project's own validation would see it once imported.
+function geneoBoardFileContractErrors(board, projectId)
+{
+    const project = validProjectById(projectId);
+    const records = { boards: [board] };
+    for (const key of ['people', 'families', 'places', 'media', 'archiveFiles', 'notes'])
+        records[key] = (sampleData[key] || []).filter(record => record.projectId === projectId);
+    const owner = 'boards/' + board.id;
+    return validateProjectDraft(project, records)
+        .filter(error => error === owner || error.startsWith(owner + '.') || error.startsWith(owner + '/') || error.startsWith(owner + ' '));
+}
+
 async function buildGeneographBoardFile(board = selectedGeneographBoard())
 {
     if (!board) throw geneoBoardFileError('openBoardFirst');
@@ -157,6 +181,11 @@ async function buildGeneographBoardFile(board = selectedGeneographBoard())
     };
     // A .ggboard file carries a linked note as a board-only sticky (#756).
     for (const node of diagram.nodes) geneoUnlinkStickyNote(node, board);
+    for (const date of geneoBoardFileDatePlaces(diagram))
+    {
+        const place = getPlace(date.placeId);
+        if (place?.projectId === board.projectId && !String(date.placeText || '').trim()) date.placeText = place.name;
+    }
     // The linked place's name lets an import recognise the place again.
     for (const node of diagram.nodes)
     {
@@ -382,6 +411,8 @@ function importGeneographBoardPayload(payload, projectId = currentProjectId())
     }
     for (const node of diagram.nodes)
         if (node.type === 'place') node.placeRef = geneoBoardFilePlaceRef(node.placeRef, projectId);
+    for (const date of geneoBoardFileDatePlaces(diagram))
+        if (getPlace(date.placeId)?.projectId !== projectId) date.placeId = null;
     const now = new Date().toISOString();
     const board = normalizeGeneographBoardRecord({
         id: createRuntimeId('board'), projectId,
@@ -391,7 +422,9 @@ function importGeneographBoardPayload(payload, projectId = currentProjectId())
         thumb: 'theory', diagram
     });
     geneoApplyThemeDefaultsToDiagram(board.diagram);
-    // Commit only after normalization has succeeded.
+    // A file the project's own validation would refuse is not imported.
+    if (geneoBoardFileContractErrors(board, projectId).length) throw geneoBoardFileError('invalidFile');
+    // Commit only after normalization and validation have succeeded.
     sampleData.boards.unshift(board);
     if (typeof recordProjectActivity === 'function')
     {

@@ -396,6 +396,11 @@ A place card SHALL keep its own name, alternative names, point and approximate r
 - **WHEN** a canvas is exported as `.ggboard` and imported
 - **THEN** each place card keeps its details, and its link only where the project place still has the same short name
 - **AND** a file saved without card details takes them from the linked place, or keeps the saved name on a canvas-only card
+- **AND** a birth, death or family event place is saved with its name as text, and an import keeps its link only to a Place of the open project
+
+#### Scenario: Board file the project cannot use
+- **WHEN** an imported `.ggboard` file would fail the project's own validation, such as an unsupported parentage type or a parent cycle
+- **THEN** nothing is imported and the file error is shown
 
 ### Requirement: One status row for linked people, places and notes
 

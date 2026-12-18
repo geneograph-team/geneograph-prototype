@@ -1048,6 +1048,38 @@ for (const collection of ['assets', 'people', 'families', 'nodes', 'connections'
     item.id = 'x"><img src=x onerror=alert(1)>';
     assert.throws(() => context.importGeneographBoardPayload(markupIdFile, project.id), /invalid identifiers/, collection);
 }
+// A board file is checked against the project's own contract before it is stored (#1037).
+const beforeContractImports = JSON.stringify(sample);
+const bogusParentageFile = structuredClone(currentBoardFile);
+const parentageFamily = bogusParentageFile.board.diagram.families.find(family => family.children.length);
+parentageFamily.children[0].parentageType = 'bogus';
+assert.throws(() => context.importGeneographBoardPayload(bogusParentageFile, project.id), /data this project cannot use/);
+const cyclicBoardFile = structuredClone(currentBoardFile);
+const [fileParent, fileChild] = cyclicBoardFile.board.diagram.people;
+cyclicBoardFile.board.diagram.families.push(
+    { id: 'file-cycle-a', partnerIds: [fileParent.id], children: [{ personId: fileChild.id, parentageType: 'biological' }], events: [], relationshipType: 'Single parent', relationshipStatus: 'active' },
+    { id: 'file-cycle-b', partnerIds: [fileChild.id], children: [{ personId: fileParent.id, parentageType: 'biological' }], events: [], relationshipType: 'Single parent', relationshipStatus: 'active' });
+assert.throws(() => context.importGeneographBoardPayload(cyclicBoardFile, project.id));
+assert.equal(JSON.stringify(sample), beforeContractImports);
+// A place from another project is dropped and its name kept as text.
+const foreignPlaceFile = structuredClone(currentBoardFile);
+const foreignPlaceFamily = foreignPlaceFile.board.diagram.families.find(family => family.partnerIds.length === 2);
+foreignPlaceFamily.events.push({ id: 'file-foreign-marriage', gedcomTag: 'MARR', eventType: 'Marriage',
+    date: { dateType: 'Exact date', state: 'empty' }, placeId: 'other-project-place', placeText: 'Elsewhere' });
+const foreignVital = foreignPlaceFile.board.diagram.people[0].birth;
+foreignVital.placeId = 'other-project-place';
+foreignVital.placeText = 'Far town';
+const foreignImport = context.importGeneographBoardPayload(foreignPlaceFile, project.id);
+const importedMarriage = foreignImport.diagram.families.find(family => family.id === foreignPlaceFamily.id)
+    .events.find(event => event.id === 'file-foreign-marriage');
+assert.deepEqual([importedMarriage.placeId, importedMarriage.placeText], [null, 'Elsewhere']);
+assert.deepEqual([foreignImport.diagram.people[0].birth.placeId, foreignImport.diagram.people[0].birth.placeText], [null, 'Far town']);
+assert.deepEqual(Array.from(context.validateProjectDraft(project,
+    Object.fromEntries(collections.map(key => [key, sample[key] || []])))), []);
+sample.boards.shift();
+delete context.state.geneoBoardViewports[foreignImport.id];
+openedBoardId = undefined;
+boardImportEditCount = 0;
 assert.equal(sample.boards[0], seededBoard);
 const importedBoard = context.importGeneographBoardPayload(currentBoardFile, project.id);
 const currentBoardDiagram = importedBoard.diagram;
