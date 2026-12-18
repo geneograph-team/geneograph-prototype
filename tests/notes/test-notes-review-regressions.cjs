@@ -44,7 +44,7 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => '&#' +
 const rpRecordPickerLabel = (kind, record) => record.title || record.name || '';
 const normalizeCentralNoteIdArray = ids => [...new Set(ids || [])];
 const markPrototypeSessionEdited = (id, domains) => { commits++; invalidateProjectReadModel(id, domains); };
-const localizedNoteBodyText = value => value;
+localizedNoteBodyText = value => value;
 const CSS = { escape: value => value };
 const metadata = { textContent: 'Updated 2000', title: 'Updated 2000' };
 const excerpt = {};

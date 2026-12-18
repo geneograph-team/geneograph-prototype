@@ -169,20 +169,20 @@ assert.equal(revision(), 7);
 
 let invalidForm = true;
 let rendered = 0;
-const readAddPersonModalValue = selector => ({
+readAddPersonModalValue = selector => ({
     '#addPersonGender': 'Male', '#addPersonLivingStatus': 'Living', '#addPersonFirstName': 'Saved'
 })[selector] || '';
-const collectAddPersonAdditionalFacts = () => ({ invalid: invalidForm });
+collectAddPersonAdditionalFacts = () => ({ invalid: invalidForm });
 const collectAddPersonRelationshipBlock = () => ({ relationships: [] });
 const collectGenealogyDateField = () => emptyGenealogyDate();
 const peopleReadPlaceInput = () => ({ text: place.name, selectedPlaceId: place.id, resolved: { changed: false } });
-const resolvePlaceAssignment = () => ({ placeId: place.id, placeText: place.name, address: '' });
+resolvePlaceAssignment = () => ({ placeId: place.id, placeText: place.name, address: '' });
 const modalBackdrop = { querySelector: () => null };
 const commitPeopleSampleFieldAuthored = () => {};
 function withActivitySuppression(apply) { apply(); }
 function recordProjectActivity() {}
 function notifyProjectInsightsDirty() {}
-const clearNamedPersonPlaceholderRole = () => {};
+clearNamedPersonPlaceholderRole = () => {};
 const normalizeLivingStatus = value => value;
 applyAddPersonAdditionalFacts = () => {};
 const savePersonRelationshipBlock = () => {};
