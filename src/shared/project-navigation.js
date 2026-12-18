@@ -233,16 +233,6 @@ function resetProjectModuleState(projectId)
         lastFitKey: ''
     };
 
-    state.publishView = 'home';
-    state.publishSide = 'drafts';
-    state.publishSearch = '';
-    state.publishSelectedDraftId = null;
-    state.publishWizardStep = 'type';
-    state.publishOutputType = 'report';
-    state.publishScopeMode = 'person';
-    state.publishFocusPersonId = firstPersonId;
-    state.publishGenerations = 4;
-    state.publishFormat = 'PDF';
     state.unreadNotifications = projectNotifications(projectId).length;
 }
 

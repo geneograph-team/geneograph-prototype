@@ -336,27 +336,6 @@ const state = {
         ...defaultPlaceFilters
     },
     placesExpandedCountries: ['England'],
-    publishView: 'home',
-    publishSide: 'drafts',
-    publishSearch: '',
-    publishSelectedDraftId: 'pub1',
-    publishWizardStep: 'type',
-    publishOutputType: 'report',
-    publishScopeMode: 'person',
-    publishFocusPersonId: 'silver',
-    publishGenerations: 4,
-    publishFormat: 'PDF',
-    publishSettings: {
-        includePhotos: true,
-        includeDatesPlaces: true,
-        includeSources: true,
-        includeNotes: false,
-        includeArchiveRefs: true,
-        includeLivingPeople: false,
-        anonymizeLiving: true,
-        includePrivateNotes: false,
-        includeUnsourcedFacts: false
-    },
     sort: 'updated',
     sortDirection: 'descending',
 
@@ -466,15 +445,6 @@ function hydrateTreeProjection(projection, context)
     const display = { lookupPerson, counts, partnerFamilies };
     return { ...projection, editRevision: context.editRevision,
         people: projection.people.map(person => toTreePerson(person, display)) };
-}
-
-// Only the unloaded Publish placeholder calls this; it stays while Publish does.
-function currentTreeFamilies()
-{
-    const projectId = currentFamilyTreeProjectId();
-    return projectId
-        ? getTreeFamiliesFromSampleData(projectId)
-        : [];
 }
 
 function personById(id)

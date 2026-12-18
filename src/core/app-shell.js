@@ -392,7 +392,6 @@ function appNavigationSnapshot()
         if (target?.type === 'place' && target.id === state.selectedPlaceId) location.placeId = target.id;
         location.places = placesNavigationContext(appNavigation.current?.places);
     }
-    if (location.module === 'Publish') location.view = state.publishView;
     return location;
 }
 
@@ -594,7 +593,6 @@ function appNavigationRestore(location)
         state.placesView = location.view || 'all';
         applyPlacesNavigationContext(location.places, location.projectId, location.placeId);
     }
-    if (location.module === 'Publish') state.publishView = location.view || 'home';
     render();
     if (location.module === 'Places') restorePlacesNavigationScroll(location.places);
 }

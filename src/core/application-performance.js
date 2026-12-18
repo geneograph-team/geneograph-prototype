@@ -20,7 +20,6 @@ const appPerf = (() =>
     const actions = new Set(['moduleEntry', 'navigation', 'search', 'filter', 'sort', 'selection', 'multiSelection',
         'favorite', 'layoutSwitch', 'resize', 'gridHydrate', 'viewportRestore', 'inspector', 'edit', 'mutation', 'page', 'pageSize']);
     for (const kind of actions) operations.get('Albums').add(kind);
-    operations.get('Publish').add('preview');
     for (const kind of ['layoutSwitch', 'folderNavigation', 'scroll', 'resize', 'previewHydrate']) operations.get('Archive').add(kind);
     const geneoActions = new Set(['boardOpen', 'editorRefresh', 'canvasSelection', 'layerSelection', 'connectionSelection',
         'layerSearch', 'layerFilter', 'layerOrder', 'layerVisibility', 'layerLock', 'panelCollapse', 'inspectorToggle', 'toolSwitch',

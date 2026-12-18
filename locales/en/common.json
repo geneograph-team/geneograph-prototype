@@ -120,8 +120,8 @@
     "sampleUserName": "Silver Whiskerfield"
   },
   "publish": {
-    "addPeopleFirst": "Add people before creating person-based publications.",
-    "startHint": "Start by adding a person or opening a project module."
+    "placeholderTitle": "Publish",
+    "placeholderBody": "Reports, charts and books will be built here later."
   },
   "toolbar": {
     "filters": "Filters",
