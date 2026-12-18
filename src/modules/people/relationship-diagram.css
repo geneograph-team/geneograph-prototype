@@ -672,43 +672,45 @@
     padding-inline: var(--space-6);
 }
 
-/* Three columns: the relationship, the two people centered, the line switcher. The
-   switcher's column never shrinks below its controls; the relationship's column gives way.
-   The header stays in place while the diagram scrolls under it. */
+/* Everything is centered: the two people, then the relationship beside the line switcher.
+   Scrolling moves the people away and keeps that second row above the diagram. */
 .relationship-view-head {
+    --relationship-tile-height: 58px;
     position: sticky;
-    top: 0;
+    top: calc(-1 * (var(--space-3) + var(--relationship-tile-height)));
     z-index: 5;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
-    grid-template-areas: "label pair outcome";
-    align-items: center;
-    gap: var(--space-3) var(--space-6);
-    padding: var(--space-4) var(--space-6) var(--space-3);
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-6) var(--space-2);
     background: var(--surface-app);
 }
 
-.relationship-view-outcome {
-    grid-area: outcome;
-    justify-self: end;
-}
-
 .relationship-view-pair {
-    grid-area: pair;
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: var(--space-2);
     min-width: 0;
 }
 
+/* The switcher moves under the relationship when the two do not fit side by side. */
+.relationship-view-line {
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2) var(--space-4);
+}
+
 .relationship-view-slot {
-    width: 280px;
+    width: 300px;
     min-width: 0;
     flex: 0 1 auto;
 }
 
 .relationship-person-tile {
-    height: 58px;
+    height: var(--relationship-tile-height);
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -771,7 +773,7 @@
 
 /* The person search matches the app's shared search field and the tile it replaces. */
 .relationship-view-slot.is-search .shared-filter-combobox-input {
-    min-height: 58px;
+    min-height: var(--relationship-tile-height);
     gap: var(--space-3);
     padding-inline: var(--space-3);
     border-radius: var(--radius-md);
@@ -805,34 +807,13 @@
 }
 
 .relationship-view-label {
-    grid-area: label;
     min-width: 0;
     margin: 0;
-    /* Smaller as the page narrows, so it gives way before it meets the people. */
-    font-size: clamp(14px, calc(1.6cqi - 4px), 18px);
+    font-size: 16px;
     font-weight: 700;
     line-height: 1.25;
+    text-align: center;
     overflow-wrap: break-word;
-}
-
-/* Too narrow for three columns: the two people take the first row, then the relationship
-   and the line switcher share the row above the diagram. Scrolling moves the people away
-   and keeps that second row. */
-@container relationship-view (max-width: 1080px) {
-    .relationship-view-head {
-        --relationship-tile-height: 58px;
-        top: calc(-1 * (var(--space-2) + var(--relationship-tile-height)));
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas:
-            "pair pair"
-            "label outcome";
-        gap: var(--space-2) var(--space-4);
-        padding-block: var(--space-2);
-    }
-
-    .relationship-view-pair {
-        justify-content: center;
-    }
 }
 
 .relationship-view-result .relationship-diagram {
@@ -890,6 +871,21 @@
         padding-inline: var(--space-4);
     }
 
+    /* The menu is nearly as wide as the page, so it centers on the row, not the switcher. */
+    .relationship-view-line {
+        position: relative;
+    }
+
+    .relationship-view-line .relationship-line-bar {
+        position: static;
+    }
+
+    .relationship-view-line .relationship-lines-panel {
+        right: auto;
+        left: 50%;
+        transform: translateX(-50%);
+    }
+
     .relationship-view-result {
         padding-inline: var(--space-4);
     }
@@ -913,7 +909,6 @@
     }
 
     .relationship-person-tile {
-        height: var(--relationship-tile-height);
         gap: var(--space-2);
         padding: 0 2px 0 var(--space-2);
         border-radius: var(--radius-sm);
@@ -938,7 +933,6 @@
     }
 
     .relationship-view-slot.is-search .shared-filter-combobox-input {
-        min-height: var(--relationship-tile-height);
         gap: var(--space-2);
         padding-inline: var(--space-2);
         border-radius: var(--radius-sm);

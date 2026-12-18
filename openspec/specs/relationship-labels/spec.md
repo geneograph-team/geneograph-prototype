@@ -153,7 +153,7 @@ When two people are related more than once, every line SHALL be offered, at most
 
 ### Requirement: Relationships view
 
-People SHALL offer a Relationships view under Review center comparing any two people. The top SHALL have three columns: the selected line's relationship, the two people as tiles with a swap in the center, and any line switcher; removing a person SHALL turn its tile into a search. The first starts as the default person. The diagram SHALL fill the rest of the page. It SHALL explain when a person is missing, both are the same, or they are not connected.
+People SHALL offer a Relationships view under Review center comparing any two people. The top SHALL center the two people as tiles side by side with a swap between them, and below them the selected line's relationship beside any line switcher; removing a person SHALL turn its tile into a search. The first starts as the default person. The diagram SHALL fill the rest of the page. It SHALL explain when a person is missing, both are the same, or they are not connected.
 
 #### Scenario: Pick two people
 - **WHEN** the user picks a second person in Relationships
@@ -172,11 +172,11 @@ People SHALL offer a Relationships view under Review center comparing any two pe
 - **THEN** the view says they are not connected by any family link in this project
 
 #### Scenario: Narrower page
-- **WHEN** the page is too narrow for three columns
-- **THEN** the two people, side by side with the swap between them at every width, take the first row, and the relationship and the line switcher share the row below, where a long relationship wraps before it meets the switcher
+- **WHEN** the relationship and the line switcher do not fit on one row
+- **THEN** the switcher sits centered under the relationship, and the two people stay side by side
 - **AND** at phone width the people's tiles are smaller and show only the name, without the first and second person roles, and a person search takes a full row
 
-#### Scenario: Scrolling a narrow page
+#### Scenario: Scrolling the page
 - **WHEN** the user scrolls down a long diagram
 - **THEN** the relationship and the line switcher stay at the top
 
