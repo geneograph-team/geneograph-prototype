@@ -221,6 +221,13 @@
       "photo": "Photo",
       "untitledSource": "Untitled source",
       "physicalDescription": "Physical description",
+      "physicalDescriptionFields": {
+        "height": "Height",
+        "weight": "Weight",
+        "hair": "Hair",
+        "eyes": "Eyes",
+        "description": "Description"
+      },
       "factTypes": {
         "graduation": "Graduation",
         "christening": "Christening",

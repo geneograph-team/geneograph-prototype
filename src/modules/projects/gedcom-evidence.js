@@ -260,6 +260,26 @@ function gedcomRichContent(value)
     return { body, ops: ops.some(op => op.attributes) ? ops : null, simplified, unsafe };
 }
 
+// MyHeritage writes DSCR as <DSCR><EYES>Gray</EYES><DESCRIPTION>&lt;DESC&gt;…&lt;/DESC&gt;</DESCRIPTION></DSCR>.
+// Returns its non-empty fields in recorded order, or null when the value has another form.
+function gedcomMyHeritageDescriptionFields(value)
+{
+    const inner = /^\s*<DSCR>([\s\S]*)<\/DSCR>\s*$/.exec(value)?.[1];
+    if (inner === undefined) return null;
+    const element = /\s*<([A-Z][A-Z0-9_]*)>([^<]*)<\/\1>\s*/gy;
+    const fields = [];
+    let end = 0;
+    for (const match of inner.matchAll(element))
+    {
+        end = match.index + match[0].length;
+        let text = gedcomDecodeHtmlEntities(match[2], () => {}).replace(/\u00a0/g, ' ');
+        if (match[1] === 'DESCRIPTION') text = /^\s*<DESC>([\s\S]*)<\/DESC>\s*$/.exec(text)?.[1] ?? text;
+        text = text.trim();
+        if (text) fields.push({ tag: match[1], text });
+    }
+    return end === inner.length ? fields : null;
+}
+
 // Plain-only evidence fields cannot store link attributes. Preserve a
 // link destination alongside its label when the two are not identical.
 function gedcomPlainEvidence(content)

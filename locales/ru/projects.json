@@ -221,6 +221,13 @@
       "photo": "Фотография",
       "untitledSource": "Источник без названия",
       "physicalDescription": "Описание внешности",
+      "physicalDescriptionFields": {
+        "height": "Рост",
+        "weight": "Вес",
+        "hair": "Волосы",
+        "eyes": "Глаза",
+        "description": "Описание"
+      },
       "factTypes": {
         "graduation": "Окончание обучения",
         "christening": "Крещение",

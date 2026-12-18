@@ -456,7 +456,15 @@ function* gedcomMapRecords(map)
             importNotes(node, [record.id]);
             for (const description of node.children.filter(child => child.tag === 'DSCR'))
             {
-                const content = readRichText(description);
+                let content = readRichText(description);
+                const fields = !content.ops && gedcomMyHeritageDescriptionFields(content.body);
+                if (fields)
+                {
+                    const labels = ['HEIGHT', 'WEIGHT', 'HAIR', 'EYES', 'DESCRIPTION'];
+                    content = gedcomPlainContent(fields.map(({ tag, text }) => (labels.includes(tag)
+                        ? gedcomText(`defaults.physicalDescriptionFields.${tag.toLowerCase()}`)
+                        : tag[0] + tag.slice(1).toLowerCase().replace(/_/g, ' ')) + ': ' + text).join('\n'));
+                }
                 if (!content.body.trim()) continue;
                 addNote(description, content, gedcomText('defaults.physicalDescription')).linkedPersonIds.push(record.id);
             }

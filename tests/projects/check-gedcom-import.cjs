@@ -775,6 +775,21 @@ assert.ok(additional.events.some(event => event.title === 'Recorded child count'
 assert.ok(additional.events.some(event => event.title === 'Annulment'));
 assert.ok(additional.events.some(event => event.title === 'Marriage'));
 
+// MyHeritage structured descriptions become labelled lines; empty placeholders add no note.
+const myHeritageDescriptions = map(file([
+    '1 SOUR MYHERITAGE',
+    '0 @I1@ INDI', '1 DSCR <DSCR><HAIR>темные</HAIR><EYES>Gray</EYES><WEIGHT>всегда</WEIGHT>',
+    '2 CONC  <DESCRIPTION>флегматик &amp; тихий</DESCRIPTION></DSCR>',
+    '0 @I2@ INDI', '1 DSCR <DSCR><DESCRIPTION>&lt;DESC&gt;&lt;/DESC&gt;</DESCRIPTION></DSCR>',
+    '0 @I3@ INDI', '1 DSCR <DSCR><DESCRIPTION>&lt;DESC&gt;Высокий&lt;/DESC&gt;</DESCRIPTION><SKIN_TONE>светлая</SKIN_TONE></DSCR>'
+]));
+assert.deepEqual(Array.from(myHeritageDescriptions.errors), []);
+assert.equal(myHeritageDescriptions.warnings.length, 0);
+assert.deepEqual(Array.from(myHeritageDescriptions.records.notes, note => [note.title, note.body, note.bodyDelta]), [
+    ['Physical description', 'Hair: темные\nEyes: Gray\nWeight: всегда\nDescription: флегматик & тихий', null],
+    ['Physical description', 'Description: Высокий\nSkin tone: светлая', null]
+]);
+
 const restricted = map(file([
     '0 @I1@ INDI', '1 RESN privacy', '1 BIRT', '2 DATE 1990', '2 RESN confidential',
     '1 CHR', '2 DATE 1991', '2 PLAC Chapel', '2 RESN locked',
