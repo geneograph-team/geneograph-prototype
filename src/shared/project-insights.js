@@ -2334,7 +2334,7 @@ function dismissProjectInsight(projectId, findingOrId)
     else
     {
         sampleData.reviewDismissals.push({
-            id: `rev-dis-${Date.now()}-${sampleData.reviewDismissals.length + 1}`,
+            id: createRuntimeId('rev-dis'),
             projectId,
             ruleId: finding.ruleId,
             ruleVersion: finding.ruleVersion,

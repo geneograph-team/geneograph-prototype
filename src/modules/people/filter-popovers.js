@@ -483,7 +483,7 @@ function openPeopleSavedViewModal({
             }
 
             const id =
-                `people-view-${Date.now()}`;
+                createRuntimeId('people-view');
 
             const savedFilters =
                 peopleFiltersWithDefaults(

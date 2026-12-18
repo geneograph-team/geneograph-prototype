@@ -2,7 +2,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const context = vm.createContext({ assert, sampleData: { places: [], placeIssues: [] },
+const context = vm.createContext({ assert, createRuntimeId: (() => { let n = 0; return prefix => prefix + '-test-' + ++n; })(),
+    sampleData: { places: [], placeIssues: [] },
     state: { language: 'en' }, currentProjectId: () => 'p1',
     cleanEditFieldValue: value => String(value ?? '').trim(),
     PLACE_EDITOR_CLOSE_COORDINATE_KM: 0.5, markPrototypeSessionEdited: () => {}, console });

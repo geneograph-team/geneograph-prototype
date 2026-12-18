@@ -16,6 +16,7 @@ function createInsightsContext()
 {
     const context = vm.createContext({
         console,
+        createRuntimeId: (() => { let n = 0; return prefix => prefix + '-test-' + ++n; })(),
         Math,
         Date,
         Map,

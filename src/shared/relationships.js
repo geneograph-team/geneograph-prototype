@@ -829,7 +829,7 @@ function createRelationshipEvent(tag, eventType, values = {})
 {
     const date = normalizeGenealogyDateInput(values.date || {}, 'Exact date');
     return {
-        id: values.id || `event-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        id: values.id || createRuntimeId('event'),
         eventType,
         gedcomTag: tag,
         typeLabel: values.typeLabel || '',

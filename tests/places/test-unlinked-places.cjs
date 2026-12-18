@@ -6,6 +6,7 @@ const sampleData = { places: [], placeIssues: [] };
 const forgottenBoards = [];
 const state = { albumsFilters: {}, placesFilters: {} };
 const ctx = vm.createContext({
+    createRuntimeId: (() => { let n = 0; return prefix => prefix + '-test-' + ++n; })(),
     sampleData, state, currentProjectId: () => 'p1',
     projectPlaces: (projectId = 'p1') => sampleData.places.filter(p => p.projectId === projectId),
     cleanEditFieldValue: value => String(value ?? '').trim(),

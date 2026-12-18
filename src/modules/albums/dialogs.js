@@ -45,7 +45,7 @@ function openNewAlbumModal()
         const projectId = requireActiveProjectId();
         if (!projectId) return;
         const album = {
-            id: `album-${Date.now()}`,
+            id: createRuntimeId('album'),
             projectId,
             name: modalBackdrop.querySelector('#albumName').value.trim(),
             description: modalBackdrop.querySelector('#albumDescription').value.trim(),
@@ -821,7 +821,7 @@ function openAddToAlbumModal()
                 event.preventDefault();
                 const albumName = field('rpAlbumName').value.trim();
                 if (!albumName || currentProjectId() !== projectId) return;
-                const album = { id: `album-${Date.now()}`, projectId, name: albumName,
+                const album = { id: createRuntimeId('album'), projectId, name: albumName,
                     description: field('rpAlbumDescription').value.trim(), createdAt: new Date().toISOString() };
                 sampleData.albums.push(album);
                 if (typeof recordProjectActivity === 'function') recordProjectActivity({ projectId, category: 'album', action: 'created',

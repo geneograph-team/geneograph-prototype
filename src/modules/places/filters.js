@@ -697,7 +697,7 @@ function dismissPlaceDuplicatePair(pair)
     if (!current) return false;
     sampleData.placeIssues = (sampleData.placeIssues || []).filter(issue =>
         !(issue.projectId === current.left.projectId && issue.type === 'possible_duplicate' && issue.pairKey === current.key));
-    sampleData.placeIssues.push({ id: `place-pair-${Date.now()}`, projectId: current.left.projectId,
+    sampleData.placeIssues.push({ id: createRuntimeId('place-pair'), projectId: current.left.projectId,
         type: 'possible_duplicate', pairKey: current.key, placeId: current.left.id, otherPlaceId: current.right.id,
         fingerprints: { [current.left.id]: placeDuplicateFingerprint(current.left), [current.right.id]: placeDuplicateFingerprint(current.right) },
         status: 'dismissed', dismissedAt: new Date().toISOString(), reason: '' });
@@ -849,7 +849,7 @@ function dismissPlaceReviewIssue(placeId, issueType)
     else
     {
         sampleData.placeIssues.push({
-            id: `place-issue-dismissal-${Date.now()}-${sampleData.placeIssues.length}`,
+            id: createRuntimeId('place-issue-dismissal'),
             projectId: currentProjectId(),
             placeId,
             type: issueType,
