@@ -596,16 +596,6 @@ function genealogyDateMatchesYearFilter(input, range)
     return bounds.min <= max && bounds.max >= min;
 }
 
-function genealogyDatesCompatible(left, right)
-{
-    const a = normalizeGenealogyDateInput(left), b = normalizeGenealogyDateInput(right);
-    if (a.state !== 'known' || b.state !== 'known') return true;
-    const ab = genealogyDateBounds(a), bb = genealogyDateBounds(b);
-    if (ab && bb && (ab.min > bb.max || bb.min > ab.max)) return false;
-    if (a.calendar !== b.calendar || a.dateType !== 'Exact date' || b.dateType !== 'Exact date') return true;
-    return ['year', 'month', 'day'].every(key => !a.first[key] || !b.first[key] || a.first[key] === b.first[key]);
-}
-
 function genealogyCivilFromDay(number)
 {
     const a = number + 32044, b = Math.floor((4 * a + 3) / 146097), c = a - Math.floor(146097 * b / 4);

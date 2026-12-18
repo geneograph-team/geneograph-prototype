@@ -766,7 +766,8 @@ function renderApplicationShell()
         renderPlaces();
         return;
     }
-    if (state.activeModule === 'Publish')
+    // Publish is a placeholder that src/index.html does not load (see runtime-config.js).
+    if (state.activeModule === 'Publish' && typeof renderPublish === 'function')
     {
         renderPublish();
         return;

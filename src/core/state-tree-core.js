@@ -468,6 +468,7 @@ function hydrateTreeProjection(projection, context)
         people: projection.people.map(person => toTreePerson(person, display)) };
 }
 
+// Only the unloaded Publish placeholder calls this; it stays while Publish does.
 function currentTreeFamilies()
 {
     const projectId = currentFamilyTreeProjectId();

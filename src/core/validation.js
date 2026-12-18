@@ -167,6 +167,7 @@ function buildCanonicalReviewTargetKey(ruleId, refs)
 }
 
 // Remaps review settings and dismissals to restored record IDs, for backup restore (#332).
+// Nothing in the app calls it until restore exists; test-project-insights.cjs covers it.
 function remapProjectReviewMetadata(project, records, idMaps = {})
 {
     const nextProject = structuredClone(project || {});

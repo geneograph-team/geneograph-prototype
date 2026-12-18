@@ -471,13 +471,7 @@ function renderOpenProjectWithDiagnosticsBody()
 
     projectSettingsDraft = null;
 
-    main.innerHTML = state.openSide === 'settings' ? `
-        <div class="page-grid open-project-page project-settings-page-grid">
-          <section class="main-column project-settings-main">
-            ${renderOpenProjectBody()}
-          </section>
-        </div>
-      ` : `
+    main.innerHTML = `
         <div class="page-grid open-project-page project-wide-hero-page">
           <section class="main-column">
             <div class="project-hero${projectCoverImageSource(project) ? ' has-image-cover' : ''}"
@@ -545,11 +539,6 @@ function renderOpenProjectWithDiagnosticsBody()
 
 function renderOpenProjectBody()
 {
-    const project = currentProject();
-    if (state.openSide === 'settings')
-    {
-        return renderProjectSettings(project);
-    }
     const activityTitle = escapeHtml(projectsText('activity.title'));
     if (state.openSide === 'activity')
     {

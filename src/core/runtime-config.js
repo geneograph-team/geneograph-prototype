@@ -1,6 +1,6 @@
 // Publish is a placeholder for a future module and is off. To turn it on, add
-// 'Publish' here and load modules/publish/publish.css and publish.js in
-// src/index.html again; its sample drafts (drafts-model.js) always load.
+// 'Publish' here and load modules/publish/publish.css, drafts-model.js (sample
+// drafts) and publish.js in src/index.html; none of them loads today.
 const modules = ['Family Tree', 'People', 'Geneograph', 'Albums', 'Archive', 'Notes', 'Places'];
 
 // Viewport widths where layouts change, in CSS px: each name means "this wide and

@@ -27,8 +27,7 @@ const context = vm.createContext({
     geneoPersonCanonicalName: person => [person.names.first, person.names.last].join(' '),
     connectPersonName: person => person ? [person.names.first, person.names.last].join(' ') : '',
     emptyGenealogyDate: () => ({}),
-    normalizeGenealogyDateInput: ({ year }) => ({ state: year ? 'known' : 'empty', first: { year } }),
-    genealogyDatesCompatible: (a, b) => a.first.year === b.first.year
+    normalizeGenealogyDateInput: ({ year }) => ({ state: year ? 'known' : 'empty', first: { year } })
 });
 for (const file of ['shared/person-identity.js', 'core/project-read-model.js', 'shared/project-read-providers.js',
     'modules/geneograph/geneograph-tree-review-model.js', 'modules/geneograph/geneograph-tree-review-relatives.js'])
