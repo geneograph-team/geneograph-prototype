@@ -225,34 +225,21 @@ function unlinkPartnerRelationship({ personAId, personBId, familyId = '', keepCh
         {
             return { ok: false, message: peopleText('relationships.chooseParentToKeep') };
         }
-        const retainedTypes = childIds.map(childId => ({
-            childId,
-            type: parentChildRelationshipType(
-                family,
-                keepChildrenWithParentId,
-                childId
-            )
-        }));
 
-        const singleParentFamily =
-            unlinkCreateSingleParentFamily(
-                keepChildrenWithParentId,
-                childIds,
-                family
-            );
-
-        retainedTypes.forEach(({ childId, type }) =>
-        {
-            setParentChildRelationshipType(
-                singleParentFamily,
-                keepChildrenWithParentId,
-                childId,
-                type
-            );
-        });
+        // The record stays as the children's single-parent family, so its ID still resolves in
+        // evidence linked to their births, Tree preferences and the family's own notes and
+        // citations. Only the couple's events end with the partnership.
+        const removedParentId = familyPartnerId(family, keepChildrenWithParentId);
+        if (family.partnerAId === removedParentId) family.partnerAId = family.partnerARoleHint = '';
+        else family.partnerBId = family.partnerBRoleHint = '';
+        childIds.forEach(childId => removeParentChildRelationshipType(family, removedParentId, childId));
+        family.relationshipType = 'Single parent';
+        family.relationshipStatus = 'active';
+        family.events = [];
+        family.updatedAt = new Date().toISOString();
     }
+    else unlinkRemoveFamilyById(family.id);
 
-    unlinkRemoveFamilyById(family.id);
     commitFamilyMutation(family.projectId, false, [personAId, personBId]);
 
     return {

@@ -27,7 +27,7 @@ function buildUnlinkRelationshipContext(raw = {})
 
         return {
             ok: Boolean(family),
-            message: family ? '' : 'Relationship record not found.',
+            message: family ? '' : peopleText('relationships.recordNotFound'),
             kind,
             sidebarContext,
             personId,
@@ -45,7 +45,7 @@ function buildUnlinkRelationshipContext(raw = {})
 
         return {
             ok: Boolean(family),
-            message: family ? '' : 'Relationship record not found.',
+            message: family ? '' : peopleText('relationships.recordNotFound'),
             kind,
             sidebarContext,
             personId,
@@ -60,15 +60,21 @@ function buildUnlinkRelationshipContext(raw = {})
     if (kind === 'partner')
     {
         const family = unlinkFindCentralPartnerFamily(personId, relatedPersonId, familyId);
+        const personAId = familyPartnerAId(family);
+        const personBId = familyPartnerBId(family);
         const childrenIds = unlinkFamilyChildrenIds(family);
+        const valid = Boolean(family) && personAId !== personBId
+            && [personAId, personBId].every(id => getPerson(id)?.projectId === family.projectId);
 
         return {
-            ok: Boolean(family),
-            message: family ? '' : 'Relationship record not found.',
+            ok: valid,
+            message: valid ? '' : peopleText('relationships.recordNotFound'),
             kind,
             sidebarContext,
             personId,
             relatedPersonId,
+            personAId,
+            personBId,
             familyId: family?.id || familyId,
             childrenIds
         };
@@ -402,6 +408,19 @@ function openUnlinkRelationshipModal(rawContext = {})
     bindUnlinkRelationshipModal(context);
 }
 
+// False once the records the dialog was opened for have changed or belong to another project.
+function unlinkRelationshipContextIsCurrent(context)
+{
+    const latest = buildUnlinkRelationshipContext(context);
+    const family = centralFamilyRecords().find(candidate => candidate.id === context.familyId);
+    const childrenChanged = context.kind === 'partner'
+        && JSON.stringify([...context.childrenIds].sort())
+            !== JSON.stringify([...(latest.childrenIds || [])].sort());
+    return latest.ok && latest.familyId === context.familyId && !childrenChanged
+        && [getPerson(context.personId), getPerson(context.relatedPersonId), family]
+            .every(record => record?.projectId === currentProjectId());
+}
+
 function bindUnlinkRelationshipModal(context)
 {
     const confirmButton = modalBackdrop.querySelector('[data-confirm-unlink-relationship]');
@@ -419,23 +438,13 @@ function bindUnlinkRelationshipModal(context)
     {
         let result = null;
 
-        if (context.managerReturn)
+        if (!unlinkRelationshipContextIsCurrent(context))
         {
-            const latest = buildUnlinkRelationshipContext(context);
-            const family = centralFamilyRecords().find(candidate => candidate.id === context.familyId);
-            const childrenChanged = context.kind === 'partner'
-                && JSON.stringify([...context.childrenIds].sort())
-                    !== JSON.stringify([...(latest.childrenIds || [])].sort());
-            if (!latest.ok || latest.familyId !== context.familyId
-                || childrenChanged
-                || getPerson(context.personId)?.projectId !== currentProjectId()
-                || getPerson(context.relatedPersonId)?.projectId !== currentProjectId()
-                || family?.projectId !== currentProjectId())
-            {
-                showToast(peopleText('relationships.recordNotFound'));
+            showToast(peopleText('relationships.recordNotFound'));
+            if (context.managerReturn)
                 openManageRelationshipsModal(context.personId, context.sidebarContext, context.managerReturn);
-                return;
-            }
+            else closeModal();
+            return;
         }
 
         if (context.kind === 'parent' || context.kind === 'child')
@@ -452,6 +461,8 @@ function bindUnlinkRelationshipModal(context)
             const keepChildrenWithParentId = modalBackdrop.querySelector('input[name="unlinkKeepChildrenWith"]:checked')?.value || '';
 
             result = unlinkPartnerRelationship({
+                personAId: context.personAId,
+                personBId: context.personBId,
                 familyId: context.familyId,
                 keepChildrenWithParentId
             });

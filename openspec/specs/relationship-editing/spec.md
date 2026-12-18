@@ -60,6 +60,26 @@ Relationship editing SHALL validate all proposed parent links before mutation an
 - **WHEN** both parents in the chosen two-parent family are already connected to the child, or the retained parent is linked to the child through a two-parent family or multiple families, or the source single-parent family carries payload, evidence or inbound references
 - **THEN** the operation fails atomically with a localized explanation without merging families, moving evidence or adding duplicate parent links
 
+### Requirement: Remove a partner relationship
+
+Removing a partner relationship SHALL name both partners, change only the selected family, and behave the same from Edit person, Manage relationships and the Relatives list. When the family has children, the researcher SHALL choose which partner they stay with before confirming.
+
+#### Scenario: Partners without children
+
+- **WHEN** the removal of a childless partnership is confirmed
+- **THEN** that family record is removed, and both people and their other families stay as recorded
+
+#### Scenario: Partners with children
+
+- **WHEN** a parent is chosen and the removal is confirmed
+- **THEN** the same family record continues as that parent's single-parent family, keeping its ID, all children, their recorded types with that parent, linked birth evidence, notes and citations
+- **AND** the other partner, their parentage types in this family and the couple's events are removed
+
+#### Scenario: Cancelled or outdated removal
+
+- **WHEN** the dialog is cancelled, closed or dismissed with Escape, or its family, partners or children changed after it opened
+- **THEN** no record changes, an outdated request is explained, and a dialog opened from Manage relationships returns there
+
 ### Requirement: Preserve reciprocal paths and accessibility
 Child-to-parent and sibling connections SHALL retain their behavior. The modal SHALL preserve EN/RU selection, keyboard semantics and matched label/control alignment at desktop widths.
 
