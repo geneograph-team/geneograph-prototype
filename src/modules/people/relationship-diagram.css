@@ -23,7 +23,7 @@
 }
 
 .relationship-diagram-scroll.is-panning,
-.relationship-diagram-scroll.is-panning .relationship-card {
+.relationship-diagram-scroll.is-panning .tree-person-card {
     cursor: grabbing;
 }
 
@@ -65,31 +65,46 @@
 
 .relationship-diagram-connector {
     fill: none;
-    stroke: var(--tree-connection);
-    stroke-width: 2.4;
+    stroke: var(--tree-branch-neutral-connector);
+    /* As wide as the tree's lines, and never thinner than theirs on screen. */
+    stroke-width: max(3.2px, var(--tree-overview-connection-width, 0px));
     stroke-linecap: round;
     stroke-linejoin: round;
 }
 
 .relationship-diagram-connector.is-step {
-    stroke-dasharray: 7 6;
+    stroke-dasharray: 10 8;
 }
 
 .relationship-diagram-labels > span {
     position: absolute;
-    white-space: nowrap;
-    font-size: 12px;
-    line-height: 18px;
+    width: max-content;
+    max-width: 196px;
+    /* Labels keep their size on screen as the diagram zooms out, up to what the gaps hold. */
+    font-size: clamp(14px, calc(13px / var(--relationship-zoom, 1)), 26px);
+    line-height: 1.4;
+}
+
+/* Cards this small show initials or only color; the step names would be specks. */
+.relationship-diagram-canvas:is([data-detail-level="label"], [data-detail-level="marker"]) .relationship-diagram-labels {
+    display: none;
 }
 
 /* Step names sit beside their connector, never on it. */
 .relationship-diagram-step-label {
-    padding: 0 8px;
+    padding: 0 .6em;
     border: 1px solid var(--border-default);
-    border-radius: 999px;
+    border-radius: .8em;
     background: var(--tree-canvas-surface);
     color: var(--text-secondary);
     font-weight: 600;
+    text-align: center;
+}
+
+/* Only the gap between two cards limits a label's width. */
+.relationship-diagram-labels > :is(.is-beside, .is-below) {
+    max-width: none;
+    white-space: nowrap;
 }
 
 .relationship-diagram-step-label.is-beside {
@@ -105,9 +120,7 @@
 }
 
 .relationship-diagram-labels > .relationship-diagram-caption {
-    max-width: 96px;
     transform: translate(-50%, -50%);
-    white-space: normal;
     text-align: center;
     color: var(--text-tertiary);
     font-style: italic;
@@ -136,38 +149,9 @@
     white-space: nowrap;
 }
 
-.relationship-card {
-    width: 240px;
-    height: 60px;
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: 0 var(--space-3);
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    background: var(--surface-card);
-    text-align: left;
-    box-shadow: 0 1px 3px color-mix(in srgb, var(--gg-scrim) 8%, transparent);
-}
-
-.relationship-card:hover {
-    background: var(--tree-card-hover);
-}
-
-.relationship-card.is-start,
-.relationship-card.is-target {
-    border-color: var(--brand-green-700);
-    background: var(--tree-selected-card);
-}
-
-.relationship-card.is-start strong,
-.relationship-card.is-target strong {
-    color: var(--text-on-selected);
-}
-
-.relationship-card-avatar.person-avatar {
-    --person-avatar-width: 36px;
-    --person-avatar-font-size: 12px;
+/* The Family Tree's card, placed by its list item instead of its own coordinates. */
+.relationship-diagram .tree-person-card {
+    position: relative;
 }
 
 .relationship-identity-avatar.person-avatar {
@@ -201,6 +185,10 @@
 /* Narrow space: the same line as a vertical chain, each step named between the cards. */
 @container relationship-diagram (max-width: 560px) {
     .relationship-diagram-scroll {
+        --tree-card-width: 100%;
+        --tree-card-height: 106px;
+        --tree-card-padding: 8px;
+        --tree-avatar-size: 68px;
         overflow: auto;
         padding: var(--space-4);
         cursor: auto;
@@ -233,7 +221,7 @@
         clip-path: none;
         display: flex;
         align-items: center;
-        margin-left: 29px;
+        margin-left: 43px;
         padding: 8px 0 8px var(--space-4);
         border-left: 2.4px solid var(--tree-connection);
         color: var(--text-secondary);
@@ -241,8 +229,17 @@
         font-weight: 600;
     }
 
-    .relationship-card {
-        width: 100%;
+    .relationship-diagram .tree-card-avatar-stack > .tree-avatar {
+        font-size: 24px;
+    }
+
+    /* Three name lines and the dates fit the lower card. */
+    .relationship-diagram .tree-name {
+        font-size: 15px;
+    }
+
+    .relationship-diagram :is(.tree-maiden, .tree-dates) {
+        font-size: 13px;
     }
 }
 
@@ -546,7 +543,7 @@
 /* Tall enough for the whole diagram at 100%, up to most of the screen. */
 .relationship-modal-body .relationship-diagram-scroll {
     flex: 1;
-    height: min(calc(var(--relationship-height) + 96px), 72vh);
+    height: min(calc(var(--relationship-height) + 120px), 72vh);
 }
 
 .relationship-modal-body .relationship-empty {

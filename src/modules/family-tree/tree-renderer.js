@@ -316,22 +316,15 @@ function renderTreeViewport(runtime)
     if (runtime.lastViewportZoom !== transform.k)
     {
         runtime.lastViewportZoom = transform.k;
-        stage.dataset.detailLevel = detail;
-        // At the smallest portrait sizes a single glyph remains recognizable.
-        stage.dataset.singleInitial = String(detail === 'thumbnail' && transform.k < .24);
-        stage.dataset.labelInitials = String(scenePersonCardUsesInitials(detail, TREE_CARD_W * transform.k));
+        syncTreeStageDetail(stage, transform.k, hideCardActions);
         stage.dataset.compactParent = String(transform.k < .76);
         // Add father / Add mother text (15px) drops to plus-only while still about 9px on screen (#725).
         stage.dataset.parentIconOnly = String(transform.k < .60);
         // Focus controls stay until card actions hide; once their label would
         // read below about 7px they become a plain, lighter marker.
         stage.dataset.compactFocus = String(transform.k <= .60);
-        stage.dataset.hideFocusBadge = String(hideCardActions);
-        stage.dataset.hideCardActions = String(hideCardActions);
-        stage.style.setProperty('--tree-overview-connection-width', 1.5 / transform.k + 'px');
         stage.style.setProperty('--tree-overview-parent-border-width', 1 / transform.k + 'px');
         stage.style.setProperty('--tree-overview-plus-size', Math.min(94, 15 / transform.k) + 'px');
-        stage.style.setProperty('--tree-overview-name-size', Math.min(104, Math.max(33, 11 / transform.k)) + 'px');
         (runtime.zoomValueEl ??= runtime.shell.querySelector('.zoom-value')).textContent = Math.round(transform.k * 100) + '%';
     }
 
@@ -390,6 +383,21 @@ function renderTreeViewport(runtime)
         treePerf.span(trace, 'viewport', treePerf.now() - started);
     }
 }
+
+// The zoom-dependent card detail of a stage, shared with the relationship diagram.
+function syncTreeStageDetail(stage, k, hideCardActions)
+{
+    const detail = treeDetailLevel(k);
+    stage.dataset.detailLevel = detail;
+    // At the smallest portrait sizes a single glyph remains recognizable.
+    stage.dataset.singleInitial = String(detail === 'thumbnail' && k < .24);
+    stage.dataset.labelInitials = String(scenePersonCardUsesInitials(detail, TREE_CARD_W * k));
+    stage.dataset.hideFocusBadge = String(hideCardActions);
+    stage.dataset.hideCardActions = String(hideCardActions);
+    stage.style.setProperty('--tree-overview-connection-width', 1.5 / k + 'px');
+    stage.style.setProperty('--tree-overview-name-size', Math.min(104, Math.max(33, 11 / k)) + 'px');
+}
+
 function bindTreeRenderer(runtime)
 {
     const { shell, controller } = runtime;

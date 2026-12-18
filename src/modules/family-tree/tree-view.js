@@ -775,6 +775,38 @@ function createTreeIdentityNameFitter(layer)
     return { dispose() { mutations.disconnect(); resize.disconnect(); } };
 }
 
+// What a person card shows at every zoom level: the portrait or initials and each detail
+// level's name and dates. Shared with the relationship diagram, whose cards are buttons and
+// so take inline elements.
+function renderTreePersonCardFace(person, { inline = false, photoAvatar = '', avatarOverlay = '' } = {})
+{
+    const { displayName, givenName, identityName, identityGiven, identitySurname, initials, chartName, chartMaiden } = treePersonDisplayNames(person);
+    const identityWords = identitySurname
+        ? renderTreeNameWords(identityGiven) + ' ' + renderTreeNameWords(identitySurname, true)
+        : renderTreeNameWords(identityName);
+    const block = inline ? 'span' : 'div';
+    const heading = inline ? 'span' : 'h3';
+    const title = escapeHtml(displayName);
+    const chartWords = renderTreeNameWords(chartName)
+        + (chartMaiden ? `<span class="tree-maiden" title="${escapeHtml(chartMaiden)}">${renderTreeNameWords('(' + chartMaiden + ')')}</span>` : '');
+    return `<${block} class="tree-card-avatar-stack">
+            ${photoAvatar || `<${block} class="person-avatar tree-avatar">
+              <span class="person-avatar-initials tree-initial-pair" aria-hidden="true">${escapeHtml(initials.pair)}</span>
+              <span class="person-avatar-initials tree-initial-single" aria-hidden="true">${escapeHtml(initials.single)}</span>
+              ${avatarOverlay}
+            </${block}>`}
+          </${block}>
+
+          <${block} class="tree-card-content">
+            <span class="tree-given-name tree-name-words" aria-hidden="true">${renderTreeNameWords(givenName)}</span>
+            <span class="tree-label-initials" aria-hidden="true">${escapeHtml(initials.pair)}</span>
+            <${heading} class="tree-name tree-name-identity tree-name-words" title="${title}">${identityWords}</${heading}>
+            <${heading} class="tree-name tree-name-full tree-name-words" title="${title}">${chartWords}</${heading}>
+            <${heading} class="tree-name tree-name-compact tree-name-words" title="${title}">${chartWords}</${heading}>
+            ${renderTreeCardDateLines(person, block)}
+          </${block}>`;
+}
+
 function renderTreePersonCard(person)
 {
     const personId = person.canonicalPersonId || person.id;
@@ -790,10 +822,7 @@ function renderTreePersonCard(person)
           === treeProjectViewState()
               .focusPersonId;
 
-    const { displayName, compactName, givenName, identityName, identityGiven, identitySurname, initials, chartName, chartMaiden } = treePersonDisplayNames(person);
-    const identityWords = identitySurname
-        ? renderTreeNameWords(identityGiven) + ' ' + renderTreeNameWords(identitySurname, true)
-        : renderTreeNameWords(identityName);
+    const { displayName } = treePersonDisplayNames(person);
     const dates = treeCardDatePresentation(person.birthFact, person.deathFact, person.status, state.language, false, person.gender);
     const editLabel = i18nT('tree:card.editNamed', { name: displayName });
     const label = repeated
@@ -811,6 +840,16 @@ function renderTreePersonCard(person)
         && getPhoto(centralPerson.primaryPhotoId, { projectId: centralPerson.projectId }));
     const photoActionLabel = i18nT(hasPrimaryPhoto ? 'tree:card.changePhoto' : 'tree:card.addPhoto');
     const photoActionAria = i18nT(hasPrimaryPhoto ? 'tree:card.changePhotoFor' : 'tree:card.addPhotoFor', { name: displayName });
+
+    const photoButton = `<button
+          class="person-photo-edit-button"
+          type="button"
+          tabindex="-1"
+          data-person-photo-edit="${escapeHtml(personId)}"
+          aria-label="${escapeHtml(photoActionAria)}"
+          title="${escapeHtml(photoActionLabel)}">
+          ${icon.camera || ''}
+        </button>`;
 
     return `
         <article
@@ -840,38 +879,7 @@ function renderTreePersonCard(person)
             }>
 
           ${focusBadge || occurrenceBadge ? `<div class="tree-card-badges">${focusBadge}${occurrenceBadge}</div>` : ''}
-          <div class="tree-card-avatar-stack">
-            <div class="person-avatar tree-avatar">
-              <span class="person-avatar-initials tree-initial-pair" aria-hidden="true">${escapeHtml(initials.pair)}</span>
-              <span class="person-avatar-initials tree-initial-single" aria-hidden="true">${escapeHtml(initials.single)}</span>
-              <button
-                class="person-photo-edit-button"
-                type="button"
-                tabindex="-1"
-                data-person-photo-edit="${escapeHtml(personId)}"
-                aria-label="${escapeHtml(photoActionAria)}"
-                title="${escapeHtml(photoActionLabel)}">
-                ${icon.camera || ''}
-              </button>
-            </div>
-          </div>
-
-          <div class="tree-card-content">
-            <span class="tree-given-name tree-name-words" aria-hidden="true">${renderTreeNameWords(givenName)}</span>
-            <span class="tree-label-initials" aria-hidden="true">${escapeHtml(initials.pair)}</span>
-            <h3 class="tree-name tree-name-identity tree-name-words" title="${escapeHtml(displayName)}">${identityWords}</h3>
-            <h3
-              class="tree-name tree-name-full tree-name-words"
-              title="${escapeHtml(displayName)}">
-
-              ${renderTreeNameWords(chartName)}${chartMaiden ? `<span class="tree-maiden" title="${escapeHtml(chartMaiden)}">${renderTreeNameWords('(' + chartMaiden + ')')}</span>` : ''}
-            </h3>
-
-            <h3 class="tree-name tree-name-compact tree-name-words" title="${escapeHtml(displayName)}">${renderTreeNameWords(chartName)}${chartMaiden ? `<span class="tree-maiden" title="${escapeHtml(chartMaiden)}">${renderTreeNameWords('(' + chartMaiden + ')')}</span>` : ''}</h3>
-            ${renderTreeCardDateLines(
-                person
-            )}
-          </div>
+          ${renderTreePersonCardFace(person, { avatarOverlay: photoButton })}
 
           <div class="card-actions">
             <button
@@ -931,11 +939,11 @@ function treeCardDatePresentation(birth, death, status, language, compact = fals
     return scenePersonCardDates(birth, death, status, language, compact, gender);
 }
 
-function renderTreeCardDateLines(person)
+function renderTreeCardDateLines(person, element = 'div')
 {
     const dates = compact => treeCardDatePresentation(person.birthFact, person.deathFact, person.status, state.language, compact, person.gender)
         .map(line => '<span>' + escapeHtml(line) + '</span>').join('');
-    return '<div class="tree-dates tree-dates-full" aria-hidden="true">' + dates(false) + '</div>'
-        + '<div class="tree-dates tree-dates-compact" aria-hidden="true">' + dates(true) + '</div>';
+    return `<${element} class="tree-dates tree-dates-full" aria-hidden="true">${dates(false)}</${element}>`
+        + `<${element} class="tree-dates tree-dates-compact" aria-hidden="true">${dates(true)}</${element}>`;
 }
 

@@ -89,24 +89,24 @@
     --tree-badge-inset: 8px;
 }
 
-.tree-workspace.has-color-fill .tree-person-card:not(.selected) {
+.has-color-fill .tree-person-card:not(.selected) {
     --tree-card-primary: var(--tree-card-category-ink);
     --tree-card-secondary: var(--tree-card-category-secondary-ink, var(--tree-card-category-ink));
 }
 
 /* Resolve the placeholder once at card scope, whether or not its avatar
    currently displays a photo. Both card badges share these colors. */
-.tree-workspace.has-color-fill .tree-person-card {
+.has-color-fill .tree-person-card {
     --tree-avatar-placeholder-fill: var(--tree-card-category-avatar);
     --tree-avatar-placeholder-ink: var(--tree-card-primary);
 }
 
-.tree-workspace.has-color-fill .tree-person-card.selected {
+.has-color-fill .tree-person-card.selected {
     --tree-avatar-placeholder-fill: #80c5a0;
     --tree-avatar-placeholder-ink: var(--gg-on-selected);
 }
 
-:root[data-theme="dark"] .tree-workspace.has-color-fill .tree-person-card.selected {
+:root[data-theme="dark"] .has-color-fill .tree-person-card.selected {
     --tree-avatar-placeholder-fill: var(--gg-selected-border);
     --tree-avatar-placeholder-ink: #14221c;
 }
@@ -368,7 +368,7 @@
     color: var(--tree-card-primary, var(--text-primary));
 }
 
-.tree-workspace.has-color-fill .tree-person-card:not(.selected) .card-action:hover {
+.has-color-fill .tree-person-card:not(.selected) .card-action:hover {
     background: transparent;
     box-shadow: inset 0 0 0 1px currentColor;
 }
@@ -738,12 +738,12 @@
     margin-bottom: 0;
 }
 
-.tree-workspace.has-color-fill .tree-person-card:not(.selected) {
+.has-color-fill .tree-person-card:not(.selected) {
     background: var(--tree-card-fill);
     color: var(--tree-card-primary);
 }
 
-.tree-workspace.has-color-fill .tree-person-card:not(.selected):hover {
+.has-color-fill .tree-person-card:not(.selected):hover {
     background: var(--tree-card-fill);
 }
 

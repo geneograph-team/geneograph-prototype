@@ -1,10 +1,11 @@
 /* ---------- Relationship diagram: how two people are related (#744) ---------- */
 
-// Card size and the gaps that hold the step labels, in pixels.
-const RELATIONSHIP_DIAGRAM_GRID = Object.freeze({ width: 240, height: 64, gapX: 104, gapY: 84 });
+// The Family Tree's card size and the gaps that hold the step labels, in pixels.
+const RELATIONSHIP_DIAGRAM_GRID = Object.freeze({ width: TREE_CARD_W, height: TREE_CARD_H, gapX: 200, gapY: 112 });
 
-// Zoom limits and the step of the zoom buttons.
-const RELATIONSHIP_DIAGRAM_ZOOM = Object.freeze({ min: .3, max: 2, step: 1.25 });
+// Zoom limits and the step of the zoom buttons. The smallest scale reaches the tree cards'
+// last detail level; a longer line that needs less to fit lowers it.
+const RELATIONSHIP_DIAGRAM_ZOOM = Object.freeze({ min: .1, max: 1.8, step: 1.15 });
 
 // The pair shown in People › Relationships; the first person starts as the default person.
 const relationshipViewState = { projectId: '', fromId: '', toId: '', line: 0 };
@@ -123,15 +124,17 @@ function relationshipDiagramDates(person)
     return scenePersonCardDates(person.birth, person.death, person.livingStatus, state.language, true, person.gender).join(' ');
 }
 
-function renderRelationshipDiagramCard(personId, className, extra = '')
+// A Family Tree card without its actions and badges. The line's two ends look selected.
+function renderRelationshipDiagramCard(personId, { end = false, extra = '' } = {})
 {
-    const person = relationshipDiagramPerson(personId) || getPerson(personId);
-    const name = relationshipDiagramName(person);
-    const dates = person ? relationshipDiagramDates(person) : '';
-    return `<button class="relationship-card ${className}" type="button" data-relationship-person="${escapeHtml(personId)}"
-        aria-label="${escapeHtml([extra, name, dates].filter(Boolean).join(', '))}">
-        ${renderPersonAvatar(person, 'relationship-card-avatar', { element: 'span' })}
-        <span class="relationship-card-copy"><strong data-user-content>${escapeHtml(name)}</strong>${dates ? `<small>${escapeHtml(dates)}</small>` : ''}</span>
+    const record = relationshipDiagramPerson(personId) || getPerson(personId);
+    const person = { ...record, birthFact: record?.birth, deathFact: record?.death, status: record?.livingStatus };
+    const dates = treeCardDatePresentation(person.birthFact, person.deathFact, person.status, state.language, false, person.gender);
+    const photoAvatar = getPhoto(personPrimaryPhotoId(record), { projectId: record?.projectId || '' })
+        ? renderPersonAvatar(record, 'tree-avatar', { element: 'span' }) : '';
+    return `<button class="tree-person-card${end ? ' selected' : ''}" type="button" data-relationship-person="${escapeHtml(personId)}"
+        aria-label="${escapeHtml([extra, treePersonDisplayNames(person).displayName, ...dates].filter(Boolean).join(', '))}">
+        ${renderTreePersonCardFace(person, { inline: true, photoAvatar })}
       </button>`;
 }
 
@@ -196,24 +199,23 @@ function renderRelationshipDiagram(line)
     const pathItems = cards.map(({ step, column, row }, index) =>
     {
         const stepText = relationshipDiagramStepLabel(step);
-        const role = index === 0 ? 'is-start' : index === last ? 'is-target' : '';
         return `<li class="relationship-path-item${step.move === 'partner' || step.move === 'step' ? ' is-link' : ''}" style="--relationship-x:${x(column)}px;--relationship-y:${y(row)}px">
             ${stepText ? `<span class="relationship-path-step">${escapeHtml(stepText)}</span>` : ''}
-            ${renderRelationshipDiagramCard(step.id, role, stepText)}
+            ${renderRelationshipDiagramCard(step.id, { end: index === 0 || index === last, extra: stepText })}
           </li>`;
     }).join('');
     const coupleCards = couples.flatMap(couple => couple.ids.map((id, index) =>
     {
         const left = couple.ids.length > 1 ? x(couple.column + index) : x(couple.column) + (width + gapX) / 2;
         return `<div class="relationship-common-card" style="--relationship-x:${left}px;--relationship-y:${y(couple.row)}px">
-            ${renderRelationshipDiagramCard(id, '', relationshipDiagramText('commonAncestor'))}
+            ${renderRelationshipDiagramCard(id, { extra: relationshipDiagramText('commonAncestor') })}
           </div>`;
     })).join('');
     const canvasWidth = columns * width + (columns - 1) * gapX;
     const canvasHeight = (top - bottom) * (height + gapY) + height;
     const zoomButton = (action, label, glyph) =>
         `<button class="zoom-button" type="button" data-relationship-zoom="${action}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${glyph}</button>`;
-    return `<div class="relationship-diagram" style="--relationship-width:${canvasWidth}px;--relationship-height:${canvasHeight}px">
+    return `<div class="relationship-diagram has-color-fill" style="--relationship-width:${canvasWidth}px;--relationship-height:${canvasHeight}px">
         <div class="relationship-diagram-zoom">
           ${zoomButton('out', relationshipDiagramText('zoomOut'), icon.zoomOut)}
           <span class="zoom-value" data-relationship-zoom-value aria-live="polite">100%</span>
@@ -221,7 +223,7 @@ function renderRelationshipDiagram(line)
           ${zoomButton('fit', relationshipDiagramText('fit'), icon.home)}
         </div>
         <div class="relationship-diagram-scroll">
-          <div class="relationship-diagram-canvas">
+          <div class="relationship-diagram-canvas tree-stage">
             <svg class="relationship-diagram-lines" width="${canvasWidth}" height="${canvasHeight}" aria-hidden="true" focusable="false">${paths.join('')}</svg>
             <div class="relationship-diagram-labels" aria-hidden="true">${labels.join('')}</div>
             ${coupleCards}
@@ -232,8 +234,10 @@ function renderRelationshipDiagram(line)
 }
 
 // Zoom with the wheel, a pinch or the buttons, and pan by dragging, as in the Family Tree.
+// The cards change detail with the zoom as they do there, in the tree's neutral color.
 // The diagram opens fitted to its frame, never above 100%, and keeps fitting as the frame
-// resizes until it is zoomed or panned. A narrow frame shows the chain and turns this off.
+// resizes until it is zoomed or panned. A narrow frame shows the chain, always in full
+// detail, and turns this off.
 function bindRelationshipDiagramZoom(root)
 {
     const diagram = root.querySelector('.relationship-diagram');
@@ -242,11 +246,15 @@ function bindRelationshipDiagramZoom(root)
     const canvas = viewport.querySelector('.relationship-diagram-canvas');
     const value = diagram.querySelector('[data-relationship-zoom-value]');
     const { min, max, step } = RELATIONSHIP_DIAGRAM_ZOOM;
-    const size = () => [canvas.offsetWidth, canvas.offsetHeight];
     const chained = () => getComputedStyle(diagram.querySelector('.relationship-diagram-zoom')).display === 'none';
+    const projectId = currentProjectId();
+    setTreePaletteTones(diagram, treeColorSettings(projectId, treeProjectViewState(projectId)).palette, ['neutral']);
+    for (const card of canvas.querySelectorAll('.tree-person-card')) paintTreeCardColors(card, { fill: 'neutral', outline: 'neutral' });
+    createTreeIdentityNameFitter(canvas);
     let fitted = true;
     const apply = transform =>
     {
+        syncTreeStageDetail(canvas, chained() ? 1 : transform.k, true);
         canvas.style.setProperty('--relationship-pan-x', `${transform.x}px`);
         canvas.style.setProperty('--relationship-pan-y', `${transform.y}px`);
         canvas.style.setProperty('--relationship-zoom', transform.k);
@@ -271,11 +279,9 @@ function bindRelationshipDiagramZoom(root)
     const selection = d3.select(viewport).call(behavior).on('dblclick.zoom', null);
     const fit = () =>
     {
-        const [width, height] = size();
-        const pad = 32;
-        const k = Math.min(1, Math.max(min, Math.min((viewport.clientWidth - 2 * pad) / width, (viewport.clientHeight - 2 * pad) / height)));
-        const x = Math.max(pad, (viewport.clientWidth - width * k) / 2);
-        const y = Math.max(pad, (viewport.clientHeight - height * k) / 2);
+        const { x, y, k } = sceneFit(sceneRect(0, 0, canvas.offsetWidth, canvas.offsetHeight),
+            viewport.clientWidth, viewport.clientHeight, { margin: 32, bottom: SCENE_ZOOM_BAR_SPACE, maxScale: 1 });
+        behavior.scaleExtent([Math.min(min, k), max]);
         selection.call(behavior.transform, d3.zoomIdentity.translate(x, y).scale(k));
         fitted = true;
     };
@@ -288,7 +294,12 @@ function bindRelationshipDiagramZoom(root)
         else if (action === 'fit') fit();
     });
     fit();
-    new ResizeObserver(() => { if (fitted && viewport.isConnected) fit(); }).observe(viewport);
+    new ResizeObserver(() =>
+    {
+        if (!viewport.isConnected) return;
+        if (fitted) fit();
+        else apply(d3.zoomTransform(viewport));
+    }).observe(viewport);
 }
 
 function renderRelationshipDiagramLineList(lines, selected)
@@ -466,8 +477,8 @@ function syncRelationshipViewState(projectId)
         if (relationshipViewState[key] && !relationshipDiagramPerson(relationshipViewState[key], projectId)) relationshipViewState[key] = '';
 }
 
-// A search result: the avatar, the full name and the same years as the diagram's cards. Without
-// a recorded birth or death there is only the name.
+// A search result: the avatar, the full name and the years. Without a
+// recorded birth or death there is only the name.
 function renderRelationshipViewOption({ person })
 {
     const name = relationshipDiagramName(person);

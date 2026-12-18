@@ -475,14 +475,20 @@ function applyTreePalette(runtime, palette)
     // geometry or recomputing colors on viewport gestures.
     if (runtime.appliedPalette === palette) return;
     runtime.appliedPalette = palette;
+    setTreePaletteTones(runtime.shell, palette);
+}
+
+function setTreePaletteTones(element, palette, keys = Object.keys(palette.light))
+{
     for (const theme of ['light', 'dark'])
-        for (const [key, color] of Object.entries(palette[theme]))
+        for (const key of keys)
         {
+            const color = palette[theme][key];
             const prefix = '--tree-palette-' + theme + '-' + key;
             const tones = treePaletteTones(color, theme, key);
             for (const [role, value] of Object.entries(tones))
-                runtime.shell.style.setProperty(prefix + (role === 'overview' ? '' : '-' + role), value);
-            runtime.shell.style.setProperty(prefix + '-secondary-ink', treeCardSecondaryInk(color, tones.ink));
+                element.style.setProperty(prefix + (role === 'overview' ? '' : '-' + role), value);
+            element.style.setProperty(prefix + '-secondary-ink', treeCardSecondaryInk(color, tones.ink));
         }
 }
 
@@ -530,6 +536,16 @@ function refreshTreeColors(runtime)
     paintTreeColors(runtime);
 }
 
+function paintTreeCardColors(card, { fill, outline }, slot = 0)
+{
+    const category = (mode, role = '') => mode === 'gender' ? 'var(--tree-gender-tone' + role + ')'
+        : treeBranchColor(mode === 'branch' ? slot : 0, role);
+    for (const role of ['', '-detail', '-compact', '-actions', '-avatar', '-ink', '-secondary-ink'])
+        card.style.setProperty('--tree-card-category' + role, category(fill, role));
+    card.style.setProperty('--tree-outline-category', category(outline, '-outline'));
+    card.style.setProperty('--tree-outline-detail-category', category(outline, '-detail-outline'));
+}
+
 function paintTreeColors(runtime)
 {
     const settings = runtime.branchSettings;
@@ -540,12 +556,7 @@ function paintTreeColors(runtime)
         const stamp = [settings.fill, settings.outline, slot, state.language].join('|');
         if (card.treeColorStamp === stamp && card.style.getPropertyValue('--tree-card-category')) continue;
         card.treeColorStamp = stamp;
-        const category = (mode, role = '') => mode === 'gender' ? 'var(--tree-gender-tone' + role + ')'
-            : treeBranchColor(mode === 'branch' ? slot : 0, role);
-        for (const role of ['', '-detail', '-compact', '-actions', '-avatar', '-ink', '-secondary-ink'])
-            card.style.setProperty('--tree-card-category' + role, category(settings.fill, role));
-        card.style.setProperty('--tree-outline-category', category(settings.outline, '-outline'));
-        card.style.setProperty('--tree-outline-detail-category', category(settings.outline, '-detail-outline'));
+        paintTreeCardColors(card, settings, slot);
         card.dataset.branchSlot = slot || '';
         if (settings.fill === 'branch' || settings.outline === 'branch')
             card.setAttribute('aria-description', slot === 'descendants' ? i18nT('tree:branch.referenceDescendants')

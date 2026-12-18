@@ -271,6 +271,11 @@ vm.runInContext(`
     for (const [birth, death, status, language, compact, expected] of dateCases)
         assert.equal(treeCardDatePresentation(birth, death, status, language, compact).join(' '), expected);
     assert.equal(treeCardDatePresentation(null, null, 'Living', 'en').length, 0);
+    // The relationship diagram's cards are buttons: the same face, inline and without actions.
+    const face = renderTreePersonCardFace(record, { inline: true });
+    assert.ok(!/<(?:div|h3|button)\\b/.test(face));
+    for (const level of ['tree-given-name', 'tree-label-initials', 'tree-name-identity', 'tree-name-full', 'tree-name-compact', 'tree-dates-full', 'tree-dates-compact'])
+        assert.ok(face.includes(level) && html.includes(level), level);
     const partial = renderTreePersonCard({ ...record, birthFact: null, deathFact: { first: { year: 1968 } } });
     assert.ok(partial.includes('? – 1968'));
     assert.ok(html.includes('data-card-edit="custom"'));
@@ -514,8 +519,8 @@ vm.runInContext(`
     assert.ok(rule('.tree-focus-badge-fill').includes('fill: var(--tree-avatar-placeholder-fill);'));
     assert.ok(styles.includes('--tree-focus-size: 28px;'));
     assert.ok(styles.includes('--tree-occurrence-size: 30px;'));
-    assert.ok(rule('.tree-workspace.has-color-fill .tree-person-card.selected').includes('--tree-avatar-placeholder-fill: #80c5a0;'));
-    assert.ok(rule(':root[data-theme="dark"] .tree-workspace.has-color-fill .tree-person-card.selected').includes('--tree-avatar-placeholder-fill: var(--gg-selected-border);'));
+    assert.ok(rule('.has-color-fill .tree-person-card.selected').includes('--tree-avatar-placeholder-fill: #80c5a0;'));
+    assert.ok(rule(':root[data-theme="dark"] .has-color-fill .tree-person-card.selected').includes('--tree-avatar-placeholder-fill: var(--gg-selected-border);'));
     assert.ok(styles.includes('.tree-stage[data-hide-focus-badge="true"] .tree-focus-badge,'));
     assert.ok(rule('.tree-stage[data-hide-focus-badge="true"] .tree-person-card:not(.has-tree-occurrences) .tree-card-badges').includes('display: none;'));
     assert.ok(rule('.tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.is-focus-person .tree-card-content').includes('--tree-badge-reserve: calc(var(--tree-focus-size) + 8px);'));
@@ -583,7 +588,7 @@ vm.runInContext(`
     assert.ok(rule('\\n.tree-person-card .card-actions').includes('pointer-events: var(--tree-action-pointer-events);'));
     assert.ok(renderer.includes('updateTreePortraits(runtime, visible, detail, 1, trace)'));
     assert.ok(renderer.includes('if (hideCardActions)'));
-    assert.ok(renderer.includes("scenePersonCardUsesInitials(detail, TREE_CARD_W * transform.k)"));
+    assert.ok(renderer.includes("scenePersonCardUsesInitials(detail, TREE_CARD_W * k)"));
     assert.ok(rule('.tree-stage[data-hide-card-actions="true"] .tree-person-card :is(.card-actions, .person-photo-edit-button)').includes('display: none;'));
     assert.ok(rule('.tree-card-avatar-stack > .tree-avatar:hover > .person-photo-edit-button,\\n.tree-card-avatar-stack > .tree-avatar:focus-within > .person-photo-edit-button').includes('opacity: 1;'));
     const sampleTreeCard = renderTreePersonCard({

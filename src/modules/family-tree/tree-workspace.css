@@ -171,16 +171,6 @@
     --tree-branch-16-connector: var(--tree-palette-light-16-connector);
     --tree-branch-16-ink: var(--tree-palette-light-16-ink);
     --tree-branch-16-secondary-ink: var(--tree-palette-light-16-secondary-ink);
-    --tree-branch-neutral: var(--tree-palette-light-neutral);
-    --tree-branch-neutral-detail: var(--tree-palette-light-neutral-detail);
-    --tree-branch-neutral-compact: var(--tree-palette-light-neutral-compact);
-    --tree-branch-neutral-actions: var(--tree-palette-light-neutral-actions);
-    --tree-branch-neutral-avatar: var(--tree-palette-light-neutral-avatar);
-    --tree-branch-neutral-outline: var(--tree-palette-light-neutral-outline);
-    --tree-branch-neutral-detail-outline: var(--tree-palette-light-neutral-detail-outline);
-    --tree-branch-neutral-connector: var(--tree-palette-light-neutral-connector);
-    --tree-branch-neutral-ink: var(--tree-palette-light-neutral-ink);
-    --tree-branch-neutral-secondary-ink: var(--tree-palette-light-neutral-secondary-ink);
     --tree-branch-descendants: var(--tree-palette-light-descendants);
     --tree-branch-descendants-detail: var(--tree-palette-light-descendants-detail);
     --tree-branch-descendants-compact: var(--tree-palette-light-descendants-compact);
@@ -1549,6 +1539,34 @@ html.tree-fullscreen .tree-shell {
     display: none;
 }
 
+/* The neutral tree color, also used by the relationship diagram. */
+.tree-shell,
+.relationship-diagram {
+    --tree-branch-neutral: var(--tree-palette-light-neutral);
+    --tree-branch-neutral-detail: var(--tree-palette-light-neutral-detail);
+    --tree-branch-neutral-compact: var(--tree-palette-light-neutral-compact);
+    --tree-branch-neutral-actions: var(--tree-palette-light-neutral-actions);
+    --tree-branch-neutral-avatar: var(--tree-palette-light-neutral-avatar);
+    --tree-branch-neutral-outline: var(--tree-palette-light-neutral-outline);
+    --tree-branch-neutral-detail-outline: var(--tree-palette-light-neutral-detail-outline);
+    --tree-branch-neutral-connector: var(--tree-palette-light-neutral-connector);
+    --tree-branch-neutral-ink: var(--tree-palette-light-neutral-ink);
+    --tree-branch-neutral-secondary-ink: var(--tree-palette-light-neutral-secondary-ink);
+}
+
+:root[data-theme="dark"] :is(.tree-shell, .relationship-diagram) {
+    --tree-branch-neutral: var(--tree-palette-dark-neutral);
+    --tree-branch-neutral-detail: var(--tree-palette-dark-neutral-detail);
+    --tree-branch-neutral-compact: var(--tree-palette-dark-neutral-compact);
+    --tree-branch-neutral-actions: var(--tree-palette-dark-neutral-actions);
+    --tree-branch-neutral-avatar: var(--tree-palette-dark-neutral-avatar);
+    --tree-branch-neutral-outline: var(--tree-palette-dark-neutral-outline);
+    --tree-branch-neutral-detail-outline: var(--tree-palette-dark-neutral-detail-outline);
+    --tree-branch-neutral-connector: var(--tree-palette-dark-neutral-connector);
+    --tree-branch-neutral-ink: var(--tree-palette-dark-neutral-ink);
+    --tree-branch-neutral-secondary-ink: var(--tree-palette-dark-neutral-secondary-ink);
+}
+
 :root[data-theme="dark"] .tree-shell {
     --tree-branch-1: var(--tree-palette-dark-1);
     --tree-branch-1-detail: var(--tree-palette-dark-1-detail);
@@ -1710,16 +1728,6 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-16-connector: var(--tree-palette-dark-16-connector);
     --tree-branch-16-ink: var(--tree-palette-dark-16-ink);
     --tree-branch-16-secondary-ink: var(--tree-palette-dark-16-secondary-ink);
-    --tree-branch-neutral: var(--tree-palette-dark-neutral);
-    --tree-branch-neutral-detail: var(--tree-palette-dark-neutral-detail);
-    --tree-branch-neutral-compact: var(--tree-palette-dark-neutral-compact);
-    --tree-branch-neutral-actions: var(--tree-palette-dark-neutral-actions);
-    --tree-branch-neutral-avatar: var(--tree-palette-dark-neutral-avatar);
-    --tree-branch-neutral-outline: var(--tree-palette-dark-neutral-outline);
-    --tree-branch-neutral-detail-outline: var(--tree-palette-dark-neutral-detail-outline);
-    --tree-branch-neutral-connector: var(--tree-palette-dark-neutral-connector);
-    --tree-branch-neutral-ink: var(--tree-palette-dark-neutral-ink);
-    --tree-branch-neutral-secondary-ink: var(--tree-palette-dark-neutral-secondary-ink);
     --tree-branch-descendants: var(--tree-palette-dark-descendants);
     --tree-branch-descendants-detail: var(--tree-palette-dark-descendants-detail);
     --tree-branch-descendants-compact: var(--tree-palette-dark-descendants-compact);

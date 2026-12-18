@@ -87,7 +87,7 @@ The People and Family Tree sidebar person cards and the People profile header SH
 
 ### Requirement: Relationship diagram
 
-A relationship line SHALL be drawn as person cards on the Family Tree's dotted canvas with neutral connectors, no arrows: a blood stretch climbs to the shared parents, shown as a couple above a sibling bar, and descends; partner, step and guardian links run across. A label beside each connector SHALL name who the next person is to the one before, and each arch of a longer line SHALL be captioned. A narrow container SHALL show a vertical chain. Clicking a card SHALL open that person's profile.
+A relationship line SHALL be drawn with the Family Tree's cards, canvas and connectors in its neutral color, no arrows: a blood stretch climbs to the shared parents, shown as a couple above a sibling bar, and descends; partner, step and guardian links run across. A label beside each connector SHALL name who the next person is to the one before, and each arch of a longer line SHALL be captioned. A narrow container SHALL show a vertical chain. Clicking a card SHALL open that person's profile.
 
 #### Scenario: Second cousin
 - **WHEN** the diagram compares a person with their second cousin
@@ -102,9 +102,14 @@ A relationship line SHALL be drawn as person cards on the Family Tree's dotted c
 - **WHEN** a long line opens in the modal or the Relationships view
 - **THEN** it is fitted to the frame at no more than 100%, and the wheel, a pinch, the zoom buttons and dragging zoom and pan it as in the Family Tree
 
+#### Scenario: Card detail follows the zoom
+- **WHEN** the diagram is zoomed
+- **THEN** its cards step through the detail levels of [Progressive detail](../family-tree/spec.md), without actions or badges, and the line's two ends stay in the tree's selected color
+- **AND** the step and cousin labels grow against the zoom as far as the gaps allow, and hide at the Label and Marker levels
+
 #### Scenario: Phone width
 - **WHEN** the diagram is shown in a container narrower than 560 pixels
-- **THEN** the cards form one column with each step named between them, without cousin labels
+- **THEN** the cards form one column in full detail with each step named between them, without cousin labels
 
 ### Requirement: Cousin pairs in the diagram
 
@@ -153,7 +158,7 @@ People SHALL offer a Relationships view under Review center comparing any two pe
 
 #### Scenario: Recognize a search result
 - **WHEN** the user types in either person search
-- **THEN** each result shows the avatar or initials, the full name and the years on the diagram's cards, and a person with no recorded dates shows only the name
+- **THEN** each result shows the avatar or initials, the full name and the years, and a person with no recorded dates shows only the name
 
 #### Scenario: Not connected
 - **WHEN** the two people have no family connection
