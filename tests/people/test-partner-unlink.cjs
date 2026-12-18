@@ -39,6 +39,12 @@ openModal = html =>
     dialog.html = html;
     modalBackdrop.beforeClose = null;
 };
+openNestedModal = html =>
+{
+    dialog.nested++;
+    openModal(html);
+};
+removeAddPersonRelationshipCard = familyId => dialog.removedCards.push([familyId, dialog.refreshed.length]);
 openManageRelationshipsModal = (...args) => dialog.managers.push(args);
 commitFamilyMutation = (...args) => dialog.commits.push(args);
 refreshAfterRelationshipChange = (...args) => dialog.refreshed.push(args);
@@ -61,7 +67,7 @@ function reset(children = [])
     }
     context.sampleData.families = [family('couple', 'a', 'b', [...children], types),
         family('other', 'a', 'e', [], {})];
-    Object.assign(dialog, { html: '', radios: [], toasts: [], commits: [], closed: 0, managers: [], refreshed: [] });
+    Object.assign(dialog, { nested: 0, removedCards: [], html: '', radios: [], toasts: [], commits: [], closed: 0, managers: [], refreshed: [] });
 }
 
 function open(raw = {})
@@ -194,4 +200,42 @@ dialog.confirm.listeners.click();
 assert.equal(dialog.managers.length, 2);
 assert.equal(couple().partnerBId, 'b');
 
-console.log('Partner removal: names, parent choice, kept records, stale and invalid contexts passed.');
+// From Edit person the dialog opens over the editor, and only a removal takes the card out of it.
+reset(['c']);
+open({ returnToEditor: true });
+assert.equal(dialog.nested, 1);
+assert.deepEqual(dialog.removedCards, []);
+choose('a');
+dialog.confirm.listeners.click();
+assert.deepEqual(plain(dialog.removedCards), [['couple', 1]], 'after the dialog closed');
+reset();
+open();
+assert.equal(dialog.nested, 0, 'other entry points replace the dialog');
+
+// Unsaved changes in the editor: a removed relationship is not one, anything else still is.
+vm.runInContext(read('modules/people/person-editor.js'), context, { filename: 'person-editor.js' });
+context.addPersonAttachmentDraftState = {};
+const editor = { name: 'Anna', cards: { couple: 'Married', other: 'Partner' } };
+const modal = {
+    querySelectorAll(selector)
+    {
+        const cards = Object.entries(editor.cards).map(([relationshipId, value]) => ({ dataset: { relationshipId }, value }));
+        if (selector.includes('relationship-card')) return cards;
+        return [{ id: 'name', type: 'text', value: editor.name, closest: () => null },
+            ...cards.map(card => ({ id: 'type', type: 'select-one', value: card.value, closest: () => card }))];
+    }
+};
+const initial = context.addPersonModalSnapshot(modal);
+const changed = () => context.addPersonModalChanged(initial, context.addPersonModalSnapshot(modal));
+assert.equal(changed(), false);
+editor.cards.couple = 'Divorced';
+assert.equal(changed(), true);
+delete editor.cards.couple;
+assert.equal(changed(), false, 'edits of the removed relationship go with it');
+editor.cards.other = 'Married';
+assert.equal(changed(), true);
+editor.cards.other = 'Partner';
+editor.name = 'Anne';
+assert.equal(changed(), true, 'other unsaved values still ask before closing');
+
+console.log('Partner removal: names, parent choice, kept records, stale and invalid contexts, return to the editor passed.');

@@ -561,11 +561,21 @@ function bindAddPersonRelationshipBlock()
                         relatedPersonId:
                   partnerId,
                         familyId,
-                        sidebarContext
+                        sidebarContext,
+                        returnToEditor: true
                     });
                 }
             );
         });
+}
+
+// Takes a removed relationship out of the open person window and leaves the rest of the form alone.
+function removeAddPersonRelationshipCard(familyId)
+{
+    const card = modalBackdrop?.querySelector(`[data-add-person-relationship-card][data-relationship-id="${CSS.escape(familyId)}"]`);
+    const section = card?.closest('[data-add-person-relationship-section]');
+    card?.remove();
+    if (section && !section.querySelector('[data-add-person-relationship-card]')) section.remove();
 }
 
 function collectAddPersonRelationshipBlock()

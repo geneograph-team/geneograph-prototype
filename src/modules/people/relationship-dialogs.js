@@ -391,7 +391,9 @@ function openUnlinkRelationshipModal(rawContext = {})
         return;
     }
 
-    openModal(renderUnlinkRelationshipModal(context));
+    // Over the person window, so its unsaved values are there when this dialog closes.
+    context.returnToEditor = Boolean(rawContext.returnToEditor);
+    (context.returnToEditor ? openNestedModal : openModal)(renderUnlinkRelationshipModal(context));
     if (rawContext.managerReturn)
     {
         context.managerReturn = rawContext.managerReturn;
@@ -479,6 +481,7 @@ function bindUnlinkRelationshipModal(context)
             context.personId,
             context.sidebarContext
         );
+        if (context.returnToEditor) removeAddPersonRelationshipCard(context.familyId);
         if (context.managerReturn)
         {
             openManageRelationshipsModal(

@@ -1,12 +1,29 @@
 function addPersonModalSnapshot(modal)
 {
-    const controls = [...modal.querySelectorAll('input, select, textarea')]
-        .filter(control => control.type !== 'search' && control.id !== 'addPersonCreateAnother')
-        .map(control => [control.id || control.name || '', control.type, control.value,
+    const controls = [];
+    const relationships = {};
+    for (const card of modal.querySelectorAll('[data-add-person-relationship-card]'))
+        relationships[card.dataset.relationshipId] = [];
+    for (const control of modal.querySelectorAll('input, select, textarea'))
+    {
+        if (control.type === 'search' || control.id === 'addPersonCreateAnother') continue;
+        const card = control.closest('[data-add-person-relationship-card]');
+        (card ? relationships[card.dataset.relationshipId] : controls).push([control.id || control.name || '',
+            control.type, control.value,
             control.type === 'checkbox' || control.type === 'radio' ? control.checked : null]);
+    }
     const attachments = Object.fromEntries(Object.entries(addPersonAttachmentDraftState)
         .map(([key, ids]) => [key, [...ids].sort()]));
-    return JSON.stringify({ controls, attachments });
+    return { controls, relationships, attachments };
+}
+
+// A relationship card only leaves the window once its removal is recorded, so a card
+// that is gone is not an unsaved change.
+function addPersonModalChanged(initial, current)
+{
+    const relationships = Object.fromEntries(Object.keys(current.relationships)
+        .map(id => [id, initial.relationships[id]]));
+    return JSON.stringify({ ...initial, relationships }) !== JSON.stringify(current);
 }
 
 function openAddPersonDiscardConfirm(onDiscard, closeOptions = {}, body = peopleText('editor.discardBody'))
@@ -46,7 +63,7 @@ function guardAddPersonDiscard()
     modalBackdrop.beforeClose = (onDiscard, closeOptions) =>
     {
         if (!modalBackdrop.querySelector('.add-person-modal')) return true;
-        if (addPersonModalSnapshot(modal) === initialSnapshot) return true;
+        if (!addPersonModalChanged(initialSnapshot, addPersonModalSnapshot(modal))) return true;
         openAddPersonDiscardConfirm(onDiscard, closeOptions);
         return false;
     };

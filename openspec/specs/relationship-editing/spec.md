@@ -75,6 +75,12 @@ Removing a partner relationship SHALL name both partners, change only the select
 - **THEN** the same family record continues as that parent's single-parent family, keeping its ID, all children, their recorded types with that parent, linked birth evidence, notes and citations
 - **AND** the other partner, their parentage types in this family and the couple's events are removed
 
+#### Scenario: Removal from Edit person
+
+- **WHEN** the dialog opens from Edit person
+- **THEN** it opens over the editor, and closing it without a removal returns to the editor with every unsaved value intact
+- **AND** a confirmed removal is recorded at once, takes that relationship out of the editor and keeps the other unsaved values; the removal itself does not count as an unsaved change
+
 #### Scenario: Cancelled or outdated removal
 
 - **WHEN** the dialog is cancelled, closed or dismissed with Escape, or its family, partners or children changed after it opened
