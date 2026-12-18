@@ -562,8 +562,7 @@ function renderOpenProjectBody()
                 ['Geneograph', icon.whiteboard, 'geneograph'],
                 ['Albums', icon.image, 'albums'],
                 ['Archive', icon.file, 'archive'],
-                ['Notes', icon.note, 'notes'],
-                ['Places', icon.mapPin, 'places']
+                ['Notes', icon.note, 'notes']
             ].map(([moduleName, svg, key]) => `<button class="shortcut-card" type="button" data-shortcut="${moduleName}">${svg}<strong>${escapeHtml(appShellModuleLabel(moduleName))}</strong><span>${escapeHtml(projectsText(`overview.shortcuts.${key}`))}</span></button>`).join('')}
           </div>
         </div>
