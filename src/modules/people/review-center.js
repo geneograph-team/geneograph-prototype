@@ -412,7 +412,7 @@ function openReviewComparison(projectId, finding)
         </div>
         <div class="modal-footer">
             <button class="button secondary" type="button" data-close>${escapeHtml(peopleText('common.close'))}</button>
-            <button class="button secondary" type="button" data-merge-people>${escapeHtml(peopleText('merge.open'))}</button>
+            <button class="button primary" type="button" data-merge-people>${escapeHtml(peopleText('merge.open'))}</button>
             <button class="button primary" type="button" data-distinct>${escapeHtml(peopleText('review.different'))}</button>
         </div>
     </div>`);
