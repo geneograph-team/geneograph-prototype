@@ -765,6 +765,64 @@ function buildSampleEvents(context = null)
     return events;
 }
 
+// Every timeline row the records can produce, shown now or not, by ID and project. A row can
+// be off for a while (a person no longer Deceased, a fact without content), and a link to it
+// is authored evidence: it stays while the person, family or fact exists and resolves again
+// once the row returns (#1033).
+function derivedEventIdentities(context = null)
+{
+    const identities = new Map();
+    const add = (id, projectId) => { if (projectId && !identities.has(id)) identities.set(id, projectId); };
+    for (const person of context?.people || sampleData.people || [])
+    {
+        add(`event-${person.id}-birth`, person.projectId);
+        add(`event-${person.id}-death`, person.projectId);
+        for (const record of [...(person.attributes || []), ...(person.events || [])])
+            if (record?.id) add(`event-${record.id}`, person.projectId);
+    }
+    for (const family of context?.families || centralFamilyRecords())
+    {
+        for (const event of family.events || [])
+            if (event?.id) add(`event-${family.id}-${event.id}`, family.projectId);
+        for (const childId of family.childIds || [])
+            add(`event-${family.id}-${childId}-child-birth`, family.projectId);
+    }
+    return identities;
+}
+
+// Links to a timeline row that is off for now, as validation and pruning read them.
+function dormantDerivedEvents(events, context = null)
+{
+    const shown = new Set(events.map(event => event.id));
+    return [...derivedEventIdentities(context)].filter(([id]) => !shown.has(id))
+        .map(([id, projectId]) => ({ id, projectId, dormant: true }));
+}
+
+// When a record that produces a timeline row moves (a child to another family), its evidence
+// follows the row to its new ID.
+function retargetDerivedEventLinks(projectId, fromId, toId)
+{
+    if (!fromId || !toId || fromId === toId) return;
+    const swap = ids => [...new Set(ids.map(id => id === fromId ? toId : id))];
+    for (const key of ['notes', 'archiveFiles'])
+        for (const record of sampleData[key] || [])
+            if (record.projectId === projectId && record.linkedEventIds?.includes(fromId))
+                record.linkedEventIds = swap(record.linkedEventIds);
+    for (const dismissal of sampleData.reviewDismissals || [])
+        if (dismissal.projectId === projectId && dismissal.targetRefs?.eventIds?.includes(fromId))
+            dismissal.targetRefs.eventIds = swap(dismissal.targetRefs.eventIds);
+    const cited = new Set((sampleData.sourceLinks || []).filter(link => link.projectId === projectId
+        && link.targetType === 'event' && link.targetId === toId).map(link => link.sourceId));
+    sampleData.sourceLinks = (sampleData.sourceLinks || []).filter(link =>
+    {
+        if (link.projectId !== projectId || link.targetType !== 'event' || link.targetId !== fromId) return true;
+        if (cited.has(link.sourceId)) return false;
+        cited.add(link.sourceId);
+        link.targetId = toId;
+        return true;
+    });
+}
+
 function projectEventReferences(records, eventProjects, onChange = () => {})
 {
     let changed = false;
@@ -806,7 +864,8 @@ function rebuildSampleEventsAndPruneSourceLinks(changes)
     }
     else sampleData.events = rebuilt;
 
-    const eventProjects = new Map(sampleData.events.map(event => [event.id, event.projectId]));
+    const eventProjects = derivedEventIdentities();
+    for (const event of sampleData.events) eventProjects.set(event.id, event.projectId);
     for (const [key, domain] of [['archiveFiles', 'archive'], ['notes', 'notes']])
         sampleData[key] = projectEventReferences(sampleData[key], eventProjects, projectId =>
         {
@@ -820,7 +879,7 @@ function rebuildSampleEventsAndPruneSourceLinks(changes)
         && sampleData.sourceLinks.length
     )
     {
-        pruneInvalidSourceLinks(changes);
+        pruneInvalidSourceLinks(changes, eventProjects);
     }
 
     return sampleData.events;

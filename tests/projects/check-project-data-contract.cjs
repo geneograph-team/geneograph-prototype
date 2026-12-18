@@ -202,6 +202,16 @@ assert.equal(JSON.stringify(draftProject), projectBeforePreparation);
 assert.notEqual(prepared.project, draftProject);
 assert.notEqual(prepared.records.people[0], draftInput.people[0]);
 assert.notEqual(prepared.records.boards[0].diagram.nodes, draftInput.boards[0].diagram.nodes);
+// Evidence may link a timeline row that is off for now, such as the death of a person who is
+// no longer Deceased; a link to a record that does not exist is still rejected (#1033).
+const dormantInput = JSON.parse(before);
+const dormantPerson = dormantInput.people.find(person => person.livingStatus === 'Deceased');
+dormantPerson.livingStatus = 'Unknown';
+const dormantNote = dormantInput.notes.find(note => Array.isArray(note.linkedEventIds));
+dormantNote.linkedEventIds.push('event-' + dormantPerson.id + '-death');
+assert.deepEqual(Array.from(context.prepareProjectDraft(project, dormantInput).errors), []);
+dormantNote.linkedEventIds.push('event-nobody-death');
+assert.ok(context.prepareProjectDraft(project, dormantInput).errors.some(error => error.includes('event-nobody-death')));
 // Place review decisions are canonical project data, not derived activity.
 const unlinkedDecisionInput = JSON.parse(before);
 const reviewPlace = unlinkedDecisionInput.places[0];

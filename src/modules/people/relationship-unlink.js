@@ -209,6 +209,10 @@ function unlinkParentChildRelationship({ parentId, childId, familyId = '' } = {}
             childId,
             otherParentType
         );
+        // The child's birth now comes from the family they stay in, with its evidence.
+        if (typeof retargetDerivedEventLinks === 'function')
+            retargetDerivedEventLinks(family.projectId, `event-${family.id}-${childId}-child-birth`,
+                `event-${singleParentFamily.id}-${childId}-child-birth`);
     }
 
     unlinkRemoveFamilyIfEmptyAndOrphaned(family);

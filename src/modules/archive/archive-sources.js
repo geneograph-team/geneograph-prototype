@@ -1315,7 +1315,7 @@ function removeSourceLinksForTargets(
         );
 }
 
-function pruneInvalidSourceLinks(changes)
+function pruneInvalidSourceLinks(changes, eventProjects = null)
 {
     const seen =
         new Set();
@@ -1359,9 +1359,12 @@ function pruneInvalidSourceLinks(changes)
                     link.targetId
                 ].join('|');
 
+            // A timeline row that is off for now keeps the citations of its person, family or fact.
+            const dormantEvent = link.targetType === 'event'
+                && eventProjects?.get(link.targetId) === link.projectId;
             if (
                 !source
-            || !target
+            || (!target && !dormantEvent)
             || seen.has(key)
             )
             {

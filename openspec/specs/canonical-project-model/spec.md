@@ -77,6 +77,11 @@ Edit Person SHALL show every recorded Baptism and Religion record, including one
 
 Derived events SHALL remain reproducible from authored fact/family identities, and regeneration SHALL preserve valid Source, Archive and Notes references. Removing a truly deleted target SHALL not prune unrelated valid evidence.
 
+#### Scenario: A timeline row is off for a while
+
+- **WHEN** a row stops being shown while its person, family or fact still exists, for example a person changes from Deceased to Unknown, or a child moves to another family when one parent is unlinked
+- **THEN** Notes, Archive and Source links to it stay, or follow the child's birth to the new family, and resolve again once the row returns
+
 #### Scenario: Change a relationship event type
 
 - **WHEN** a recorded family event changes its type without changing its identity

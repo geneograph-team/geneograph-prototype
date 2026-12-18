@@ -122,7 +122,9 @@ function* prepareProjectDraftSteps(project, records)
             places: draft.places ?? []
         });
         yield;
-        const errors = validateProjectDraft(draftProject, draft);
+        // Evidence may link a timeline row that is off for now; it resolves to its record.
+        const errors = validateProjectDraft(draftProject, { ...draft,
+            events: [...draft.events, ...dormantDerivedEvents(draft.events, { people: draft.people ?? [], families: draft.families ?? [] })] });
         return errors.length ? { errors } : { errors, project: draftProject, records: draft };
     }
     catch
