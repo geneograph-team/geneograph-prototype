@@ -308,7 +308,7 @@ Action menus SHALL use the shared grouped menu renderer and styles, with an icon
 - **THEN** the actions appear with icons in view and edit, use elsewhere, "In this album" (inside an album only) and Delete groups, with Delete last in the danger style
 
 #### Scenario: Open an action menu in another module
-- **WHEN** a user opens an action menu in People, Places, Notes, Archive, boards, Projects or Publish
+- **WHEN** a user opens an action menu in People, Places, Notes, Archive, boards or Projects
 - **THEN** every item shows an icon, related items share a group, a destructive item comes last in the danger style, and a menu of two or three items has no dividers
 
 #### Scenario: Open a choice picker

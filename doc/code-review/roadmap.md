@@ -99,7 +99,7 @@ Measured on `4466536`, before the 2026-12-06 PixiJS-first renderer cutover, so t
 | Seed | 8 | 2,016 | 1,139 | 0 | 28 | `family-tree-stress-data.js` 1017 KB | data only |
 | Publish | 3 | 1,534 | 59 | 0 | 8 | `publish.js` 35 KB | below 436 |
 
-Repository totals at the same head: 146 reviewed scripts, 4,228 functions, 150 JavaScript files including data assets, 36 stylesheets.
+Repository totals at the same head: 146 reviewed scripts, 4,228 functions, 150 JavaScript files including data assets, 36 stylesheets. The Publish row is historical: since 2026-12-18 the module is a one-script placeholder stub of 23 lines.
 
 ## Triage signals
 
@@ -257,8 +257,8 @@ The module descriptions in Waves 1-4 retain historical baseline leads. Their sug
 
 ### Publish (`src/modules/publish/`) and Seed (`src/seed/`)
 
-- **Scope:** Publish 1,534 lines, disabled; Seed 2,016 code lines plus fixture data.
-- **Review focus:** Publish must stay clearly disabled and simulated; Seed must stay fictional, stable, and free of the temporary stress fixture at release.
+- **Scope:** Publish is an empty placeholder stub (23 lines, one script), disabled; Seed 2,016 code lines plus fixture data.
+- **Review focus:** Publish must stay a clearly disabled placeholder; Seed must stay fictional, stable, and free of the temporary stress fixture at release.
 - **Exit:** confirm boundaries only; no refactor while disabled.
 - **Sessions:** 0.5.
 
@@ -319,7 +319,7 @@ Remediation completion additionally requires independently verified authorized f
 | Notes | 3 | Stage 3 reviewed; localized (#670); related-note updates in #694 | [#309 Stage 3](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7516159456) | - |
 | Projects (GEDCOM import) | 4 | reviewed; localized (#674); split into nine files with a staged mapper (#695, CR-013, CR-015); settings invalidations in #694 | [2026-12-06](reviews/2026-12-06-gedcom-import.md), [#309 Stage 3](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7516159456) | 78 |
 | Product tour | 4 | localized (#678); tour vs unsaved edits in #692 | - | - |
-| Publish and Seed | 4 | Publish deferred until reactivated (only four `common:publish.*` strings migrated); Seed registers sample originals for provenance | - | - |
+| Publish and Seed | 4 | Publish is an empty placeholder with two `common:publish.*` strings; Seed registers sample originals for provenance | - | - |
 
 Historical scope estimates are planning aids, not commitments. Track implementation and localization progress in the existing findings/linked issues and add per-owner status here as work is completed; all migration statuses are pending assessment until evidence exists. Stage priority supersedes the former largest-file order.
 

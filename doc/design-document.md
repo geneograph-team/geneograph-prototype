@@ -15,7 +15,7 @@ GeneoGraph is a project-based family-history research workspace. The prototype c
 - Quill and MapLibre CSS come from the bundled `vendor.css`. Hosted Places lazily imports the copied MapLibre GL JS ES module and uses OpenFreeMap vector basemaps. Interactive Geoapify geocoding runs directly in the browser with invisible LocationIQ fallback; automatic import lookup uses one configured provider without fallback. GitHub Pages injects restricted browser credentials into the published artifact from Actions secrets; they remain visible to browser visitors. See `doc/browser-geocoder-setup.md`. When interactive map rendering is unavailable, Places retains its list and manual coordinate editing.
 - The GitHub Pages workflow (`.github/workflows/deploy-prototype.yml`) installs the pinned npm dependencies, builds the bundled `bin/` artifact, writes a deployment-only `bin/browser-config.js`, and publishes `bin/` on pushes to `default`. A feature branch does **not** receive this deployment configuration merely by opening a PR. Local and published behavior still require separate verification. Pull requests into `default` run the read-only `Validate pull request` workflow (`.github/workflows/validate-pull-request.yml`): the catalog check, the build and `npm test`, with no secrets and no deployment.
 
-The main shell exposes a top bar, project/module navigation, workspace, right inspector, modals, and toasts. The visible modules are **Family Tree, People, Geneograph, Albums, Archive, Notes, and Places**. `Publish` has implementation files but is intentionally absent from the active module list in `src/core/runtime-config.js`.
+The main shell exposes a top bar, project/module navigation, workspace, right inspector, modals, and toasts. The visible modules are **Family Tree, People, Geneograph, Albums, Archive, Notes, and Places**. `Publish` is an empty placeholder (`src/modules/publish/publish.js`) that is intentionally absent from the active module list in `src/core/runtime-config.js`.
 
 ## 3. Product and interaction principles
 
@@ -45,7 +45,7 @@ Interactive person search uses shared order-independent partial tokens against o
 
 - `src/seed/sample-data.js` establishes the seeded `sampleData` graph. `seed/seed-genealogy.js`, `seed/seed-geneograph-collections.js`, `seed/seed-archive-records.js`, `seed/seed-notes-records.js`, and `seed/seed-boards.js` load authored sample records and derive the timeline once at their dependency points. Startup leaves authored evidence references intact. Implemented detached draft preparation and the requirements for future V1 backup and restore are described in the [Project data contract](project-data-contract.md). Geneograph canvas/paint factories live in `modules/geneograph/geneograph-runtime.js`; Archive Source helpers and Notes model helpers remain in their feature modules.
 - The seeded Geneograph board is a data-only script in `src/assets/boards/whiskerfield-tree-research.js`, loaded before `src/seed/seed-boards.js`. The adapter validates the payload and assigns it to project `p1`. To replace the bundled seed, update the asset in its `window.GENEO_SEED_BOARD_ASSETS.push(...)` format and preserve valid board and project IDs. For another seeded board, use distinct IDs and load its script before `seed/seed-boards.js`. No conversion tool is currently checked in. `.ggboard` remains the portable import/export format.
-- `src/core/state-tree-core.js` owns central UI state and the Tree projection; place name resolution lives in `modules/places/place-record-helpers.js`, intentional backdrop dismissal in `shared/modals.js` and the live rich-text editor state in `shared/rich-text.js`; `src/core/app-shell.js` dispatches rendering. Feature behavior lives in `src/modules/{projects,family-tree,people,geneograph,albums,archive,notes,places,publish}/`; Publish remains disabled in navigation.
+- `src/core/state-tree-core.js` owns central UI state and the Tree projection; place name resolution lives in `modules/places/place-record-helpers.js`, intentional backdrop dismissal in `shared/modals.js` and the live rich-text editor state in `shared/rich-text.js`; `src/core/app-shell.js` dispatches rendering. Feature behavior lives in `src/modules/{projects,family-tree,people,geneograph,albums,archive,notes,places,publish}/`; Publish is an empty placeholder and remains disabled in navigation.
 - `src/shared/` contains cross-view media, relationships, date/place fields, and actions. Geneograph board files, PNG export, and Tree transfer/import have focused files under `src/modules/geneograph/`.
 - DOM rendering and event binding are largely imperative. This is an extracted multi-file application, but not yet a modular ES-module architecture or a persistent domain layer.
 
@@ -104,7 +104,7 @@ When removing or replacing a record, inspect all references to its ID and the ef
 
 ### Localization
 
-Interface text lives in the EN/RU i18next catalogs under `locales/`; `src/localization/i18n.js` owns the language runtime and state, and `src/localization/sample-provenance.js` owns sample-record display text (see [localization architecture](localization-architecture.md)). New visible actions, empty states, errors, tooltips, and accessibility names need both languages. Keep canonical data and machine identifiers separate from translated display text. Some older feature copy (Publish) may still be literal English; localization completeness needs testing rather than assumption. Run `node scripts/check-localization-catalog.cjs` after localization edits; the Pages workflow also runs it before publishing.
+Interface text lives in the EN/RU i18next catalogs under `locales/`; `src/localization/i18n.js` owns the language runtime and state, and `src/localization/sample-provenance.js` owns sample-record display text (see [localization architecture](localization-architecture.md)). New visible actions, empty states, errors, tooltips, and accessibility names need both languages. Keep canonical data and machine identifiers separate from translated display text. Localization completeness needs testing rather than assumption. Run `node scripts/check-localization-catalog.cjs` after localization edits; the Pages workflow also runs it before publishing.
 
 ## 5. Shared application flows
 
@@ -258,7 +258,7 @@ The hosted Places map uses OpenFreeMap Liberty in light mode and `src/assets/map
 
 ## 10. Publish and other unfinished capabilities
 
-`src/modules/publish/publish.js` contains a publication wizard and previews, but Publish is a disabled placeholder: it is not in the active module navigation, and `src/index.html` loads none of its files (see `core/runtime-config.js` to turn it on). Its export and draft confirmation paths are simulated; no real report, book, chart, GEDCOM, or GEDZip artifact is generated there. Do not list Publish as a working top-level module or mistake Geneograph PNG export for a general Publish pipeline.
+Publish is an empty, disabled placeholder kept so the module can be built later. `src/modules/publish/publish.js` contains only `renderPublish()`, which shows a "coming later" page. It is not in the active module navigation, and `src/index.html` does not load it (see `core/runtime-config.js` to switch it on). There is no wizard, draft record or output. Do not list Publish as a working top-level module or mistake Geneograph PNG export for a general Publish pipeline.
 
 Other important boundaries:
 
@@ -280,7 +280,6 @@ Other important boundaries:
 | Export Geneograph PNG, SVG or PDF | Real browser-side download | Static image only; it is not an editable board. |
 | Add a browser-local Archive document | Real local preview/download path for supported formats | Imported contents are lost on reload. |
 | Use Places map / autocomplete | OpenFreeMap map tiles plus Geoapify / LocationIQ browser search on a hosted origin | No durable search cache; availability depends on external providers, allowed referrers and connectivity. Manual place entry remains usable without them. |
-| Use Publish wizard | Preview/simulated output interaction | No generated publication file. |
 
 ## 11. Responsive design and accessibility
 
