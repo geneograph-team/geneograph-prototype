@@ -1011,6 +1011,7 @@ function openDeleteCollectionModal(
                 {
                     sampleData.noteCollections
                         .splice(index, 1);
+                    markPrototypeSessionEdited(collection.projectId, ['notes'], { placeReferences: false });
                     if (typeof recordProjectActivity === 'function')
                     {
                         recordProjectActivity({

@@ -956,6 +956,8 @@ function clearPersonPrimaryPhoto(
 
     person.primaryPhotoId = '';
     person.primaryPhotoCrop = null;
+    // The same edit marking as choosing a primary photo.
+    markPersonUpdated(person, undefined, ['people']);
 
     renderAlbums();
     showToast(albumsText('toasts.primaryPhotoRemoved'));
