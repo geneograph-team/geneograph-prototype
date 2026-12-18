@@ -169,7 +169,7 @@ function i18nFormatNumber(value, options = undefined)
     if (!Number.isFinite(num)) return String(value ?? '');
     try
     {
-        return new Intl.NumberFormat(i18nLanguage(), options).format(num);
+        return new Intl.NumberFormat(i18nLocale(), options).format(num);
     }
     catch
     {
@@ -184,6 +184,19 @@ function i18nBrowserLanguage()
     return i18nLanguageConfig(language).complete ? language : GENEO_I18N_FALLBACK;
 }
 
+// The saved language choice, or null when there is none or the browser blocks storage.
+function i18nStoredLanguage()
+{
+    try { return localStorage.getItem(LANGUAGE_STORAGE_KEY); }
+    catch (_error) { return null; }
+}
+
+function i18nStoreLanguage(language)
+{
+    try { localStorage.setItem(LANGUAGE_STORAGE_KEY, language); }
+    catch (_error) { /* The choice still applies to this session. */ }
+}
+
 // Startup language: a supported ?lang= value wins and is remembered, then the
 // stored preference, then the browser's language, which is not stored.
 function initialLanguage()
@@ -191,14 +204,14 @@ function initialLanguage()
     const url = new URL(window.location.href);
     const requested = url.searchParams.get('lang');
     const hasRequestedLanguage = GENEO_I18N_LANGUAGES.includes(requested);
-    const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    const stored = i18nStoredLanguage();
     const language = hasRequestedLanguage
         ? requested
         : stored ? i18nNormalizeLanguage(stored) : i18nBrowserLanguage();
 
     if (hasRequestedLanguage)
     {
-        localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+        i18nStoreLanguage(language);
         url.searchParams.delete('lang');
         try
         {
@@ -215,7 +228,7 @@ function initialLanguage()
 
 function applyLanguage()
 {
-    state.language = i18nNormalizeLanguage(state.language || localStorage.getItem(LANGUAGE_STORAGE_KEY));
+    state.language = i18nNormalizeLanguage(state.language || i18nStoredLanguage());
     document.documentElement.lang = state.language;
     i18nSyncLanguage(state.language);
 }
@@ -227,7 +240,7 @@ function setLanguage(lang, rerender = true)
     if (state.projectOpen && state.activeModule === 'Family Tree')
         captureTreeCanvasScroll();
     state.language = next;
-    localStorage.setItem(LANGUAGE_STORAGE_KEY, next);
+    i18nStoreLanguage(next);
     applyLanguage();
     trackUsageEvent('language_changed', { language: next });
     if (rerender) render();

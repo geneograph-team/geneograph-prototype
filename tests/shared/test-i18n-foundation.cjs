@@ -98,6 +98,16 @@ for (const [browser, expected] of [['en-US', 'en'], ['ru-RU', 'ru'], ['ru', 'ru'
 sandbox.navigator.language = 'ru-RU';
 assert.equal(initializeLanguage('https://example.test/', 'en'), 'en', 'A saved choice wins over the browser');
 assert.equal(initializeLanguage('https://example.test/?lang=uk', null), 'uk', 'The address wins over the browser');
+// Blocked browser storage neither stops startup nor a language change.
+const availableStorage = sandbox.localStorage;
+const blockStorage = () => { throw new Error('Storage blocked'); };
+sandbox.localStorage = { getItem: blockStorage, setItem: blockStorage };
+sandbox.navigator.language = 'ru-RU';
+assert.equal(initializeLanguage('https://example.test/', null), 'ru');
+assert.equal(initializeLanguage('https://example.test/?lang=en', null), 'en');
+sandbox.setLanguage('ru', false);
+assert.equal(sandbox.state.language, 'ru');
+sandbox.localStorage = availableStorage;
 sandbox.navigator.language = 'en-GB';
 assert.equal(initializeLanguage('https://example.test/', 'invalid', 'ru'), 'en');
 assert.equal(initializeLanguage('https://example.test/?lang=en', 'ru', 'ru'), 'en');
