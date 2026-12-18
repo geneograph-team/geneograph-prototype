@@ -36,9 +36,43 @@ function markPrototypeProjectsEdited(changes, { placeReferences = true } = {})
     }, placeReferences ? [...changes.keys()] : []);
 }
 
+// Typed links between project records are cleaned in one place: after every committed edit,
+// a link whose end no longer resolves in its project is removed. An event end also resolves
+// while its timeline row is only off for a while.
+const PROJECT_LINK_COLLECTIONS = Object.freeze({
+    person: 'people', family: 'families', place: 'places', event: 'events', photo: 'media',
+    album: 'albums', archiveFile: 'archiveFiles', source: 'sources', note: 'notes', board: 'boards'
+});
+
+function pruneDanglingProjectLinks()
+{
+    const links = sampleData.links;
+    if (!Array.isArray(links) || !links.length) return false;
+    const owners = new Map();
+    const ownerOf = (type, id) =>
+    {
+        const key = PROJECT_LINK_COLLECTIONS[type];
+        if (!key) return undefined;
+        if (!owners.has(key))
+        {
+            const ids = new Map((sampleData[key] || []).map(record => [record.id, record.projectId]));
+            if (key === 'events' && typeof derivedEventIdentities === 'function')
+                for (const [eventId, projectId] of derivedEventIdentities()) if (!ids.has(eventId)) ids.set(eventId, projectId);
+            owners.set(key, ids);
+        }
+        return owners.get(key).get(id);
+    };
+    const kept = links.filter(link => ['from', 'to'].every(end =>
+        ownerOf(link[end + 'Type'], link[end + 'Id']) === link.projectId));
+    if (kept.length === links.length) return false;
+    sampleData.links = kept;
+    return true;
+}
+
 function finishPrototypeSessionEdit(invalidate, placeProjects)
 {
     prototypeSessionEditRevision++;
+    pruneDanglingProjectLinks();
     invalidate();
     if (!placeProjects || placeProjects.length)
         invalidateLinkedPlaceDismissals(placeProjects?.every(Boolean) ? placeProjects : null);

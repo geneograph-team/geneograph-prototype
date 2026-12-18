@@ -22,6 +22,8 @@ for (const file of ['place-record-helpers.js', 'filters.js'])
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/core/bootstrap.js'), 'utf8')
     .split('function prototypeSessionBeforeUnload')[0], ctx);
 const run = code => vm.runInContext(code, ctx);
+// The fixtures link to records the suite does not create, so typed-link cleanup is off here.
+run('pruneDanglingProjectLinks = () => false');
 const place = { id: 'p', projectId: 'p1', name: 'Town', alternativeNames: [], coordinates: null };
 const other = { id: 'other', projectId: 'p1', name: 'Town', alternativeNames: [], coordinates: null };
 const foreign = { id: 'p', projectId: 'p2', name: 'Other town', alternativeNames: [], coordinates: null };
