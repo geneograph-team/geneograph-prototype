@@ -21,6 +21,7 @@ The People queue and inspector SHALL offer contextual correction actions, search
 #### Scenario: Open a linked person
 - **WHEN** the user activates any part of a linked person's card outside its actions menu
 - **THEN** that person's profile opens
+- **AND** hovering highlights the whole card without underlining the name, and keyboard focus stays visible
 
 #### Scenario: Review parental dates
 - **WHEN** the user chooses Edit dates for a parent and child

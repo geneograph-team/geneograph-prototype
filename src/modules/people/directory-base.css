@@ -603,7 +603,7 @@
     cursor: pointer;
 }
 
-.review-profile:hover strong {
+.review-duplicates .review-profile:hover strong {
     text-decoration: underline;
 }
 

@@ -1865,9 +1865,11 @@
     gap: var(--space-4);
 }
 
-.app-review-inspector-summary h2 {
-    margin: 8px 0 6px;
-    font-size: 17px;
+.app-review-inspector-body h2 {
+    margin: 0;
+    font-size: 21px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
 }
 
 .app-review-inspector-summary p {
