@@ -357,6 +357,11 @@
     font-size: 13px;
 }
 
+.review-dates-summary {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
 .review-date {
     display: grid;
     gap: var(--space-2);

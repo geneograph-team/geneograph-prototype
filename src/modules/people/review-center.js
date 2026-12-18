@@ -379,7 +379,7 @@ function openReviewDates(projectId, finding)
             <button type="button" class="close-button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button>
         </div>
         <div class="modal-body">
-            <p data-user-content>${escapeHtml(formatInsightFinding(finding).summary)}</p>
+            <p class="review-dates-summary" data-user-content>${escapeHtml(formatInsightFinding(finding).summary)}</p>
             ${fields.map(field => `<section class="review-date">
                 <strong data-user-content>${escapeHtml(field.name)}</strong>
                 ${renderGenealogyDateField(field.id, field.label, field.record[field.key])}
