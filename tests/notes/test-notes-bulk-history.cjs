@@ -32,6 +32,8 @@ const currentProjectId = () => project;
 const filteredNotes = () => visible;
 const notesText = (key, options = {}) => key + (options.count === undefined ? '' : ':' + options.count);
 const showToast = () => {};
+let toolbarFits = 0;
+const fitModuleToolbar = () => toolbarFits++;
 const markPrototypeSessionEdited = () => invalidations++;
 const renderNotesPreservingInteraction = () => renders++;
 const getProjectNoteCollections = () => [{ id: 'c' }, { id: 'other' }];
@@ -169,6 +171,7 @@ assert.equal(paneClasses.has('has-bulk-selection'), true);
 assert.equal(rowCheckbox.checked, true);
 assert.equal(allCheckbox.indeterminate, true);
 assert.equal(bar.hidden, false);
+assert.equal(toolbarFits, 1, 'only a shown bulk bar is fitted');
 // Favourite and Archive are direct toggles: add where missing, remove only when all have it.
 notes[0].favorite = true; notes[0].archived = false;
 syncNotesBulkControls(root);

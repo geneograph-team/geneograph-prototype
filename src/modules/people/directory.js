@@ -1779,12 +1779,12 @@ function renderPeopleNormalToolbar()
 function renderPeopleBulkToolbar()
 {
     const count = peopleSelectedRecords().length;
-    return `<div class="bulk-toolbar" role="group" aria-label="${escapeHtml(peopleText('directory.bulkActionsLabel'))}">
+    return `<div class="module-toolbar bulk-toolbar" role="group" aria-label="${escapeHtml(peopleText('directory.bulkActionsLabel'))}">
         <strong class="bulk-toolbar-summary">${escapeHtml(peopleText('directory.selectedCount', { count }))}</strong>
-        <div class="bulk-toolbar-actions people-bulk-actions">
-          <button class="button secondary" type="button" data-people-bulk-add-board>${icon.whiteboard} ${escapeHtml(peopleText('directory.addToCanvas'))}</button>
-          <button class="button danger" type="button" data-people-bulk-delete>${icon.trash} ${escapeHtml(peopleText('directory.deleteSelected'))}</button>
-          <button class="button secondary" type="button" data-people-bulk-clear>${escapeHtml(peopleText('common.clear'))}</button>
+        <div class="bulk-toolbar-actions">
+          ${renderBulkToolbarAction({ attribute: 'data-people-bulk-add-board', artwork: icon.whiteboard, label: peopleText('directory.addToCanvas') })}
+          ${renderBulkToolbarAction({ attribute: 'data-people-bulk-delete', artwork: icon.trash, label: peopleText('directory.deleteSelected'), destructive: true })}
+          ${renderBulkToolbarAction({ attribute: 'data-people-bulk-clear', artwork: icon.close, label: peopleText('common.clear') })}
         </div>
       </div>`;
 }

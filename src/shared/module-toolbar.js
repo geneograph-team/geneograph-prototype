@@ -85,6 +85,15 @@ function renderModuleFilterButton({
       </button>`;
 }
 
+// A bulk selection bar takes the toolbar's place with the same band and folds.
+// Its destructive action is the primary one, so that label folds last.
+function renderBulkToolbarAction({ attribute, artwork, label, destructive = false })
+{
+    const text = escapeHtml(label);
+    return `<button class="button ${destructive ? 'danger module-toolbar-primary' : 'secondary module-toolbar-secondary'}" type="button"
+        ${attribute} aria-label="${text}" title="${text}">${artwork}<span class="module-toolbar-label">${text}</span></button>`;
+}
+
 // The toolbar is a band like the Family Tree's: it reaches the edges of the
 // padded pane it sits in. The pane's padding differs per module and width, so
 // it is measured here instead of being repeated for every module.

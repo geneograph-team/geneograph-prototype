@@ -1338,11 +1338,7 @@ function renderArchiveSelectionBar(files)
     if (folders.length + selectedFiles.length < 2) return '';
     const allFavorite = [...folders, ...selectedFiles].every(item => item.favorite);
     const action = (name, artwork, key) =>
-    {
-        const label = escapeHtml(archiveText(key));
-        return `<button class="button secondary module-toolbar-secondary" type="button" data-archive-selection-action="${name}" aria-label="${label}" title="${label}">${artwork}<span class="module-toolbar-label">${label}</span></button>`;
-    };
-    // The same band as the toolbar it replaces: divider, height and label folding (#1059).
+        renderBulkToolbarAction({ attribute: `data-archive-selection-action="${name}"`, artwork, label: archiveText(key) });
     return `<div class="module-toolbar bulk-toolbar archive-selection-bar" role="group" aria-label="${escapeHtml(i18nT('shared:bulk.actionsLabel'))}"><strong class="bulk-toolbar-summary">${escapeHtml(archiveBulkSelectionLabel())}</strong><div class="bulk-toolbar-actions archive-selection-actions">
         ${action('move', icon.movefolder, 'actions.move')}
         ${action('favorite', icon.star, allFavorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites')}

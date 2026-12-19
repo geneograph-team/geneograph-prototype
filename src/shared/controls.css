@@ -1298,6 +1298,7 @@
 }
 
 .bulk-toolbar-actions .button { white-space: nowrap; }
+.bulk-toolbar-actions .button[hidden] { display: none; }
 
 /* A bar that folds like a module toolbar puts its actions under the count last. */
 .module-toolbar.bulk-toolbar.fold-wrap { gap: var(--space-2); }

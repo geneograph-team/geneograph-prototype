@@ -1371,20 +1371,16 @@ function renderAlbumsSelectionBar(photos)
 {
     const count = state.selectedPhotoIds.length;
     const allSelected = albumsVisibleSelectionState(photos).allVisibleSelected;
-    const action = (id, artwork, key, role = 'secondary') =>
-    {
-        const label = escapeHtml(albumsText(key));
-        return `<button class="button ${role === 'primary' ? 'danger' : 'secondary'} module-toolbar-${role}" type="button" id="${id}" aria-label="${label}" title="${label}">${artwork}<span class="module-toolbar-label">${label}</span></button>`;
-    };
-    // Folds its labels like a module toolbar, Delete last, to stay on one row.
-    return `<div class="module-toolbar module-toolbar-inline bulk-toolbar albums-selection-bar" role="group" aria-label="${escapeHtml(i18nT('shared:bulk.actionsLabel'))}">
+    const action = (id, artwork, key, destructive = false) =>
+        renderBulkToolbarAction({ attribute: `id="${id}"`, artwork, label: albumsText(key), destructive });
+    return `<div class="module-toolbar bulk-toolbar albums-selection-bar" role="group" aria-label="${escapeHtml(i18nT('shared:bulk.actionsLabel'))}">
           <strong class="bulk-toolbar-summary albums-selection-copy">${escapeHtml(albumsText('selection.count', { count }))}</strong>
           <div class="bulk-toolbar-actions albums-selection-actions">
-            ${state.albumsViewMode === 'list' ? '' : `<button class="button secondary" type="button" id="albumsSelectAll"${allSelected ? ' hidden' : ''}>${escapeHtml(albumsText('selection.selectAll'))}</button>`}
+            ${state.albumsViewMode === 'list' ? '' : renderBulkToolbarAction({ attribute: `id="albumsSelectAll"${allSelected ? ' hidden' : ''}`, artwork: icon.check, label: albumsText('selection.selectAll') })}
             ${action('albumsAddSelectedToAlbum', icon.folder, 'selection.addToAlbum')}
             ${action('albumsAddSelectedToCanvas', icon.whiteboard, 'selection.addToCanvas')}
             ${state.albumsView === 'album' ? action('albumsRemoveFromCurrent', icon.minus, 'selection.removeFromAlbum') : ''}
-            ${action('albumsDeleteSelected', icon.trash, 'selection.delete', 'primary')}
+            ${action('albumsDeleteSelected', icon.trash, 'selection.delete', true)}
             ${action('albumsCancelSelection', icon.close, 'selection.clear')}
           </div>
         </div>`;

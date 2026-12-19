@@ -1143,24 +1143,22 @@ function notesBulkCountText(count)
 }
 
 // Bulk actions replace the search/filter/sort row while notes are selected (#661). Every action
-// is its own button: labelled in a wide browser, icon-only (with an accessible name) when narrow.
+// is its own button; labels fold to icons (with an accessible name) as the module toolbar's do.
 const NOTES_BULK_ACTIONS = [['favorite', 'star', 'favoriteAdd'], ['collection', 'folder'], ['archive', 'archive', 'archiveAdd'],
     ['duplicate', 'copy'], ['canvas', 'whiteboard'], ['delete', 'trash'], ['clear', 'close']];
 
 function renderNotesBulkBar()
 {
     const button = ([action, artwork, labelKey = action]) =>
-    {
-        const label = escapeHtml(notesText('bulk.actions.' + labelKey));
-        return '<button type="button" class="button ' + (action === 'delete' ? 'danger' : 'secondary') +
-            ' notes-bulk-button" id="notesBulk-' + action + '" data-notes-bulk-action="' + action + '" aria-label="' + label +
-            '" title="' + label + '">' + icon[artwork] + '<span class="notes-bulk-label">' + label + '</span></button>';
-    };
-    return '<div class="bulk-toolbar notes-bulk-bar" role="group" aria-label="' + escapeHtml(i18nT('shared:bulk.actionsLabel')) +
+        renderBulkToolbarAction({
+            attribute: 'id="notesBulk-' + action + '" data-notes-bulk-action="' + action + '"',
+            artwork: icon[artwork], label: notesText('bulk.actions.' + labelKey), destructive: action === 'delete'
+        });
+    return '<div class="module-toolbar bulk-toolbar notes-bulk-bar" role="group" aria-label="' + escapeHtml(i18nT('shared:bulk.actionsLabel')) +
         '" data-notes-bulk-bar' + (notesBulkSelection.ids.size ? '' : ' hidden') +
         '><div class="notes-bulk-lead"><label class="checkbox-row notes-bulk-checkbox"><input type="checkbox" data-notes-bulk-all aria-label="' +
         escapeHtml(notesText('bulk.selectAll')) + '"></label><strong class="bulk-toolbar-summary" data-notes-bulk-count role="status">' +
-        escapeHtml(notesBulkCountText(notesBulkSelection.ids.size)) + '</strong></div><div class="bulk-toolbar-actions notes-bulk-actions">' +
+        escapeHtml(notesBulkCountText(notesBulkSelection.ids.size)) + '</strong></div><div class="bulk-toolbar-actions">' +
         NOTES_BULK_ACTIONS.map(button).join('') + '</div></div>';
 }
 
@@ -1181,7 +1179,7 @@ function syncNotesBulkToggleButtons(bar)
     {
         button.setAttribute('aria-label', label);
         button.title = label;
-        const text = button.querySelector?.('.notes-bulk-label');
+        const text = button.querySelector?.('.module-toolbar-label');
         if (text) text.textContent = label;
     };
     ['favorite', 'archive'].forEach(kind =>
@@ -1203,6 +1201,7 @@ function syncNotesBulkControls(root = main)
     root.querySelector('.notes-browser-pane')?.classList.toggle('has-bulk-selection', count > 0);
     bar.hidden = !count;
     bar.querySelector('[data-notes-bulk-count]').textContent = notesBulkCountText(count);
+    if (count) fitModuleToolbar(bar);
     const all = bar.querySelector('[data-notes-bulk-all]');
     all.checked = count > 0 && count === notesBulkSelection.order.length;
     all.indeterminate = count > 0 && !all.checked;

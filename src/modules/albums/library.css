@@ -1503,7 +1503,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 }
 
 @media (min-width: 901px) {
-    .albums-main:has(.albums-list) .albums-toolbar {
+    .albums-main:has(.albums-list) :is(.albums-toolbar, .albums-selection-bar) {
         overflow-y: hidden;
         scrollbar-gutter: stable;
     }

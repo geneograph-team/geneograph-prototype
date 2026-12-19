@@ -271,6 +271,7 @@ function refreshPeopleSelectionControls()
     if (selectedIds.size && summary)
     {
         summary.textContent = peopleText('directory.selectedCount', { count: selectedIds.size });
+        fitModuleToolbar(summary.closest('.module-toolbar'));
     }
     else if (slot && Boolean(summary) !== Boolean(selectedIds.size))
     {
