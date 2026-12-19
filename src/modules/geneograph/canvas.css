@@ -2741,16 +2741,26 @@
     filter: drop-shadow(0 0 3px var(--gg-primary));
 }
 
+/* Corner handles are diamonds in the resize-handle colors, unlike the round green sockets. */
 .geneo-waypoint {
     fill: var(--gg-panel);
-    stroke: var(--gg-primary);
+    stroke: var(--gg-inverse-surface);
     stroke-width: 2;
+    stroke-linejoin: round;
+    /* Sized with the canvas like the sockets. */
+    scale: var(--geneo-socket-scale, 1);
+    transform-box: fill-box;
+    transform-origin: center;
     pointer-events: all;
     cursor: move;
 }
 
+.geneo-waypoint:hover {
+    fill: var(--gg-hover);
+}
+
 .geneo-waypoint.selected {
-    fill: var(--gg-primary);
+    fill: var(--gg-inverse-surface);
 }
 
 .geneo-family-junction {

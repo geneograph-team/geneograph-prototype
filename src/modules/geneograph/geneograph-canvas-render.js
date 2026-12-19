@@ -12,8 +12,14 @@ function renderGeneographConnectionSelectionControls(connection, points, style, 
                 const endRatio = endCut / length;
                 return `<line class="geneo-segment-hit" x1="${point.x + (next.x - point.x) * startRatio}" y1="${point.y + (next.y - point.y) * startRatio}" x2="${next.x - (next.x - point.x) * endRatio}" y2="${next.y - (next.y - point.y) * endRatio}" data-geneo-segment="${index}" data-geneo-connection="${escapeHtml(connection.id)}"></line>`;
             }).join('') : '';
-    const waypoints = connection.route.mode === 'manual' ? connection.route.waypoints.map((point, index) => `<circle class="geneo-waypoint ${state.selectedGeneoConnectionId === connection.id && state.selectedGeneoWaypointIndex === index ? 'selected' : ''}" cx="${point.x}" cy="${point.y}" r="6" data-geneo-waypoint="${index}" data-geneo-connection="${escapeHtml(connection.id)}"></circle>`).join('') : '';
+    // A corner handle is a diamond, so it does not read as a round connection socket.
+    const waypoints = connection.route.mode === 'manual' ? connection.route.waypoints.map((point, index) => `<path class="geneo-waypoint ${state.selectedGeneoConnectionId === connection.id && state.selectedGeneoWaypointIndex === index ? 'selected' : ''}" d="${geneoWaypointHandlePath(point)}" data-geneo-waypoint="${index}" data-geneo-connection="${escapeHtml(connection.id)}"></path>`).join('') : '';
     return { segments, waypoints };
+}
+
+function geneoWaypointHandlePath({ x, y }, half = 7)
+{
+    return `M${x} ${y - half}L${x + half} ${y}L${x} ${y + half}L${x - half} ${y}Z`;
 }
 
 function geneoConnectionArrowMarker(id, color)
