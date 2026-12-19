@@ -30,22 +30,21 @@ project-consistent and available to their connected views.
 - **THEN** linked genealogy, Archive, Notes and Geneograph board views
   resolve their related records
 
-### Requirement: Two built-in sample projects
+### Requirement: One built-in sample project
 
-The app SHALL start with two separate Whiskerfield projects. The main sample
-(`whiskerfield`) SHALL be listed first, selected at startup and used by the
-product tour. The earlier sample (`p1`) SHALL stay available as "Whiskerfield
-old" with its own records. Records SHALL NOT be shared or linked between them.
+The app SHALL start with one Whiskerfield sample project (`whiskerfield`). It
+SHALL be listed first, selected at startup and used by the product tour. Every
+record ID in it SHALL start with `wf-`.
 
-#### Scenario: Open either sample project
+#### Scenario: Open the sample project
 
-- **WHEN** a person opens the main sample or Whiskerfield old
-- **THEN** only that project's people, places, photos, files, notes and canvases are shown
-- **AND** unchanged sample text in both projects follows the interface language
+- **WHEN** a person opens the sample project
+- **THEN** only its people, places, photos, files, notes and canvases are shown
+- **AND** unchanged sample text follows the interface language
 
-#### Scenario: Review the main sample
+#### Scenario: Review the sample
 
-- **WHEN** Review Center scans the unedited main sample
+- **WHEN** Review Center scans the unedited sample
 - **THEN** it reports five prepared cases: a death before birth, a marriage outside a lifespan, an occupation outside a lifespan, a possible duplicate person and a parent older than 50
 
 ### Requirement: Temporary large-scale technical fixture remains isolated and lazy

@@ -40,13 +40,13 @@ function buildFamilyTreeStressTestBoards(draft)
     // photo records (the assets remain available if those records are deleted).
     const photoAssets = [
         ['silver-portrait.jpg', 1000, 829, 648690],
-        ['family-table-2010.jpg', 3316, 2148, 824965],
+        ['hartley-desk-2010.jpg', 1600, 1200, 248497],
         ['barnaby-portrait.jpg', 1000, 1202, 263723],
         ['luna-portrait.jpg', 1000, 1014, 225045],
         ['grandparents-garden.jpg', 1448, 1086, 1163142],
         ['daisy-school-portrait.jpg', 1000, 1500, 192632],
-        ['silver-luna-wedding.jpg', 1122, 1402, 372220],
-        ['purrington-family-visit.jpg', 1466, 1000, 256676]
+        ['silver-luna-wedding-2023.jpg', 1281, 1600, 499648],
+        ['purrington-visit-2008.jpg', 1600, 1090, 206895]
     ];
     const media = photoAssets.map(([filename, width, height, sizeBytes], index) => ({
         id: projectId + '-qa-photo-' + (index + 1), projectId, kind: 'photo',

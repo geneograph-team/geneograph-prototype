@@ -1,4 +1,4 @@
-// The main built-in sample project: Silver's research into the Whiskerfields and the Hartleys.
+// The built-in sample project: Silver's research into the Whiskerfields and the Hartleys.
 // People, families, places, photos and albums. Every record ID starts with "wf-".
 // Planted for the Review Center: Rose's death year, Jasper and Stella's marriage year,
 // Robert's occupation dates and the second record of Hazel. Septimus is unusual but true.

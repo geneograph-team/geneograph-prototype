@@ -24,10 +24,10 @@ const context = vm.createContext({
     URLSearchParams,
     window: { location: { href: 'http://127.0.0.1/' } },
     document: { title: 'GeneoGraph', documentElement: { lang: 'ru' }, addEventListener() {} },
-    state: { language: 'ru', selectedProjectId: 'p1', selectedPersonId: '' },
-    sampleData: { projects: [{ id: 'p1', meta: { builtInSample: true } }], people: [
-        { id: 'silver', projectId: 'p1', names: { first: 'Silver', last: 'Whiskerfield' } },
-        { id: 'luna', projectId: 'p1', names: { first: 'Luna', last: 'Purrington' } }
+    state: { language: 'ru', selectedProjectId: 'whiskerfield', selectedPersonId: '' },
+    sampleData: { projects: [{ id: 'whiskerfield', meta: { builtInSample: true } }], people: [
+        { id: 'wf-silver', projectId: 'whiskerfield', names: { first: 'Silver', last: 'Whiskerfield' } },
+        { id: 'wf-luna', projectId: 'whiskerfield', names: { first: 'Luna', last: 'Purrington' } }
     ] },
     icon: { people: '<svg></svg>' },
     escapeHtml: value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -91,7 +91,7 @@ assert.match(field, /placeholder="Например, 14 февр. 1925"/);
 assert.match(field, /aria-label="Изменить сведения: /);
 assert.equal(JSON.stringify(date), dateSnapshot);
 
-const card = { id: 'silver', projectId: 'p1', name: 'Silver Whiskerfield', compactName: 'Silver', first: 'Silver',
+const card = { id: 'wf-silver', projectId: 'whiskerfield', name: 'Silver Whiskerfield', compactName: 'Silver', first: 'Silver',
     names: sampleData.people[0].names, layoutX: 0, layoutY: 0 };
 const cardSnapshot = JSON.stringify(card);
 const given = value =>
@@ -101,7 +101,7 @@ const given = value =>
     return match ? match[1].replace(/<[^>]*>/g, '').trim() : '';
 };
 assert.equal(given(card), 'Сильвер');
-assert.equal(given({ ...card, id: 'luna', first: 'Luna', name: 'Luna Purrington',
+assert.equal(given({ ...card, id: 'wf-luna', first: 'Luna', name: 'Luna Purrington',
     names: sampleData.people[1].names }), 'Луна');
 assert.equal(given({ ...card, first: '', compactName: 'Silver' }), 'Сильвер');
 assert.equal(given({ ...card, projectId: undefined }), 'Silver',
@@ -118,8 +118,8 @@ assert.equal(treeSettingsPersonName({ ...samplePerson, names: { first: 'Luna', l
 assert.equal(given({ ...card, projectId: 'p-user' }), 'Silver');
 state.selectedProjectId = 'p-user';
 assert.equal(given({ ...card, projectId: undefined }), 'Silver');
-assert.equal(given({ ...card, projectId: 'p1' }), 'Сильвер');
-state.selectedProjectId = 'p1';
+assert.equal(given({ ...card, projectId: 'whiskerfield' }), 'Сильвер');
+state.selectedProjectId = 'whiskerfield';
 assert.equal(given({ ...card, first: 'Luna', names: { first: 'Luna', last: 'Whiskerfield' } }), 'Luna');
 assert.match(renderTreePersonCard({ ...card, id: 'custom' }), /aria-label="Silver Whiskerfield/);
 state.language = 'en';
@@ -162,15 +162,15 @@ vm.runInContext(`
 // the timeline, both perspectives, child name alone.
 const peopleById = Object.fromEntries(sampleData.people.map(person => [person.id, person]));
 getPerson = id => peopleById[id];
-const marriage = { type: 'marriage', projectId: 'p1', personIds: ['silver', 'luna'] };
+const marriage = { type: 'marriage', projectId: 'whiskerfield', personIds: ['wf-silver', 'wf-luna'] };
 for (const lang of ['ru', 'en'])
 {
     state.language = lang;
-    const withLuna = timelineEventDetail(marriage, 'silver');
-    assert.equal(withLuna, peopleDisplayPersonName(peopleById.luna));
-    assert.equal(timelineEventDetail(marriage, 'luna'), peopleDisplayPersonName(peopleById.silver));
-    assert.equal(eventParticipantLabel({ type: 'childBirth', personIds: ['silver'], relatedPersonIds: ['luna'] }, 'silver'),
-        peopleDisplayPersonName(peopleById.luna));
+    const withLuna = timelineEventDetail(marriage, 'wf-silver');
+    assert.equal(withLuna, peopleDisplayPersonName(peopleById['wf-luna']));
+    assert.equal(timelineEventDetail(marriage, 'wf-luna'), peopleDisplayPersonName(peopleById['wf-silver']));
+    assert.equal(eventParticipantLabel({ type: 'childBirth', personIds: ['wf-silver'], relatedPersonIds: ['wf-luna'] }, 'wf-silver'),
+        peopleDisplayPersonName(peopleById['wf-luna']));
 }
 state.language = 'ru';
 

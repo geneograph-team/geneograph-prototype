@@ -24,15 +24,15 @@ const context = installI18n(vm.createContext({
     structuredClone
 }));
 const files = [
-    'seed/sample-data', 'seed/seed-genealogy', 'shared/genealogy-dates', 'modules/places/place-record-helpers',
+    'seed/sample-data', 'seed/whiskerfield-genealogy', 'seed/seed-genealogy', 'shared/genealogy-dates', 'modules/places/place-record-helpers',
     'shared/person-name-helpers', 'shared/media-and-album-model', 'shared/relationships', 'shared/parentage-rules', 'modules/people/relationships', 'shared/tree-seed-model',
     'modules/people/person-form-fields', 'modules/people/person-editor', 'shared/date-and-place-fields',
-    'modules/archive/archive-sources', 'seed/seed-archive-records', 'seed/seed-notes-records', 'seed/seed-geneograph-collections',
+    'modules/archive/archive-sources', 'seed/whiskerfield-research',
     'shared/file-formats', 'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',
     'modules/geneograph/geneograph-runtime', 'modules/geneograph/geneograph-model',
     ...geneographFiles.files('editor-core'), 'modules/geneograph/geneograph-theme-board', 'modules/geneograph/geneograph-sidebar',
     'modules/geneograph/geneograph-board-files', ...geneographFiles.files('pickers'), 'modules/geneograph/geneograph-shadow', 'modules/geneograph/geneograph-link-indicator',
-    'assets/boards/whiskerfield-tree-research', 'seed/seed-boards', 'core/validation', 'core/project-board-validation',
+    'assets/boards/whiskerfield-names-on-the-back', 'assets/boards/whiskerfield-family-research', 'seed/seed-boards', 'core/validation', 'core/project-board-validation',
     ...relationshipFiles.files('relationship-editor'), 'modules/people/controls'
 ];
 const sourceDirectory = path.join(__dirname, '../../src');
@@ -54,6 +54,8 @@ for (const file of files)
 }
 
 const sample = vm.runInContext('sampleData', context);
+// The checks below work on the family canvas: it has Silver, parents with children and recorded marriages.
+sample.boards.sort((left, right) => Number(right.id === 'wf-board-tree') - Number(left.id === 'wf-board-tree'));
 function readJpegDimensions(filename)
 {
     const bytes = fs.readFileSync(filename);
@@ -81,7 +83,7 @@ for (const photo of sample.media)
     assert.deepEqual(readJpegDimensions(filename), { width: photo.width, height: photo.height }, photo.id);
 }
 assert.equal(fs.statSync(path.join(sourceDirectory, 'assets/documents/silver_luna_marriage_packet.pdf')).size, 6723);
-assert.equal(sample.media.find(photo => photo.id === 'photo-family-table').date.first.year, 2010);
+assert.equal(sample.media.find(photo => photo.id === 'wf-photo-family-table').date.first.year, 2010);
 const startupEvidence = JSON.stringify([sample.sourceLinks, sample.archiveFiles, sample.notes]);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/seed/seed-genealogy.js'), 'utf8'), context);
 assert.equal(JSON.stringify([sample.sourceLinks, sample.archiveFiles, sample.notes]), startupEvidence);
@@ -101,12 +103,12 @@ context.validateSampleData();
 context.console = console;
 assert.deepEqual(seedWarnings, [], 'sample seed checks');
 assert.ok(sample.events.length > 0);
-const pearlSample = sample.people.find(person => person.id === 'pearl');
+const pearlSample = sample.people.find(person => person.id === 'wf-pearl');
 assert.ok(pearlSample);
-assert.deepEqual(Array.from(pearlSample.events.map(event => event.id)), ['pearl-bapm', 'pearl-buri']);
+assert.deepEqual(Array.from(pearlSample.events.map(event => event.id)), ['wf-pearl-buri']);
 assert.equal(pearlSample.events[0].citations.length, 0);
-assert.equal(pearlSample.events[1].gedcomTag, 'BURI');
-assert.equal(pearlSample.events[1].placeId, 'place-old-cattery');
+assert.equal(pearlSample.events[0].gedcomTag, 'BURI');
+assert.equal(pearlSample.events[0].placeId, 'wf-place-old-cattery');
 for (const person of sample.people)
     for (const event of person.events || [])
         assert.ok((event.citations || []).every(citation => typeof citation === 'string'), `${person.id}:${event.id}`);
@@ -161,7 +163,7 @@ assert.deepEqual(context.buildSampleEvents(withoutNameCaches), context.buildSamp
 
 const before = JSON.stringify(authored);
 const authoredBoardInput = JSON.parse(before);
-const authoredBoardAsset = context.window.GENEO_SEED_BOARD_ASSETS[0];
+const authoredBoardAsset = context.window.GENEO_SEED_BOARD_ASSETS.find(asset => asset.id === seededBoard.id);
 const authoredBoardRecord = authoredBoardInput.boards.find(board => board.id === authoredBoardAsset.id);
 authoredBoardRecord.diagram = structuredClone(authoredBoardAsset.payload.board.diagram);
 // The board file holds only the linked place's name; opening it fills in the card's own details (#876).
@@ -270,11 +272,11 @@ for (const field of ['people/' + unknownOuterDateFields.people[0].id + '.birth.u
     'archiveFiles/' + unknownOuterDateFields.archiveFiles[0].id + '.documentDate.unexpectedNote'])
     assert.ok(outerDateErrors.some(error => error.includes(field + ' is unexpected.')), field);
 const extraRegionFields = JSON.parse(before);
-extraRegionFields.media[0].personRegions.silver.unknownTag = true;
-extraRegionFields.archiveFiles[0].personRegions.barnaby.unknownTag = true;
+extraRegionFields.media[0].personRegions['wf-silver'].unknownTag = true;
+extraRegionFields.archiveFiles[0].personRegions['wf-silver'].unknownTag = true;
 const regionErrors = context.prepareProjectDraft(project, extraRegionFields).errors;
-for (const field of ['media/' + extraRegionFields.media[0].id + '.personRegions.silver.unknownTag',
-    'archiveFiles/' + extraRegionFields.archiveFiles[0].id + '.personRegions.barnaby.unknownTag'])
+for (const field of ['media/' + extraRegionFields.media[0].id + '.personRegions.wf-silver.unknownTag',
+    'archiveFiles/' + extraRegionFields.archiveFiles[0].id + '.personRegions.wf-silver.unknownTag'])
     assert.ok(regionErrors.some(error => error.includes(field + ' is unexpected.')), field);
 const malformedNestedDateReference = JSON.parse(before);
 const datedPhoto = malformedNestedDateReference.media.find(photo => photo.date);
@@ -325,7 +327,7 @@ assert.ok(context.prepareProjectDraft(project, obsoleteArchivePlace).errors.some
     error.includes('archiveFiles/' + obsoleteArchivePlace.archiveFiles[0].id + '.documentPlaceText is unexpected.')));
 const retiredBurialFields = JSON.parse(before);
 const retiredBurialOwner = retiredBurialFields.people.find(person => person.death);
-retiredBurialOwner.death.burialPlaceId = 'place-pawford';
+retiredBurialOwner.death.burialPlaceId = 'wf-place-pawford';
 retiredBurialOwner.death.burialPlaceText = 'Legacy';
 retiredBurialOwner.death.burialAddress = 'Legacy';
 const retiredBurialErrors = context.prepareProjectDraft(project, retiredBurialFields).errors;
@@ -336,10 +338,10 @@ const malformedResearch = JSON.parse(before);
 Object.assign(malformedResearch.notes[0], { title: 1, bodyFormat: 'quill-delta-v1', bodyDelta: null });
 Object.assign(malformedResearch.archiveFiles[0], { name: ' ', sizeBytes: -1, linkedSourceIds: [] });
 Object.assign(malformedResearch.sources[0], { title: '', category: 'invalid-category', placeId: 'missing-source-place' });
-malformedResearch.archiveFiles[0].personRegions = { silver: { x: -1, y: 0, width: 1, height: 1 } };
+malformedResearch.archiveFiles[0].personRegions = { 'wf-silver': { x: -1, y: 0, width: 1, height: 1 } };
 const researchErrors = context.prepareProjectDraft(project, malformedResearch).errors;
 for (const diagnostic of ['.title must be text', 'matching rich-text format', '.name must be nonempty text',
-    '.sizeBytes must be a nonnegative integer', 'retired field linkedSourceIds', 'category must be a supported Source category', 'placeId references missing places/missing-source-place', '.personRegions.silver must be within the Archive image'])
+    '.sizeBytes must be a nonnegative integer', 'retired field linkedSourceIds', 'category must be a supported Source category', 'placeId references missing places/missing-source-place', '.personRegions.wf-silver must be within the Archive image'])
     assert.ok(researchErrors.some(error => error.includes(diagnostic)), diagnostic);
 const invalidEvidence = JSON.parse(before);
 invalidEvidence.archiveFiles[0].linkedEventIds.push('missing-archive-event');
@@ -400,9 +402,9 @@ assert.deepEqual(Array.from(context.prepareProjectDraft(
 const malformedProject = context.prepareProjectDraft({ ...project, defaultPersonId: false, desc: 42, files: 5, modifiedAt: 'invalid', created: 'old date' }, {});
 for (const message of ['defaultPersonId must be a record ID', 'desc must be text', 'retired counter files', 'modifiedAt must be a valid timestamp', 'retired display date created'])
     assert.ok(malformedProject.errors.some(error => error.includes(message)));
-const gardenPhoto = authored.media.find(photo => photo.id === 'photo-grandparents-garden');
-assert.equal(context.formatGenealogyDateLabel(gardenPhoto.date), 'Between 1970 and 1975');
-assert.equal(context.formatPhotoDate(gardenPhoto), '1970 – 1975');
+const rangePhoto = authored.media.find(photo => photo.id === 'wf-photo-village');
+assert.equal(context.formatGenealogyDateLabel(rangePhoto.date), 'Between 1900 and 1912');
+assert.equal(context.formatPhotoDate(rangePhoto), '1900 – 1912');
 assert.equal(context.photoDateModel({ date: { fromDate: '1970', toDate: '1975' } }).state, 'empty');
 const malformedMedia = JSON.parse(before);
 for (const collection of ['albums', 'archiveFolders', 'noteCollections', 'boardCollections'])
@@ -421,8 +423,8 @@ invalidAncillary.links.push({ id: 'bad-link', projectId: project.id, fromType: '
     fromId: 'missing-person', toType: 'unsupported', toId: 'missing-file', label: 6 });
 invalidAncillary.placeSavedFilters[0].filters.mapped = false;
 invalidAncillary.placeSavedFilters[0].filters.extra = 'unexpected';
-invalidAncillary.placeIssues.push({ id: 'bad-place-issue', projectId: project.id, placeId: 'place-pawford',
-    otherPlaceId: 'place-pawford', type: 'possible_duplicate', status: 'pending', fingerprints: {} });
+invalidAncillary.placeIssues.push({ id: 'bad-place-issue', projectId: project.id, placeId: 'wf-place-pawford',
+    otherPlaceId: 'wf-place-pawford', type: 'possible_duplicate', status: 'pending', fingerprints: {} });
 invalidAncillary.places[0].marker = { color: '17', icon: 'anchor', extra: true };
 const ancillaryErrors = context.prepareProjectDraft(project, invalidAncillary).errors;
 for (const field of ['links/bad-link.fromId', 'links/bad-link.toType', 'links/bad-link.label',
@@ -547,18 +549,19 @@ assert.equal(restoredCover.project.coverPhotoId, coverPhotoId);
 assert.equal(Object.hasOwn(restoredCover.records.media.find(photo => photo.id === coverPhotoId), 'src'), false);
 // Album covers (#644) round-trip as references and must name a photo in the album.
 const coveredAlbums = metadataOnly.albums.filter(album => Object.hasOwn(album, 'coverPhotoId'));
-assert.deepEqual(coveredAlbums.map(album => album.id), ['al-family', 'al-grandma', 'al-portraits']);
+assert.deepEqual(coveredAlbums.map(album => album.id), 
+    ['wf-al-family', 'wf-al-purringtons', 'wf-al-box', 'wf-al-portraits', 'wf-al-around', 'wf-al-mine']);
 for (const album of coveredAlbums)
     assert.equal(restoredCover.records.albums.find(item => item.id === album.id).coverPhotoId, album.coverPhotoId);
 const invalidAlbumCovers = structuredClone(metadataOnly);
 const albumById = id => invalidAlbumCovers.albums.find(album => album.id === id);
-albumById('al-family').coverPhotoId = '';
-albumById('al-personal').coverPhotoId = 'photo-missing';
-albumById('al-scans').coverPhotoId = 'photo-pearl-portrait';
+albumById('wf-al-family').coverPhotoId = '';
+albumById('wf-al-mine').coverPhotoId = 'photo-missing';
+albumById('wf-al-box').coverPhotoId = 'wf-photo-luna-portrait';
 const albumCoverErrors = context.prepareProjectDraft(project, invalidAlbumCovers).errors;
-assert.ok(albumCoverErrors.some(error => error.includes('albums/al-family.coverPhotoId must be a nonempty record ID')));
-assert.ok(albumCoverErrors.some(error => error.includes('albums/al-personal.coverPhotoId references missing media/photo-missing')));
-assert.ok(albumCoverErrors.some(error => error.includes('albums/al-scans.coverPhotoId must reference a photo in this album')));
+assert.ok(albumCoverErrors.some(error => error.includes('albums/wf-al-family.coverPhotoId must be a nonempty record ID')));
+assert.ok(albumCoverErrors.some(error => error.includes('albums/wf-al-mine.coverPhotoId references missing media/photo-missing')));
+assert.ok(albumCoverErrors.some(error => error.includes('albums/wf-al-box.coverPhotoId must reference a photo in this album')));
 assert.deepEqual(Array.from(restoredMetadata.errors), []);
 assert.deepEqual(Array.from(restoredMetadata.records.media, photo => photo.id),
     Array.from(restored.media, photo => photo.id));
@@ -639,8 +642,8 @@ assert.ok(context.prepareProjectDraft(project, metadataOnly).errors.some(error =
 const eventIds = Array.from(restored.events, event => event.id);
 assert.equal(new Set(eventIds).size, eventIds.length);
 assert.deepEqual(Array.from(context.buildSampleEvents(restored), event => event.id), eventIds);
-assert.ok(restored.archiveFiles.find(file => file.id === 'af5').linkedEventIds.includes(
-    'event-rel-silver-luna-partner-rel-silver-luna-partner-marriage'));
+assert.ok(restored.archiveFiles.find(file => file.id === 'wf-file-marriage-2023').linkedEventIds.includes(
+    'event-wf-fam-silver-luna-wf-fam-silver-luna-marriage'));
 assert.ok(restored.notes.some(note => note.linkedEventIds.length));
 assert.ok(restored.sourceLinks.length);
 assert.deepEqual(Array.from(context.validateProjectDraft({ id: 'blank', name: 'Blank' }, {})), []);
@@ -672,7 +675,7 @@ for (const field of ['name', 'alternativeNames', 'coordinates', 'approximateRadi
     assert.ok(placeErrors.some(error => error.includes('places/' + originalPlace.id + '.' + field)));
 restored.places[0] = originalPlace;
 
-const person = restored.people[0];
+const person = restored.people.find(item => item.id === 'wf-luna');
 const originalNames = person.names;
 person.names = [];
 assert.ok(context.validateProjectDraft(project, restored).some(error => error.includes('.names must be a record')));
@@ -708,7 +711,7 @@ assert.ok(context.validateProjectDraft(project, restored).some(error =>
     error.includes('.birth must contain a structured genealogy date')));
 person.birth = originalBirth;
 
-const marriage = restored.families.find(family => family.id === 'rel-silver-luna-partner').events[0];
+const marriage = restored.families.find(family => family.id === 'wf-fam-silver-luna').events[0];
 const originalMarriageDate = marriage.date;
 marriage.date = { date: '18 Aug 2023' };
 assert.ok(context.validateProjectDraft(project, restored).some(error => error.includes('.events[0].date must contain a structured genealogy date')));
@@ -716,21 +719,21 @@ marriage.date = originalMarriageDate;
 marriage.tag = marriage.gedcomTag;
 assert.ok(context.validateProjectDraft(project, restored).some(error => error.includes('requires a canonical gedcomTag')));
 delete marriage.tag;
-const baptism = restored.people.find(person => person.id === 'pearl').events[0];
-assert.equal(context.personEventByTag(restored.people.find(person => person.id === 'pearl'), 'BAPM'), baptism);
-baptism.tag = 'BAPM';
+const burial = restored.people.find(person => person.id === 'wf-pearl').events[0];
+assert.equal(context.personEventByTag(restored.people.find(person => person.id === 'wf-pearl'), 'BURI'), burial);
+burial.tag = 'BURI';
 assert.ok(context.validateProjectDraft(project, restored).some(error =>
-    error.includes('people/pearl.events[0] requires a canonical gedcomTag')));
-delete baptism.tag;
-baptism.type = 'BAPM';
+    error.includes('people/wf-pearl.events[0] requires a canonical gedcomTag')));
+delete burial.tag;
+burial.type = 'BURI';
 assert.ok(context.validateProjectDraft(project, restored).some(error => error.includes('retired person event field type')));
-delete baptism.type;
+delete burial.type;
 const beforeFactRead = JSON.stringify(person);
 assert.equal(context.personAttributeByTag(person, 'EDUC'), person.attributes[0]);
 assert.equal(context.personEventByTag(person, 'BAPM'), null);
 assert.equal(JSON.stringify(person), beforeFactRead);
 const personForEvent = structuredClone(person);
-const savedBaptism = context.upsertPersonEvent(personForEvent, 'BAPM', { date: baptism.date });
+const savedBaptism = context.upsertPersonEvent(personForEvent, 'BAPM', { date: structuredClone(person.birth) });
 assert.equal(savedBaptism.gedcomTag, 'BAPM');
 assert.equal(Object.hasOwn(savedBaptism, 'type'), false);
 
@@ -739,12 +742,12 @@ assert.ok(context.validateProjectDraft(project, restored).some(error => error.in
 restored.sourceLinks.pop();
 
 const folders = restored.archiveFolders;
-const root = folders.find(folder => folder.id === 'pawford');
-root.parentId = 'fond12';
+const root = folders.find(folder => folder.id === 'wf-folder-records');
+root.parentId = 'wf-folder-births';
 assert.ok(context.validateProjectDraft(project, restored).some(error => error.includes('folder hierarchy contains a cycle')));
 root.parentId = null;
 
-const union = restored.families.find(family => family.id === 'rel-silver-luna-partner');
+const union = restored.families.find(family => family.id === 'wf-fam-silver-luna');
 const sharedRole = context.normalizedFamilyPair({ ...union, partnerARoleHint: 'HUSB', partnerBRoleHint: 'HUSB' });
 assert.equal(sharedRole.fatherId, union.partnerAId);
 assert.equal(sharedRole.motherId, union.partnerBId);
@@ -753,16 +756,16 @@ const editedEventId = editedUnion.events[0].id;
 context.upsertPartnerRelationshipEvents(editedUnion, {
     relationshipType: 'Married', marriageType: 'Civil',
     startDate: editedUnion.events[0].date, startPlace: {}
-}, { resolvePlace: () => ({ placeId: 'place-pawford', placeText: 'Pawford', address: '' }) });
+}, { resolvePlace: () => ({ placeId: 'wf-place-pawford', placeText: 'Pawford', address: '' }) });
 assert.equal(editedUnion.events[0].id, editedEventId);
-assert.equal(editedUnion.events[0].placeId, 'place-pawford');
+assert.equal(editedUnion.events[0].placeId, 'wf-place-pawford');
 assert.equal(Object.hasOwn(editedUnion, 'startPlaceId'), false);
 const originalEventCount = editedUnion.events.length;
 for (const relationshipType of ['Partner', 'Engaged', 'Married'])
 {
     context.upsertPartnerRelationshipEvents(editedUnion, { relationshipType,
         startDate: editedUnion.events[0].date, startPlace: {}
-    }, { resolvePlace: () => ({ placeId: 'place-pawford', placeText: 'Pawford', address: '' }) });
+    }, { resolvePlace: () => ({ placeId: 'wf-place-pawford', placeText: 'Pawford', address: '' }) });
     assert.equal(editedUnion.events.length, originalEventCount);
     assert.equal(editedUnion.events[0].id, editedEventId);
     assert.equal(editedUnion.events[0].gedcomTag, context.partnerRelationshipDefinition(relationshipType).startTag);
@@ -811,24 +814,24 @@ for (const field of ['parentageType', 'legacyType'])
     assert.ok(boardMembershipErrors.some(error => error.includes('/' + boardMembershipFamily.id + '.children[0].' + field)));
 const invalidUnionDraft = JSON.parse(before);
 const invalidUnion = invalidUnionDraft.families.find(family => family.id === union.id);
-invalidUnion.startPlaceId = 'place-pawford';
+invalidUnion.startPlaceId = 'wf-place-pawford';
 assert.ok(context.prepareProjectDraft(project, invalidUnionDraft).errors.some(error => error.includes('retired field startPlaceId')));
 
 const assignedFamily = { ...union, partnerBId: '', partnerBRoleHint: '' };
-assert.equal(context.assignParentToFamily(assignedFamily, 'luna'), true);
-assert.equal(assignedFamily.partnerBId, 'luna');
+assert.equal(context.assignParentToFamily(assignedFamily, 'wf-luna'), true);
+assert.equal(assignedFamily.partnerBId, 'wf-luna');
 assert.equal(assignedFamily.partnerBRoleHint, 'WIFE');
 assert.equal(Object.hasOwn(assignedFamily, 'partner2RoleHint'), false);
 const secondUnion = structuredClone(union);
 secondUnion.id = 'separate-union';
 secondUnion.events = [];
-secondUnion.parentChildTypes['silver|oliver'] = 'Guardian';
+secondUnion.parentChildTypes['wf-silver|wf-oliver'] = 'Guardian';
 restored.families.push(secondUnion);
 restored.events = context.buildSampleEvents(restored);
 assert.deepEqual(Array.from(context.validateProjectDraft(project, restored)), []);
-secondUnion.parentChildTypes['missing|oliver'] = 'Guardian';
+secondUnion.parentChildTypes['missing|wf-oliver'] = 'Guardian';
 assert.ok(context.validateProjectDraft(project, restored).some(error => error.includes('missing membership')));
-delete secondUnion.parentChildTypes['missing|oliver'];
+delete secondUnion.parentChildTypes['missing|wf-oliver'];
 secondUnion.childrenIds = [...secondUnion.childIds];
 assert.ok(context.validateProjectDraft(project, restored).some(error => error.includes('retired field childrenIds')));
 delete secondUnion.childrenIds;
@@ -859,13 +862,13 @@ const syncModel = fs.readFileSync(path.join(__dirname, '../../src/modules/geneog
 vm.runInContext(syncModel, context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-sync-records.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-relationships.js'), 'utf8'), context);
-const mixedTreeFamily = { ...union, parentChildTypes: { 'silver|oliver': 'Adoptive', 'luna|oliver': 'Guardian' } };
+const mixedTreeFamily = { ...union, parentChildTypes: { 'wf-silver|wf-oliver': 'Adoptive', 'wf-luna|wf-oliver': 'Guardian' } };
 const mixedBoardFamily = { partnerIds: ['board-silver', 'board-luna'],
     children: [{ personId: 'board-oliver', parentageType: 'unknown',
         parentChildTypes: { 'board-silver': 'step', 'board-luna': 'guardian' } }] };
 const parentageRows = context.geneoReviewRelationshipFields(
     { type: 'child', ids: ['board-silver', 'board-luna', 'board-oliver'] },
-    mixedBoardFamily, mixedTreeFamily, ['silver', 'luna', 'oliver']);
+    mixedBoardFamily, mixedTreeFamily, ['wf-silver', 'wf-luna', 'wf-oliver']);
 assert.equal(parentageRows.length, 1);
 assert.equal(parentageRows[0].tree, 'Adoptive');
 parentageRows[0].write(mixedBoardFamily, parentageRows[0].tree, 'tree');
@@ -969,7 +972,7 @@ paintDiagram.canvas.backgroundPaint.color = 'red';
 paintDiagram.connectionDefaults.line.opacity = 101;
 paintDiagram.cardAppearanceDefaults.neutral.stroke.enabled = 1;
 paintDiagram.nodes[0].appearance.stroke.opacity = 5.5;
-paintDiagram.connections[0].style.line.enabled = null;
+paintDiagram.connections[0].style.line = { color: '#D9828B', opacity: 100, enabled: null };
 const paintErrors = context.prepareProjectDraft(project, invalidPaintDraft).errors;
 for (const field of ['canvas.backgroundPaint', 'connectionDefaults.line', 'neutral.stroke', 'appearance.stroke', 'style.line'])
     assert.ok(paintErrors.some(error => error.includes(field + ' must contain a hex color')), field);
@@ -986,7 +989,7 @@ for (const field of ['canvas.backgroundOverride', 'connectionDefaults.lineOverri
 invalidThemeDiagram.themeProvenanceVersion = 2;
 assert.ok(context.prepareProjectDraft(project, invalidBoardTheme).errors.some(error =>
     error.includes('themeProvenanceVersion is unsupported')));
-const currentBoardFile = structuredClone(context.window.GENEO_SEED_BOARD_ASSETS[0].payload);
+const currentBoardFile = structuredClone(context.window.GENEO_SEED_BOARD_ASSETS.find(asset => asset.id === seededBoard.id).payload);
 const currentBoardFileBefore = JSON.stringify(currentBoardFile);
 let openedBoardId;
 let boardImportEditCount = 0;
@@ -1181,14 +1184,14 @@ const boardMembership = invalidBoardDraft.boards[0].diagram.families.find(family
 boardMembership.parentChildTypes = { 'missing-board-parent': 'adoptive' };
 assert.ok(context.prepareProjectDraft(project, invalidBoardDraft).errors.some(error =>
     error.includes('parentChildTypes must map member parent IDs')));
-const createdUnion = context.geneoReviewNewFamily('new-sync-union', project.id, ['silver', 'luna']);
+const createdUnion = context.geneoReviewNewFamily('new-sync-union', project.id, ['wf-silver', 'wf-luna']);
 const syncDraftInput = JSON.parse(before);
 context.geneoReviewCopyRelationship(union, createdUnion);
 assert.equal(createdUnion.events[0].placeId, union.events[0].placeId);
 assert.equal(createdUnion.events[0].date.originalText, union.events[0].date.originalText);
 assert.equal(Object.hasOwn(createdUnion, 'startPlaceId'), false);
 const blankSource = { ...union, events: [] };
-const blankDestination = context.geneoReviewNewFamily('blank-sync-union', project.id, ['silver', 'luna']);
+const blankDestination = context.geneoReviewNewFamily('blank-sync-union', project.id, ['wf-silver', 'wf-luna']);
 context.geneoReviewCopyRelationship(blankSource, blankDestination);
 assert.equal(blankDestination.events.length, 0);
 const marriageDestination = { ...structuredClone(union), events: [] };
@@ -1298,23 +1301,23 @@ assert.ok(syncEndTarget.events.some(event => event.id === endEvent.id));
 assert.ok(syncEndTarget.events.some(event => event.id === newEndEvent.id));
 createdUnion.nonEvents = [];
 assert.ok(context.prepareProjectDraft(project, syncDraftInput).errors.some(error => error.includes('retired field nonEvents')));
-const parentChoice = { type: 'child', treeIds: ['silver', 'oliver'] };
+const parentChoice = { type: 'child', treeIds: ['wf-silver', 'wf-oliver'] };
 const oneParent = { ...secondUnion, id: 'single-parent-union', partnerBId: '', events: [] };
 sample.families.push(secondUnion, oneParent);
-assert.equal(context.singleParentFamilyWithChildrenForPerson('silver').id, oneParent.id);
+assert.equal(context.singleParentFamilyWithChildrenForPerson('wf-silver').id, oneParent.id);
 sample.families.push({ ...oneParent, id: 'second-single-parent-union' });
-assert.equal(context.singleParentFamilyWithChildrenForPerson('silver'), null);
+assert.equal(context.singleParentFamilyWithChildrenForPerson('wf-silver'), null);
 sample.families.pop();
 assert.deepEqual(Array.from(context.geneoReviewTreeFamilyCandidates({ projectId: project.id }, parentChoice), family => family.id),
-    ['rel-silver-luna-partner', 'separate-union', 'single-parent-union']);
+    ['wf-fam-silver-luna', 'separate-union', 'single-parent-union']);
 assert.deepEqual(Array.from(context.geneoReviewTreeFamilyCandidates({ projectId: project.id },
-    { type: 'child', treeIds: ['silver', 'iris-not-yet-linked'] }), family => family.id), ['single-parent-union']);
-assert.equal(context.unlinkFindCentralPartnerFamily('silver', 'luna', 'separate-union').id, 'separate-union');
-assert.equal(context.unlinkFindCentralPartnerFamily('silver', 'luna', 'stale-union'), null);
-assert.equal(context.unlinkFindCentralPartnerFamily('silver', 'luna'), null);
-assert.equal(context.unlinkFindCentralFamilyForParentChild('silver', 'oliver', 'single-parent-union').id, 'single-parent-union');
-assert.equal(context.unlinkFindCentralFamilyForParentChild('silver', 'oliver', 'stale-union'), null);
-assert.equal(context.unlinkFindCentralFamilyForParentChild('silver', 'oliver'), null);
+    { type: 'child', treeIds: ['wf-silver', 'iris-not-yet-linked'] }), family => family.id), ['single-parent-union']);
+assert.equal(context.unlinkFindCentralPartnerFamily('wf-silver', 'wf-luna', 'separate-union').id, 'separate-union');
+assert.equal(context.unlinkFindCentralPartnerFamily('wf-silver', 'wf-luna', 'stale-union'), null);
+assert.equal(context.unlinkFindCentralPartnerFamily('wf-silver', 'wf-luna'), null);
+assert.equal(context.unlinkFindCentralFamilyForParentChild('wf-silver', 'wf-oliver', 'single-parent-union').id, 'single-parent-union');
+assert.equal(context.unlinkFindCentralFamilyForParentChild('wf-silver', 'wf-oliver', 'stale-union'), null);
+assert.equal(context.unlinkFindCentralFamilyForParentChild('wf-silver', 'wf-oliver'), null);
 sample.families.splice(-2);
 
 Object.assign(context, {
@@ -1339,7 +1342,7 @@ sample.events = context.buildSampleEvents(sample);
 let nextReviewId = 0;
 context.createRuntimeId = prefix => prefix + '-test-' + ++nextReviewId;
 const reviewBoard = sample.boards[0];
-const reviewAnchor = reviewBoard.diagram.people.find(person => person.treePersonId === 'silver');
+const reviewAnchor = reviewBoard.diagram.people.find(person => person.treePersonId === 'wf-silver');
 const beforeReview = JSON.stringify(sample);
 const emptyReview = context.geneoReviewDraft(reviewBoard, reviewAnchor.id);
 const placementDiagram = structuredClone(reviewBoard.diagram);
@@ -1347,9 +1350,9 @@ const placementPerson = { ...structuredClone(reviewAnchor), id: 'placement-perso
 placementDiagram.people.push(placementPerson);
 const placementBefore = JSON.stringify(placementDiagram);
 const personBeforePlacement = JSON.stringify(placementPerson);
-const placementDraft = { activePersonId: reviewAnchor.id, treeNodeIds: new Map([['silver', 'placement-node']]) };
+const placementDraft = { activePersonId: reviewAnchor.id, treeNodeIds: new Map([['wf-silver', 'placement-node']]) };
 assert.equal(context.geneoReviewPlaceTreeCard(placementDraft, placementDiagram, placementPerson,
-    { type: 'partner', ids: [reviewAnchor.id, placementPerson.id] }, 'silver'), true);
+    { type: 'partner', ids: [reviewAnchor.id, placementPerson.id] }, 'wf-silver'), true);
 const placedCard = placementDiagram.nodes.pop();
 assert.equal(placedCard.id, 'placement-node');
 assert.equal(placedCard.personId, placementPerson.id);
@@ -1367,10 +1370,10 @@ selectedReview.fields.set(reviewAnchor.id, new Map([['names.first', 'board']]));
 const beforeSelectedReview = JSON.stringify(sample);
 const selectedPlan = context.geneoTreeImportPreview(selectedReview);
 assert.equal(selectedPlan.error || '', '');
-assert.ok(selectedPlan.patches.some(patch => patch.key === 'people' && patch.id === 'silver'));
+assert.ok(selectedPlan.patches.some(patch => patch.key === 'people' && patch.id === 'wf-silver'));
 assert.equal(JSON.stringify(sample), beforeSelectedReview);
 context.geneoReviewWritePatches(reviewBoard, selectedPlan.patches, 'after');
-assert.equal(sample.people.find(person => person.id === 'silver').names.first, 'Silver revised');
+assert.equal(sample.people.find(person => person.id === 'wf-silver').names.first, 'Silver revised');
 const afterSync = Object.fromEntries(collections.map(key => [key, sample[key] || []]));
 assert.deepEqual(Array.from(context.validateProjectDraft(project, afterSync)), []);
 context.geneoReviewWritePatches(reviewBoard, selectedPlan.patches, 'before');
@@ -1432,49 +1435,49 @@ const extraParent = { ...structuredClone(sample.people[0]), id: 'test-additional
 sample.people.push(extraParent);
 const outsidePerson = { ...extraParent, id: 'outside-person', projectId: 'another-project' };
 sample.people.push(outsidePerson);
-assert.equal(context.validateParentChildConnection(outsidePerson.id, 'oliver').ok, false);
-assert.equal(context.validatePartnerConnection(outsidePerson.id, 'oliver').ok, false);
+assert.equal(context.validateParentChildConnection(outsidePerson.id, 'wf-oliver').ok, false);
+assert.equal(context.validatePartnerConnection(outsidePerson.id, 'wf-oliver').ok, false);
 sample.people.pop();
 const soloA = { ...structuredClone(oneParent), id: 'existing-solo-a',
-    childIds: ['oliver'], parentChildTypes: { 'silver|oliver': 'Guardian' } };
+    childIds: ['wf-oliver'], parentChildTypes: { 'wf-silver|wf-oliver': 'Guardian' } };
 const soloB = { ...structuredClone(soloA), id: 'existing-solo-b',
-    partnerAId: 'luna', parentChildTypes: { 'luna|oliver': 'Adoptive' } };
+    partnerAId: 'wf-luna', parentChildTypes: { 'wf-luna|wf-oliver': 'Adoptive' } };
 sample.families.push(soloA, soloB);
 const beforeAddingParent = JSON.stringify([soloA, soloB]);
 const parentResult = context.connectPeopleByRelationship({
-    anchorPersonId: 'oliver', relativePersonId: extraParent.id, relationshipType: 'parent', detailType: 'Foster'
+    anchorPersonId: 'wf-oliver', relativePersonId: extraParent.id, relationshipType: 'parent', detailType: 'Foster'
 });
 assert.equal(parentResult.ok, true, JSON.stringify(parentResult));
 assert.equal(JSON.stringify([soloA, soloB]), beforeAddingParent);
-assert.deepEqual(Array.from(parentResult.family.childIds), ['oliver']);
-assert.equal(parentResult.family.parentChildTypes[extraParent.id + '|oliver'], 'Foster');
-assert.equal(context.findOrCreateSingleParentFamily('silver'), soloA);
+assert.deepEqual(Array.from(parentResult.family.childIds), ['wf-oliver']);
+assert.equal(parentResult.family.parentChildTypes[extraParent.id + '|wf-oliver'], 'Foster');
+assert.equal(context.findOrCreateSingleParentFamily('wf-silver'), soloA);
 const anotherSilverFamily = { ...structuredClone(soloA), id: 'another-silver-family' };
 sample.families.push(anotherSilverFamily);
 const existingFamilyIds = new Set(sample.families.map(family => family.id));
-const separateSolo = context.findOrCreateSingleParentFamily('silver');
+const separateSolo = context.findOrCreateSingleParentFamily('wf-silver');
 assert.equal(existingFamilyIds.has(separateSolo.id), false);
 assert.equal(separateSolo.childIds.length, 0);
-assert.equal(soloA.parentChildTypes['silver|oliver'], 'Guardian');
-assert.equal(anotherSilverFamily.parentChildTypes['silver|oliver'], 'Guardian');
+assert.equal(soloA.parentChildTypes['wf-silver|wf-oliver'], 'Guardian');
+assert.equal(anotherSilverFamily.parentChildTypes['wf-silver|wf-oliver'], 'Guardian');
 Object.assign(sample, JSON.parse(before));
 sample.events = context.buildSampleEvents(sample);
 
 const existingSolo = structuredClone(oneParent);
-existingSolo.parentChildTypes = { 'silver|oliver': 'Guardian' };
-existingSolo.childIds = ['oliver'];
+existingSolo.parentChildTypes = { 'wf-silver|wf-oliver': 'Guardian' };
+existingSolo.childIds = ['wf-oliver'];
 sample.families.push(existingSolo);
 const familyIdsBeforeUnlink = new Set(sample.families.map(family => family.id));
-sample.families.find(family => family.id === 'rel-silver-luna-partner').partnerARoleHint = '';
+sample.families.find(family => family.id === 'wf-fam-silver-luna').partnerARoleHint = '';
 const unlinkResult = context.unlinkParentChildRelationship({
-    parentId: 'luna', childId: 'oliver', familyId: 'rel-silver-luna-partner'
+    parentId: 'wf-luna', childId: 'wf-oliver', familyId: 'wf-fam-silver-luna'
 });
 assert.equal(unlinkResult.ok, true);
-assert.equal(existingSolo.parentChildTypes['silver|oliver'], 'Guardian');
+assert.equal(existingSolo.parentChildTypes['wf-silver|wf-oliver'], 'Guardian');
 const retained = sample.families.find(family => !familyIdsBeforeUnlink.has(family.id));
-assert.deepEqual(Array.from(retained.childIds), ['oliver']);
-assert.equal(retained.parentChildTypes['silver|oliver'], 'Biological');
-assert.equal(retained.partnerAId, 'silver');
+assert.deepEqual(Array.from(retained.childIds), ['wf-oliver']);
+assert.equal(retained.parentChildTypes['wf-silver|wf-oliver'], 'Biological');
+assert.equal(retained.partnerAId, 'wf-silver');
 assert.equal(retained.partnerARoleHint, '');
 Object.assign(sample, JSON.parse(before));
 sample.events = context.buildSampleEvents(sample);
@@ -1484,23 +1487,23 @@ const recordedMarriage = sample.families.flatMap(family => family.events).find(e
 const loneFamily = (id, partner, extra = {}) => ({ ...structuredClone(oneParent), id, projectId: partner.projectId,
     partnerAId: partner.id, partnerBId: '', childIds: [], parentChildTypes: {}, relationshipType: 'Married',
     events: [{ ...structuredClone(recordedMarriage), id: id + '-marriage' }], ...extra });
-const otherPartner = { ...structuredClone(sample.people.find(person => person.id === 'luna')), id: 'other-partner', projectId: 'other-project' };
+const otherPartner = { ...structuredClone(sample.people.find(person => person.id === 'wf-luna')), id: 'other-partner', projectId: 'other-project' };
 const otherChild = { ...structuredClone(otherPartner), id: 'other-child' };
 sample.people.push(otherPartner, otherChild);
 const unrelatedFamilies = [
-    loneFamily('lone-same-project', sample.people.find(person => person.id === 'luna')),
+    loneFamily('lone-same-project', sample.people.find(person => person.id === 'wf-luna')),
     loneFamily('lone-other-project', otherPartner),
     loneFamily('parent-other-project', otherPartner, { childIds: [otherChild.id] })
 ];
 sample.families.push(...unrelatedFamilies,
-    loneFamily('lone-deleted', sample.people.find(person => person.id === 'silver')),
-    loneFamily('widowed', sample.people.find(person => person.id === 'silver'), { partnerBId: 'luna' }));
+    loneFamily('lone-deleted', sample.people.find(person => person.id === 'wf-silver')),
+    loneFamily('widowed', sample.people.find(person => person.id === 'wf-silver'), { partnerBId: 'wf-luna' }));
 sample.events = context.buildSampleEvents(sample);
 const unrelatedBefore = JSON.stringify(unrelatedFamilies);
 const otherEventsBefore = JSON.stringify(sample.events.filter(event => event.projectId === 'other-project'));
 assert.ok(otherEventsBefore.includes('parent-other-project'));
 const initialCards = sample.boards[0].diagram.people.length;
-context.deletePeopleRecords(['silver']);
+context.deletePeopleRecords(['wf-silver']);
 assert.equal(JSON.stringify(unrelatedFamilies.map(({ id }) => sample.families.find(family => family.id === id))), unrelatedBefore);
 assert.equal(JSON.stringify(sample.events.filter(event => event.projectId === 'other-project')), otherEventsBefore);
 assert.equal(sample.families.some(family => family.id === 'lone-deleted'), false, 'a family without a partner is removed');
@@ -1516,11 +1519,11 @@ assert.equal(sample.families.includes(bareParent), false, 'an emptied one-parent
 sample.people = sample.people.filter(person => person.projectId !== 'other-project');
 sample.families = sample.families.filter(family => family.projectId !== 'other-project');
 sample.events = context.buildSampleEvents(sample);
-assert.equal(sample.people.some(person => person.id === 'silver'), false);
+assert.equal(sample.people.some(person => person.id === 'wf-silver'), false);
 assert.equal(sample.boards[0].diagram.people.length, initialCards);
-assert.ok(sample.boards[0].diagram.people.every(person => person.treePersonId !== 'silver'));
-assert.ok(sample.archiveFiles.every(file => !file.linkedPersonIds.includes('silver')));
-assert.ok(sample.notes.every(note => !note.linkedPersonIds.includes('silver')));
+assert.ok(sample.boards[0].diagram.people.every(person => person.treePersonId !== 'wf-silver'));
+assert.ok(sample.archiveFiles.every(file => !file.linkedPersonIds.includes('wf-silver')));
+assert.ok(sample.notes.every(note => !note.linkedPersonIds.includes('wf-silver')));
 const afterDeletion = Object.fromEntries(collections.map(key => [key, sample[key] || []]));
 const afterDeletionProject = { ...sample.projects.find(item => item.id === project.id) };
 delete afterDeletionProject.meta;

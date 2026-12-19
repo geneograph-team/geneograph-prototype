@@ -21,11 +21,11 @@ const context = installI18n(vm.createContext({
     getPlaceDisplay: () => '', getPlaceEventDisplay: () => '',
     getPersonPhotoCount: () => 0, getArchiveFilesForPerson: () => [], getNotesForPerson: () => [],
     sourceIdsForTarget: () => [], timelineYearFromValue: date => date?.first?.year || '',
-    treeDefaultPersonId: projectId => projectId === 'p1' ? 'silver' : 'p-family-tree-stress-person-1',
+    treeDefaultPersonId: projectId => projectId === 'whiskerfield' ? 'wf-silver' : 'p-family-tree-stress-person-1',
     cleanEditFieldValue: value => String(value ?? ''), currentProjectId: () => null
 }));
 for (const file of [
-    'seed/sample-data', 'shared/genealogy-dates', 'shared/person-name-helpers', 'modules/places/place-record-helpers',
+    'seed/sample-data', 'seed/whiskerfield-genealogy', 'shared/genealogy-dates', 'shared/person-name-helpers', 'modules/places/place-record-helpers',
     'core/project-read-model', 'shared/relationships', 'shared/parentage-rules', 'shared/project-read-providers', 'modules/people/relationships', 'shared/tree-seed-model',
     'modules/people/person-form-fields', 'modules/people/person-editor', ...relationshipFiles.files('relationship-editor'),
     'modules/archive/archive-sources', 'shared/filter-fields', 'modules/people/directory', 'core/validation', 'core/project-board-validation', 'shared/file-formats', 'modules/archive/archive-documents',
@@ -51,9 +51,9 @@ const focus = 'p-family-tree-stress-person-1';
 const sample = run('sampleData');
 const project = sample.projects.find(item => item.id === projectId);
 const scoped = key => sample[key].filter(record => record.projectId === projectId);
-const whiskerfield = () => JSON.stringify([sample.people.filter(p => p.projectId === 'p1'),
-    sample.families.filter(f => f.projectId === 'p1'), sample.media.filter(m => m.projectId === 'p1'),
-    sample.boards.filter(b => b.projectId === 'p1')]);
+const whiskerfield = () => JSON.stringify([sample.people.filter(p => p.projectId === 'whiskerfield'),
+    sample.families.filter(f => f.projectId === 'whiskerfield'), sample.media.filter(m => m.projectId === 'whiskerfield'),
+    sample.boards.filter(b => b.projectId === 'whiskerfield')]);
 const p1Before = whiskerfield();
 assert.equal(sample.projects.length, 2);
 assert.equal(project.defaultPersonId, focus);
@@ -62,7 +62,7 @@ assert.equal(scoped('people').length, 0);
 assert.equal(scoped('families').length, 0);
 assert.equal(scoped('boards').length, 0);
 assert.equal(scoped('media').length, 0);
-assert.equal(context.ensureFamilyTreeStressTestProjectLoaded('p1'), true);
+assert.equal(context.ensureFamilyTreeStressTestProjectLoaded('whiskerfield'), true);
 
 const source = run('FAMILY_TREE_STRESS_TEST_GEDCOM');
 const parsed = context.parseGedcomImport(source);
@@ -134,7 +134,7 @@ const peopleIds = new Set(scoped('people').map(person => person.id));
 const mediaIds = new Set(boardMedia.map(photo => photo.id));
 for (const photo of boardMedia)
 {
-    const original = sample.media.find(item => item.projectId === 'p1' && item.src === photo.src);
+    const original = sample.media.find(item => item.projectId === 'whiskerfield' && item.src === photo.src);
     assert.ok(original);
     for (const field of ['width', 'height', 'sizeBytes', 'mimeType']) assert.equal(photo[field], original[field]);
     assert.equal(fs.statSync(path.join(__dirname, '../../src', photo.src)).size, photo.sizeBytes);

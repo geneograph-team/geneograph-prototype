@@ -21,10 +21,10 @@ const context = vm.createContext({
     Intl, URL, URLSearchParams,
     i18next,
     GENEO_I18N_RESOURCES: resources,
-    state: { language: 'ru', selectedProjectId: 'p1' },
+    state: { language: 'ru', selectedProjectId: 'whiskerfield' },
     sampleData: {
-        projects: [{ id: 'p1', meta: { builtInSample: true } }],
-        people: [{ id: 'luna', projectId: 'p1', names: { first: 'Luna', last: 'Purrington', maiden: 'Whiskerfield' } }]
+        projects: [{ id: 'whiskerfield', meta: { builtInSample: true } }],
+        people: [{ id: 'wf-luna', projectId: 'whiskerfield', names: { first: 'Luna', last: 'Purrington', maiden: 'Whiskerfield' } }]
     },
     assert
 });
@@ -37,7 +37,7 @@ vm.runInContext('registerBuiltInSampleFieldOriginals(sampleData);', context);
 vm.runInContext(`
 const luna = sampleData.people[0];
 const collidingInSample = {
-    id: 'custom-luna', projectId: 'p1',
+    id: 'custom-luna', projectId: 'whiskerfield',
     names: { prefix: 'Dr.', first: 'Luna', middle: 'Mabel', last: 'Purrington', maiden: 'Whiskerfield', suffix: 'II' }
 };
 // Callers pass already-displayed metadata; the haystack adds sample name aliases only.
@@ -50,7 +50,7 @@ const metadata = [
 ];
 const snapshot = JSON.stringify(luna);
 const actual = personSearchHaystack(luna, metadata);
-for (const query of ['Вискер лу пУРР', 'доч поуф 25', 'источ пурр', '25 sources Daughter'])
+for (const query of ['Вискер лу мУРР', 'доч поуф 25', 'источ мурр', '25 sources Daughter'])
     assert.ok(personSearchMatches(personSearchTokens(query), actual), query);
 const rawCollisionMeta = ['Archive', 'Silver'];
 const customHaystack = personSearchHaystack(collidingInSample, rawCollisionMeta);

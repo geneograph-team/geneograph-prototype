@@ -28,15 +28,15 @@ function makeContext(extra = {})
 }
 
 const files = [
-    'seed/sample-data', 'seed/seed-genealogy', 'shared/genealogy-dates', 'modules/places/place-record-helpers',
+    'seed/sample-data', 'seed/whiskerfield-genealogy', 'seed/seed-genealogy', 'shared/genealogy-dates', 'modules/places/place-record-helpers',
     'shared/person-name-helpers', 'shared/person-identity', 'shared/media-and-album-model', 'shared/relationships', 'shared/parentage-rules', 'modules/people/relationships', 'shared/tree-seed-model',
     'modules/people/person-form-fields', 'modules/people/person-editor', 'shared/date-and-place-fields',
-    'modules/archive/archive-sources', 'seed/seed-archive-records', 'seed/seed-notes-records', 'seed/seed-geneograph-collections',
+    'modules/archive/archive-sources', 'seed/whiskerfield-research',
     'shared/file-formats', 'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',
     'modules/geneograph/geneograph-runtime', 'modules/geneograph/geneograph-model',
     ...geneographFiles.files('editor-core'), 'modules/geneograph/geneograph-theme-board', 'modules/geneograph/geneograph-sidebar',
     'modules/geneograph/geneograph-board-files', ...geneographFiles.files('pickers'), 'modules/geneograph/geneograph-shadow', 'modules/geneograph/geneograph-link-indicator',
-    'assets/boards/whiskerfield-tree-research', 'seed/seed-boards', 'core/validation', 'core/project-board-validation',
+    'assets/boards/whiskerfield-names-on-the-back', 'assets/boards/whiskerfield-family-research', 'seed/seed-boards', 'core/validation', 'core/project-board-validation',
     ...relationshipFiles.files('relationship-editor'), 'modules/people/controls',
     'core/project-read-model', 'shared/project-read-providers', 'shared/compare-cards',
     'modules/geneograph/geneograph-tree-review-model', 'modules/geneograph/geneograph-tree-review-relatives',
@@ -69,7 +69,7 @@ function loadSyncContext(extra = {})
     vm.runInContext(`
 let nextTestId = 0;
 const createRuntimeId = prefix => prefix + '-sync-opt-' + ++nextTestId;
-let activeProjectId = 'p1';
+let activeProjectId = 'whiskerfield';
 const currentProjectId = () => activeProjectId;
 const validProjectById = id => sampleData.projects.find(project => project.id === id);
 const updatePrototypeSessionUnloadGuard = () => {};
@@ -77,7 +77,7 @@ const invalidateGeneographBoardPreview = () => {};
 const showToast = () => {};
 const renderGeneographEditorPreserveScroll = () => {};
 const closeModal = () => { geneoTreeImportDraft = null; };
-setProjectReadModelActive('p1');
+setProjectReadModelActive('whiskerfield');
 `, context);
     return context;
 }
@@ -91,12 +91,12 @@ const serialize = value => JSON.stringify(value);
 const canonicalSort = events => [...events].sort((a, b) => a.id.localeCompare(b.id));
 
 // Add duplicate-name candidates in project p1 to test shortlist ordering parity
-const template = structuredClone(getPeople('p1')[0]);
+const template = structuredClone(getPeople('whiskerfield')[0]);
 template.attributes = [];
 const extraPeople = [
-    { ...structuredClone(template), id: 'shortlist-1', projectId: 'p1', names: { ...template.names, first: 'Oliver', last: 'Zeta' }, birth: { date: '1920-01-01', placeId: null, placeText: '', address: '' } },
-    { ...structuredClone(template), id: 'shortlist-2', projectId: 'p1', names: { ...template.names, first: 'Oliver', last: 'Alpha' }, birth: { date: '1920-01-01', placeId: null, placeText: '', address: '' } },
-    { ...structuredClone(template), id: 'shortlist-3', projectId: 'p1', names: { ...template.names, first: 'Oliver', last: 'Alpha' }, birth: { date: '1920-01-01', placeId: null, placeText: '', address: '' } },
+    { ...structuredClone(template), id: 'shortlist-1', projectId: 'whiskerfield', names: { ...template.names, first: 'Oliver', last: 'Zeta' }, birth: { date: '1920-01-01', placeId: null, placeText: '', address: '' } },
+    { ...structuredClone(template), id: 'shortlist-2', projectId: 'whiskerfield', names: { ...template.names, first: 'Oliver', last: 'Alpha' }, birth: { date: '1920-01-01', placeId: null, placeText: '', address: '' } },
+    { ...structuredClone(template), id: 'shortlist-3', projectId: 'whiskerfield', names: { ...template.names, first: 'Oliver', last: 'Alpha' }, birth: { date: '1920-01-01', placeId: null, placeText: '', address: '' } },
     { ...structuredClone(template), id: 'foreign-person', projectId: 'p2-foreign', names: { ...template.names, first: 'Foreign', last: 'Record' } }
 ];
 for (const p of extraPeople) sampleData.people.push(p);
@@ -106,34 +106,34 @@ sampleData.events.push({ id: 'event-foreign-1', projectId: 'p2-foreign', type: '
 sampleData.archiveFiles.push({ id: 'arch-foreign-1', projectId: 'p2-foreign', linkedEventIds: ['event-foreign-1'] });
 sampleData.notes.push({ id: 'note-foreign-1', projectId: 'p2-foreign', linkedEventIds: ['event-foreign-1'] });
 sampleData.sourceLinks.push({ id: 'src-foreign-1', projectId: 'p2-foreign', targetType: 'event', targetId: 'event-foreign-1' });
-invalidateProjectReadModel('p1', ['people']);
+invalidateProjectReadModel('whiskerfield', ['people']);
 invalidateProjectReadModel('p2-foreign', ['people', 'families']);
 
-const readP1 = acquireProjectReadModel('p1');
+const readP1 = acquireProjectReadModel('whiskerfield');
 const nameIndex = geneoReviewMatchNames(readP1);
 assert.ok(nameIndex.order instanceof Map);
 assert.equal(nameIndex.order.get(extraPeople[0]) < nameIndex.order.get(extraPeople[1]), true);
 assert.equal(nameIndex.order.get(extraPeople[1]) < nameIndex.order.get(extraPeople[2]), true);
-const matchResult = geneoTreeImportMatches({ id: 'bp-short', names: { first: 'Oliver', last: 'Alpha' }, birth: { date: '1920-01-01' } }, 'p1', null, { evaluateEligibility: true });
+const matchResult = geneoTreeImportMatches({ id: 'bp-short', names: { first: 'Oliver', last: 'Alpha' }, birth: { date: '1920-01-01' } }, 'whiskerfield', null, { evaluateEligibility: true });
 const oliverAlphas = matchResult.filter(m => m.person.names.first === 'Oliver' && m.person.names.last === 'Alpha').map(m => m.person.id);
 assert.deepEqual(oliverAlphas, ['shortlist-2', 'shortlist-3']);
 
 // Build a 15-child family in p1 and verify lazy sibling IDs + relation parity
-const baseBoard = structuredClone(sampleData.boards.find(board => board.projectId === 'p1' && board.diagram.people.length >= 2));
-const parentA = { ...structuredClone(template), id: 'hd-parent-a', projectId: 'p1', gender: 'male', names: { first: 'Henry', last: 'Degree' } };
-const parentB = { ...structuredClone(template), id: 'hd-parent-b', projectId: 'p1', gender: 'female', names: { first: 'Clara', last: 'Degree' } };
+const baseBoard = structuredClone(sampleData.boards.find(board => board.projectId === 'whiskerfield' && board.diagram.people.length >= 2));
+const parentA = { ...structuredClone(template), id: 'hd-parent-a', projectId: 'whiskerfield', gender: 'male', names: { first: 'Henry', last: 'Degree' } };
+const parentB = { ...structuredClone(template), id: 'hd-parent-b', projectId: 'whiskerfield', gender: 'female', names: { first: 'Clara', last: 'Degree' } };
 sampleData.people.push(parentA, parentB);
 const childrenIds = [];
 for (let i = 0; i < 15; i++)
 {
-    const child = { ...structuredClone(template), id: 'hd-child-' + i, projectId: 'p1', gender: i % 2 ? 'female' : 'male',
+    const child = { ...structuredClone(template), id: 'hd-child-' + i, projectId: 'whiskerfield', gender: i % 2 ? 'female' : 'male',
         names: { first: 'Kid' + i, last: 'Degree' }, birth: { date: '1940-01-0' + ((i % 9) + 1), placeId: null, placeText: '', address: '' } };
     sampleData.people.push(child);
     childrenIds.push(child.id);
 }
 const highDegreeFamily = {
     id: 'hd-family-1',
-    projectId: 'p1',
+    projectId: 'whiskerfield',
     partnerAId: parentA.id,
     partnerBId: parentB.id,
     childIds: childrenIds,
@@ -145,11 +145,11 @@ const highDegreeFamily = {
 sampleData.families.push(highDegreeFamily);
 // Add p1 archiveFile/note/sourceLink touching one birth event to verify scoped event pruning
 const targetBirthEventId = 'event-' + childrenIds[0] + '-birth';
-sampleData.archiveFiles.push({ id: 'arch-p1-1', projectId: 'p1', linkedEventIds: [targetBirthEventId] });
-sampleData.notes.push({ id: 'note-p1-1', projectId: 'p1', linkedEventIds: [targetBirthEventId] });
-sampleData.sourceLinks.push({ id: 'src-p1-1', projectId: 'p1', targetType: 'event', targetId: targetBirthEventId });
+sampleData.archiveFiles.push({ id: 'arch-p1-1', projectId: 'whiskerfield', linkedEventIds: [targetBirthEventId] });
+sampleData.notes.push({ id: 'note-p1-1', projectId: 'whiskerfield', linkedEventIds: [targetBirthEventId] });
+sampleData.sourceLinks.push({ id: 'src-p1-1', projectId: 'whiskerfield', targetType: 'event', targetId: targetBirthEventId });
 sampleData.events = buildSampleEvents();
-invalidateProjectReadModel('p1', ['people', 'families', 'events', 'archive', 'notes', 'sources']);
+invalidateProjectReadModel('whiskerfield', ['people', 'families', 'events', 'archive', 'notes', 'sources']);
 
 const hdBoard = structuredClone(baseBoard);
 hdBoard.id = 'hd-board';
@@ -185,7 +185,7 @@ const foreignSnapshot = serialize([
 const draft = geneoTreeImportDraft = geneoReviewDraft(hdBoard, bp0.id);
 
 // Opening copies only the records the review reads, never those of another project
-assert.ok([...draft.baseline.records.keys()].filter(key => !key.startsWith('board.')).length < getPeople('p1').length);
+assert.ok([...draft.baseline.records.keys()].filter(key => !key.startsWith('board.')).length < getPeople('whiskerfield').length);
 for (const [key, id] of [['people', 'foreign-person'], ['families', 'foreign-family'], ['events', 'event-foreign-1'],
     ['archiveFiles', 'arch-foreign-1'], ['notes', 'note-foreign-1'], ['sourceLinks', 'src-foreign-1']])
     assert.equal(geneoReviewBaselineRecord(draft, key, id), null);
@@ -231,8 +231,8 @@ for (const patch of factPlan.patches)
     if (patch.key === 'people') appliedPeople[appliedPeople.findIndex(p => p.id === patch.id)] = structuredClone(patch.after);
     if (patch.key === 'families') appliedFamilies[appliedFamilies.findIndex(f => f.id === patch.id)] = structuredClone(patch.after);
 }
-const expectedEvents = canonicalSort(buildSampleEvents({ people: appliedPeople, families: appliedFamilies, places: sampleData.places }).filter(e => e.projectId === 'p1'));
-const projectedEventsMap = new Map(sampleData.events.filter(e => e.projectId === 'p1').map(e => [e.id, e]));
+const expectedEvents = canonicalSort(buildSampleEvents({ people: appliedPeople, families: appliedFamilies, places: sampleData.places }).filter(e => e.projectId === 'whiskerfield'));
+const projectedEventsMap = new Map(sampleData.events.filter(e => e.projectId === 'whiskerfield').map(e => [e.id, e]));
 for (const patch of factPlan.patches)
 {
     if (patch.key !== 'events') continue;
@@ -275,8 +275,8 @@ for (const patch of fieldPlan.patches)
     if (patch.key === 'people') appliedPeople2[appliedPeople2.findIndex(p => p.id === patch.id)] = structuredClone(patch.after);
     if (patch.key === 'families') appliedFamilies2[appliedFamilies2.findIndex(f => f.id === patch.id)] = structuredClone(patch.after);
 }
-const expectedFieldEvents = canonicalSort(buildSampleEvents({ people: appliedPeople2, families: appliedFamilies2, places: sampleData.places }).filter(e => e.projectId === 'p1'));
-const projectedFieldEventsMap = new Map(sampleData.events.filter(e => e.projectId === 'p1').map(e => [e.id, e]));
+const expectedFieldEvents = canonicalSort(buildSampleEvents({ people: appliedPeople2, families: appliedFamilies2, places: sampleData.places }).filter(e => e.projectId === 'whiskerfield'));
+const projectedFieldEventsMap = new Map(sampleData.events.filter(e => e.projectId === 'whiskerfield').map(e => [e.id, e]));
 for (const patch of fieldPlan.patches)
 {
     if (patch.key !== 'events') continue;
@@ -305,7 +305,7 @@ assert.equal(serialize([hdBoard.diagram.people, hdBoard.diagram.families, hdBoar
 const staleDraft = geneoTreeImportDraft = geneoReviewDraft(hdBoard, bp0.id);
 const lateCandidate = sampleData.people.find(p => p.id === 'shortlist-1');
 lateCandidate.names.last = 'MutatedOutsideReview';
-invalidateProjectReadModel('p1', ['people']);
+invalidateProjectReadModel('whiskerfield', ['people']);
 staleDraft.choices.set(bp0.id, lateCandidate.id);
 const stalePlan = geneoTreeImportPreview(staleDraft);
 assert.ok(stalePlan.error.includes('A reviewed record changed'));
@@ -315,10 +315,10 @@ const readDraft = geneoTreeImportDraft = geneoReviewDraft(hdBoard, bp0.id);
 const copied = geneoReviewBaselineRecord(readDraft, 'people', 'shortlist-1');
 assert.notEqual(copied, lateCandidate);
 lateCandidate.names.last = 'MutatedAgain';
-invalidateProjectReadModel('p1', ['media', 'albums']);
+invalidateProjectReadModel('whiskerfield', ['media', 'albums']);
 assert.equal(geneoReviewBaselineRecord(readDraft, 'people', 'shortlist-1').names.last, 'MutatedOutsideReview');
 assert.equal(geneoReviewBaselineRecord(readDraft, 'people', 'shortlist-2').id, 'shortlist-2');
-invalidateProjectReadModel('p1', ['people']);
+invalidateProjectReadModel('whiskerfield', ['people']);
 assert.equal(geneoReviewBaselineRecord(readDraft, 'people', 'shortlist-1').names.last, 'MutatedOutsideReview');
 assert.equal(geneoReviewEqual(geneoReviewBaselineRecord(readDraft, 'people', 'shortlist-3'),
     sampleData.people.find(p => p.id === 'shortlist-3')), false);
@@ -555,7 +555,7 @@ modal.innerHTML = '<div data-gr-body></div><div data-gr-changes hidden></div><fo
 modalBackdrop.append(modal);
 globalThis.modalBackdrop = modalBackdrop;
 
-const board = sampleData.boards.find(b => b.projectId === 'p1' && b.diagram.people.length >= 2);
+const board = sampleData.boards.find(b => b.projectId === 'whiskerfield' && b.diagram.people.length >= 2);
 state.geneoBoardId = board.id;
 const draft = geneoTreeImportDraft = geneoReviewDraft(board, board.diagram.people[0].id);
 
@@ -669,7 +669,7 @@ assert.equal(modal.querySelector('[data-gr-error]').textContent, '');
 
 const liveTreePerson = getPerson(concDraft.choices.get(concLinked.id));
 liveTreePerson.names.last = 'ConcurrentTreeMutation';
-invalidateProjectReadModel('p1', ['people']);
+invalidateProjectReadModel('whiskerfield', ['people']);
 detailCalls = 0; summaryCalls = 0;
 const detailBeforeInvalidation = modal.querySelector('.gr-detail');
 concSearchInput.focus();

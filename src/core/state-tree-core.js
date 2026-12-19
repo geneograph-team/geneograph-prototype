@@ -19,9 +19,9 @@ const state = {
     openSide: 'overview',
     projectContinuation: null,
     treeZoom: 100,
-    selectedPersonId: 'silver',
+    selectedPersonId: 'wf-silver',
     treeProjectViews: {},
-    treeCenterTargetId: 'silver',
+    treeCenterTargetId: 'wf-silver',
     treeCenterScale: null,
     treeInspectorCollapsed: false,
     inspectorSections: {
@@ -37,7 +37,7 @@ const state = {
     },
     peopleView: 'directory',
     peopleSide: 'people',
-    selectedPeopleId: 'silver',
+    selectedPeopleId: 'wf-silver',
     peopleSelectedIds: [],
     peopleSelectionAnchorId: '',
     peopleSearch: '',
@@ -65,7 +65,7 @@ const state = {
     geneoActiveCollectionId: null,
     geneoBoardSearch: '',
     geneoBoardViewMode: 'grid',
-    selectedGeneoBoardId: 'gb1',
+    selectedGeneoBoardId: 'wf-board-names',
     selectedGeneoNodeId: null,
     selectedGeneoNodeIds: [],
     selectedGeneoConnectionId: null,
@@ -183,7 +183,7 @@ const state = {
     albumsPage: 1,
     albumsRowsPerPage: 25,
     albumsGridWidth: 0,
-    selectedPhotoId: 'photo-silver-portrait',
+    selectedPhotoId: 'wf-photo-silver-portrait',
     selectedPhotoIds: [],
     albumsDetailCollapsed: false,
     albumsDetailSections: {
@@ -213,7 +213,7 @@ const state = {
     archiveSelectedFolderId: null,
     archiveSelectedFolderItemId: null,
     archiveSelectedFileId: null,
-    archiveSelectedSourceId: 'as1',
+    archiveSelectedSourceId: 'wf-source-archive',
     archiveSourceExpandedGroups: {},
     archiveSelectedFileIds: [],
     archiveSelectedFolderIds: [],
@@ -298,7 +298,7 @@ const state = {
     },
     placesView: 'all',
     placesSavedFilterId: '',
-    selectedPlaceId: 'place-pawford',
+    selectedPlaceId: 'wf-place-pawford',
     selectedPlaceReviewPairKey: '',
     placesSearch: '',
     placesReviewFocusId: '',
@@ -1172,14 +1172,14 @@ const workspace = document.querySelector('.workspace');
 
 // Sample notifications name what to check; the shell reads their counts and
 // labels from live project data and hides any that no longer apply.
-sampleData.notifications = [['whiskerfield', 'wf-', 'wf-note-mum-born', 'wf-source-nora'], ['p1', '', 'note-rupert-death', 'as4']]
-    .flatMap(([projectId, prefix, noteId, sourceId]) => [
-        { id: prefix + 'unsorted-photos', kind: 'unsortedPhotos', icon: icon.image },
-        { id: prefix + 'places-review', kind: 'placesReview', icon: icon.mapPin },
-        { id: prefix + 'note-next-step', kind: 'noteNextStep', noteId, icon: icon.checklist },
-        { id: prefix + 'new-source', kind: 'newSource', sourceId, icon: icon.archive }
-    ].map(notification => ({ ...notification, projectId })));
+sampleData.notifications = [
+    { id: 'wf-unsorted-photos', kind: 'unsortedPhotos', icon: icon.image },
+    { id: 'wf-places-review', kind: 'placesReview', icon: icon.mapPin },
+    { id: 'wf-note-next-step', kind: 'noteNextStep', noteId: 'wf-note-mum-born', icon: icon.checklist },
+    { id: 'wf-new-source', kind: 'newSource', sourceId: 'wf-source-nora', icon: icon.archive }
+].map(notification => ({ ...notification, projectId: 'whiskerfield' }));
 
+// Authored Whiskerfield sample research history (session-only metadata, not historical evidence).
 sampleData.activity = [
     { id: 'wf-seed-act-1', seq: 101, projectId: 'whiskerfield', category: 'person', action: 'added', module: 'People', targetId: 'wf-barnaby', targetType: 'person', labelSnapshot: 'Barnaby Whiskerfield', occurredAt: '2026-05-05T12:15:00Z', provenance: 'sample' },
     { id: 'wf-seed-act-2', seq: 102, projectId: 'whiskerfield', category: 'place', action: 'added', module: 'Places', targetId: 'wf-place-old-cattery', targetType: 'place', labelSnapshot: 'Old Cattery, North Yorkshire, England', occurredAt: '2026-05-12T12:10:00Z', provenance: 'sample' },
@@ -1194,23 +1194,4 @@ sampleData.activity = [
     { id: 'wf-seed-act-11', seq: 111, projectId: 'whiskerfield', category: 'note', action: 'updated', module: 'Notes', targetId: 'wf-note-felix', targetType: 'note', labelSnapshot: 'Where did Felix go?', occurredAt: '2026-11-08T12:10:00Z', provenance: 'sample' },
     { id: 'wf-seed-act-12', seq: 112, projectId: 'whiskerfield', category: 'person', action: 'updated', module: 'People', targetId: 'wf-daisy', targetType: 'person', labelSnapshot: 'Daisy Whiskerfield', occurredAt: '2026-11-22T16:45:00Z', provenance: 'sample' },
     { id: 'wf-seed-act-13', seq: 113, projectId: 'whiskerfield', category: 'board', action: 'updated', module: 'Geneograph', targetId: 'wf-board-names', targetType: 'board', boardId: 'wf-board-names', labelSnapshot: 'The names on the back', occurredAt: '2026-12-06T17:20:00Z', provenance: 'sample' },
-    // Authored Whiskerfield sample research history (session-only metadata, not historical evidence).
-    { id: 'seed-act-1', seq: 1, projectId: 'p1', category: 'person', action: 'added', module: 'People', targetId: 'barnaby', targetType: 'person', labelSnapshot: 'Barnaby Whiskerfield', occurredAt: '2026-05-05T12:15:00Z', provenance: 'sample' },
-    { id: 'seed-act-2', seq: 2, projectId: 'p1', category: 'place', action: 'added', module: 'Places', targetId: 'place-old-cattery', targetType: 'place', labelSnapshot: 'Old Cattery, North Yorkshire, England', occurredAt: '2026-05-07T12:10:00Z', provenance: 'sample' },
-    { id: 'seed-act-3', seq: 3, projectId: 'p1', category: 'archive-folder', action: 'created', module: 'Archive', targetId: 'pawford', targetType: 'archive-folder', labelSnapshot: 'Family records', occurredAt: '2026-05-09T12:00:00Z', provenance: 'sample' },
-    { id: 'seed-act-4', seq: 4, projectId: 'p1', category: 'source', action: 'created', module: 'Archive', targetId: 'as1', targetType: 'source', labelSnapshot: 'Pawford County Archive — parish and household registers', occurredAt: '2026-05-11T12:20:00Z', provenance: 'sample' },
-    { id: 'seed-act-5', seq: 5, projectId: 'p1', category: 'archive-file', action: 'added', module: 'Archive', targetId: 'af1', targetType: 'archive-file', labelSnapshot: 'pawford_household_register_2004.png', occurredAt: '2026-05-13T12:05:00Z', provenance: 'sample' },
-    { id: 'seed-act-6', seq: 6, projectId: 'p1', category: 'archive-file', action: 'added', module: 'Archive', targetId: 'af3', targetType: 'archive-file', labelSnapshot: 'pawford_register_index_page_12.png', occurredAt: '2026-05-13T12:40:00Z', provenance: 'sample' },
-    { id: 'seed-act-7', seq: 7, projectId: 'p1', category: 'archive-file', action: 'linked', module: 'Archive', targetId: 'af1', targetType: 'archive-file', labelSnapshot: 'pawford_household_register_2004.png', occurredAt: '2026-05-15T12:00:00Z', provenance: 'sample' },
-    { id: 'seed-act-8', seq: 8, projectId: 'p1', category: 'note-collection', action: 'created', module: 'Notes', targetId: 'note-col-pawford', targetType: 'note-collection', labelSnapshot: 'Pawford research', occurredAt: '2026-05-17T12:00:00Z', provenance: 'sample' },
-    { id: 'seed-act-9', seq: 9, projectId: 'p1', category: 'note', action: 'created', module: 'Notes', targetId: 'note-daisy-parentage', targetType: 'note', labelSnapshot: 'Daisy’s birth extract: name and place to verify', occurredAt: '2026-05-19T12:15:00Z', provenance: 'sample' },
-    { id: 'seed-act-10', seq: 10, projectId: 'p1', category: 'note', action: 'updated', module: 'Notes', targetId: 'note-pawford-household', targetType: 'note', labelSnapshot: 'Pawford register index, 2004', occurredAt: '2026-05-20T12:10:00Z', provenance: 'sample' },
-    { id: 'seed-act-11', seq: 11, projectId: 'p1', category: 'album', action: 'created', module: 'Albums', targetId: 'al-family', targetType: 'album', labelSnapshot: 'Family photos', occurredAt: '2026-05-21T12:00:00Z', provenance: 'sample' },
-    { id: 'seed-act-12', seq: 12, projectId: 'p1', category: 'place', action: 'updated', module: 'Places', targetId: 'place-pawford', targetType: 'place', labelSnapshot: 'Pawford, North Yorkshire, England', occurredAt: '2026-05-22T12:00:00Z', provenance: 'sample' },
-    { id: 'seed-act-13', seq: 13, projectId: 'p1', category: 'board', action: 'updated', module: 'Geneograph', targetId: 'gb1', targetType: 'board', boardId: 'gb1', labelSnapshot: 'Whiskerfield tree research', occurredAt: '2026-05-23T12:00:00Z', provenance: 'sample' },
-    { id: 'seed-act-14', seq: 14, projectId: 'p1', category: 'person', action: 'updated', module: 'People', targetId: 'luna', targetType: 'person', labelSnapshot: 'Luna Whiskerfield', occurredAt: '2026-05-24T12:00:00Z', provenance: 'sample' },
-    { id: 'seed-act-15', seq: 15, projectId: 'p1', category: 'person', action: 'updated', module: 'People', targetId: 'silver', targetType: 'person', labelSnapshot: 'Silver Whiskerfield', occurredAt: '2026-05-24T12:30:00Z', provenance: 'sample' },
-    { id: 'seed-act-16', seq: 16, projectId: 'p1', category: 'photo', action: 'added', module: 'Albums', targetId: 'photo-silver-portrait', targetType: 'photo', labelSnapshot: 'Silver portrait', occurredAt: '2026-05-25T12:10:00Z', provenance: 'sample' },
-    { id: 'seed-act-17', seq: 17, projectId: 'p1', category: 'photo', action: 'added', module: 'Albums', targetId: 'photo-family-table', targetType: 'photo', labelSnapshot: 'Family table', occurredAt: '2026-05-25T12:20:00Z', provenance: 'sample' },
-    { id: 'seed-act-18', seq: 18, projectId: 'p1', category: 'photo', action: 'added', module: 'Albums', targetId: 'photo-luna-portrait', targetType: 'photo', labelSnapshot: 'Luna portrait', occurredAt: '2026-05-25T12:30:00Z', provenance: 'sample' }
 ];

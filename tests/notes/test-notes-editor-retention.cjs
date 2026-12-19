@@ -70,21 +70,21 @@ Object.assign(resources.ru.sample.notes, {
 });
 const sampleFallbackNote = {
     id: 'n-sample-fallback',
-    projectId: 'p1',
+    projectId: 'whiskerfield',
     body: 'Silver',
     bodyDelta: { ops: [{ insert: 'Silver\n' }] },
     bodyFormat: 'quill-delta-v1'
 };
 const sampleRichNote = {
     id: 'n-sample-rich',
-    projectId: 'p1',
+    projectId: 'whiskerfield',
     body: 'Silver',
     bodyDelta: { ops: [{ insert: 'Silver\n' }] },
     bodyFormat: 'quill-delta-v1'
 };
 const authoredCollisionNote = {
     id: 'n-authored-collision',
-    projectId: 'p1',
+    projectId: 'whiskerfield',
     body: 'Silver',
     bodyDelta: { ops: [{ insert: 'Silver\n' }] },
     bodyFormat: 'quill-delta-v1'
@@ -160,14 +160,14 @@ class MockQuill
 }
 const partialSeedNote = {
     id: 'n-partial-seed',
-    projectId: 'p1',
+    projectId: 'whiskerfield',
     body: 'What the Tree says',
     bodyDelta: { ops: [{ insert: 'What the Tree says\n' }] },
     bodyFormat: 'quill-delta-v1'
 };
 const englishSeedNote = {
     id: 'n-english-seed',
-    projectId: 'p1',
+    projectId: 'whiskerfield',
     body: 'Silver',
     bodyDelta: { ops: [{ insert: 'Silver\n' }] },
     bodyFormat: 'quill-delta-v1'
@@ -192,12 +192,12 @@ const locNotesCtx = vm.createContext({
     URLSearchParams,
     i18next,
     GENEO_I18N_RESOURCES: resources,
-    state: { language: 'ru', selectedProjectId: 'p1', activeModule: 'Notes', projectOpen: true },
+    state: { language: 'ru', selectedProjectId: 'whiskerfield', activeModule: 'Notes', projectOpen: true },
     sampleData: {
-        projects: [{ id: 'p1', name: 'Whiskerfield Family Tree', meta: { builtInSample: true } }],
+        projects: [{ id: 'whiskerfield', name: 'Whiskerfield Family Tree', meta: { builtInSample: true } }],
         notes: sampleNotes
     },
-    currentProjectId: () => 'p1',
+    currentProjectId: () => 'whiskerfield',
     getNote: id => sampleNotes.find(item => item.id === id) || null,
     touchNote: () => { touchCalls++; },
     autoSizeNoteBody() {},
@@ -239,19 +239,19 @@ vm.runInContext(
 );
 
 // Without explicit registerBuiltInSampleFieldOriginals, even p1 notes are not lazily registered.
-assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleFallbackNote, 'body', 'p1'), false);
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleFallbackNote, 'body', 'whiskerfield'), false);
 locNotesCtx.registerBuiltInSampleFieldOriginals(locNotesCtx.sampleData);
 
 // Push colliding authored note AFTER seed provenance capture.
 sampleNotes.push(authoredCollisionNote);
-assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleFallbackNote, 'body', 'p1'), true);
-assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', authoredCollisionNote, 'body', 'p1'), false);
-assert.equal(locNotesCtx.localizedNoteBodyText(authoredCollisionNote.body, 'p1', authoredCollisionNote), 'Silver');
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleFallbackNote, 'body', 'whiskerfield'), true);
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', authoredCollisionNote, 'body', 'whiskerfield'), false);
+assert.equal(locNotesCtx.localizedNoteBodyText(authoredCollisionNote.body, 'whiskerfield', authoredCollisionNote), 'Silver');
 
 // Seeded sample note with no translated lines does not create localizedBodySession (ordinary formatting runs directly).
 const untranslatedSeedNote = {
     id: 'n-untranslated-seed',
-    projectId: 'p1',
+    projectId: 'whiskerfield',
     body: 'Untranslated English text',
     bodyDelta: { ops: [{ insert: 'Untranslated English text\n' }] },
     bodyFormat: 'quill-delta-v1'
@@ -273,7 +273,7 @@ fallbackTextarea.listeners.input.at(-1)({ currentTarget: { value: 'Сильве�
 assert.equal(sampleFallbackNote.body, 'Сильвер — правка');
 assert.equal(sampleFallbackNote.bodyDelta, null);
 assert.equal(touchCalls, 1);
-assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleFallbackNote, 'body', 'p1'), false);
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleFallbackNote, 'body', 'whiskerfield'), false);
 locNotesCtx.state.language = 'en';
 locNotesCtx.bindNotesBodyFallback(sampleFallbackNote, editorHost, false);
 assert.equal(fallbackTextarea.value, 'Сильвер — правка');
@@ -297,7 +297,7 @@ assert.deepEqual(
     { ops: [{ insert: 'Silver', attributes: { bold: true } }, { insert: '\n' }] },
     'formatting-only edit persists onto canonical Delta'
 );
-assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleRichNote, 'body', 'p1'), true, 'formatting-only edit keeps sample translation eligibility');
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleRichNote, 'body', 'whiskerfield'), true, 'formatting-only edit keeps sample translation eligibility');
 assert.equal(touchCalls, 2);
 // Reload in EN and RU preserves formatting without leaking Russian text into EN:
 locNotesCtx.state.language = 'en';
@@ -313,11 +313,11 @@ undoStack.push(JSON.parse(JSON.stringify(currentDelta)));
 currentDelta = { ops: [{ insert: 'Сильвер текст\n' }] };
 quillHandlers['text-change'].at(-1)(currentDelta, null, 'user');
 assert.equal(sampleRichNote.body, 'Сильвер текст');
-assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleRichNote, 'body', 'p1'), false);
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleRichNote, 'body', 'whiskerfield'), false);
 assert.equal(touchCalls, 3);
 locNotesCtx.notesRichTextRuntime.instance.history.undo();
 assert.equal(sampleRichNote.body, 'Сильвер');
-assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleRichNote, 'body', 'p1'), false, 'undo does not re-enable auto-translation');
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleRichNote, 'body', 'whiskerfield'), false, 'undo does not re-enable auto-translation');
 
 // Format-only edits, equivalent operation segmentation, and partial translated ranges.
 const userDelta = next =>
@@ -338,7 +338,7 @@ userDelta({ ops: [{ insert: 'Sil' }, { insert: 'ver\n' }] });
 assert.equal(touchCalls, beforeNoOp);
 assert.equal(englishSeedNote.bodyDelta, oldEnglishDelta, 'equivalent segmentation is a true no-op');
 userDelta({ ops: [{ insert: 'Silver', attributes: { bold: true } }, { insert: '\n' }] });
-assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', englishSeedNote, 'body', 'p1'), true);
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', englishSeedNote, 'body', 'whiskerfield'), true);
 assert.equal(englishSeedNote.body, 'Silver');
 locNotesCtx.destroyNotesRichTextEditor();
 locNotesCtx.state.language = 'ru';
@@ -354,7 +354,7 @@ locNotesCtx.state.language = 'ru';
 locNotesCtx.initializeNotesRichTextEditor(englishSeedNote);
 assert.equal(plain(currentDelta), 'Silver\n', 'mixed original line stays original instead of misplacing formatting');
 assert.equal(currentDelta.ops[0].attributes.italic, true);
-assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', englishSeedNote, 'body', 'p1'), true);
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', englishSeedNote, 'body', 'whiskerfield'), true);
 
 locNotesCtx.destroyNotesRichTextEditor();
 locNotesCtx.initializeNotesRichTextEditor(partialSeedNote);
@@ -385,17 +385,17 @@ assert.deepEqual(currentDelta, wholeLine, 'cancel restores the exact previous ed
 assert.equal(partialSeedNote.body, 'What the Tree says');
 assert.equal(partialSeedNote.bodyDelta, canonicalBeforePartial);
 assert.equal(touchCalls, beforePartial);
-assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', partialSeedNote, 'body', 'p1'), true);
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', partialSeedNote, 'body', 'whiskerfield'), true);
 userDelta(partial);
 assert.equal(formatModalOpened, 2);
 confirmFormatting();
 assert.equal(partialSeedNote.body, translated, 'only explicit confirmation adopts the displayed translation');
 assert.deepEqual(JSON.parse(JSON.stringify(partialSeedNote.bodyDelta)), partial);
 assert.equal(touchCalls, beforePartial + 1);
-assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', partialSeedNote, 'body', 'p1'), false);
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', partialSeedNote, 'body', 'whiskerfield'), false);
 locNotesCtx.notesRichTextRuntime.instance.history.undo();
 assert.equal(partialSeedNote.body, translated);
-assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', partialSeedNote, 'body', 'p1'), false);
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', partialSeedNote, 'body', 'whiskerfield'), false);
 
 // Notes titles, checklist items and collection names resolve through record provenance:
 // unchanged sample fields follow the UI language, authored text stays verbatim, and
@@ -403,18 +403,18 @@ assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', partialSeedNote, 
 {
     const enSample = JSON.parse(fs.readFileSync(path.join(__dirname, '../../locales/en/sample.json'), 'utf8'));
     const ruSample = JSON.parse(fs.readFileSync(path.join(__dirname, '../../locales/ru/sample.json'), 'utf8'));
-    const noteId = 'note-daisy-parentage', itemId = 'note-daisy-parentage-check-register', collectionId = 'note-col-pawford';
+    const noteId = 'wf-note-mum-born', itemId = 'wf-note-mum-born-check-1', collectionId = 'wf-note-col-sources';
     const enNote = enSample.notes[noteId], ruNote = ruSample.notes[noteId];
     const item = { id: itemId, text: enNote.checklist[itemId].text, done: false };
-    const seedNote = { id: noteId, projectId: 'p1', title: enNote.title, body: '', checklist: [item] };
-    const collection = { id: collectionId, projectId: 'p1', ...enSample.noteCollections[collectionId] };
+    const seedNote = { id: noteId, projectId: 'whiskerfield', title: enNote.title, body: '', checklist: [item] };
+    const collection = { id: collectionId, projectId: 'whiskerfield', ...enSample.noteCollections[collectionId] };
     // Authored note in another project whose title collides with the sample/UI text.
     const authored = { id: 'authored', projectId: 'p2', title: enNote.title, body: '', checklist: [{ id: itemId, text: item.text }] };
     const titleState = { language: 'ru' };
     const ctx = installI18n(vm.createContext({ console, Intl, state: titleState,
-        sampleData: { projects: [{ id: 'p1', meta: { builtInSample: true } }, { id: 'p2' }],
+        sampleData: { projects: [{ id: 'whiskerfield', meta: { builtInSample: true } }, { id: 'p2' }],
             notes: [seedNote, authored], noteCollections: [collection] },
-        currentProjectId: () => 'p1', icon: {}, connectedSourceFilterOptions() {} }));
+        currentProjectId: () => 'whiskerfield', icon: {}, connectedSourceFilterOptions() {} }));
     vm.runInContext(readRel('modules/notes/notes-model.js'), ctx, { filename: 'notes-model.js' });
     ctx.registerBuiltInSampleFieldOriginals(ctx.sampleData);
 
@@ -430,7 +430,7 @@ assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', partialSeedNote, 
 
     // No-op blur keeps the canonical title; a real edit (even to the English original) is authored.
     const clean = text => String(text ?? '').trim();
-    const session = ctx.createLocalizedFieldSession('note', seedNote, 'title', { projectId: 'p1' });
+    const session = ctx.createLocalizedFieldSession('note', seedNote, 'title', { projectId: 'whiskerfield' });
     assert.deepEqual({ ...ctx.resolveLocalizedFieldSession(' ' + ruNote.title + ' ', session, { clean }) },
         { value: enNote.title, changed: false });
     const edited = ctx.resolveLocalizedFieldSession(enNote.title, session, { clean });

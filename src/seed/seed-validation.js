@@ -3,43 +3,6 @@
 // imported projects use validateProjectDraft in core/validation.js instead.
 // Load after the seed, core/validation.js and seed/seed-board-validation.js.
 
-function validateSampleNotesFixture(
-    warn = message =>
-        console.warn(
-            '[sampleData]',
-            message
-        )
-)
-{
-    if (
-        sampleData.notes.length
-          !== EXPECTED_CANONICAL_NOTE_COUNT
-    )
-    {
-        warn(
-            `Expected exactly ${
-                EXPECTED_CANONICAL_NOTE_COUNT
-            } seeded notes; found ${
-                sampleData.notes.length
-            }`
-        );
-    }
-
-    if (
-        sampleData.noteCollections.length
-          !== EXPECTED_CANONICAL_NOTE_COLLECTION_COUNT
-    )
-    {
-        warn(
-            `Expected exactly ${
-                EXPECTED_CANONICAL_NOTE_COLLECTION_COUNT
-            } seeded note collections; found ${
-                sampleData.noteCollections.length
-            }`
-        );
-    }
-}
-
 function validateSampleNoteFields(noteCheck)
 {
     const { sampleCheck, note } = noteCheck;
@@ -843,8 +806,6 @@ function validateSampleNoteCollections(sampleCheck)
         });
     };
 
-    validateSampleNotesFixture(warn);
-
     validateSampleGeneographCollections(
         warn,
         projectIds
@@ -1378,8 +1339,6 @@ function validateSamplePlacesAndReviews(sampleCheck)
 function validateSampleMediaAndAlbums(sampleCheck)
 {
     const { warn, projectIds, placeIds, albumIds } = sampleCheck;
-
-    if (sampleData.media.length !== 14) warn(`Expected exactly 14 seeded media records; found ${sampleData.media.length}`);
 
     (sampleData.albums || []).forEach(album =>
     {

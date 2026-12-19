@@ -22,15 +22,15 @@ const context = installI18n(vm.createContext({
     structuredClone
 }));
 const files = [
-    'seed/sample-data', 'seed/seed-genealogy', 'shared/genealogy-dates', 'modules/places/place-record-helpers',
+    'seed/sample-data', 'seed/whiskerfield-genealogy', 'seed/seed-genealogy', 'shared/genealogy-dates', 'modules/places/place-record-helpers',
     'shared/person-name-helpers', 'shared/media-and-album-model', 'shared/relationships', 'shared/parentage-rules', 'modules/people/relationships', 'shared/tree-seed-model',
     'modules/people/person-form-fields', 'modules/people/person-editor', 'shared/date-and-place-fields',
-    'modules/archive/archive-sources', 'seed/seed-archive-records', 'seed/seed-notes-records', 'seed/seed-geneograph-collections',
+    'modules/archive/archive-sources', 'seed/whiskerfield-research',
     'shared/file-formats', 'shared/rich-text', 'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',
     'modules/geneograph/geneograph-runtime', 'modules/geneograph/geneograph-model',
     ...geneographFiles.files('editor-core'), 'modules/geneograph/geneograph-theme-board', 'modules/geneograph/geneograph-sidebar',
     'modules/geneograph/geneograph-board-files', ...geneographFiles.files('pickers'), 'modules/geneograph/geneograph-shadow', 'modules/geneograph/geneograph-link-indicator',
-    'assets/boards/whiskerfield-tree-research', 'seed/seed-boards', 'core/validation', 'core/project-board-validation',
+    'assets/boards/whiskerfield-names-on-the-back', 'assets/boards/whiskerfield-family-research', 'seed/seed-boards', 'core/validation', 'core/project-board-validation',
     ...relationshipFiles.files('relationship-editor'), 'modules/people/controls',
     'core/project-read-model', 'shared/project-read-providers', 'modules/geneograph/geneograph-tree-review-model',
     'modules/geneograph/geneograph-sync-records', 'modules/geneograph/geneograph-tree-import', 'modules/geneograph/geneograph-relationships', 'modules/geneograph/geneograph-canvas-render', 'modules/geneograph/geneograph-layout', 'modules/geneograph/geneograph-pointer'
@@ -58,7 +58,7 @@ vm.runInContext(fs.readFileSync(path.join(sourceDirectory, 'core/bootstrap.js'),
 vm.runInContext(`
 let nextId = 0;
 const createRuntimeId = prefix => prefix + '-sync-test-' + ++nextId;
-const currentProjectId = () => 'p1';
+const currentProjectId = () => 'whiskerfield';
 const validProjectById = id => sampleData.projects.find(project => project.id === id);
 const updatePrototypeSessionUnloadGuard = () => {};
 const invalidateGeneographBoardPreview = () => {};
@@ -66,12 +66,12 @@ const showToast = () => {};
 const renderGeneographEditorPreserveScroll = () => {};
 const closeModal = () => { geneoTreeImportDraft = null; };
 geneoTreeImportRender = () => {};
-setProjectReadModelActive('p1');
+setProjectReadModelActive('whiskerfield');
 
 const serialize = value => JSON.stringify(value);
 const snapshot = () => serialize([sampleData, geneoHistoryRuntime]);
-const template = structuredClone(sampleData.boards.find(board => board.projectId === 'p1' && board.diagram.people.length >= 2));
-const canonicalTemplate = getPeople('p1').find(person => !person.deleted);
+const template = structuredClone(sampleData.boards.find(board => board.projectId === 'whiskerfield' && board.diagram.people.length >= 2));
+const canonicalTemplate = getPeople('whiskerfield').find(person => !person.deleted);
 
 function fixture(existing, suffix = String(existing))
 {
@@ -91,7 +91,7 @@ function fixture(existing, suffix = String(existing))
     Object.assign(board.diagram, { people: [parent, child], nodes, families: [family], connections: [] });
     sampleData.boards.push(board);
     state.geneoBoardId = board.id;
-    const canonicalFamily = existing && geneoReviewNewFamily('sync-test-existing-' + suffix, 'p1', [canonical.id]);
+    const canonicalFamily = existing && geneoReviewNewFamily('sync-test-existing-' + suffix, 'whiskerfield', [canonical.id]);
     if (canonicalFamily) sampleData.families.push(canonicalFamily);
     const open = () =>
     {
@@ -123,9 +123,9 @@ for (const existing of [false, true])
     assert.equal(geneoReviewPreviewForRender(draft, true), plan);
     const planSignature = plan => serialize([plan.patches, plan.operations, plan.errors, [...plan.statuses]]);
     assert.equal(planSignature(geneoTreeImportPreview(draft)), planSignature(plan));
-    invalidateProjectReadModel('p1', ['media']);
+    invalidateProjectReadModel('whiskerfield', ['media']);
     assert.equal(geneoReviewPreviewForRender(draft, true), plan);
-    invalidateProjectReadModel('p1', ['families']);
+    invalidateProjectReadModel('whiskerfield', ['families']);
     assert.notEqual(geneoReviewPreviewForRender(draft, true), plan);
     closeModal();
     assert.equal(snapshot(), before, 'Cancel changed live data');
@@ -133,7 +133,7 @@ for (const existing of [false, true])
     draft = open();
     const originalName = canonical.names.first;
     canonical.names.first = 'Changed after opening';
-    invalidateProjectReadModel('p1', ['people']);
+    invalidateProjectReadModel('whiskerfield', ['people']);
     const changed = snapshot();
     assert.equal(geneoTreeImportCommit(), false);
     assert.equal(snapshot(), changed, 'Stale Apply made a write');
@@ -244,7 +244,7 @@ assert.equal(sampleData.sourceLinks[0], linksBefore[0]);
     canvasOnly.board.diagram.connections.push({ id: 'sync-test-child-line', kind: 'family-child', familyId: boardFamily.id,
         source: { nodeId: parentNode.id, port: 'bottom' }, target: { nodeId: childNode.id, port: 'top' },
         visible: true, style: {}, route: { mode: 'auto', waypoints: [] } });
-    invalidateProjectReadModel('p1', ['people']);
+    invalidateProjectReadModel('whiskerfield', ['people']);
     draft = geneoTreeImportDraft = geneoReviewDraft(canvasOnly.board, canvasOnly.child.id);
     const drawnId = boardFamily.id + ':child:' + canvasOnly.child.id + ':parent:' + canvasOnly.parent.id;
     assert.equal(geneoTreeImportPreview(draft).statuses.get(drawnId), 'notConnectedInTree');
@@ -281,15 +281,15 @@ assert.equal(sampleData.sourceLinks[0], linksBefore[0]);
             target: { nodeId: secondNode.id, port: 'left' }, visible: true, style: {}, route: { mode: 'auto', waypoints: [] } },
         { id: 'sync-test-couple-child-line', kind: 'family-child', familyId: coupleFamily.id, source: { familyId: coupleFamily.id, port: 'bottom' },
             target: { nodeId: couple.board.diagram.nodes[1].id, port: 'top' }, visible: true, style: {}, route: { mode: 'auto', waypoints: [] } });
-    sampleData.families.push(geneoReviewNewFamily('sync-test-other-family', 'p1', [otherParent.id]));
+    sampleData.families.push(geneoReviewNewFamily('sync-test-other-family', 'whiskerfield', [otherParent.id]));
     sampleData.families.at(-1).childIds = [coupleChild.id];
-    invalidateProjectReadModel('p1', ['people', 'families']);
+    invalidateProjectReadModel('whiskerfield', ['people', 'families']);
     draft = geneoTreeImportDraft = geneoReviewDraft(couple.board, couple.child.id);
     draft.relationChoices.set(coupleFamily.id + ':partner', 'tree');
     let waiting = geneoTreeImportPreview(draft);
     assert.ok(waiting.errors.some(error => error.relationId === coupleFamily.id + ':partner'), 'the partner line would take a Family Tree child line along');
     sampleData.families.pop();
-    invalidateProjectReadModel('p1', ['families']);
+    invalidateProjectReadModel('whiskerfield', ['families']);
     draft = geneoTreeImportDraft = geneoReviewDraft(couple.board, couple.child.id);
     draft.relationChoices.set(coupleFamily.id + ':partner', 'tree');
     waiting = geneoTreeImportPreview(draft);
@@ -305,11 +305,11 @@ assert.equal(sampleData.sourceLinks[0], linksBefore[0]);
 // Board copies of sample Tree people follow the Tree person's localized name
 // until their stored name diverges; stored data and matching stay canonical.
 vm.runInContext(`
-const linkedBoard = sampleData.boards.find(board => board.projectId === 'p1');
-const rupertCopy = createGeneographLinkedBoardPerson(getPerson('rupert'), 'p1');
+const linkedBoard = sampleData.boards.find(board => board.projectId === 'whiskerfield');
+const rupertCopy = createGeneographLinkedBoardPerson(getPerson('wf-rupert'), 'whiskerfield');
 state.language = 'ru';
 const ruName = geneoPersonDisplayName(rupertCopy, linkedBoard);
-assert.equal(ruName, personDisplayName('rupert'));
+assert.equal(ruName, personDisplayName('wf-rupert'));
 assert.notEqual(ruName, 'Rupert Purrington');
 assert.equal(rupertCopy.names.first, 'Rupert');
 assert.equal(geneoPersonCanonicalName(rupertCopy), 'Rupert Purrington');
@@ -322,8 +322,8 @@ assert.equal(geneoPersonDisplayName(rupertCopy, linkedBoard), 'Rupert Purrington
 
 // Copying detaches the person, so the copy keeps the shown names and Tree portrait (#934).
 state.selectedGeneoBoardId = linkedBoard.id;
-const barnabyCopy = createGeneographLinkedBoardPerson(getPerson('barnaby'), 'p1');
-const barnabyTree = getPerson('barnaby');
+const barnabyCopy = createGeneographLinkedBoardPerson(getPerson('wf-barnaby'), 'whiskerfield');
+const barnabyTree = getPerson('wf-barnaby');
 assert.ok(barnabyTree.primaryPhotoId, 'The sample Tree person has a portrait');
 const barnabyBefore = serialize(barnabyCopy);
 state.language = 'ru';
@@ -396,8 +396,8 @@ const formPerson = structuredClone(linkedBoard.diagram.people.find(person => per
 formPerson.birth.address = 'Archive street 1';
 formPerson.birth.originalText = '05.05.1954';
 const formValues = person => ({ names: normalizeGeneographPersonNames(person), gender: person.gender || 'unknown',
-    livingStatus: person.livingStatus, birth: normalizeGeneographPersonVital({ ...person.birth, originalText: '05 мая 1954' }, 'p1'),
-    death: normalizeGeneographPersonVital(person.death, 'p1') });
+    livingStatus: person.livingStatus, birth: normalizeGeneographPersonVital({ ...person.birth, originalText: '05 мая 1954' }, 'whiskerfield'),
+    death: normalizeGeneographPersonVital(person.death, 'whiskerfield') });
 const formBefore = JSON.stringify(formPerson);
 assert.deepEqual(Array.from(geneoPersonFormChangedFacts(formPerson, formValues(formPerson))), []);
 const renamed = formValues(formPerson);
@@ -409,7 +409,7 @@ assert.equal(formPerson.birth.originalText, '05.05.1954');
 assert.equal(formPerson.birth.address, 'Archive street 1');
 assert.notEqual(JSON.stringify(formPerson), formBefore);
 const redated = formValues(formPerson);
-redated.birth = normalizeGeneographPersonVital({ ...redated.birth, first: { ...redated.birth.first, year: redated.birth.first.year + 1 } }, 'p1');
+redated.birth = normalizeGeneographPersonVital({ ...redated.birth, first: { ...redated.birth.first, year: redated.birth.first.year + 1 } }, 'whiskerfield');
 assert.deepEqual(Array.from(geneoPersonFormChangedFacts(formPerson, redated)), ['birth.date']);
 geneoApplyPersonFormValues(formPerson, redated);
 assert.equal(formPerson.birth.address, 'Archive street 1');
@@ -427,15 +427,15 @@ if (typeof noteDisplayTitle !== 'function') globalThis.noteDisplayTitle = note =
 {
     const { board, parent, canonical } = fixture(false, 'records');
     state.selectedGeneoBoardId = board.id;
-    const projectPlace = { id: 'sync-place', projectId: 'p1', name: 'Project Town', alternativeNames: [], coordinates: null };
-    const projectNote = { id: 'sync-note', projectId: 'p1', title: 'Project title', body: 'Same', bodyDelta: null, bodyFormat: '', checklist: [] };
+    const projectPlace = { id: 'sync-place', projectId: 'whiskerfield', name: 'Project Town', alternativeNames: [], coordinates: null };
+    const projectNote = { id: 'sync-note', projectId: 'whiskerfield', title: 'Project title', body: 'Same', bodyDelta: null, bodyFormat: '', checklist: [] };
     sampleData.places.push(projectPlace);
     sampleData.notes.push(projectNote);
     board.diagram.nodes.push(
         { id: 'n-place', type: 'place', x: 0, y: 0, width: 180, height: 60, placeRef: { scope: 'project', id: 'sync-place', name: 'Canvas Town', alternativeNames: [], coordinates: null, approximateRadiusMeters: null } },
         { id: 'n-note', type: 'sticky', x: 0, y: 0, width: 200, height: 200, noteRef: { scope: 'project', id: 'sync-note' }, name: 'Canvas title', text: 'Same', textFormat: '', textDelta: null });
     parent.names.first = 'CanvasFirst';
-    invalidateProjectReadModel('p1', ['people', 'places', 'notes']);
+    invalidateProjectReadModel('whiskerfield', ['people', 'places', 'notes']);
     const open = () =>
     {
         const draft = geneoTreeImportDraft = geneoReviewDraft(board, parent.id);
@@ -492,8 +492,8 @@ if (typeof noteDisplayTitle !== 'function') globalThis.noteDisplayTitle = note =
     // A note saved from Sync changes the notes revision; later project reads still count as unchanged (#993).
     draft = open();
     draft.fields.set(parent.id, new Map([['names.first', 'board']]));
-    sampleData.notes.push({ id: 'sync-note-2', projectId: 'p1', title: 'Saved from Sync', body: '', bodyDelta: null, bodyFormat: '', checklist: [] });
-    invalidateProjectReadModel('p1', ['notes']);
+    sampleData.notes.push({ id: 'sync-note-2', projectId: 'whiskerfield', title: 'Saved from Sync', body: '', bodyDelta: null, bodyFormat: '', checklist: [] });
+    invalidateProjectReadModel('whiskerfield', ['notes']);
     geneoReviewRebaseline(draft, ['notes', 'board.nodes'], board);
     geneoSyncReadRecords(draft, board);
     assert.equal(geneoTreeImportPreview(draft).error, '', 'Save as note does not ask for a refresh');

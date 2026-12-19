@@ -7,7 +7,7 @@
  * retired at integrated closeout without touching this contract.
  */
 
-const BUILT_IN_SAMPLE_PROJECT_IDS = Object.freeze(['whiskerfield', 'p1']);
+const BUILT_IN_SAMPLE_PROJECT_IDS = Object.freeze(['whiskerfield']);
 
 function isBuiltInSampleProject(projectId = null)
 {

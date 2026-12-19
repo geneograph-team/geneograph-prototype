@@ -429,30 +429,29 @@ const peopleColumns = peopleColumnGroups.flatMap(([, columns]) => columns);
 const defaultPeopleColumns = Object.fromEntries(peopleColumns.map(([key, , enabled]) => [key, Boolean(enabled)]));
 const peopleFixedColumnWidth = 48 + 220 + 52;
 
-// Both built-in sample projects offer the same views over their own records.
-let peopleSavedViews = [['whiskerfield', 'wf-place-meowbridge'], ['p1', 'place-meowbridge']].flatMap(([projectId, meowbridgeId]) => [
+let peopleSavedViews = [
     {
         id: 'whiskerfield-line',
-        projectId,
+        projectId: 'whiskerfield',
         name: 'Whiskerfield surname',
         description: 'All Whiskerfield surname records.',
         filters: { surnames: ['Whiskerfield'] }
     },
     {
         id: 'meowbridge-places',
-        projectId,
+        projectId: 'whiskerfield',
         name: 'Meowbridge place',
         description: 'People and records connected to Meowbridge.',
-        filters: { birthPlaceIds: [meowbridgeId] }
+        filters: { birthPlaceIds: ['wf-place-meowbridge'] }
     },
     {
         id: 'born-before-1900',
-        projectId,
+        projectId: 'whiskerfield',
         name: 'Born before 1900',
         description: 'People born before 1900.',
         filters: { birthYear: { mode: 'before', from: '1900', to: '' } }
     }
-]);
+];
 
 peopleSavedViews.forEach(view =>
 {
@@ -572,7 +571,7 @@ function peopleProfilePerson(personId, projectId = currentProjectId())
 
 function selectedPeoplePerson(peopleById)
 {
-    const person = peopleById.get(state.selectedPeopleId) || peopleById.get('silver') || peopleById.values().next().value;
+    const person = peopleById.get(state.selectedPeopleId) || peopleById.get('wf-silver') || peopleById.values().next().value;
     state.selectedPeopleId = person?.id || '';
     return person || null;
 }

@@ -36,7 +36,7 @@ function createInsightsContext()
         state: {
             language: 'en',
             projectOpen: true,
-            currentProjectId: 'p1',
+            currentProjectId: 'whiskerfield',
             activeModule: 'Projects',
             openSide: 'overview',
             peopleView: 'directory',
@@ -77,7 +77,7 @@ function createInsightsContext()
     });
 
     context.sampleData = {
-        projects: [{ id: 'p1', name: 'Test Project', createdAt: '2026-01-01T00:00:00Z', modifiedAt: '2026-01-01T00:00:00Z', status: 'Local project', cover: 'paper', desc: '' }],
+        projects: [{ id: 'whiskerfield', name: 'Test Project', createdAt: '2026-01-01T00:00:00Z', modifiedAt: '2026-01-01T00:00:00Z', status: 'Local project', cover: 'paper', desc: '' }],
         people: [],
         families: [],
         places: [],
@@ -174,7 +174,7 @@ function makePerson(id, overrides = {}, context = null)
     const emptyB = context ? emptyTestPersonDate(context) : { state: 'empty', dateType: 'Exact date', calendar: 'Gregorian', first: { year: null, month: null, day: null }, second: null };
     const emptyD = context ? emptyTestPersonDate(context, { cause: '' }) : { state: 'empty', dateType: 'Exact date', calendar: 'Gregorian', first: { year: null, month: null, day: null }, second: null };
     const {
-        projectId = 'p1',
+        projectId = 'whiskerfield',
         first = 'Test',
         middle = '',
         last = 'Person',
@@ -208,7 +208,7 @@ function makePerson(id, overrides = {}, context = null)
 // ---------- 1. Calendar Arithmetic & All 10 Rules + Boundaries ----------
 {
     const { context } = createInsightsContext();
-    context.setProjectReadModelActive('p1');
+    context.setProjectReadModelActive('whiskerfield');
 
     // Text-only & empty dates produce null intervals and never flag.
     assert.equal(context.dateToFeasibleInterval({ state: 'text', originalText: 'Unknown summer' }), null);
@@ -312,39 +312,39 @@ function makePerson(id, overrides = {}, context = null)
 
     context.sampleData.families = [
         {
-            id: 'fam-m-young', projectId: 'p1', partnerAId: '', partnerBId: 'm-young', partnerARoleHint: '', partnerBRoleHint: 'WIFE',
+            id: 'fam-m-young', projectId: 'whiskerfield', partnerAId: '', partnerBId: 'm-young', partnerARoleHint: '', partnerBRoleHint: 'WIFE',
             relationshipType: 'Single parent', childIds: ['c-young-13', 'c-young-14'],
             parentChildTypes: { 'm-young|c-young-13': 'Biological', 'm-young|c-young-14': 'Biological' },
             events: [], attributes: [], notes: [], citations: [], mediaIds: []
         },
         {
-            id: 'fam-m-old', projectId: 'p1', partnerAId: '', partnerBId: 'm-old', partnerARoleHint: '', partnerBRoleHint: 'WIFE',
+            id: 'fam-m-old', projectId: 'whiskerfield', partnerAId: '', partnerBId: 'm-old', partnerARoleHint: '', partnerBRoleHint: 'WIFE',
             relationshipType: 'Single parent', childIds: ['c-mom-dead', 'c-mom-50', 'c-mom-51'],
             parentChildTypes: { 'm-old|c-mom-dead': 'Biological', 'm-old|c-mom-50': 'Biological', 'm-old|c-mom-51': 'Biological' },
             events: [], attributes: [], notes: [], citations: [], mediaIds: []
         },
         {
-            id: 'fam-dad', projectId: 'p1', partnerAId: 'f-main', partnerBId: '', partnerARoleHint: 'HUSB', partnerBRoleHint: '',
+            id: 'fam-dad', projectId: 'whiskerfield', partnerAId: 'f-main', partnerBId: '', partnerARoleHint: 'HUSB', partnerBRoleHint: '',
             relationshipType: 'Single parent', childIds: ['c-dad-65', 'c-dad-66', 'c-post-safe', 'c-post-flag'],
             parentChildTypes: { 'f-main|c-dad-65': 'Biological', 'f-main|c-dad-66': 'Biological', 'f-main|c-post-safe': 'Biological', 'f-main|c-post-flag': 'Biological' },
             events: [], attributes: [], notes: [], citations: [], mediaIds: []
         },
         {
-            id: 'fam-adopt', projectId: 'p1', partnerAId: '', partnerBId: 'p-adopt-after', partnerARoleHint: '', partnerBRoleHint: 'WIFE',
+            id: 'fam-adopt', projectId: 'whiskerfield', partnerAId: '', partnerBId: 'p-adopt-after', partnerARoleHint: '', partnerBRoleHint: 'WIFE',
             relationshipType: 'Single parent', childIds: ['c-adopt'],
             parentChildTypes: { 'p-adopt-after|c-adopt': 'Adoptive' },
             events: [], attributes: [], notes: [], citations: [], mediaIds: []
         },
         // Gender male vs WIFE role hint -> ambiguous role (Rule 4 role-neutral STILL flags born after? Here p-ambig born 1900 < 1905; Rules 5/6/10 skip ambiguous role!)
         {
-            id: 'fam-ambig', projectId: 'p1', partnerAId: '', partnerBId: 'p-ambig', partnerARoleHint: '', partnerBRoleHint: 'WIFE',
+            id: 'fam-ambig', projectId: 'whiskerfield', partnerAId: '', partnerBId: 'p-ambig', partnerARoleHint: '', partnerBRoleHint: 'WIFE',
             relationshipType: 'Single parent', childIds: ['c-ambig'],
             parentChildTypes: { 'p-ambig|c-ambig': 'Biological' },
             events: [], attributes: [], notes: [], citations: [], mediaIds: []
         },
         // Marriage: 1933-04-09 -> wife max 2, wait: husband age 12 (<14); 1971 -> after husband's 1970 death; DIV before wife's birth 1929
         {
-            id: 'fam-spouse', projectId: 'p1', partnerAId: 's-husband', partnerBId: 's-wife', partnerARoleHint: 'HUSB', partnerBRoleHint: 'WIFE',
+            id: 'fam-spouse', projectId: 'whiskerfield', partnerAId: 's-husband', partnerBId: 's-wife', partnerARoleHint: 'HUSB', partnerBRoleHint: 'WIFE',
             relationshipType: 'Married', childIds: [], parentChildTypes: {},
             events: [
                 { id: 'ev-marr-young', gedcomTag: 'MARR', date: exactDate(1933, 4, 9) },
@@ -355,8 +355,8 @@ function makePerson(id, overrides = {}, context = null)
         }
     ];
 
-    context.invalidateProjectReadModel('p1', ['people', 'families', 'places']);
-    const snap = context.runProjectInsightsScanSync('p1');
+    context.invalidateProjectReadModel('whiskerfield', ['people', 'families', 'places']);
+    const snap = context.runProjectInsightsScanSync('whiskerfield');
     const byRuleAndKey = new Set(snap.activeFindings.map(f => `${f.ruleId}|${f.targetKey}`));
 
     assert.ok(byRuleAndKey.has('death-before-birth|person:p-db'), 'Mixed Gregorian/Julian death before birth must flag');
@@ -410,12 +410,12 @@ function makePerson(id, overrides = {}, context = null)
         makePerson('c-older', { first: 'Older', last: 'Child', birth: exactDate(1985) })
     );
     context.sampleData.families.push({
-        id: 'fam-after', projectId: 'p1', partnerAId: 'p-born-after', partnerBId: '', partnerARoleHint: 'HUSB', partnerBRoleHint: '',
+        id: 'fam-after', projectId: 'whiskerfield', partnerAId: 'p-born-after', partnerBId: '', partnerARoleHint: 'HUSB', partnerBRoleHint: '',
         relationshipType: 'Single parent', childIds: ['c-older'], parentChildTypes: { 'p-born-after|c-older': 'Biological' },
         events: [], attributes: [], notes: [], citations: [], mediaIds: []
     });
-    context.invalidateProjectReadModel('p1', ['people', 'families']);
-    const snap2 = context.runProjectInsightsScanSync('p1');
+    context.invalidateProjectReadModel('whiskerfield', ['people', 'families']);
+    const snap2 = context.runProjectInsightsScanSync('whiskerfield');
     assert.ok(snap2.activeFindings.some(f => f.ruleId === 'biological-parent-born-after-child' && f.primaryPersonId === 'p-born-after'));
     assert.ok(!snap2.activeFindings.some(f => f.ruleId === 'biological-parent-under-14' && f.targetKey.includes('p-born-after')), 'Parent born after child should not duplicate <14 warning');
 }
@@ -426,27 +426,27 @@ function makePerson(id, overrides = {}, context = null)
     context.sampleData.people = [
         makePerson('p-d1', { first: 'Bad', last: 'Person', birth: exactDate(1920), death: exactDate(1910) })
     ];
-    const snap1 = context.runProjectInsightsScanSync('p1');
+    const snap1 = context.runProjectInsightsScanSync('whiskerfield');
     assert.equal(snap1.counts.active, 1);
     const finding = snap1.activeFindings[0];
 
     // Dismissing does NOT add any Recent activity entry (#341 exclusion)
-    assert.equal(context.dismissProjectInsight('p1', finding), true);
+    assert.equal(context.dismissProjectInsight('whiskerfield', finding), true);
     assert.equal(context.sampleData.activity.length, 0);
     assert.equal(context.sampleData.reviewDismissals.length, 1);
-    let snap2 = context.getProjectInsightsSnapshot('p1', { scheduleIfMissing: false });
+    let snap2 = context.getProjectInsightsSnapshot('whiskerfield', { scheduleIfMissing: false });
     assert.equal(snap2.counts.active, 0);
     assert.equal(snap2.counts.dismissed, 1);
 
     // Unrelated edit (e.g., changing first name) keeps death-before-birth dismissal active!
     context.sampleData.people[0].names.first = 'Renamed';
-    snap2 = context.runProjectInsightsScanSync('p1');
+    snap2 = context.runProjectInsightsScanSync('whiskerfield');
     assert.equal(snap2.counts.active, 0);
     assert.equal(snap2.counts.dismissed, 1);
 
     // Material evidence change (changing death date to 1905) alters fingerprint and reactivates finding!
     context.sampleData.people[0].death = exactDate(1905);
-    snap2 = context.runProjectInsightsScanSync('p1');
+    snap2 = context.runProjectInsightsScanSync('whiskerfield');
     assert.equal(snap2.counts.active, 1, 'Changed evidence must reactivate dismissed finding');
     assert.equal(snap2.counts.dismissed, 0);
 
@@ -455,22 +455,22 @@ function makePerson(id, overrides = {}, context = null)
         makePerson('p-w1', { first: 'Old', last: 'Centenarian', birth: exactDate(1800), death: exactDate(1920) })
     ];
     context.sampleData.reviewDismissals = [];
-    let warnSnap = context.runProjectInsightsScanSync('p1');
+    let warnSnap = context.runProjectInsightsScanSync('whiskerfield');
     assert.equal(warnSnap.counts.warnings, 1);
-    assert.equal(context.dismissProjectInsight('p1', warnSnap.activeFindings[0]), true);
+    assert.equal(context.dismissProjectInsight('whiskerfield', warnSnap.activeFindings[0]), true);
     // Disable rule -> dismissal record MUST stay preserved
-    context.setProjectWarningRuleEnabled('p1', 'unusually-long-lifespan', false);
+    context.setProjectWarningRuleEnabled('whiskerfield', 'unusually-long-lifespan', false);
     assert.equal(context.sampleData.reviewDismissals.length, 1);
     assert.equal(context.sampleData.projects[0].reviewSettings.disabledWarningRules[0], 'unusually-long-lifespan');
     // Re-enable rule -> dismissal still holds!
-    context.setProjectWarningRuleEnabled('p1', 'unusually-long-lifespan', true);
-    warnSnap = context.runProjectInsightsScanSync('p1');
+    context.setProjectWarningRuleEnabled('whiskerfield', 'unusually-long-lifespan', true);
+    warnSnap = context.runProjectInsightsScanSync('whiskerfield');
     assert.equal(warnSnap.counts.warnings, 0);
     assert.equal(warnSnap.counts.dismissed, 1);
 
     // Deleting person prunes orphaned dismissal
     context.sampleData.people = [];
-    assert.equal(context.pruneOrphanedReviewDismissals('p1'), 1);
+    assert.equal(context.pruneOrphanedReviewDismissals('whiskerfield'), 1);
     assert.equal(context.sampleData.reviewDismissals.length, 0);
 }
 
@@ -486,11 +486,11 @@ function makePerson(id, overrides = {}, context = null)
         makePerson('old-a', { first: 'Arthur', last: 'Pendleton', gender: 'male', birth: { ...exactDate(context, 1885), placeText: 'Pawford' } }, context),
         makePerson('old-b', { first: 'Arthur', last: 'Pendleton', gender: 'male', birth: { ...exactDate(context, 1885), placeText: 'Pawford' } }, context)
     ];
-    const snap = context.runProjectInsightsScanSync('p1');
+    const snap = context.runProjectInsightsScanSync('whiskerfield');
     const dupFinding = snap.activeFindings.find(f => f.ruleId === 'potential-duplicate-people');
     assert.ok(dupFinding);
-    context.dismissProjectInsight('p1', dupFinding);
-    context.setProjectWarningRuleEnabled('p1', 'unusually-long-lifespan', false);
+    context.dismissProjectInsight('whiskerfield', dupFinding);
+    context.setProjectWarningRuleEnabled('whiskerfield', 'unusually-long-lifespan', false);
 
     // Validate original project draft with prepareProjectDraft
     const rawProject = structuredClone(context.sampleData.projects[0]);
@@ -522,19 +522,22 @@ function makePerson(id, overrides = {}, context = null)
 {
     const { context, load } = createInsightsContext();
     const seedVm = vm.createContext({});
-    vm.runInContext(readSrc('seed/sample-data.js'), seedVm);
+    for (const file of ['sample-data', 'whiskerfield-genealogy']) vm.runInContext(readSrc('seed/' + file + '.js'), seedVm);
     Object.assign(context.sampleData, structuredClone(vm.runInContext('sampleData', seedVm)));
-    context.setProjectReadModelActive('p1');
-    const syncSnap = context.runProjectInsightsScanSync('p1');
+    context.setProjectReadModelActive('whiskerfield');
+    const syncSnap = context.runProjectInsightsScanSync('whiskerfield');
     assert.ok(syncSnap.metrics.personCount >= 10, `Expected seeded Whiskerfield people, got ${syncSnap.metrics.personCount}`);
-    assert.equal(syncSnap.counts.contradictions, 0, 'Whiskerfield sample data should have 0 contradictions');
-    assert.deepEqual(Array.from(syncSnap.activeFindings, f => f.ruleId), ['biological-parent-over-50']);
+    // The sample carries five prepared cases for the Review Center and nothing else.
+    assert.deepEqual(Array.from(syncSnap.activeFindings, f => f.ruleId).sort(), [
+        'biological-parent-over-50', 'death-before-birth', 'life-event-outside-lifespan',
+        'marriage-outside-lifespan', 'potential-duplicate-people'
+    ]);
 
     // Cooperative async scan parity & project-switch cancellation
     context.sampleData.projects.push({ id: 'p-other', name: 'Other', createdAt: '2026-01-01T00:00:00Z', modifiedAt: '2026-01-01T00:00:00Z', status: 'Local project', cover: 'paper', desc: '' });
-    context.scheduleProjectInsightsScan('p1', { reason: 'open' });
+    context.scheduleProjectInsightsScan('whiskerfield', { reason: 'open' });
     context.disposeProjectReadModel(); // switches generation / cancels immediately
-    assert.equal(context.getProjectInsightsSnapshot('p1', { scheduleIfMissing: false }), null, 'disposeProjectReadModel must cancel active scan');
+    assert.equal(context.getProjectInsightsSnapshot('whiskerfield', { scheduleIfMissing: false }), null, 'disposeProjectReadModel must cancel active scan');
 
     // Stress Test 6,481-person performance benchmark
     load('modules/people/person-form-fields.js');
@@ -695,9 +698,9 @@ function makePerson(id, overrides = {}, context = null)
     {
         const { context: edit, load: loadEditor } = createInsightsContext();
         loadEditor('modules/people/review-center.js');
-        const person = { id: 'a', projectId: 'p1', birth: { ...exactDate(edit, 1800), placeText: 'York' } };
+        const person = { id: 'a', projectId: 'whiskerfield', birth: { ...exactDate(edit, 1800), placeText: 'York' } };
         const event = { id: 'm', gedcomTag: 'MARR', date: exactDate(edit, 1812), placeText: 'Leeds' };
-        const family = { id: 'f', projectId: 'p1', partnerAId: 'a', events: [event] };
+        const family = { id: 'f', projectId: 'whiskerfield', partnerAId: 'a', events: [event] };
         edit.sampleData.people = [person];
         edit.sampleData.families = [family];
         const finding = { ...youngMarriage, targetRefs: { personIds: ['a'], familyIds: ['f'], eventIds: ['event-f-m'] } };
@@ -713,18 +716,18 @@ function makePerson(id, overrides = {}, context = null)
             notifyProjectInsightsDirty: (_, refs) => { dirty = refs; },
             closeModal() {}, renderActiveModulePreservingView() {}
         });
-        const fields = edit.reviewDateTargets('p1', finding).map((field, id) => ({
+        const fields = edit.reviewDateTargets('whiskerfield', finding).map((field, id) => ({
             ...field, id, original: JSON.stringify(field.record[field.key])
         }));
-        edit.saveReviewDates('p1', finding, fields);
+        edit.saveReviewDates('whiskerfield', finding, fields);
         assert.equal(person.birth.first.year, 1800, 'Invalid second field must prevent partial writes');
         inputs[1] = exactDate(edit, 1820);
         event.date = exactDate(edit, 1814);
-        edit.saveReviewDates('p1', finding, fields);
+        edit.saveReviewDates('whiskerfield', finding, fields);
         assert.equal(event.date.first.year, 1814);
         assert.equal(domains.size, 0);
         event.date = exactDate(edit, 1812);
-        edit.saveReviewDates('p1', finding, fields);
+        edit.saveReviewDates('whiskerfield', finding, fields);
         assert.equal(person.birth.first.year, 1799);
         assert.equal(person.birth.placeText, 'York');
         assert.equal(event.date.first.year, 1820);
@@ -795,7 +798,7 @@ function makePerson(id, overrides = {}, context = null)
     assert.ok(ruFinding, 'Findings must carry structured summaryTemplate');
     context.state.language = 'ru';
     const sampleDeathBeforeBirth = context.makeInsightFinding({
-        projectId: 'p1',
+        projectId: 'whiskerfield',
         ruleId: 'death-before-birth',
         targetKey: 'person:p_loc',
         targetRefs: { personIds: ['p_loc'], familyIds: [], eventIds: [] },

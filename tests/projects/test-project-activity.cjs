@@ -94,7 +94,7 @@ function createActivityTestContext(language = 'en')
         state: {
             language,
             projectOpen: false,
-            currentProjectId: 'p1',
+            currentProjectId: 'whiskerfield',
             activeModule: 'Projects',
             openSide: 'overview',
             viewMode: 'grid',
@@ -111,7 +111,7 @@ function createActivityTestContext(language = 'en')
         resolveProjectContinuation: () => null,
         filteredProjects: () => [],
         currentProjectId: () => context.state.currentProjectId,
-        isBuiltInSampleProject: id => id === 'p1',
+        isBuiltInSampleProject: id => id === 'whiskerfield',
         currentProject: () => context.sampleData.projects.find(p => p.id === context.state.currentProjectId) || null,
         validProjectById: id => context.sampleData.projects.find(p => p.id === id) || null,
         getPerson: id => context.sampleData.people.find(person => person.id === id) || null,
@@ -162,50 +162,50 @@ function createActivityTestContext(language = 'en')
     vm.runInContext(readSrc('shared/person-name-helpers.js'), context, { filename: path.join(__dirname, '../../src/shared/person-name-helpers.js') });
 
     context.sampleData = {
-        projects: [{ id: 'p1', name: 'Whiskerfield Family Tree' }, { id: 'p2', name: 'Second Research Project' }],
+        projects: [{ id: 'whiskerfield', name: 'Whiskerfield Family Tree' }, { id: 'p2', name: 'Second Research Project' }],
         people: [
-            { id: 'silver', projectId: 'p1', names: { first: 'Silver', last: 'Whiskerfield' } },
-            { id: 'luna', projectId: 'p1', names: { first: 'Luna', last: 'Whiskerfield' } },
-            { id: 'barnaby', projectId: 'p1', names: { first: 'Barnaby', last: 'Whiskerfield' } },
+            { id: 'wf-silver', projectId: 'whiskerfield', names: { first: 'Silver', last: 'Whiskerfield' } },
+            { id: 'wf-luna', projectId: 'whiskerfield', names: { first: 'Luna', last: 'Whiskerfield' } },
+            { id: 'wf-barnaby', projectId: 'whiskerfield', names: { first: 'Barnaby', last: 'Whiskerfield' } },
             { id: 'p2-person', projectId: 'p2', names: { first: 'Ada', last: 'Example' } }
         ],
         families: [],
         media: [
-            { id: 'photo-silver-portrait', projectId: 'p1', title: 'Silver portrait' },
-            { id: 'photo-family-table', projectId: 'p1', title: 'Family table' },
-            { id: 'photo-luna-portrait', projectId: 'p1', title: 'Luna portrait' }
+            { id: 'wf-photo-silver-portrait', projectId: 'whiskerfield', title: 'Silver portrait' },
+            { id: 'wf-photo-family-table', projectId: 'whiskerfield', title: 'Family table' },
+            { id: 'wf-photo-luna-portrait', projectId: 'whiskerfield', title: 'Luna portrait' }
         ],
         albums: [
-            { id: 'al-family', projectId: 'p1', name: 'Family album' }
+            { id: 'wf-al-family', projectId: 'whiskerfield', name: 'Family album' }
         ],
         archiveFolders: [
-            { id: 'pawford', projectId: 'p1', name: 'Family records' }
+            { id: 'pawford', projectId: 'whiskerfield', name: 'Family records' }
         ],
         archiveFiles: [
-            { id: 'af1', projectId: 'p1', name: 'pawford_household_register_2004.png' },
-            { id: 'af3', projectId: 'p1', name: 'pawford_register_index_page_12.png' }
+            { id: 'af1', projectId: 'whiskerfield', name: 'pawford_household_register_2004.png' },
+            { id: 'af3', projectId: 'whiskerfield', name: 'pawford_register_index_page_12.png' }
         ],
         sources: [
-            { id: 'as1', projectId: 'p1', title: 'Pawford County Archive — parish and household registers' }
+            { id: 'as1', projectId: 'whiskerfield', title: 'Pawford County Archive — parish and household registers' }
         ],
         sourceLinks: [],
         noteCollections: [
-            { id: 'note-col-pawford', projectId: 'p1', name: 'Pawford research' }
+            { id: 'note-col-pawford', projectId: 'whiskerfield', name: 'Pawford research' }
         ],
         notes: [
-            { id: 'note-daisy-parentage', projectId: 'p1', title: 'Daisy’s birth extract: name and place to verify' },
-            { id: 'note-pawford-household', projectId: 'p1', title: 'Pawford register index, 2004' }
+            { id: 'note-daisy-parentage', projectId: 'whiskerfield', title: 'Daisy’s birth extract: name and place to verify' },
+            { id: 'note-pawford-household', projectId: 'whiskerfield', title: 'Pawford register index, 2004' }
         ],
         places: [
-            { id: 'place-old-cattery', projectId: 'p1', name: 'Old Cattery, North Yorkshire, England' },
-            { id: 'place-pawford', projectId: 'p1', name: 'Pawford, North Yorkshire, England' }
+            { id: 'wf-place-old-cattery', projectId: 'whiskerfield', name: 'Old Cattery, North Yorkshire, England' },
+            { id: 'wf-place-pawford', projectId: 'whiskerfield', name: 'Pawford, North Yorkshire, England' }
         ],
         boards: [
-            { id: 'gb1', projectId: 'p1', title: 'Whiskerfield tree research' },
-            { id: 'gb2', projectId: 'p1', title: 'Migration timeline' }
+            { id: 'gb1', projectId: 'whiskerfield', title: 'Whiskerfield tree research' },
+            { id: 'gb2', projectId: 'whiskerfield', title: 'Migration timeline' }
         ],
         boardCollections: [
-            { id: 'bc1', projectId: 'p1', name: 'Hypotheses' }
+            { id: 'bc1', projectId: 'whiskerfield', name: 'Hypotheses' }
         ],
         links: [],
         events: [],
@@ -256,13 +256,28 @@ function createActivityTestContext(language = 'en')
     assert.ok(actStart >= 0 && actEnd > actStart, 'sampleData.activity must be defined in core/state-tree-core.js');
     vm.runInContext(stateCoreSrc.slice(actStart, actEnd + 2), context);
 
-    assert.equal(context.sampleData.activity.filter(e => e.projectId === 'p1').length, 18);
+    assert.equal(context.sampleData.activity.filter(e => e.projectId === 'whiskerfield').length, 13);
     assert.ok(context.sampleData.activity.every(e => e.provenance === 'sample'));
     assert.ok(!context.sampleData.activity.some(e => e.type === 'gedcom-import'));
 
-    const groups = context.groupProjectActivity(context.sampleData.activity, { projectId: 'p1' });
+    let groups = context.groupProjectActivity(context.sampleData.activity, { projectId: 'whiskerfield' });
     assert.ok(groups.length > 10, `Expected >10 seeded groups for Show more coverage, got ${groups.length}`);
-    assert.equal(groups.length, 14);
+    assert.equal(groups.length, 13);
+
+    // Same-day additions of one kind form one expandable row above the seeded history.
+    const seeded = context.sampleData.activity.length;
+    const entry = (index, category, action, targetId, labelSnapshot, day) => ({ id: 'grouped-' + index, seq: 900 + index,
+        projectId: 'whiskerfield', category, action, module: category === 'photo' ? 'Albums' : 'People', targetId, targetType: category,
+        labelSnapshot, occurredAt: day + 'T12:0' + index + ':00Z', provenance: 'sample' });
+    context.sampleData.activity.push(
+        entry(1, 'person', 'updated', 'wf-luna', 'Luna Whiskerfield', '2026-12-10'),
+        entry(2, 'person', 'updated', 'wf-silver', 'Silver Whiskerfield', '2026-12-10'),
+        entry(3, 'photo', 'added', 'wf-photo-luna-portrait', 'Luna', '2026-12-11'),
+        entry(4, 'photo', 'added', 'wf-photo-family-table', 'At the Hartleys’ desk', '2026-12-11'),
+        entry(5, 'photo', 'added', 'wf-photo-silver-portrait', 'Silver portrait', '2026-12-11'));
+    assert.equal(context.sampleData.activity.length, seeded + 5);
+    groups = context.groupProjectActivity(context.sampleData.activity, { projectId: 'whiskerfield' });
+    assert.equal(groups.length, 15);
     assert.equal(groups[0].category, 'photo');
     assert.equal(groups[0].action, 'added');
     assert.equal(groups[0].count, 3);
@@ -279,7 +294,7 @@ function createActivityTestContext(language = 'en')
 
     load('modules/projects/projects-view.js');
     const tabHtml = context.renderActivityRows(null, { mode: 'activity' });
-    assert.match(tabHtml, /Showing 10 of 14/);
+    assert.match(tabHtml, /Showing 10 of 15/);
     assert.match(tabHtml, /data-activity-show-more/);
     const expandedCount = (tabHtml.match(/aria-expanded="false"/g) || []).length;
     assert.ok(expandedCount >= 2, 'Grouped rows must render with aria-expanded="false" initially');
@@ -290,25 +305,25 @@ function createActivityTestContext(language = 'en')
     const { context, load } = createActivityTestContext('en');
     load('shared/project-activity.js');
 
-    assert.equal(context.recordProjectActivity({ projectId: 'p1', category: 'theme', action: 'changed' }), null);
-    assert.equal(context.recordProjectActivity({ projectId: 'p1', category: 'person', action: 'favorite' }), null);
-    assert.equal(context.recordProjectActivity({ projectId: 'missing', category: 'person', action: 'added', targetId: 'silver' }), null);
+    assert.equal(context.recordProjectActivity({ projectId: 'whiskerfield', category: 'theme', action: 'changed' }), null);
+    assert.equal(context.recordProjectActivity({ projectId: 'whiskerfield', category: 'person', action: 'favorite' }), null);
+    assert.equal(context.recordProjectActivity({ projectId: 'missing', category: 'person', action: 'added', targetId: 'wf-silver' }), null);
     assert.equal(context.sampleData.activity.length, 0);
 
     const lateNight = new Date(2026, 4, 24, 23, 55, 0).toISOString();
     const afterMidnight = new Date(2026, 4, 25, 0, 5, 0).toISOString();
     const sameLateNight = new Date(2026, 4, 24, 23, 58, 0).toISOString();
 
-    context.recordProjectActivity({ projectId: 'p1', category: 'person', action: 'updated', targetId: 'silver', occurredAt: lateNight });
-    context.recordProjectActivity({ projectId: 'p1', category: 'person', action: 'updated', targetId: 'silver', occurredAt: sameLateNight });
-    context.recordProjectActivity({ projectId: 'p1', category: 'person', action: 'added', targetId: 'silver', occurredAt: sameLateNight });
-    context.recordProjectActivity({ projectId: 'p1', category: 'person', action: 'updated', targetId: 'silver', occurredAt: afterMidnight });
+    context.recordProjectActivity({ projectId: 'whiskerfield', category: 'person', action: 'updated', targetId: 'wf-silver', occurredAt: lateNight });
+    context.recordProjectActivity({ projectId: 'whiskerfield', category: 'person', action: 'updated', targetId: 'wf-silver', occurredAt: sameLateNight });
+    context.recordProjectActivity({ projectId: 'whiskerfield', category: 'person', action: 'added', targetId: 'wf-silver', occurredAt: sameLateNight });
+    context.recordProjectActivity({ projectId: 'whiskerfield', category: 'person', action: 'updated', targetId: 'wf-silver', occurredAt: afterMidnight });
 
-    context.recordProjectActivity({ projectId: 'p1', category: 'board', action: 'updated', targetId: 'gb1', boardId: 'gb1', occurredAt: lateNight });
-    context.recordProjectActivity({ projectId: 'p1', category: 'board', action: 'updated', targetId: 'gb1', boardId: 'gb1', occurredAt: sameLateNight });
-    context.recordProjectActivity({ projectId: 'p1', category: 'board', action: 'updated', targetId: 'gb2', boardId: 'gb2', occurredAt: sameLateNight });
+    context.recordProjectActivity({ projectId: 'whiskerfield', category: 'board', action: 'updated', targetId: 'gb1', boardId: 'gb1', occurredAt: lateNight });
+    context.recordProjectActivity({ projectId: 'whiskerfield', category: 'board', action: 'updated', targetId: 'gb1', boardId: 'gb1', occurredAt: sameLateNight });
+    context.recordProjectActivity({ projectId: 'whiskerfield', category: 'board', action: 'updated', targetId: 'gb2', boardId: 'gb2', occurredAt: sameLateNight });
 
-    const groups = context.groupProjectActivity(context.sampleData.activity, { projectId: 'p1' });
+    const groups = context.groupProjectActivity(context.sampleData.activity, { projectId: 'whiskerfield' });
     // Expected groups:
     // 1. May 25 person updated (silver)
     // 2. May 24 board updated gb2
@@ -330,8 +345,8 @@ function createActivityTestContext(language = 'en')
 
     const suppressed = context.withActivitySuppression(() =>
     {
-        context.recordProjectActivity({ projectId: 'p1', category: 'person', action: 'updated', targetId: 'silver' });
-        context.recordProjectActivity({ projectId: 'p1', category: 'board', action: 'updated', targetId: 'gb1', boardId: 'gb1' });
+        context.recordProjectActivity({ projectId: 'whiskerfield', category: 'person', action: 'updated', targetId: 'wf-silver' });
+        context.recordProjectActivity({ projectId: 'whiskerfield', category: 'board', action: 'updated', targetId: 'gb1', boardId: 'gb1' });
         return 'ok';
     });
     assert.equal(suppressed, 'ok');
@@ -339,26 +354,26 @@ function createActivityTestContext(language = 'en')
 
     // Special rows + routing
     const syncBoardToTree = context.recordProjectActivity({
-        projectId: 'p1', special: true, type: 'tree-geneograph-sync', module: 'Geneograph',
+        projectId: 'whiskerfield', special: true, type: 'tree-geneograph-sync', module: 'Geneograph',
         targetId: 'gb1', targetType: 'board', boardId: 'gb1', label: 'Whiskerfield tree research',
         meta: { direction: 'board-to-tree' }
     });
     const syncTreeToBoard = context.recordProjectActivity({
-        projectId: 'p1', special: true, type: 'tree-geneograph-sync', module: 'Geneograph',
+        projectId: 'whiskerfield', special: true, type: 'tree-geneograph-sync', module: 'Geneograph',
         targetId: 'gb1', targetType: 'board', boardId: 'gb1', label: 'Whiskerfield tree research',
         meta: { direction: 'tree-to-board' }
     });
     const ggboardImp = context.recordProjectActivity({
-        projectId: 'p1', special: true, type: 'ggboard-import', module: 'Geneograph',
+        projectId: 'whiskerfield', special: true, type: 'ggboard-import', module: 'Geneograph',
         targetId: 'gb2', targetType: 'board', boardId: 'gb2', label: 'Migration timeline'
     });
     const gedcomImp = context.recordProjectActivity({
-        projectId: 'p1', special: true, type: 'gedcom-import', module: 'Family Tree',
-        targetId: 'p1', targetType: 'project', label: 'Whiskerfield Family Tree',
+        projectId: 'whiskerfield', special: true, type: 'gedcom-import', module: 'Family Tree',
+        targetId: 'whiskerfield', targetType: 'project', label: 'Whiskerfield Family Tree',
         meta: { peopleCount: 12 }
     });
 
-    const p1Groups = context.groupProjectActivity(context.sampleData.activity, { projectId: 'p1' });
+    const p1Groups = context.groupProjectActivity(context.sampleData.activity, { projectId: 'whiskerfield' });
     const gSyncB2T = p1Groups.find(g => g.specialType === 'tree-geneograph-sync' && g.meta?.direction === 'board-to-tree');
     const gSyncT2B = p1Groups.find(g => g.specialType === 'tree-geneograph-sync' && g.meta?.direction === 'tree-to-board');
     const gGgboard = p1Groups.find(g => g.specialType === 'ggboard-import');
@@ -366,8 +381,8 @@ function createActivityTestContext(language = 'en')
 
     assert.ok(gSyncB2T && gSyncT2B && gGgboard && gGedcom);
     assert.equal(context.formatActivityGroupCopy(gGedcom).isClickable, false, 'gedcom-import without report is unavailable');
-    context.gedcomImportReports.set('p1', { projectId: 'p1', counts: { people: 12 } });
-    const gGedcomLive = context.groupProjectActivity(context.sampleData.activity, { projectId: 'p1' }).find(g => g.specialType === 'gedcom-import');
+    context.gedcomImportReports.set('whiskerfield', { projectId: 'whiskerfield', counts: { people: 12 } });
+    const gGedcomLive = context.groupProjectActivity(context.sampleData.activity, { projectId: 'whiskerfield' }).find(g => g.specialType === 'gedcom-import');
     assert.equal(context.formatActivityGroupCopy(gGedcomLive).isClickable, true);
 
     assert.equal(context.executeProjectActivityAction(gGedcomLive), true);
@@ -380,11 +395,11 @@ function createActivityTestContext(language = 'en')
     assert.deepEqual(calls.openedBoards, ['gb1', 'gb2']);
 
     // Deleted target snapshot preservation & non-clickable behavior
-    context.recordProjectActivity({ projectId: 'p1', category: 'person', action: 'added', targetId: 'barnaby', label: 'Barnaby Whiskerfield' });
-    context.sampleData.people = context.sampleData.people.filter(p => p.id !== 'barnaby');
-    context.recordProjectActivity({ projectId: 'p1', category: 'person', action: 'deleted', targetId: 'barnaby', label: 'Barnaby Whiskerfield' });
+    context.recordProjectActivity({ projectId: 'whiskerfield', category: 'person', action: 'added', targetId: 'wf-barnaby', label: 'Barnaby Whiskerfield' });
+    context.sampleData.people = context.sampleData.people.filter(p => p.id !== 'wf-barnaby');
+    context.recordProjectActivity({ projectId: 'whiskerfield', category: 'person', action: 'deleted', targetId: 'wf-barnaby', label: 'Barnaby Whiskerfield' });
 
-    const afterDeleteGroups = context.groupProjectActivity(context.sampleData.activity, { projectId: 'p1' });
+    const afterDeleteGroups = context.groupProjectActivity(context.sampleData.activity, { projectId: 'whiskerfield' });
     const earlierBarnabyGroup = afterDeleteGroups.find(g => g.category === 'person' && g.action === 'added');
     const deletedBarnabyGroup = afterDeleteGroups.find(g => g.category === 'person' && g.action === 'deleted');
     const earlierCopy = context.formatActivityGroupCopy(earlierBarnabyGroup);
@@ -413,10 +428,10 @@ function createActivityTestContext(language = 'en')
     for (let i = 1; i <= 14; i++)
     {
         context.recordProjectActivity({
-            projectId: i % 2 === 0 ? 'p2' : 'p1',
+            projectId: i % 2 === 0 ? 'p2' : 'whiskerfield',
             category: 'person',
             action: 'updated',
-            targetId: i % 2 === 0 ? 'p2-person' : 'silver',
+            targetId: i % 2 === 0 ? 'p2-person' : 'wf-silver',
             label: i % 2 === 0 ? 'Ada Example' : 'Silver Whiskerfield',
             occurredAt: new Date(2026, 4, i, 12, 0, 0).toISOString()
         });
@@ -425,10 +440,10 @@ function createActivityTestContext(language = 'en')
     for (let d = 15; d <= 22; d++)
     {
         context.recordProjectActivity({
-            projectId: 'p1',
+            projectId: 'whiskerfield',
             category: 'place',
             action: 'added',
-            targetId: 'place-pawford',
+            targetId: 'wf-place-pawford',
             label: 'Pawford',
             occurredAt: new Date(2026, 4, d, 12, 0, 0).toISOString()
         });
@@ -438,7 +453,7 @@ function createActivityTestContext(language = 'en')
     const startupRowCount = (startupHtml.match(/class="project-activity-row/g) || []).length;
     assert.equal(startupRowCount, 3, 'Startup Recent activity must render at most 3 cross-project groups');
 
-    context.state.currentProjectId = 'p1';
+    context.state.currentProjectId = 'whiskerfield';
     const overviewHtml = context.renderActivityRows(4, { mode: 'overview' });
     assert.equal((overviewHtml.match(/class="project-activity-group/g) || []).length, 4, 'Overview must render at most 4 groups');
 
@@ -542,10 +557,10 @@ function createActivityTestContext(language = 'en')
 
     // Generated unnamed-record labels translate, while identical authored names do not.
     context.state.language = 'ru';
-    context.sampleData.notes.push({ id: 'untitled', projectId: 'p1', title: '' });
-    context.sampleData.people.push({ id: 'placeholder', projectId: 'p1', names: {}, meta: { placeholderRole: 'father' } });
-    context.recordProjectActivity({ projectId: 'p1', category: 'note', action: 'created', targetId: 'untitled' });
-    context.recordProjectActivity({ projectId: 'p1', category: 'person', action: 'added', targetId: 'placeholder' });
+    context.sampleData.notes.push({ id: 'untitled', projectId: 'whiskerfield', title: '' });
+    context.sampleData.people.push({ id: 'placeholder', projectId: 'whiskerfield', names: {}, meta: { placeholderRole: 'father' } });
+    context.recordProjectActivity({ projectId: 'whiskerfield', category: 'note', action: 'created', targetId: 'untitled' });
+    context.recordProjectActivity({ projectId: 'whiskerfield', category: 'person', action: 'added', targetId: 'placeholder' });
     assert.ok(context.groupProjectActivity().some(group => group.items[0].label === 'Заметка без названия'));
     assert.ok(context.groupProjectActivity().some(group => group.items[0].label === 'Неизвестный отец'));
     context.state.language = 'en';
@@ -555,11 +570,11 @@ function createActivityTestContext(language = 'en')
     // without treating identical authored names as generated labels.
     context.sampleData.notes = context.sampleData.notes.filter(note => note.id !== 'untitled');
     context.sampleData.people = context.sampleData.people.filter(person => person.id !== 'placeholder');
-    context.recordProjectActivity({ projectId: 'p1', category: 'note', action: 'deleted', targetId: 'untitled',
+    context.recordProjectActivity({ projectId: 'whiskerfield', category: 'note', action: 'deleted', targetId: 'untitled',
         label: 'Untitled note', labelKey: 'untitledNote' });
-    context.recordProjectActivity({ projectId: 'p1', category: 'person', action: 'deleted', targetId: 'placeholder',
+    context.recordProjectActivity({ projectId: 'whiskerfield', category: 'person', action: 'deleted', targetId: 'placeholder',
         label: 'Unknown father', labelKey: 'unknownFather' });
-    context.recordProjectActivity({ projectId: 'p1', category: 'note', action: 'deleted', targetId: 'authored',
+    context.recordProjectActivity({ projectId: 'whiskerfield', category: 'note', action: 'deleted', targetId: 'authored',
         label: 'Untitled note' });
     context.state.language = 'ru';
     const removed = context.groupProjectActivity().flatMap(group => group.items);
@@ -571,14 +586,14 @@ function createActivityTestContext(language = 'en')
         .some(item => item.targetId === 'untitled' && item.label === 'Untitled note'));
     context.sampleData.activity.length = 0;
 
-    context.recordProjectActivity({ projectId: 'p1', category: 'person', action: 'updated', targetId: 'silver',
+    context.recordProjectActivity({ projectId: 'whiskerfield', category: 'person', action: 'updated', targetId: 'wf-silver',
         provenance: 'sample', occurredAt: '2026-05-01T12:00:00Z' });
     context.state.language = 'ru';
     assert.equal(context.groupProjectActivity()[0].items[0].label, 'Сильвер Вискерфильд');
     // A live person localized by the shared display owner (seed provenance) is shown
     // localized even when the legacy whole-label dictionary has no entry.
     const ownerDisplay = context.peopleDisplayPersonName;
-    context.peopleDisplayPersonName = person => person.id === 'silver' ? 'Сильвер (владелец)' : ownerDisplay(person);
+    context.peopleDisplayPersonName = person => person.id === 'wf-silver' ? 'Сильвер (владелец)' : ownerDisplay(person);
     assert.equal(context.groupProjectActivity()[0].items[0].label, 'Сильвер (владелец)');
     context.peopleDisplayPersonName = ownerDisplay;
     context.sampleData.people[0].names = { first: 'Luna', last: 'Purrington' };
@@ -589,7 +604,7 @@ function createActivityTestContext(language = 'en')
 
     context.sampleData.projects[0].name = 'Project created';
     context.sampleData.people[0].names = { first: 'Person updated' };
-    context.recordProjectActivity({ projectId: 'p1', category: 'person', action: 'updated', targetId: 'silver' });
+    context.recordProjectActivity({ projectId: 'whiskerfield', category: 'person', action: 'updated', targetId: 'wf-silver' });
     const snapshot = JSON.stringify(context.sampleData.activity);
     for (const [language, expectedTitle] of [['en', 'Person updated'], ['ru', 'Данные человека обновлены'], ['en', 'Person updated']])
     {
@@ -619,19 +634,19 @@ function createActivityTestContext(language = 'en')
     const gedCtx = vm.createContext({
         TextDecoder, TextEncoder, Blob, File, URL, Response, AbortController, AbortSignal, performance, structuredClone,
         setTimeout, clearTimeout,
-        state: { language: 'en', projectOpen: false, currentProjectId: 'p1', activeModule: 'Projects' },
+        state: { language: 'en', projectOpen: false, currentProjectId: 'whiskerfield', activeModule: 'Projects' },
         document: { documentElement: { lang: 'en' } },
         t: value => value,
         escapeHtml: value => String(value),
         gedcomImportReports: new Map(),
-        isBuiltInSampleProject: id => id === 'p1',
+        isBuiltInSampleProject: id => id === 'whiskerfield',
         sampleData: {
-            projects: [{ id: 'p1', name: 'Sample' }],
+            projects: [{ id: 'whiskerfield', name: 'Sample' }],
             people: [], families: [], places: [], placeSavedFilters: [], placeIssues: [],
             events: [], media: [], albums: [], archiveFolders: [], archiveFiles: [],
             sources: [], sourceLinks: [], noteCollections: [], notes: [],
             boardCollections: [], boards: [], links: [],
-            activity: [{ id: 'existing', projectId: 'p1', category: 'person', action: 'added', targetId: 'x', labelSnapshot: 'X', occurredAt: '2026-05-01T00:00:00Z' }],
+            activity: [{ id: 'existing', projectId: 'whiskerfield', category: 'person', action: 'added', targetId: 'x', labelSnapshot: 'X', occurredAt: '2026-05-01T00:00:00Z' }],
             notifications: []
         },
         disposeProjectReadModel() {},
@@ -672,7 +687,7 @@ function createActivityTestContext(language = 'en')
     {
         await Promise.resolve();
         assert.equal(context.projectActivityIsSuppressed(), true);
-        context.recordProjectActivity({ projectId: 'p1', category: 'note', action: 'created', targetId: 'note-daisy-parentage' });
+        context.recordProjectActivity({ projectId: 'whiskerfield', category: 'note', action: 'created', targetId: 'note-daisy-parentage' });
     });
     assert.equal(context.projectActivityIsSuppressed(), false);
     assert.equal(context.sampleData.activity.length, 0);

@@ -1,5 +1,5 @@
-// The main built-in sample project: archive files, sources and notes.
-// Loads after the seeds that create these lists.
+// The built-in sample project: archive files, sources and notes.
+// seed/sample-data.js creates these lists.
 
 sampleData.archiveFolders.push(
     { id: "wf-folder-records", projectId: "whiskerfield", parentId: null, name: "Family records", createdAt: "2026-05-20T12:00:00Z", updatedAt: "2026-06-02T10:00:00Z" },

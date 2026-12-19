@@ -1,6 +1,6 @@
 'use strict';
 
-// The main built-in sample project: its records, files, canvases and the product tour's links to them.
+// The built-in sample project: its records, files, canvases and the product tour's links to them.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -26,12 +26,12 @@ const wanted = new Set([
     'seed/sample-data', 'seed/whiskerfield-genealogy', 'seed/seed-genealogy', 'shared/genealogy-dates', 'modules/places/place-record-helpers',
     'shared/person-name-helpers', 'shared/media-and-album-model', 'shared/relationships', 'shared/parentage-rules', 'modules/people/relationships', 'shared/tree-seed-model',
     'modules/people/person-form-fields', 'modules/people/person-editor', 'shared/date-and-place-fields',
-    'modules/archive/archive-sources', 'seed/seed-archive-records', 'seed/seed-notes-records', 'seed/whiskerfield-research', 'seed/seed-geneograph-collections',
+    'modules/archive/archive-sources', 'seed/whiskerfield-research',
     'shared/file-formats', 'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',
     'modules/geneograph/geneograph-runtime', 'modules/geneograph/geneograph-model',
     ...geneographFiles.files('editor-core'), 'modules/geneograph/geneograph-theme-board', 'modules/geneograph/geneograph-sidebar',
     'modules/geneograph/geneograph-board-files', ...geneographFiles.files('pickers'), 'modules/geneograph/geneograph-shadow', 'modules/geneograph/geneograph-link-indicator',
-    'assets/boards/whiskerfield-names-on-the-back', 'assets/boards/whiskerfield-family-research', 'assets/boards/whiskerfield-tree-research', 'seed/seed-boards',
+    'assets/boards/whiskerfield-names-on-the-back', 'assets/boards/whiskerfield-family-research', 'seed/seed-boards',
     'core/validation', 'core/project-board-validation', ...relationshipFiles.files('relationship-editor'), 'modules/people/controls'
 ]);
 const order = Array.from(read('index.html').matchAll(/<script\b[^>]*\bsrc="([^"]+)\.js"/g), match => match[1]);
@@ -46,7 +46,7 @@ const sample = vm.runInContext('sampleData', context);
 const collections = Array.from(vm.runInContext('PROJECT_DRAFT_COLLECTIONS', context));
 const mine = Object.fromEntries(collections.map(key => [key, (sample[key] || []).filter(record => record.projectId === PROJECT_ID)]));
 const project = { ...sample.projects[0] };
-assert.equal(project.id, PROJECT_ID, 'the main sample is listed first');
+assert.equal(project.id, PROJECT_ID, 'the sample is listed first');
 assert.ok(project.meta.builtInSample);
 delete project.meta;
 
