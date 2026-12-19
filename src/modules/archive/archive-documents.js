@@ -131,8 +131,6 @@ function archivePdfWorkerUrl() {
     return new URL(VENDOR_BASE + 'pdfjs-dist/build/pdf.worker.min.mjs', document.baseURI).href;
 }
 
-// A render cancelled because a newer one replaced it is benign; any other render failure is
-// reported once through onRenderError and stops the viewer (#753).
 // Drag-to-pan for the full PDF viewer (#1062). The box that scrolls differs by entry point:
 // the document body in the Archive viewer, the dialog body in the record viewer (#754), so a
 // drag moves the nearest ancestor that can scroll. Only a primary mouse drag pans: touch and
@@ -196,6 +194,8 @@ function archiveDocumentBindPdfPan(stage) {
     return { update, dispose };
 }
 
+// A render cancelled because a newer one replaced it is benign; any other render failure is
+// reported once through onRenderError and stops the viewer (#753).
 async function archiveDocumentRenderPdf(blob, host, modal, { preview = false, onRenderError = archiveDocumentShowRenderError } = {}) {
     const pdfjs = await import(archivePdfModuleUrl());
     pdfjs.GlobalWorkerOptions.workerSrc = archivePdfWorkerUrl();
