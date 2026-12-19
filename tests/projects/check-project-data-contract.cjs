@@ -549,7 +549,7 @@ assert.equal(restoredCover.project.coverPhotoId, coverPhotoId);
 assert.equal(Object.hasOwn(restoredCover.records.media.find(photo => photo.id === coverPhotoId), 'src'), false);
 // Album covers (#644) round-trip as references and must name a photo in the album.
 const coveredAlbums = metadataOnly.albums.filter(album => Object.hasOwn(album, 'coverPhotoId'));
-assert.deepEqual(coveredAlbums.map(album => album.id), 
+assert.deepEqual(coveredAlbums.map(album => album.id),
     ['wf-al-family', 'wf-al-purringtons', 'wf-al-box', 'wf-al-portraits', 'wf-al-around', 'wf-al-mine']);
 for (const album of coveredAlbums)
     assert.equal(restoredCover.records.albums.find(item => item.id === album.id).coverPhotoId, album.coverPhotoId);
