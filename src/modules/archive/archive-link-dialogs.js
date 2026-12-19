@@ -1872,6 +1872,7 @@ function openArchiveMobileChoiceMenu(anchor, kind, point = null)
     menu.setAttribute('role', 'menu');
     const { folders, files } = archiveSelectedBulkItems();
     const allFavorite = [...folders, ...files].every(item => item.favorite);
+    // The desktop bar shows Favourites, Move and Delete itself; its More menu holds the rest.
     const bulk = kind === 'bulk' || kind === 'bulk-context';
     const choice = (action, key, itemIcon, danger = false) => ({ action, icon: itemIcon, text: archiveText(key), danger });
     const groups = [
@@ -1881,7 +1882,7 @@ function openArchiveMobileChoiceMenu(anchor, kind, point = null)
             !folders.length && choice('links', 'actions.addLinks', icon.link),
             main.querySelector('[data-archive-selection-action="canvas"]') && choice('canvas', 'actions.addToCanvas', icon.whiteboard)
         ],
-        [choice('delete', 'actions.deleteSelected', icon.trash, true)]
+        [bulk && choice('delete', 'actions.deleteSelected', icon.trash, true)]
     ];
     menu.innerHTML = renderActionMenuGroups(groups.map(items => ({ items })), 'data-archive-mobile-choice');
     document.body.appendChild(menu);

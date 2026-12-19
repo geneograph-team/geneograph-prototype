@@ -1337,16 +1337,19 @@ function renderArchiveSelectionBar(files)
     const { folders, files: selectedFiles } = archiveSelectedBulkItems();
     if (folders.length + selectedFiles.length < 2) return '';
     const allFavorite = [...folders, ...selectedFiles].every(item => item.favorite);
-    const action = (name, artwork, key) =>
-        renderBulkToolbarAction({ attribute: `data-archive-selection-action="${name}"`, artwork, label: archiveText(key) });
+    const action = (name, artwork, key, destructive = false) =>
+        renderBulkToolbarAction({ attribute: `data-archive-selection-action="${name}"`, artwork, label: archiveText(key), destructive });
+    // Add links is for files only and Add to canvas for images, so a folder selection can leave the More menu empty.
+    const canLink = !folders.length;
+    const canTransfer = geneoArchiveImageTransferItems(selectedFiles.map(file => file.id)).ids.length > 0;
     return `<div class="module-toolbar bulk-toolbar archive-selection-bar" role="group" aria-label="${escapeHtml(i18nT('shared:bulk.actionsLabel'))}"><strong class="bulk-toolbar-summary">${escapeHtml(archiveBulkSelectionLabel())}</strong><div class="bulk-toolbar-actions archive-selection-actions">
         ${action('move', icon.movefolder, 'actions.move')}
         ${action('favorite', icon.star, allFavorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites')}
-        <button class="button secondary archive-selection-more" type="button" data-archive-selection-more aria-label="${escapeHtml(archiveText('actions.moreActions'))}" aria-expanded="false">${icon.more}</button>
+        ${canLink || canTransfer ? `<button class="button secondary archive-selection-more" type="button" data-archive-selection-more aria-label="${escapeHtml(archiveText('actions.moreActions'))}" aria-expanded="false">${icon.more}</button>` : ''}
+        ${action('delete', icon.trash, 'actions.deleteSelected', true)}
         <button class="button ghost archive-selection-clear" type="button" data-archive-selection-action="clear" aria-label="${escapeHtml(archiveText('actions.clearSelection'))}">${icon.close}</button>
-        ${!folders.length ? `<button hidden type="button" data-archive-selection-action="links">${escapeHtml(archiveText('actions.addLinks'))}</button>` : ''}
-        ${geneoArchiveImageTransferItems(selectedFiles.map(file => file.id)).ids.length ? `<button hidden type="button" data-archive-selection-action="canvas">${escapeHtml(archiveText('actions.addToCanvas'))}</button>` : ''}
-        <button hidden type="button" data-archive-selection-action="delete">${escapeHtml(archiveText('actions.deleteSelected'))}</button>
+        ${canLink ? `<button hidden type="button" data-archive-selection-action="links">${escapeHtml(archiveText('actions.addLinks'))}</button>` : ''}
+        ${canTransfer ? `<button hidden type="button" data-archive-selection-action="canvas">${escapeHtml(archiveText('actions.addToCanvas'))}</button>` : ''}
       </div></div>`;
 }
 

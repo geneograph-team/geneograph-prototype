@@ -145,4 +145,24 @@ state.archiveFileLayout = 'images';
 assert.ok(run('renderArchiveFilesViewWithDiagnosticsBody()').includes('VIEWER'));
 run('archiveRefreshResponsiveFiles()');
 assert.equal(full, 3, 'viewer owns its resize');
+// The bulk bar shows Delete itself, and More only when it has something to offer.
+let bulkItems;
+context.archiveSelectedBulkItems = () => bulkItems;
+context.geneoArchiveImageTransferItems = ids => ({ ids: ids.filter(id => id === 'a') });
+context.renderBulkToolbarAction = ({ attribute, destructive }) => `<button ${attribute}${destructive ? ' danger' : ''}></button>`;
+vm.runInContext(extract('function renderArchiveSelectionBar(', 'function archiveSortFoldersForTable('), context);
+const bulkBar = (selectedFolders, selectedFiles) => {
+    bulkItems = { folders: selectedFolders, files: selectedFiles };
+    return run('renderArchiveSelectionBar([])');
+};
+assert.equal(bulkBar(folders, []), '', 'one item keeps the normal toolbar');
+for (const [label, bar, more] of [
+    ['files', bulkBar([], files.slice(1)), true],
+    ['folder and image', bulkBar(folders, files.slice(0, 1)), true],
+    ['folders', bulkBar([...folders, { id: 'g' }], []), false]
+])
+{
+    assert.ok(bar.includes('data-archive-selection-action="delete" danger'), `${label}: Delete is on the bar`);
+    assert.equal(bar.includes('data-archive-selection-more'), more, `${label}: More menu`);
+}
 console.log('Archive presentation: first/repeat selection, accessibility state, bulk fallback and active layout passed.');
