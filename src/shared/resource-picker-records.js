@@ -163,7 +163,7 @@ function rpOpenNotePicker(options = {})
             meta: note.archived ? i18nT('shared:recordPicker.archived') : '',
             icon: icon.note }),
         rank: (note, query, session) => Number(options.getSuggestionScore?.(note, query, session) || 0),
-        preview: note => `<article class="rp-note-preview" data-user-content><h3>${escapeHtml(adapter.name(note))}</h3><div class="rp-note-prose">${renderRichTextDeltaHtml(note.bodyDelta, localizedNoteBodyText(note.body || '', projectId, note))}</div></article>`,
+        preview: note => `<article class="rp-note-preview" data-user-content><h3>${escapeHtml(adapter.name(note))}</h3><div class="rp-note-prose">${renderRichTextDeltaHtml(localizedNoteBodyDelta(note.bodyDelta, projectId, note), localizedNoteBodyText(note.body || '', projectId, note))}</div></article>`,
         create: session => rpCreateNoteForm(session, projectId),
         validate: () => rpRecordProjectValid(projectId) || rpRecordUnavailable(),
         commit: (ids, context = {}) =>

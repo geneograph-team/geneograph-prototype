@@ -1456,6 +1456,43 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     }
     const localizedDaisy = bundleCtx.localizedNoteBodyText(realDaisyNote.body, 'p1', realDaisyNote);
     assert.notEqual(localizedDaisy.split('\n')[0], realDaisyNote.body.split('\n')[0], 'Daisy first heading translates in RU');
+    // The notes picker previews the translated rich body, with its formatting (#978).
+    vm.runInContext(fs.readFileSync(path.join(root, 'src/shared/rich-text.js'), 'utf8'), bundleCtx, { filename: 'rich-text.js' });
+    vm.runInContext(pickerRecordsSrc.slice(pickerRecordsSrc.indexOf('function rpRecordIds('), pickerRecordsSrc.indexOf('function rpOpenSourcePicker(')),
+        bundleCtx, { filename: 'note-picker.js' });
+    Object.assign(bundleCtx, { validProjectById: () => true, openResourcePicker: adapter => adapter });
+    const notePreview = note => bundleCtx.rpOpenNotePicker({ projectId: 'p1', onSave() {} }).preview(note);
+    const previewProse = note => notePreview(note).split('<div class="rp-note-prose">')[1];
+    const renderedBody = delta => bundleCtx.renderRichTextDeltaHtml(delta) + '</div></article>';
+    const storedNotes = JSON.stringify(realSampleData.notes);
+    for (const realNote of realSampleData.notes)
+    {
+        const translated = previewProse(realNote);
+        if (realNote.body) assert.match(translated, /[А-Яа-я]{4}/, `${realNote.id} previews in Russian`);
+        if (!realNote.bodyDelta) continue;
+        assert.equal(translated, renderedBody(bundleCtx.localizedNoteBodyDelta(realNote.bodyDelta, 'p1', realNote)));
+        const tags = html => html.match(/<\/?(?:h\d|p|li|ul|ol|blockquote|strong|em)\b/g);
+        assert.deepEqual(tags(translated), tags(renderedBody(realNote.bodyDelta)), `${realNote.id} keeps its formatting`);
+        bundleCtx.state.language = 'en';
+        assert.equal(previewProse(realNote), renderedBody(realNote.bodyDelta));
+        bundleCtx.state.language = 'ru';
+    }
+    const visitNote = realSampleData.notes.find(note => note.id === 'note-pawford-archive-visit');
+    assert.match(previewProse(visitNote), /[А-Яа-я]{4}/);
+    // An edited body shows as typed, while the unchanged title stays localized.
+    const visitBody = { body: visitNote.body, bodyDelta: visitNote.bodyDelta };
+    Object.assign(visitNote, { body: 'My own plan', bodyDelta: { ops: [{ insert: 'My own ' }, { insert: 'plan', attributes: { bold: true } }, { insert: '\n' }] } });
+    assert.equal(previewProse(visitNote), renderedBody(visitNote.bodyDelta));
+    assert.match(notePreview(visitNote), new RegExp(bundleCtx.i18nT('sample:notes.note-pawford-archive-visit.title')));
+    Object.assign(visitNote, visitBody);
+    // A plain sample note uses the translated text; authored notes stay as stored.
+    visitNote.bodyDelta = null;
+    assert.equal(previewProse(visitNote), bundleCtx.renderRichTextDeltaHtml(null, bundleCtx.localizedNoteBodyText(visitNote.body, 'p1', visitNote)) + '</div></article>');
+    visitNote.bodyDelta = visitBody.bodyDelta;
+    const authoredNote = { ...visitNote, id: 'note-authored' };
+    assert.equal(previewProse(authoredNote), renderedBody(visitNote.bodyDelta));
+    assert.equal(JSON.stringify(realSampleData.notes), storedNotes, 'previews must not change stored notes');
+
     const nonSeedNote = { id: 'note-user-runtime', projectId: 'p1', body: realDaisyNote.body };
     realSampleData.notes.push(nonSeedNote);
     assert.equal(bundleCtx.isUnchangedBuiltInSampleField('note', nonSeedNote, 'body', 'p1'), false);
