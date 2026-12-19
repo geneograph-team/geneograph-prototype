@@ -1675,65 +1675,97 @@
   "boards": {
     "wf-board-tree": {
       "title": "Исследование родословной Вискерфильдов",
+      "nodes": {
+        "geneo-node-wfseed-1-f937c37e94": {
+          "title": "Возможная ветвь из Старой Кошатни"
+        },
+        "geneo-node-wfseed-2-2dbf44a68b": {
+          "title": "Ветвь Фионы"
+        },
+        "geneo-node-wfseed-1m-5a6445dfe1": {
+          "text": "Папа слышал о родственнике по имени Дейв. Может быть, сын Майло?"
+        },
+        "geneo-node-wfseed-1n-621bf24269": {
+          "text": "Папа говорит, у Дейва было двое детей и жили они в Старой Кошатне. Одного звали Эндрю."
+        },
+        "geneo-node-wfseed-1p-e072709a48": {
+          "text": "Удочерение"
+        },
+        "geneo-node-wfseed-1q-a6e5c146d0": {
+          "text": "У бабушки Эдит была единокровная сестра Фиона."
+        },
+        "geneo-node-wfseed-1t-a4f0d28caf": {
+          "text": "Из папиного альбома. Это дочери Фионы?"
+        },
+        "geneo-node-wfseed-1x-8d7a62ca63": {
+          "text": "Это я"
+        },
+        "geneo-node-wfseed-1z-633a5f62bc": {
+          "text": "Пока не подтверждено"
+        },
+        "geneo-node-wfseed-21-eb8ff1f8a7": {
+          "text": "Вопрос пока открыт"
+        }
+      },
       "people": {
-        "geneo-person-wfseed-2-3a9409f476": {
+        "geneo-person-wfseed-4-0648e4b32f": {
           "names": {
             "first": "Бартоломью",
             "last": "Вискерфильд"
           }
         },
-        "geneo-person-wfseed-4-0648e4b32f": {
+        "geneo-person-wfseed-6-1b2707a427": {
           "names": {
             "first": "Генриетта",
             "last": "Вискерфильд",
             "maiden": "Чернолап"
           }
         },
-        "geneo-person-wfseed-6-1b2707a427": {
+        "geneo-person-wfseed-8-fd09a0cec9": {
           "names": {
             "first": "Майло",
             "last": "Вискерфильд"
           }
         },
-        "geneo-person-wfseed-8-fd09a0cec9": {
+        "geneo-person-wfseed-a-4850d365e8": {
           "names": {
             "first": "Августус",
             "last": "Вискерфильд"
           }
         },
-        "geneo-person-wfseed-b-c9c9f71e3f": {
+        "geneo-person-wfseed-d-dc045e69c1": {
           "names": {
             "first": "Арчибальд",
             "last": "Вискерфильд"
           }
         },
-        "geneo-person-wfseed-e-9ad910683d": {
+        "geneo-person-wfseed-g-9902e3e422": {
           "names": {
             "first": "Эдит",
             "last": "Вискерфильд",
             "maiden": "Макрельтон"
           }
         },
-        "geneo-person-wfseed-h-5e5be465ad": {
+        "geneo-person-wfseed-j-363e28905c": {
           "names": {
             "first": "Барнаби",
             "last": "Вискерфильд"
           }
         },
-        "geneo-person-wfseed-k-1a27b35370": {
+        "geneo-person-wfseed-m-ecd4acdd47": {
           "names": {
             "first": "Дейзи",
             "last": "Вискерфильд",
             "maiden": "Белолап"
           }
         },
-        "geneo-person-wfseed-n-bdde38b0f3": {
+        "geneo-person-wfseed-p-558202c175": {
           "names": {
             "first": "Сильвер",
             "last": "Вискерфильд"
           }
         },
-        "geneo-person-wfseed-q-0dc17e3a2d": {
+        "geneo-person-wfseed-s-9d94c1c195": {
           "names": {
             "first": "Луна",
             "middle": "Мейбл",
@@ -1741,74 +1773,74 @@
             "maiden": "Муррингтон"
           }
         },
-        "geneo-person-wfseed-t-160d46c992": {
+        "geneo-person-wfseed-v-dd38dc4407": {
           "names": {
             "first": "Айрис",
             "last": "Вискерфильд"
           }
         },
-        "geneo-person-wfseed-w-1ed447f8c5": {
+        "geneo-person-wfseed-y-7b98c9589e": {
           "names": {
             "first": "Оливер",
             "middle": "Феликс",
             "last": "Вискерфильд"
           }
         },
-        "geneo-person-wfseed-z-fa4fe490a9": {
+        "geneo-person-wfseed-11-612f7b7e50": {
           "names": {
             "first": "Моти",
             "last": "Вискерфильд"
           }
         },
-        "geneo-person-wfseed-12-1a32e1e925": {
+        "geneo-person-wfseed-14-3db9c48c22": {
           "names": {
             "first": "Клео",
             "last": "Вискерфильд"
           }
         },
-        "geneo-person-wfseed-14-3db9c48c22": {
+        "geneo-person-wfseed-16-3deba176e9": {
           "names": {
             "first": "Айда",
             "last": "Макрельтон",
             "maiden": "Волноус"
           }
         },
-        "geneo-person-wfseed-16-3deba176e9": {
+        "geneo-person-wfseed-18-64afb6fd03": {
           "names": {
             "first": "Уолтер",
             "last": "Макрельтон"
           }
         },
-        "geneo-person-wfseed-18-64afb6fd03": {
+        "geneo-person-wfseed-1a-1fd152409c": {
           "names": {
             "first": "Дейв",
             "last": "Вискерфильд?"
           }
         },
-        "geneo-person-wfseed-1a-1fd152409c": {
+        "geneo-person-wfseed-1c-c9da82a5d7": {
           "names": {
             "first": "Эндрю",
             "last": "Вискерфильд?"
           }
         },
-        "geneo-person-wfseed-1c-c9da82a5d7": {
+        "geneo-person-wfseed-1e-709272137f": {
           "names": {
             "first": "Фиона",
             "last": "Макрельтон"
           }
         },
-        "geneo-person-wfseed-1e-709272137f": {
+        "geneo-person-wfseed-1g-6c79f2fb65": {
           "names": {
             "last": "Макрельтон"
           }
         },
-        "geneo-person-wfseed-1g-6c79f2fb65": {
+        "geneo-person-wfseed-1i-de0a0b3110": {
           "names": {
             "first": "Лиза",
             "last": "Макрельтон"
           }
         },
-        "geneo-person-wfseed-1i-de0a0b3110": {
+        "geneo-person-wfseed-1k-e6e139581a": {
           "names": {
             "first": "Сандра",
             "last": "Макрельтон"
@@ -1816,61 +1848,38 @@
         }
       },
       "assets": {
-        "geneo-asset-wfseed-9-ce4c3f597d": {
+        "geneo-asset-wfseed-b-dd44647110": {
           "displayName": "Августус и Арчибальд"
         },
-        "geneo-asset-wfseed-c-f7d1cdab19": {
+        "geneo-asset-wfseed-e-e58e44bc5a": {
           "displayName": "Арчибальд в мастерской"
         },
-        "geneo-asset-wfseed-f-15755d2bb5": {
+        "geneo-asset-wfseed-h-da26afee20": {
           "displayName": "Эдит в шестьдесят"
         },
-        "geneo-asset-wfseed-i-c260912a38": {
+        "geneo-asset-wfseed-k-4ba5adff87": {
           "displayName": "Портрет Барнаби"
         },
-        "geneo-asset-wfseed-l-f8d65d1003": {
+        "geneo-asset-wfseed-n-28953051ed": {
           "displayName": "Школьный портрет Дейзи"
         },
-        "geneo-asset-wfseed-o-d186f8ecce": {
+        "geneo-asset-wfseed-q-8a4e92dec0": {
           "displayName": "Портрет Сильвера"
         },
-        "geneo-asset-wfseed-r-2338d148ba": {
+        "geneo-asset-wfseed-t-8aca84e2c7": {
           "displayName": "Портрет Луны"
         },
-        "geneo-asset-wfseed-u-3aeddb9175": {
+        "geneo-asset-wfseed-w-8f9c22f7e7": {
           "displayName": "Айрис у окна"
         },
-        "geneo-asset-wfseed-x-1a99998359": {
+        "geneo-asset-wfseed-z-450c8f5410": {
           "displayName": "Портрет Оливера"
         },
-        "geneo-asset-wfseed-10-ba38c3806b": {
+        "geneo-asset-wfseed-12-1cda7c33be": {
           "displayName": "Молодая семья Вискерфильдов"
         },
         "geneo-asset-wfseed-1r-ea3e4b0bf7": {
           "displayName": "Три котёнка"
-        }
-      },
-      "nodes": {
-        "geneo-node-wfseed-1k-9bafc6b1b9": {
-          "text": "Предполагаемая ветвь Вискерфильдов из Старой Кошатни"
-        },
-        "geneo-node-wfseed-1l-530d84101e": {
-          "text": "Барнаби слышал о родственнике по имени Дейв. Может быть, он сын Майло?"
-        },
-        "geneo-node-wfseed-1m-5a6445dfe1": {
-          "text": "По словам Барнаби, у Дейва было двое детей, одного из них звали Эндрю. Они жили в Старой Кошатне."
-        },
-        "geneo-node-wfseed-1o-7b34f1cbef": {
-          "text": "Удочерение"
-        },
-        "geneo-node-wfseed-1p-e072709a48": {
-          "text": "У Эдит была единокровная сестра Фиона"
-        },
-        "geneo-node-wfseed-1q-a6e5c146d0": {
-          "text": "Ветвь Фионы"
-        },
-        "geneo-node-wfseed-1t-a4f0d28caf": {
-          "text": "Фотография из семейного альбома Барнаби: возможно, на ней сёстры Макрельтон, дочери Фионы"
         }
       }
     },
@@ -1878,75 +1887,75 @@
       "title": "Имена на обороте",
       "description": "Были ли наши семьи связаны ещё до меня?",
       "nodes": {
-        "geneo-node-wfseed-2x-9d5b9af357": {
+        "geneo-node-wfseed-33-5a63f6d54f": {
           "text": "Были ли наши семьи связаны ещё до меня?"
         },
-        "geneo-node-wfseed-32-73f78d82f1": {
+        "geneo-node-wfseed-38-7cbc59a620": {
           "text": "В доме все знают Элис. О котах никто не спрашивал."
         },
-        "geneo-node-wfseed-33-5a63f6d54f": {
+        "geneo-node-wfseed-39-c212e9634f": {
           "text": "Пока неизвестно: кто написал вторую строку?"
         },
-        "geneo-node-wfseed-34-b4bec7adba": {
+        "geneo-node-wfseed-3a-db48aed533": {
           "title": "Хартли зовут наш город Йорком"
         },
-        "geneo-node-wfseed-3c-7395aa87b9": {
+        "geneo-node-wfseed-3i-816bb4c32f": {
           "title": "Мы зовём его Поуфордом"
         },
-        "geneo-node-wfseed-3o-05749cbe3a": {
+        "geneo-node-wfseed-3u-2a82438c0a": {
           "text": "Что сходится: те же буквы, тот же год и тот же двор, что у мастерской Уильяма."
         },
-        "geneo-node-wfseed-3p-2647b90292": {
+        "geneo-node-wfseed-3v-743e424ce0": {
           "text": "Агата говорила папе, что Генриетта была белой, с одной тёмной лапой. Посмотрите на кошку в окне."
         },
-        "geneo-node-wfseed-3q-c7090c4c1e": {
+        "geneo-node-wfseed-3w-3e61872daf": {
           "text": "Что не сходится: две буквы ещё не два имени, а в любом дворе больше двух котов."
         }
       },
       "assets": {
-        "geneo-asset-wfseed-2y-bdf1eba579": {
+        "geneo-asset-wfseed-34-52be7de4b7": {
           "displayName": "Элис у дверей мастерской"
         },
-        "geneo-asset-wfseed-30-baf72123a8": {
+        "geneo-asset-wfseed-36-99b93d1f46": {
           "displayName": "Оборот фотографии Элис"
         },
-        "geneo-asset-wfseed-36-99b93d1f46": {
+        "geneo-asset-wfseed-3c-751b40e808": {
           "displayName": "Уильям у пресса"
         },
-        "geneo-asset-wfseed-3a-d1098e5ab2": {
+        "geneo-asset-wfseed-3g-9da4559d5b": {
           "displayName": "Йоркская перепись, 1911 год"
         },
-        "geneo-asset-wfseed-3h-8ff0b527e7": {
+        "geneo-asset-wfseed-3n-9505a7fbf3": {
           "displayName": "Запись о браке, 1910 год"
         },
-        "geneo-asset-wfseed-3j-3bd4d0c8b5": {
+        "geneo-asset-wfseed-3p-c3a3ed7b0a": {
           "displayName": "Книга жителей Поуфорда, 1912 год"
         },
-        "geneo-asset-wfseed-3l-696165c8ec": {
+        "geneo-asset-wfseed-3r-c59c94403a": {
           "displayName": "План Переплётного двора"
         }
       },
       "people": {
-        "geneo-person-wfseed-35-e2c073daa7": {
+        "geneo-person-wfseed-3b-c21804ccc2": {
           "names": {
             "first": "Уильям",
             "last": "Хартли"
           }
         },
-        "geneo-person-wfseed-38-14bf260e1e": {
+        "geneo-person-wfseed-3e-0563bdff92": {
           "names": {
             "first": "Элис",
             "last": "Хартли",
             "maiden": "Эшкрофт"
           }
         },
-        "geneo-person-wfseed-3d-51d830ecd4": {
+        "geneo-person-wfseed-3j-4886f03637": {
           "names": {
             "first": "Бартоломью",
             "last": "Вискерфильд"
           }
         },
-        "geneo-person-wfseed-3f-052dddac1f": {
+        "geneo-person-wfseed-3l-04cbd6f6f0": {
           "names": {
             "first": "Генриетта",
             "last": "Вискерфильд",

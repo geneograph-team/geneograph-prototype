@@ -1119,6 +1119,11 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     const realPearl = realSampleData.people.find(p => p.id === 'wf-pearl');
     const realBoard = realSampleData.boards.find(b => b.id === 'wf-board-names');
     assert.ok(realBoard?.diagram?.people?.length === 4, 'real canvas loaded from whiskerfield-names-on-the-back.js');
+    // Card IDs are generated, so the checks find their cards by content.
+    const boardPersonId = realBoard.diagram.people.find(person => person.treePersonId === 'wf-henrietta').id;
+    const boardNoteId = realBoard.diagram.nodes.find(node => node.type === 'sticky' && node.text.startsWith('Still open: who wr')).id;
+    const boardTitleId = realBoard.diagram.nodes.find(node => node.type === 'text').id;
+    const boardAssetId = realBoard.diagram.assets.find(asset => asset.filename === 'william-workshop-1912.jpg').id;
 
     // Non-circular concrete Russian output assertions across categories and nested ID-keyed fields.
     assert.equal(bundleCtx.isUnchangedBuiltInSampleField('project', realSampleProject, 'name', 'whiskerfield'), true);
@@ -1137,22 +1142,22 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         'Найти исходную запись 1972 года'
     );
     assert.equal(
-        bundleCtx.localizedBuiltInSampleField('board', realBoard, 'people.geneo-person-wfseed-3f-052dddac1f.names.first', { projectId: 'whiskerfield' }),
+        bundleCtx.localizedBuiltInSampleField('board', realBoard, `people.${boardPersonId}.names.first`, { projectId: 'whiskerfield' }),
         'Генриетта'
     );
     assert.equal(
-        bundleCtx.localizedBuiltInSampleField('board', realBoard, 'nodes.geneo-node-wfseed-33-5a63f6d54f.text', { projectId: 'whiskerfield' }),
+        bundleCtx.localizedBuiltInSampleField('board', realBoard, `nodes.${boardNoteId}.text`, { projectId: 'whiskerfield' }),
         'Пока неизвестно: кто написал вторую строку?'
     );
     assert.equal(
-        bundleCtx.localizedBuiltInSampleField('board', realBoard, 'assets.geneo-asset-wfseed-36-99b93d1f46.displayName', { projectId: 'whiskerfield' }),
+        bundleCtx.localizedBuiltInSampleField('board', realBoard, `assets.${boardAssetId}.displayName`, { projectId: 'whiskerfield' }),
         'Уильям у пресса'
     );
 
     // Undo and cancelled gestures replace the board's nested objects; rebinding the
     // seed board keeps unchanged sample text localized while edits stay authored.
     const originalDiagram = realBoard.diagram;
-    const boardNodePath = 'nodes.geneo-node-wfseed-33-5a63f6d54f.text';
+    const boardNodePath = `nodes.${boardNoteId}.text`;
     const boardNodeText = () => bundleCtx.localizedBuiltInSampleField('board', realBoard, boardNodePath, { projectId: 'whiskerfield' });
     realBoard.diagram = JSON.parse(JSON.stringify(originalDiagram));
     assert.equal(boardNodeText(), 'Still open: who wrote the second line?');
@@ -1160,7 +1165,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.equal(boardNodeText(), 'Still open: who wrote the second line?');
     bundleCtx.rebindBuiltInSampleBoardObjects(realBoard);
     assert.equal(boardNodeText(), 'Пока неизвестно: кто написал вторую строку?');
-    realBoard.diagram.nodes.find(node => node.id === 'geneo-node-wfseed-33-5a63f6d54f').text = 'Edited research note';
+    realBoard.diagram.nodes.find(node => node.id === boardNoteId).text = 'Edited research note';
     assert.equal(boardNodeText(), 'Edited research note');
     realBoard.diagram = originalDiagram;
     bundleCtx.rebindBuiltInSampleBoardObjects(realBoard);
@@ -1175,10 +1180,10 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         + '\nvar selectedGeneographBoard = () => sampleData.boards.find(board => board.id === "wf-board-names");', bundleCtx);
     const boardPerson = id => realBoard.diagram.people.find(person => person.id === id);
     const boardNode = id => realBoard.diagram.nodes.find(node => node.id === id);
-    assert.equal(bundleCtx.geneoPersonDisplayName(boardPerson('geneo-person-wfseed-3f-052dddac1f')), 'Генриетта Вискерфильд');
-    assert.equal(bundleCtx.geneoPersonCanonicalName(boardPerson('geneo-person-wfseed-3f-052dddac1f')), 'Henrietta Whiskerfield');
-    assert.equal(bundleCtx.geneoNodeDisplayText(boardNode('geneo-node-wfseed-2x-9d5b9af357')), 'Были ли наши семьи связаны ещё до меня?');
-    const stickyDelta = bundleCtx.geneoNodeDisplayDelta(boardNode('geneo-node-wfseed-33-5a63f6d54f'));
+    assert.equal(bundleCtx.geneoPersonDisplayName(boardPerson(boardPersonId)), 'Генриетта Вискерфильд');
+    assert.equal(bundleCtx.geneoPersonCanonicalName(boardPerson(boardPersonId)), 'Henrietta Whiskerfield');
+    assert.equal(bundleCtx.geneoNodeDisplayText(boardNode(boardTitleId)), 'Были ли наши семьи связаны ещё до меня?');
+    const stickyDelta = bundleCtx.geneoNodeDisplayDelta(boardNode(boardNoteId));
     assert.equal(stickyDelta.ops.map(op => op.insert).join(''),
         'Пока неизвестно: кто написал вторую строку?\n');
     assert.equal(bundleCtx.geneoLivingStatusLabel('Deceased'), loadJsonResources().ru.people.common.deceased);
@@ -1268,7 +1273,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.equal(checklistSession.displayedValue, 'Найти исходную запись 1972 года');
     assert.deepEqual({ ...bundleCtx.resolveLocalizedFieldSession('Найти исходную запись 1972 года', checklistSession) }, { value: 'Find the original 1972 entry', changed: false });
 
-    const boardAssetSession = bundleCtx.createLocalizedFieldSession('board', realBoard, 'assets.geneo-asset-wfseed-36-99b93d1f46.displayName', { projectId: 'whiskerfield' });
+    const boardAssetSession = bundleCtx.createLocalizedFieldSession('board', realBoard, `assets.${boardAssetId}.displayName`, { projectId: 'whiskerfield' });
     assert.equal(boardAssetSession.originalValue, 'William at the press');
     assert.equal(boardAssetSession.displayedValue, 'Уильям у пресса');
     assert.deepEqual({ ...bundleCtx.resolveLocalizedFieldSession('Уильям у пресса', boardAssetSession) }, { value: 'William at the press', changed: false });

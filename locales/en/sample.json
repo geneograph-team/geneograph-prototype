@@ -1675,65 +1675,97 @@
   "boards": {
     "wf-board-tree": {
       "title": "Whiskerfield tree research",
+      "nodes": {
+        "geneo-node-wfseed-1-f937c37e94": {
+          "title": "A possible branch from Old Cattery"
+        },
+        "geneo-node-wfseed-2-2dbf44a68b": {
+          "title": "Fiona’s branch"
+        },
+        "geneo-node-wfseed-1m-5a6445dfe1": {
+          "text": "Dad once heard of a relative called Dave. Milo’s son, perhaps?"
+        },
+        "geneo-node-wfseed-1n-621bf24269": {
+          "text": "Dad says Dave had two children and lived in Old Cattery. One of them was called Andrew."
+        },
+        "geneo-node-wfseed-1p-e072709a48": {
+          "text": "Adopted"
+        },
+        "geneo-node-wfseed-1q-a6e5c146d0": {
+          "text": "Grandma Edith had a half-sister called Fiona."
+        },
+        "geneo-node-wfseed-1t-a4f0d28caf": {
+          "text": "From Dad’s album. Are these Fiona’s daughters?"
+        },
+        "geneo-node-wfseed-1x-8d7a62ca63": {
+          "text": "That’s me"
+        },
+        "geneo-node-wfseed-1z-633a5f62bc": {
+          "text": "Not confirmed yet"
+        },
+        "geneo-node-wfseed-21-eb8ff1f8a7": {
+          "text": "Still an open question"
+        }
+      },
       "people": {
-        "geneo-person-wfseed-2-3a9409f476": {
+        "geneo-person-wfseed-4-0648e4b32f": {
           "names": {
             "first": "Bartholomew",
             "last": "Whiskerfield"
           }
         },
-        "geneo-person-wfseed-4-0648e4b32f": {
+        "geneo-person-wfseed-6-1b2707a427": {
           "names": {
             "first": "Henrietta",
             "last": "Whiskerfield",
             "maiden": "Inkpaw"
           }
         },
-        "geneo-person-wfseed-6-1b2707a427": {
+        "geneo-person-wfseed-8-fd09a0cec9": {
           "names": {
             "first": "Milo",
             "last": "Whiskerfield"
           }
         },
-        "geneo-person-wfseed-8-fd09a0cec9": {
+        "geneo-person-wfseed-a-4850d365e8": {
           "names": {
             "first": "Augustus",
             "last": "Whiskerfield"
           }
         },
-        "geneo-person-wfseed-b-c9c9f71e3f": {
+        "geneo-person-wfseed-d-dc045e69c1": {
           "names": {
             "first": "Archibald",
             "last": "Whiskerfield"
           }
         },
-        "geneo-person-wfseed-e-9ad910683d": {
+        "geneo-person-wfseed-g-9902e3e422": {
           "names": {
             "first": "Edith",
             "last": "Whiskerfield",
             "maiden": "Mackerelton"
           }
         },
-        "geneo-person-wfseed-h-5e5be465ad": {
+        "geneo-person-wfseed-j-363e28905c": {
           "names": {
             "first": "Barnaby",
             "last": "Whiskerfield"
           }
         },
-        "geneo-person-wfseed-k-1a27b35370": {
+        "geneo-person-wfseed-m-ecd4acdd47": {
           "names": {
             "first": "Daisy",
             "last": "Whiskerfield",
             "maiden": "Milkpaw"
           }
         },
-        "geneo-person-wfseed-n-bdde38b0f3": {
+        "geneo-person-wfseed-p-558202c175": {
           "names": {
             "first": "Silver",
             "last": "Whiskerfield"
           }
         },
-        "geneo-person-wfseed-q-0dc17e3a2d": {
+        "geneo-person-wfseed-s-9d94c1c195": {
           "names": {
             "first": "Luna",
             "middle": "Mabel",
@@ -1741,74 +1773,74 @@
             "maiden": "Purrington"
           }
         },
-        "geneo-person-wfseed-t-160d46c992": {
+        "geneo-person-wfseed-v-dd38dc4407": {
           "names": {
             "first": "Iris",
             "last": "Whiskerfield"
           }
         },
-        "geneo-person-wfseed-w-1ed447f8c5": {
+        "geneo-person-wfseed-y-7b98c9589e": {
           "names": {
             "first": "Oliver",
             "middle": "Felix",
             "last": "Whiskerfield"
           }
         },
-        "geneo-person-wfseed-z-fa4fe490a9": {
+        "geneo-person-wfseed-11-612f7b7e50": {
           "names": {
             "first": "Mochi",
             "last": "Whiskerfield"
           }
         },
-        "geneo-person-wfseed-12-1a32e1e925": {
+        "geneo-person-wfseed-14-3db9c48c22": {
           "names": {
             "first": "Cleo",
             "last": "Whiskerfield"
           }
         },
-        "geneo-person-wfseed-14-3db9c48c22": {
+        "geneo-person-wfseed-16-3deba176e9": {
           "names": {
             "first": "Ida",
             "last": "Mackerelton",
             "maiden": "Tidewhisker"
           }
         },
-        "geneo-person-wfseed-16-3deba176e9": {
+        "geneo-person-wfseed-18-64afb6fd03": {
           "names": {
             "first": "Walter",
             "last": "Mackerelton"
           }
         },
-        "geneo-person-wfseed-18-64afb6fd03": {
+        "geneo-person-wfseed-1a-1fd152409c": {
           "names": {
             "first": "Dave",
             "last": "Whiskerfield?"
           }
         },
-        "geneo-person-wfseed-1a-1fd152409c": {
+        "geneo-person-wfseed-1c-c9da82a5d7": {
           "names": {
             "first": "Andrew",
             "last": "Whiskerfield?"
           }
         },
-        "geneo-person-wfseed-1c-c9da82a5d7": {
+        "geneo-person-wfseed-1e-709272137f": {
           "names": {
             "first": "Fiona",
             "last": "Mackerelton"
           }
         },
-        "geneo-person-wfseed-1e-709272137f": {
+        "geneo-person-wfseed-1g-6c79f2fb65": {
           "names": {
             "last": "Mackerelton"
           }
         },
-        "geneo-person-wfseed-1g-6c79f2fb65": {
+        "geneo-person-wfseed-1i-de0a0b3110": {
           "names": {
             "first": "Lisa",
             "last": "Mackerelton"
           }
         },
-        "geneo-person-wfseed-1i-de0a0b3110": {
+        "geneo-person-wfseed-1k-e6e139581a": {
           "names": {
             "first": "Sandra",
             "last": "Mackerelton"
@@ -1816,61 +1848,38 @@
         }
       },
       "assets": {
-        "geneo-asset-wfseed-9-ce4c3f597d": {
+        "geneo-asset-wfseed-b-dd44647110": {
           "displayName": "Augustus and Archibald"
         },
-        "geneo-asset-wfseed-c-f7d1cdab19": {
+        "geneo-asset-wfseed-e-e58e44bc5a": {
           "displayName": "Archibald at the workshop"
         },
-        "geneo-asset-wfseed-f-15755d2bb5": {
+        "geneo-asset-wfseed-h-da26afee20": {
           "displayName": "Edith at sixty"
         },
-        "geneo-asset-wfseed-i-c260912a38": {
+        "geneo-asset-wfseed-k-4ba5adff87": {
           "displayName": "Barnaby portrait"
         },
-        "geneo-asset-wfseed-l-f8d65d1003": {
+        "geneo-asset-wfseed-n-28953051ed": {
           "displayName": "Daisy school portrait"
         },
-        "geneo-asset-wfseed-o-d186f8ecce": {
+        "geneo-asset-wfseed-q-8a4e92dec0": {
           "displayName": "Silver portrait"
         },
-        "geneo-asset-wfseed-r-2338d148ba": {
+        "geneo-asset-wfseed-t-8aca84e2c7": {
           "displayName": "Luna portrait"
         },
-        "geneo-asset-wfseed-u-3aeddb9175": {
+        "geneo-asset-wfseed-w-8f9c22f7e7": {
           "displayName": "Iris at the window"
         },
-        "geneo-asset-wfseed-x-1a99998359": {
+        "geneo-asset-wfseed-z-450c8f5410": {
           "displayName": "Oliver portrait"
         },
-        "geneo-asset-wfseed-10-ba38c3806b": {
+        "geneo-asset-wfseed-12-1cda7c33be": {
           "displayName": "Young Whiskerfield family"
         },
         "geneo-asset-wfseed-1r-ea3e4b0bf7": {
           "displayName": "Three kittens"
-        }
-      },
-      "nodes": {
-        "geneo-node-wfseed-1k-9bafc6b1b9": {
-          "text": "Potential Whiskerfield branch from Old Cattery"
-        },
-        "geneo-node-wfseed-1l-530d84101e": {
-          "text": "Barnaby heard of a relative named Dave. Could he be Milo’s son?"
-        },
-        "geneo-node-wfseed-1m-5a6445dfe1": {
-          "text": "According to Barnaby, Dave had 2 children, one named Andrew. They lived in Old Cattery."
-        },
-        "geneo-node-wfseed-1o-7b34f1cbef": {
-          "text": "Adopted"
-        },
-        "geneo-node-wfseed-1p-e072709a48": {
-          "text": "Edith had a half-sister named Fiona"
-        },
-        "geneo-node-wfseed-1q-a6e5c146d0": {
-          "text": "Fiona’s branch"
-        },
-        "geneo-node-wfseed-1t-a4f0d28caf": {
-          "text": "Photo from Barnaby’s family album - potentially showing Mackerelton sisters, daughters of Fiona"
         }
       }
     },
@@ -1878,75 +1887,75 @@
       "title": "The names on the back",
       "description": "Were our two families connected before me?",
       "nodes": {
-        "geneo-node-wfseed-2x-9d5b9af357": {
+        "geneo-node-wfseed-33-5a63f6d54f": {
           "text": "Were our two families connected before me?"
         },
-        "geneo-node-wfseed-32-73f78d82f1": {
+        "geneo-node-wfseed-38-7cbc59a620": {
           "text": "Everyone in the house knows Alice. Nobody has asked about the cats."
         },
-        "geneo-node-wfseed-33-5a63f6d54f": {
+        "geneo-node-wfseed-39-c212e9634f": {
           "text": "Still open: who wrote the second line?"
         },
-        "geneo-node-wfseed-34-b4bec7adba": {
+        "geneo-node-wfseed-3a-db48aed533": {
           "title": "The Hartleys call our city York"
         },
-        "geneo-node-wfseed-3c-7395aa87b9": {
+        "geneo-node-wfseed-3i-816bb4c32f": {
           "title": "We call it Pawford"
         },
-        "geneo-node-wfseed-3o-05749cbe3a": {
+        "geneo-node-wfseed-3u-2a82438c0a": {
           "text": "What fits: the same initials, the same year and the same yard as William’s shop."
         },
-        "geneo-node-wfseed-3p-2647b90292": {
+        "geneo-node-wfseed-3v-743e424ce0": {
           "text": "Agatha told Dad that Henrietta was white, with one dark paw. Look at the cat in the window."
         },
-        "geneo-node-wfseed-3q-c7090c4c1e": {
+        "geneo-node-wfseed-3w-3e61872daf": {
           "text": "What doesn’t: two initials are not two names, and a yard has more than two cats."
         }
       },
       "assets": {
-        "geneo-asset-wfseed-2y-bdf1eba579": {
+        "geneo-asset-wfseed-34-52be7de4b7": {
           "displayName": "Alice at the shop door"
         },
-        "geneo-asset-wfseed-30-baf72123a8": {
+        "geneo-asset-wfseed-36-99b93d1f46": {
           "displayName": "The back of Alice’s photograph"
         },
-        "geneo-asset-wfseed-36-99b93d1f46": {
+        "geneo-asset-wfseed-3c-751b40e808": {
           "displayName": "William at the press"
         },
-        "geneo-asset-wfseed-3a-d1098e5ab2": {
+        "geneo-asset-wfseed-3g-9da4559d5b": {
           "displayName": "York household schedule, 1911"
         },
-        "geneo-asset-wfseed-3h-8ff0b527e7": {
+        "geneo-asset-wfseed-3n-9505a7fbf3": {
           "displayName": "Marriage record, 1910"
         },
-        "geneo-asset-wfseed-3j-3bd4d0c8b5": {
+        "geneo-asset-wfseed-3p-c3a3ed7b0a": {
           "displayName": "Pawford register of residents, 1912"
         },
-        "geneo-asset-wfseed-3l-696165c8ec": {
+        "geneo-asset-wfseed-3r-c59c94403a": {
           "displayName": "Plan of Binders’ Yard"
         }
       },
       "people": {
-        "geneo-person-wfseed-35-e2c073daa7": {
+        "geneo-person-wfseed-3b-c21804ccc2": {
           "names": {
             "first": "William",
             "last": "Hartley"
           }
         },
-        "geneo-person-wfseed-38-14bf260e1e": {
+        "geneo-person-wfseed-3e-0563bdff92": {
           "names": {
             "first": "Alice",
             "last": "Hartley",
             "maiden": "Ashcroft"
           }
         },
-        "geneo-person-wfseed-3d-51d830ecd4": {
+        "geneo-person-wfseed-3j-4886f03637": {
           "names": {
             "first": "Bartholomew",
             "last": "Whiskerfield"
           }
         },
-        "geneo-person-wfseed-3f-052dddac1f": {
+        "geneo-person-wfseed-3l-04cbd6f6f0": {
           "names": {
             "first": "Henrietta",
             "last": "Whiskerfield",

@@ -148,7 +148,7 @@ const geneoTourSeedTargets = (() =>
             family.partnerIds.includes(silverId) && family.partnerIds.includes(lunaId))?.id,
         image: diagram.nodes.find(node => node.type === 'image')?.id,
         note: diagram.nodes.find(node => node.type === 'sticky'
-            && node.text?.startsWith('Photo from Barnaby’s family album'))?.id
+            && node.text?.startsWith('From Dad’s album'))?.id
     };
 })();
 // Canvas items are painted, not HTML, so the tour points at invisible markers
