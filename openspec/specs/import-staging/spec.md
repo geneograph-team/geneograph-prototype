@@ -22,6 +22,18 @@ Local batch imports SHALL provide accessible progress, protect in-flight work an
 - **WHEN** the user submits a valid staged import
 - **THEN** localized progress precedes preparation and commit, controls prevent duplicate submission and outcomes distinguish success and failure
 
+### Requirement: Albums upload destination
+
+Add photos in Albums SHALL add every uploaded photo to the project's photos. When an album is open, the upload SHALL also add each photo to that album. The destination SHALL be fixed when the dialog opens, and the dialog SHALL say whether photos go to the current album or the project.
+
+#### Scenario: Add photos while an album is open
+- **WHEN** a user opens an album, chooses Add photos and confirms the staged photos
+- **THEN** each new photo is in the project's photos and in that album, and the album's photos and count include it
+
+#### Scenario: Add photos with no album open
+- **WHEN** a user confirms Add photos from All photos, Favourites, Not in an album or the albums overview
+- **THEN** the new photos are in the project's photos and in no album
+
 ### Requirement: Bounded staging previews
 
 Image staging SHALL use bounded, shared preview and validation resources without changing original bytes or committed assets.

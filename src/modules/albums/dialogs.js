@@ -536,6 +536,7 @@ function createAddPhotosModalState(addPhotos)
         </article>
       `;
     Object.assign(addPhotos, {
+        targetAlbumId,
         uploads,
         renderDialog,
         destinationProject,
