@@ -1175,7 +1175,8 @@ function bindTopbarPopover(popover, type)
     popover.querySelector('[data-help-tour]')?.addEventListener('click', () =>
     {
         closeTopbarPopover();
-        startGeneoProductTour();
+        topbar.querySelector('[data-topbar-help]')?.focus({ preventScroll: true });
+        openGeneoWelcome();
     });
     popover.querySelectorAll('[data-notification-id]').forEach(button => button.addEventListener('click', () => activateTopbarNotification(button.dataset.notificationId)));
     popover.querySelector('[data-notifications-read]')?.addEventListener('click', () =>
@@ -1348,7 +1349,8 @@ function bindGlobalSettingsPanel(root)
     root.querySelector('[data-global-settings-tour]')?.addEventListener('click', () =>
     {
         closeModal();
-        startGeneoProductTour();
+        // After Settings returns focus, so the Welcome card returns it to the same control.
+        requestAnimationFrame(() => openGeneoWelcome());
     });
     root.querySelector('[data-copy-build-info]')?.addEventListener('click', () => copyPrototypeBuildInfo(root));
     bindDiagnosticsSettings(root);

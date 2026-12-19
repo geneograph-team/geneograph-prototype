@@ -142,4 +142,4 @@ main.addEventListener('click', e =>
 startModuleToolbarFitting();
 startSidePanels();
 render();
-maybeOfferGeneoProductTour();
+maybeOpenGeneoWelcome();

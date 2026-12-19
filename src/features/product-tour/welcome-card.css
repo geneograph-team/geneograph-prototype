@@ -1,0 +1,403 @@
+/* The Welcome card (#1065). It stays a card with a margin on phones, so it does not
+   use the shared .modal, which fills the screen there. */
+.geneo-welcome {
+    display: flex;
+    flex-direction: column;
+    width: min(610px, 100%);
+    max-height: calc(100dvh - 24px);
+    overflow: hidden;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-soft);
+}
+
+.geneo-welcome-scroll {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.geneo-welcome-hero {
+    position: relative;
+    height: 150px;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 120%,
+        color-mix(in srgb, var(--gg-accent-heritage-green-accent) 24%, var(--gg-accent-heritage-green-container)),
+        var(--gg-accent-heritage-green-subtle-container) 75%);
+}
+
+.geneo-welcome-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(color-mix(in srgb, var(--gg-accent-heritage-green-accent) 24%, transparent) 1px, transparent 1px) center / 19px 19px;
+    mask-image: linear-gradient(90deg, transparent, var(--gg-scrim), transparent);
+}
+
+.geneo-welcome-art {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 420px;
+    height: 150px;
+    transform: translateX(-50%);
+}
+
+.geneo-welcome-art svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: color-mix(in srgb, var(--gg-accent-heritage-green-accent) 62%, var(--gg-text-muted));
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.geneo-welcome-art circle {
+    fill: var(--gg-accent-sepia-gold-accent);
+    stroke: none;
+}
+
+.geneo-welcome-photo {
+    position: absolute;
+    top: 31px;
+    left: calc(50% - 40px);
+    box-sizing: border-box;
+    width: 81px;
+    height: 95px;
+    padding: 4px 4px 13px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--gg-on-media) 86%, var(--gg-accent-sepia-gold-accent));
+    box-shadow: 0 7px 16px color-mix(in srgb, var(--gg-scrim) 34%, transparent);
+    transform: rotate(-5deg);
+}
+
+.geneo-welcome-photo:is(.is-left, .is-right) {
+    top: 43px;
+    width: 60px;
+    height: 70px;
+    padding: 3px 3px 9px;
+}
+
+.geneo-welcome-photo.is-left {
+    left: 52px;
+    transform: rotate(6deg);
+}
+
+.geneo-welcome-photo.is-right {
+    left: 309px;
+    transform: rotate(8deg);
+}
+
+.geneo-welcome-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 2px;
+    object-fit: cover;
+}
+
+.geneo-welcome-language {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    width: 126px;
+    --control-height: 36px;
+}
+
+.geneo-welcome-language .common-select {
+    padding-right: 32px;
+    font-size: 13px;
+    text-overflow: ellipsis;
+}
+
+.geneo-welcome-language .common-select-chevron {
+    right: 8px;
+}
+
+.geneo-welcome-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: grid;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--surface-card) 80%, transparent);
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.geneo-welcome-close:hover {
+    background: var(--surface-card-hover);
+    color: var(--text-primary);
+}
+
+.geneo-welcome-close svg {
+    width: 20px;
+    height: 20px;
+}
+
+.geneo-welcome-body {
+    padding: 24px 30px 22px;
+}
+
+.geneo-welcome-body h2 {
+    margin: 0 0 10px;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -.02em;
+}
+
+.geneo-welcome-body p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.geneo-welcome .button {
+    font-weight: 650;
+    letter-spacing: 0;
+}
+
+.geneo-welcome-overview {
+    width: 100%;
+    margin-top: 21px;
+}
+
+.geneo-welcome-arrow {
+    display: inline-flex;
+}
+
+.geneo-welcome-arrow svg {
+    width: 20px;
+    height: 20px;
+    transform: scaleX(-1);
+}
+
+.geneo-welcome-row {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 14px;
+    margin-top: 15px;
+    padding: 15px 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.geneo-welcome-row:hover {
+    background: color-mix(in srgb, var(--gg-text) 4%, transparent);
+}
+
+.geneo-welcome-badge {
+    display: grid;
+    flex: 0 0 40px;
+    height: 40px;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--gg-accent-creative-blue-container);
+    color: var(--gg-accent-creative-blue-accent);
+}
+
+.geneo-welcome-badge svg {
+    width: 20px;
+    height: 20px;
+}
+
+.geneo-welcome-row-copy {
+    display: grid;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 3px;
+    font-size: 14px;
+}
+
+.geneo-welcome-row-copy strong {
+    font-weight: 650;
+}
+
+.geneo-welcome-row-copy > span {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.geneo-welcome-chevron {
+    display: inline-flex;
+    color: var(--text-secondary);
+}
+
+.geneo-welcome-chevron svg {
+    width: 17px;
+    height: 17px;
+    transition: transform var(--ease);
+}
+
+.geneo-welcome-row[aria-expanded="true"] .geneo-welcome-chevron svg {
+    transform: rotate(90deg);
+}
+
+.geneo-welcome-modules {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    padding-bottom: 15px;
+}
+
+.geneo-welcome-modules[hidden] {
+    display: none;
+}
+
+.geneo-welcome-modules button {
+    display: flex;
+    min-width: 0;
+    min-height: 44px;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    background: var(--surface-main);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    text-align: left;
+    cursor: pointer;
+}
+
+.geneo-welcome-modules button:hover {
+    border-color: var(--gg-primary);
+    background: var(--surface-card-hover);
+}
+
+.geneo-welcome-modules button.is-full-tour {
+    grid-column: 1 / -1;
+    justify-content: center;
+    color: var(--gg-accent-heritage-green-accent);
+}
+
+.geneo-welcome-modules button > span:first-child {
+    display: inline-flex;
+    flex: none;
+    color: var(--gg-accent-heritage-green-accent);
+}
+
+.geneo-welcome-modules button > span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.geneo-welcome-modules svg {
+    width: 17px;
+    height: 17px;
+}
+
+.geneo-welcome-body .geneo-welcome-guides {
+    margin-bottom: 12px;
+    padding-top: 15px;
+    border-top: 1px solid var(--border-default);
+}
+
+.geneo-welcome-guides .text-action {
+    color: var(--gg-accent-heritage-green-accent);
+    font-weight: 650;
+}
+
+.geneo-welcome-body .geneo-welcome-note {
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.geneo-welcome-footer {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 30px;
+    border-top: 1px solid var(--border-default);
+    background: var(--surface-panel);
+}
+
+.geneo-welcome-footer .checkbox-row {
+    display: flex;
+    margin: 0;
+    min-height: 40px;
+    align-items: center;
+    gap: 9px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.geneo-welcome-footer input {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    cursor: pointer;
+}
+
+.geneo-welcome :is(button, a):focus-visible {
+    outline: 2px solid var(--control-focus-color);
+    outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+    .geneo-welcome {
+        width: auto;
+        align-self: center;
+        margin: 12px;
+    }
+
+    /* The portraits sit lower, clear of the language picker and the close button. */
+    .geneo-welcome-hero {
+        height: 140px;
+    }
+
+    .geneo-welcome-art {
+        top: 10px;
+        transform: translateX(-50%) scale(.8);
+    }
+
+    .geneo-welcome-body {
+        padding: 20px;
+    }
+
+    .geneo-welcome-body h2 {
+        font-size: 23px;
+    }
+
+    .geneo-welcome-row {
+        gap: 10px;
+    }
+
+    .geneo-welcome-footer {
+        padding: 13px 20px;
+    }
+}
+
+@media (max-width: 390px) {
+    .geneo-welcome-footer {
+        gap: 6px;
+    }
+
+    .geneo-welcome-footer .button {
+        width: 100%;
+    }
+}

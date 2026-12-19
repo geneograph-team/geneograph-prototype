@@ -26,8 +26,13 @@ so modules can call it; it starts the services on `DOMContentLoaded`, after
 Global settings are owned by `core/app-shell.js` (section navigation and panel
 bindings) and `core/global-settings.css` (bounded modal, independent content
 scrolling and short-viewport fallback). The Product tour entry in General
-and Help both use the existing tour owner. Section changes replace only
+and Help both open the Welcome card. Section changes replace only
 the panel contents, retaining the dialog frame.
+
+The tour lives in `features/product-tour/`: `product-tour.js` owns the steps, the
+overlay and the Quick overview (a list of existing step ids with its own copy),
+and `welcome-card.js` owns the first-run card, its storage keys and the choice of
+tour. See [Product tour](../openspec/specs/product-tour/spec.md).
 
 Notes bulk selection is transient in `modules/notes/editor.js`, reconciled against the filtered browser results. The existing collection picker owns membership decisions, and `notes-model.js` owns Notes-only Quill history bindings and teardown. Single and bulk deletion share project-scoped cleanup in `search-and-dialogs.js`.
 

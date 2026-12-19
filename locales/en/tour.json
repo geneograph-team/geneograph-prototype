@@ -1,4 +1,52 @@
 {
+  "welcome": {
+    "title": "Welcome to GeneoGraph",
+    "intro": "GeneoGraph brings your family tree, photos and research together. Trace relationships across generations, link records to people and use the canvas to explore possible connections.",
+    "overview": "Quick overview",
+    "detailedTitle": "Detailed tour",
+    "detailedDescription": "Follow the full tour or choose where to start.",
+    "fullTour": "Start the full tour",
+    "guides": "Not sure what to try first? Explore Silver’s family tree or follow the walkthroughs in our {{link}}.",
+    "guidesLink": "Getting started guides",
+    "prototypeNote": "This prototype keeps your changes only until you reload or close the page.",
+    "dontShowAgain": "Don’t show again"
+  },
+  "overview": {
+    "steps": {
+      "projects-tabs": {
+        "title": "One project, all your research",
+        "body": "Each family history lives in a project. The tabs along the top open its modules, and they all share the same people, photos and records."
+      },
+      "tree-welcome": {
+        "title": "See how everyone is related",
+        "body": "Follow generations and branches, and add or edit relatives right from the tree. This is the family record the other modules build on."
+      },
+      "people-welcome": {
+        "title": "Everyone in one list",
+        "body": "Search, sort and filter everyone in the project, then open a profile for the full story, including the person’s biography."
+      },
+      "geneograph-editor-welcome": {
+        "title": "A canvas for your ideas",
+        "body": "Unlike Family Tree, a canvas is a free workspace. Arrange people, photos and notes, draw connections and test theories."
+      },
+      "albums-welcome": {
+        "title": "Photos with stories",
+        "body": "Keep photographs here, tag the people in them and group them into albums."
+      },
+      "archive-welcome": {
+        "title": "Documents and sources",
+        "body": "Unlike Albums, Archive is for records: certificates, letters and sources, in your own folders and linked to the people they mention."
+      },
+      "notes-welcome": {
+        "title": "Notes and to-dos",
+        "body": "Record findings, questions and checklists, and link them to people, places and events. A person’s life story belongs in their biography in People."
+      },
+      "places-welcome": {
+        "title": "Where the story happened",
+        "body": "See every place on a map and how it connects to people and events. Explore on your own now, or continue with the detailed tour."
+      }
+    }
+  },
   "actions": {
     "exploreOnMyOwn": "Explore on my own",
     "start": "Start tour",
@@ -6,7 +54,9 @@
     "exploreDemo": "Explore the demo",
     "back": "Back",
     "next": "Next",
-    "finish": "Finish tour"
+    "finish": "Finish tour",
+    "startExploring": "Start exploring",
+    "continueDetailed": "Continue with the detailed tour"
   },
   "browseModules": "Browse modules",
   "browseModulesCurrent": "Browse modules: {{module}}",

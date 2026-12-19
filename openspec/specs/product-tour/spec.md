@@ -1,0 +1,66 @@
+# Product tour
+
+## Purpose
+
+Define how people are introduced to GeneoGraph: the Welcome card, the Quick overview and the detailed tour.
+
+## Requirements
+
+### Requirement: Welcome card
+
+The app SHALL introduce itself with a Welcome card that offers the Quick overview, the detailed tour and exploring alone. No tour SHALL start by itself.
+
+#### Scenario: First load of a browser tab
+
+- **WHEN** the app opens on the Projects library with no project or dialog open
+- **THEN** the card appears once in that browser tab, and reloading the tab does not repeat it
+- **AND** it appears again in a new tab until Don't show again is ticked
+
+#### Scenario: Don't show again
+
+- **WHEN** the person ticks Don't show again
+- **THEN** the choice is kept in `localStorage` under `geneograph.welcome`, apart from the tour's own progress, and later tabs do not open the card by themselves
+- **AND** unticking it brings the card back, and blocked browser storage causes no error
+
+#### Scenario: Choose from the card
+
+- **WHEN** the card is open
+- **THEN** Quick overview starts the overview, and Detailed tour expands to the full tour and one button per module
+- **AND** a tour started here skips the tour's own welcome card, and Back on its first step returns to the Welcome card
+- **AND** Close, Escape and Explore on my own close the card without starting a tour
+- **AND** the card links to the Getting started guides in the interface language where they exist and says that changes last only until reload or close
+
+#### Scenario: Change the language on the card
+
+- **WHEN** the person picks another language on the card
+- **THEN** the app and the card switch immediately, and the card keeps its expanded section, checkbox and focus
+
+#### Scenario: Open the card later
+
+- **WHEN** the person chooses the tour in Help, in Settings or in the Geneograph library
+- **THEN** the Welcome card opens, also after Don't show again was ticked
+
+#### Scenario: Sample project deleted
+
+- **WHEN** the sample project is no longer available
+- **THEN** the card offers no tour, and its guides link and Explore on my own remain
+
+### Requirement: Quick overview
+
+The Quick overview SHALL present eight stops, one per module in top-bar order, over the modules' real screens. It SHALL reuse existing tour steps and SHALL NOT define its own.
+
+#### Scenario: Move through the overview
+
+- **WHEN** the overview is running
+- **THEN** each card is centred with nothing highlighted, names its module and shows its own progress, such as 2 of 8
+- **AND** Back and Next move across these stops only, and Browse modules is not offered
+
+#### Scenario: Finish the overview
+
+- **WHEN** the person reaches the last stop
+- **THEN** Start exploring closes the overview, and Continue with the detailed tour starts the full tour at its first step after the tour's welcome card
+
+#### Scenario: Close the overview early
+
+- **WHEN** the person closes the overview before the end and chooses Resume tour
+- **THEN** the overview continues at the same stop

@@ -114,6 +114,10 @@ const geneoTourSteps = [
     { id: 'places-actions', module: 'Places' },
     { id: 'places-outro', module: 'Places' }
 ];
+// The Quick overview (#907) plays one existing step per module, in top-bar order,
+// as centred cards with their own copy under tour:overview.steps.<step id>.
+const geneoTourOverviewStepIds = ['projects-tabs', 'tree-welcome', 'people-welcome', 'geneograph-editor-welcome',
+    'albums-welcome', 'archive-welcome', 'notes-welcome', 'places-welcome'];
 const geneoTourModules = ['Projects', 'Family Tree', 'People', 'Geneograph', 'Albums', 'Archive', 'Notes', 'Places'];
 const geneoTourModuleIconNames = {
     Projects: 'home',
@@ -177,7 +181,7 @@ const geneoTourQuaternarySelectors = {};
 
 const geneoTourRuntime = {
     active: false,
-    invited: false,
+    overview: false,
     transitioning: false,
     index: -1,
     token: 0,
@@ -210,19 +214,6 @@ const geneoTourRuntime = {
     placesDraftCoordinates: null
 };
 
-function geneoTourReadStatus()
-{
-    try
-    {
-        const value = JSON.parse(localStorage.getItem(GENEO_TOUR_STORAGE_KEY) || 'null');
-        return value?.version === GENEO_TOUR_VERSION ? value.status : 'unseen';
-    }
-    catch (_error)
-    {
-        return 'unseen';
-    }
-}
-
 function geneoTourWriteStatus(status)
 {
     try
@@ -231,7 +222,7 @@ function geneoTourWriteStatus(status)
     }
     catch (_error)
     {
-        // The session flag still prevents a repeated invitation.
+        // Tour progress is optional; a blocked storage changes nothing else.
     }
 }
 
@@ -269,47 +260,59 @@ function geneoTourRestoreOrigin(origin)
     });
 }
 
-function maybeOfferGeneoProductTour()
+// The first step of a module's own chapter; the navigation intro opens the full tour only.
+function geneoTourModuleIndex(module)
 {
-    if (geneoTourRuntime.active || geneoTourRuntime.invited || geneoTourReadStatus() !== 'unseen') return;
-    if (state.activeModule !== 'Projects' || state.projectOpen) return;
-    requestAnimationFrame(() =>
-    {
-        if (geneoTourRuntime.active || geneoTourRuntime.invited || state.projectOpen
-            || state.activeModule !== 'Projects' || modalBackdrop.classList.contains('open')) return;
-        geneoTourRuntime.invited = true;
-        geneoTourWriteStatus('skipped');
-        startGeneoProductTour();
-    });
+    return geneoTourSteps.findIndex(step => step.module === module && step.id !== 'tour-navigation-intro');
+}
+
+function geneoTourOverviewPosition()
+{
+    return geneoTourOverviewStepIds.indexOf(geneoTourSteps[geneoTourRuntime.index]?.id);
+}
+
+// The step the Next button opens: the next overview stop, or the next step of the tour.
+function geneoTourNextIndex()
+{
+    if (!geneoTourRuntime.overview) return geneoTourRuntime.index + 1;
+    const nextId = geneoTourOverviewStepIds[geneoTourOverviewPosition() + 1];
+    return geneoTourSteps.findIndex(step => step.id === nextId);
+}
+
+function geneoTourStepCentered(step)
+{
+    return Boolean(step) && (geneoTourRuntime.overview || step.presentation === 'centered');
 }
 
 // The tour leaves the current workspace, so unsaved Projects settings, Archive
 // file and Albums photo edits go through the same leave guards as navigation.
-// A module name starts the tour at that module's first step.
-function startGeneoProductTour({ module = '' } = {})
+// overview plays the Quick overview, a module name starts at that module's first
+// step, and welcome: false starts the full tour after its own welcome card.
+function startGeneoProductTour({ module = '', overview = false, welcome = true } = {})
 {
     if (geneoTourRuntime.active || modalBackdrop.classList.contains('open')) return false;
     if (!validProjectById(GENEO_TOUR_PROJECT_ID)) return false;
     let started = false;
-    runAfterWorkspaceLeaveGuard(() => { started = startGeneoProductTourCommit(module); });
+    runAfterWorkspaceLeaveGuard(() => { started = startGeneoProductTourCommit({ module, overview, welcome }); });
     return started;
 }
 
-function startGeneoProductTourCommit(module = '')
+function startGeneoProductTourCommit({ module, overview, welcome })
 {
     if (geneoTourRuntime.active || modalBackdrop.classList.contains('open')) return false;
     geneoTourRuntime.origin = geneoTourCaptureOrigin();
     geneoTourRuntime.returnFocus = document.querySelector('[data-topbar-help]');
     geneoTourRuntime.active = true;
-    geneoTourRuntime.invited = true;
+    geneoTourRuntime.overview = overview;
     geneoTourRuntime.history = [];
     document.addEventListener('keydown', geneoTourOnKeydown, true);
     closeMenu();
     closeTopbarPopover();
-    if (module)
+    if (module || overview || !welcome)
     {
         geneoTourRuntime.index = -1;
-        geneoTourMoveTo(geneoTourSteps.findIndex(step => step.module === module));
+        geneoTourMoveTo(overview ? geneoTourSteps.findIndex(step => step.id === geneoTourOverviewStepIds[0])
+            : module ? geneoTourModuleIndex(module) : 0);
         return true;
     }
     geneoTourRuntime.transitioning = true;
@@ -321,13 +324,14 @@ function startGeneoProductTourCommit(module = '')
     return true;
 }
 
-function geneoTourResume({ index, history, origin, token })
+function geneoTourResume({ index, history, origin, overview, token })
 {
     if (geneoTourRuntime.active || geneoTourRuntime.token !== token
         || modalBackdrop.classList.contains('open') || !validProjectById(GENEO_TOUR_PROJECT_ID)) return false;
     geneoTourRuntime.origin = origin;
     geneoTourRuntime.returnFocus = document.querySelector('[data-topbar-help]');
     geneoTourRuntime.history = [...history];
+    geneoTourRuntime.overview = overview;
     geneoTourRuntime.index = -1;
     geneoTourRuntime.active = true;
     document.addEventListener('keydown', geneoTourOnKeydown, true);
@@ -1292,6 +1296,7 @@ function geneoTourClose({ completed = false, offerRestore = true } = {})
     const index = geneoTourRuntime.index;
     const origin = geneoTourRuntime.origin;
     const history = [...geneoTourRuntime.history];
+    const overview = geneoTourRuntime.overview;
     geneoTourRuntime.active = false;
     geneoTourRuntime.token += 1;
     geneoTourRuntime.transitioning = false;
@@ -1307,7 +1312,7 @@ function geneoTourClose({ completed = false, offerRestore = true } = {})
     if (state.activeModule === 'People') renderPeople();
     if (state.activeModule === 'Albums') renderAlbums();
     document.removeEventListener('keydown', geneoTourOnKeydown, true);
-    geneoTourWriteStatus(completed ? 'completed' : 'skipped');
+    if (!overview) geneoTourWriteStatus(completed ? 'completed' : 'skipped');
     const focusTarget = geneoTourRuntime.returnFocus?.isConnected
         ? geneoTourRuntime.returnFocus : document.querySelector('[data-topbar-help]');
     focusTarget?.focus({ preventScroll: true });
@@ -1319,10 +1324,30 @@ function geneoTourClose({ completed = false, offerRestore = true } = {})
         showActionToast({
             message: tourText('closed'),
             actions: [{ label: tourText('resume'),
-                onClick: () => geneoTourResume({ index, history, origin, token }) }],
+                onClick: () => geneoTourResume({ index, history, origin, overview, token }) }],
             duration: 9000
         });
     }
+}
+
+// A tour started from the Welcome card goes back to it from its first step.
+function geneoTourReturnToWelcome()
+{
+    if (geneoTourRuntime.transitioning) return;
+    const origin = geneoTourRuntime.origin;
+    geneoTourClose({ offerRestore: false });
+    geneoTourRestoreOrigin(origin);
+    document.querySelector('[data-topbar-help]')?.focus({ preventScroll: true });
+    openGeneoWelcome();
+}
+
+// The last overview stop goes on to the full tour, past the tour's own welcome card.
+function geneoTourContinueDetailed()
+{
+    if (geneoTourRuntime.transitioning) return;
+    geneoTourRuntime.overview = false;
+    geneoTourRuntime.history = [];
+    geneoTourMoveTo(0);
 }
 
 function geneoTourOnKeydown(event)
@@ -1363,14 +1388,15 @@ function tourText(key, options)
 }
 
 // Step copy lives in the tour catalog under steps.<step id>; the welcome and
-// finish cards use steps.welcome and steps.finish.
+// finish cards use steps.welcome and steps.finish. The overview has its own copy.
 function geneoTourCardCopy()
 {
     const index = geneoTourRuntime.index;
     const step = geneoTourSteps[index];
     const copyId = index < 0 ? 'welcome' : index >= geneoTourSteps.length ? 'finish' : step.id;
-    const title = tourText(`steps.${copyId}.title`);
-    let body = tourText(`steps.${copyId}.body`);
+    const copyKey = `${geneoTourRuntime.overview ? 'overview.' : ''}steps.${copyId}`;
+    const title = tourText(copyKey + '.title');
+    let body = tourText(copyKey + '.body');
     if (step?.id === 'places-add-map' && placesMapRuntime.mode !== 'add')
         body = tourText(!placesMapAdapter.supportedProtocol() || placesMapRuntime.status === 'unavailable'
             ? 'places.mapUnavailable' : 'places.mapLoading');
@@ -1418,6 +1444,8 @@ function geneoTourRefreshCopy()
     const { title, body } = geneoTourCardCopy();
     root.querySelector('[data-geneo-tour-title]').textContent = title;
     root.querySelector('[data-geneo-tour-body]').textContent = body;
+    const overviewModule = root.querySelector('[data-geneo-tour-overview-module]');
+    if (overviewModule) overviewModule.textContent = appShellModuleLabel(geneoTourSteps[geneoTourRuntime.index].module);
     const moduleName = root.querySelector('[data-geneo-tour-module-name]');
     if (moduleName)
     {
@@ -1442,14 +1470,15 @@ function geneoTourRefreshCopy()
     if (progress)
     {
         const step = geneoTourSteps[geneoTourRuntime.index];
-        const moduleSteps = geneoTourSteps.filter(candidate => candidate.module === step.module);
-        const current = moduleSteps.indexOf(step) + 1;
-        progress.textContent = tourText('progress', { current, total: moduleSteps.length });
-        root.querySelector('.geneo-tour-progress-fill').style.width = (current / moduleSteps.length * 100) + '%';
+        const stepIds = geneoTourRuntime.overview ? geneoTourOverviewStepIds
+            : geneoTourSteps.filter(candidate => candidate.module === step.module).map(candidate => candidate.id);
+        const current = stepIds.indexOf(step.id) + 1;
+        progress.textContent = tourText('progress', { current, total: stepIds.length });
+        root.querySelector('.geneo-tour-progress-fill').style.width = (current / stepIds.length * 100) + '%';
     }
     root.querySelectorAll('[data-geneo-tour-label]').forEach(button =>
     {
-        const nextModule = geneoTourSteps[geneoTourRuntime.index + 1]?.module;
+        const nextModule = geneoTourSteps[geneoTourNextIndex()]?.module;
         const currentModule = geneoTourSteps[geneoTourRuntime.index]?.module;
         const crossesModule = button.dataset.geneoTourAction === 'next'
             && nextModule && nextModule !== currentModule;
@@ -1586,16 +1615,20 @@ function geneoTourRenderOverlay(target = null)
     geneoTourDestroyOverlay({ keepInert: true });
     const index = geneoTourRuntime.index;
     const outerScreen = index < 0 || index >= geneoTourSteps.length;
-    const projectIntro = geneoTourSteps[index]?.presentation === 'centered';
+    const overview = geneoTourRuntime.overview;
+    const overviewPosition = overview ? geneoTourOverviewPosition() : -1;
+    const overviewEnd = overviewPosition === geneoTourOverviewStepIds.length - 1;
+    const projectIntro = geneoTourStepCentered(geneoTourSteps[index]);
     const centered = outerScreen || projectIntro;
     const actions = outerScreen
         ? index < 0
             ? [['dismiss', 'exploreOnMyOwn'], ['start', 'start']]
             : [['restart', 'restart'], ['finish', 'exploreDemo']]
+        : overviewEnd ? [['back', 'back'], ['finish', 'startExploring'], ['continue-detailed', 'continueDetailed']]
         : [['back', 'back'], ['next', index === geneoTourSteps.length - 1 ? 'finish' : 'next']];
     const arrow = '<span class="geneo-tour-arrow" aria-hidden="true">' + icon.arrow + '</span>';
     const root = document.createElement('div');
-    root.className = `geneo-tour${centered ? ' is-centered' : ''}${index < 0 ? ' is-welcome' : ''}${index >= geneoTourSteps.length ? ' is-finish' : ''}${projectIntro ? ' is-project-intro' : ''}${geneoTourSteps[index]?.id === 'tour-navigation-intro' ? ' is-navigation-intro' : ''}${geneoTourSteps[index]?.id === 'places-routes' ? ' is-places-routes' : ''}${geneoTourSteps[index]?.id === 'places-filters' ? ' is-places-filters' : ''}${geneoTourSteps[index]?.id === 'places-add-map' ? ' is-places-add-map' : ''}${geneoTourSteps[index]?.id === 'places-add-modal' ? ' is-places-add-modal' : ''}${['tree-quick-edit-modal', 'geneograph-create-modal', 'albums-tag-person-modal', 'albums-add-to-album', 'archive-folder-modal', 'notes-add-events', 'places-add-modal', 'places-add-coordinates', 'places-add-create'].includes(geneoTourSteps[index]?.id) ? ' is-modal-stop' : ''}`;
+    root.className = `geneo-tour${centered ? ' is-centered' : ''}${index < 0 ? ' is-welcome' : ''}${index >= geneoTourSteps.length ? ' is-finish' : ''}${projectIntro ? ' is-project-intro' : ''}${overview ? ' is-overview' : ''}${geneoTourSteps[index]?.id === 'tour-navigation-intro' ? ' is-navigation-intro' : ''}${geneoTourSteps[index]?.id === 'places-routes' ? ' is-places-routes' : ''}${geneoTourSteps[index]?.id === 'places-filters' ? ' is-places-filters' : ''}${geneoTourSteps[index]?.id === 'places-add-map' ? ' is-places-add-map' : ''}${geneoTourSteps[index]?.id === 'places-add-modal' ? ' is-places-add-modal' : ''}${['tree-quick-edit-modal', 'geneograph-create-modal', 'albums-tag-person-modal', 'albums-add-to-album', 'archive-folder-modal', 'notes-add-events', 'places-add-modal', 'places-add-coordinates', 'places-add-create'].includes(geneoTourSteps[index]?.id) ? ' is-modal-stop' : ''}`;
     root.dataset.geneoTour = '';
     root.innerHTML = `
         <div class="geneo-tour-scrim" data-geneo-tour-scrim></div>
@@ -1608,19 +1641,19 @@ function geneoTourRenderOverlay(target = null)
         <div class="geneo-tour-target-block" data-geneo-tour-block-quaternary hidden></div>
         <section class="geneo-tour-card" role="dialog" aria-modal="true" aria-labelledby="geneoTourTitle" aria-describedby="geneoTourBody">
             <div class="geneo-tour-card-head">
-                ${outerScreen ? '' : `<div class="geneo-tour-chapter"><button class="geneo-tour-browse" type="button" data-geneo-tour-action="browse-modules">${icon.grid}<span data-geneo-tour-module-name aria-live="polite"></span><span class="geneo-tour-browse-chevron" aria-hidden="true">${icon.chevron}</span></button></div>`}
-                ${outerScreen ? '' : '<h2 class="geneo-tour-map-title" id="geneoTourMapTitle" data-geneo-tour-map-title></h2>'}
+                ${outerScreen ? '' : overview ? `<div class="geneo-tour-chapter is-overview">${icon[geneoTourModuleIconNames[geneoTourSteps[index].module]]}<span data-geneo-tour-overview-module></span></div>` : `<div class="geneo-tour-chapter"><button class="geneo-tour-browse" type="button" data-geneo-tour-action="browse-modules">${icon.grid}<span data-geneo-tour-module-name aria-live="polite"></span><span class="geneo-tour-browse-chevron" aria-hidden="true">${icon.chevron}</span></button></div>`}
+                ${outerScreen || overview ? '' : '<h2 class="geneo-tour-map-title" id="geneoTourMapTitle" data-geneo-tour-map-title></h2>'}
                 ${outerScreen ? '' : '<div class="geneo-tour-progress"><span class="geneo-tour-progress-track" aria-hidden="true"><span class="geneo-tour-progress-fill"></span></span><span data-geneo-tour-progress></span></div>'}
                 <button class="geneo-tour-close" type="button" aria-label="${escapeHtml(tourText('skip'))}" data-geneo-tour-action="skip">${icon.close}</button>
             </div>
             <div data-geneo-tour-step-view>
-                ${index < 0 ? `<div class="geneo-tour-welcome"><div class="geneo-tour-brand">${icon.logo}<strong>GeneoGraph</strong><span class="common-select-shell geneo-tour-language"><select class="common-select" data-geneo-tour-language aria-label="${escapeHtml(i18nT('settings:general.regional.languageLabel'))}">${globalLanguageOptions()}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></span></div><div class="geneo-tour-cover" aria-hidden="true">${GENEO_TOUR_COVER_SVG}</div></div>` : ''}
+                ${index < 0 ? `<div class="geneo-tour-welcome"><div class="geneo-tour-brand">${icon.logo}<strong>GeneoGraph</strong></div><div class="geneo-tour-cover" aria-hidden="true">${GENEO_TOUR_COVER_SVG}</div></div>` : ''}
                 <h2 id="geneoTourTitle" data-geneo-tour-title></h2>
                 <p id="geneoTourBody" data-geneo-tour-body></p>
                 <p class="geneo-tour-fallback" data-geneo-tour-fallback hidden>${escapeHtml(tourText('fallback'))}</p>
-                <div class="geneo-tour-actions">${actions.map(([action, label]) => `<button class="geneo-tour-action${['next', 'start', 'finish'].includes(action) ? ' is-primary' : ''}" type="button" data-geneo-tour-action="${action}" data-geneo-tour-label="${escapeHtml(label)}">${action === 'back' ? arrow : ''}<span data-geneo-tour-action-text></span>${label === 'next' ? arrow : ''}</button>`).join('')}</div>
+                <div class="geneo-tour-actions">${actions.map(([action, label]) => `<button class="geneo-tour-action${['next', 'start', 'finish'].includes(action) ? ' is-primary' : ''}" type="button" data-geneo-tour-action="${action}" data-geneo-tour-label="${escapeHtml(label)}"${action === 'back' && overviewPosition === 0 ? ' disabled' : ''}>${action === 'back' ? arrow : ''}<span data-geneo-tour-action-text></span>${label === 'next' ? arrow : ''}</button>`).join('')}</div>
             </div>
-            ${outerScreen ? '' : `<div class="geneo-tour-map" data-geneo-tour-map-view hidden><div class="geneo-tour-map-list">${geneoTourModules.map(module => `<button type="button" data-geneo-tour-module="${escapeHtml(module)}"><span class="geneo-tour-map-icon" aria-hidden="true">${icon[geneoTourModuleIconNames[module]]}</span><span class="geneo-tour-map-name"></span><span class="geneo-tour-map-current" aria-hidden="true">${icon.check}</span></button>`).join('')}</div><button class="geneo-tour-map-return" type="button" data-geneo-tour-action="return-to-tour" data-geneo-tour-map-return></button></div>`}
+            ${outerScreen || overview ? '' : `<div class="geneo-tour-map" data-geneo-tour-map-view hidden><div class="geneo-tour-map-list">${geneoTourModules.map(module => `<button type="button" data-geneo-tour-module="${escapeHtml(module)}"><span class="geneo-tour-map-icon" aria-hidden="true">${icon[geneoTourModuleIconNames[module]]}</span><span class="geneo-tour-map-name"></span><span class="geneo-tour-map-current" aria-hidden="true">${icon.check}</span></button>`).join('')}</div><button class="geneo-tour-map-return" type="button" data-geneo-tour-action="return-to-tour" data-geneo-tour-map-return></button></div>`}
         </section>`;
     document.body.appendChild(root);
     geneoTourRuntime.root = root;
@@ -1653,20 +1686,17 @@ function geneoTourRenderOverlay(target = null)
             startGeneoProductTour();
         }
         else if (action === 'start') geneoTourNavigate(0);
-        else if (action === 'back') geneoTourNavigate(geneoTourRuntime.history.pop() ?? -1, false);
-        else if (action === 'next') geneoTourNavigate(index + 1);
+        else if (action === 'back' && geneoTourRuntime.history.length)
+            geneoTourNavigate(geneoTourRuntime.history.pop(), false);
+        else if (action === 'back') geneoTourReturnToWelcome();
+        else if (action === 'next') geneoTourNavigate(geneoTourNextIndex());
+        else if (action === 'continue-detailed') geneoTourContinueDetailed();
         else if (action === 'browse-modules') geneoTourOpenModuleMap();
         else if (action === 'return-to-tour') geneoTourCloseModuleMap();
     }));
-    root.querySelector('[data-geneo-tour-language]')?.addEventListener('change', event =>
-    {
-        setLanguage(event.target.value);
-        geneoTourRenderOverlay();
-        geneoTourRuntime.root.querySelector('[data-geneo-tour-language]').focus({ preventScroll: true });
-    });
     root.querySelectorAll('[data-geneo-tour-module]').forEach(button => button.addEventListener('click', () =>
     {
-        const targetIndex = geneoTourSteps.findIndex(step => step.module === button.dataset.geneoTourModule && step.id !== 'tour-navigation-intro');
+        const targetIndex = geneoTourModuleIndex(button.dataset.geneoTourModule);
         if (index !== 0 && button.dataset.geneoTourModule === geneoTourSteps[index].module) geneoTourCloseModuleMap();
         else if (targetIndex >= 0) geneoTourNavigate(targetIndex);
     }));
@@ -2448,7 +2478,7 @@ async function geneoTourMoveTo(index)
     {
         console.warn(`GeneoGraph tour could not prepare ${geneoTourSteps[index].id}:`, error);
     }
-    if (geneoTourSteps[index].presentation === 'centered')
+    if (geneoTourStepCentered(geneoTourSteps[index]))
     {
         geneoTourRenderOverlay();
         geneoTourRuntime.transitioning = false;

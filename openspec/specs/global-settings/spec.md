@@ -18,8 +18,8 @@ Global Settings SHALL retain the approved sections, functional controls and loca
     Global settings SHALL expose General, Storage & backup, Diagnostics and About
     in that order. General SHALL group functional Interface theme and Language
     under Appearance and Regional preferences, and retain a dedicated Product
-    tour group using the existing tour start action. The tour SHALL remain
-    available from Help. Preview-only startup and read-only timezone controls
+    tour group whose action opens the [Welcome card](../product-tour/spec.md#requirement-welcome-card).
+    The same action SHALL remain available from Help. Preview-only startup and read-only timezone controls
     SHALL NOT appear. Storage & backup SHALL describe unavailable local backup
     and cloud sync features without suggesting they work. Diagnostics SHALL
     preserve its recording behavior and configuration hierarchy (see
