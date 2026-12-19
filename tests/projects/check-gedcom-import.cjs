@@ -18,7 +18,7 @@ const context = installI18n(vm.createContext({
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 }));
 for (const file of [
-    'shared/genealogy-dates', 'shared/person-name-helpers', 'modules/places/place-record-helpers',
+    'core/icons', 'shared/genealogy-dates', 'shared/person-name-helpers', 'modules/places/place-record-helpers',
     'shared/relationships', 'shared/parentage-rules', 'modules/people/relationships', 'shared/tree-seed-model',
     'shared/rich-text', 'modules/people/person-form-fields', 'modules/people/person-editor', ...relationshipFiles.files('relationship-editor'),
     'modules/archive/archive-sources', 'core/validation', 'core/project-board-validation', 'shared/file-formats', 'modules/archive/archive-documents', ...require('./gedcom-files.cjs').files
@@ -294,9 +294,32 @@ assert.ok(classifiedFormatting.records.notes.some(note => note.body === 'Address
 assert.ok(classifiedFormatting.records.notes.some(note => note.body === 'Safe text'));
 assert.equal(classifiedFormatting.records.sources[0].notes, 'Evidence Record (https://example.test/record)');
 const classifiedReport = context.gedcomImportReport(classifiedFormatting);
+// Photo availability belongs with the action, not the technical warning list.
+{
+    const note = {}, label = {};
+    const dialog = {
+        root: { querySelector: () => note }, download: { querySelector: () => label },
+        onlineReferences: new Map([['a', {}], ['b', {}]]), onlineRow: { dataset: {} }
+    };
+    context.syncGedcomDownloadButton(dialog);
+    assert.equal(note.hidden, false);
+    assert.ok(note.textContent.includes('2 online photographs'));
+    assert.equal(label.textContent, 'Download linked photos');
+    dialog.committed = true;
+    dialog.onlineMatches = new Map([['a', { status: 'readyToImport' }]]);
+    context.syncGedcomDownloadButton(dialog);
+    assert.ok(note.textContent.includes('1 online photograph skipped'));
+    dialog.downloading = true;
+    context.syncGedcomDownloadButton(dialog);
+    assert.equal(note.hidden, true);
+    assert.equal(context.gedcomImportWarnings({ onlinePhotoCount: 2 }, { phase: 'preview' }), '');
+}
 const classifiedHtml = context.gedcomImportWarnings(classifiedReport);
-assert.ok(classifiedHtml.includes('Text formatting simplified (2)'));
-assert.ok(classifiedHtml.includes('Unsafe content removed (1)'));
+assert.ok(classifiedHtml.includes('Text formatting simplified'));
+assert.ok(classifiedHtml.includes('class="gedcom-count">2</span>'));
+assert.ok(classifiedHtml.includes('role="tooltip"'));
+assert.ok(classifiedHtml.includes(vm.runInContext('icon.info', context)));
+assert.ok(classifiedHtml.includes('Unsafe content removed'));
 assert.ok(!classifiedHtml.includes('Imported text formatting simplified or unsafe content omitted'));
 const attachmentReview = {attachments:[
     { name:'original.jpg', found:true, status:'imported' },
@@ -1799,7 +1822,7 @@ async function verifyImportReportOutcomes()
     const complexHtml = context.gedcomImportWarnings(complexReport, { phase: 'final' });
     assert.ok(complexHtml.includes('1 parentage detail left unasserted'));
     assert.ok(complexHtml.includes('1 unsupported field value skipped'));
-    assert.ok(complexHtml.includes('Dates preserved as text (1)'));
+    assert.ok(complexHtml.includes('Dates preserved as text'));
     assert.ok(complexHtml.includes('Spring 1892'));
     assert.ok(complexHtml.includes('customrel'));
     assert.ok(complexHtml.includes('27 unsupported GEDCOM tag occurrences skipped'));
@@ -2803,7 +2826,7 @@ async function verifyPhotosAfterImport()
         assert.equal(context.gedcomPhotoDownloadResume({ ...dialog, onlineMatches: done }, draft), null,
             'nothing left to download or retry offers no download');
         assert.equal(context.gedcomPhotoDownloadResume({ ...dialog, onlineReferences: new Map() }, draft), null);
-        assert.ok(context.gedcomImportWarnings(report, { phase: 'final', canDownload: true }).includes('not downloaded'));
+        assert.ok(!context.gedcomImportWarnings(report, { phase: 'final', canDownload: true }).includes('not downloaded'));
         assert.ok(!context.gedcomImportWarnings(report, { phase: 'final' }).includes('Use Download linked photos above'));
 
         // The committed project, with a record of another project that must stay as it is.

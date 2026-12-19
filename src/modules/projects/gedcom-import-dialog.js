@@ -10,7 +10,7 @@ function gedcomImportDialogMarkup()
         <div class="gedcom-file-row gedcom-file-selector">
             <button type="button" class="button secondary" data-gedcom-choose data-modal-initial-focus>${icon.import}<span>${text('modal.selectFile')}</span></button>
             <div class="gedcom-file-identity" hidden>
-                <span class="gedcom-file-name" data-gedcom-file-name data-user-content></span>
+                ${icon.file}<span class="gedcom-file-name" data-gedcom-file-name data-user-content></span>
                 <span class="gedcom-file-version" data-gedcom-version hidden></span>
             </div>
             <input id="gedcomFile" type="file" accept=".ged" hidden>
@@ -24,16 +24,17 @@ function gedcomImportDialogMarkup()
         <div class="gedcom-preview" data-gedcom-preview></div>
         <section class="gedcom-attachments" data-gedcom-attachments hidden aria-label="${text('attachments.title')}">
             <p data-gedcom-attachment-help hidden></p>
+            <p class="gedcom-photo-note" data-gedcom-photo-note hidden></p>
             <div class="gedcom-media-actions">
             <div class="gedcom-file-row" data-gedcom-local hidden>
-                <button type="button" class="button secondary" data-gedcom-folder-choose>${text('attachments.selectFolder')}</button>
+                <button type="button" class="button secondary" data-gedcom-folder-choose>${icon.folder}<span>${text('attachments.selectFolder')}</span></button>
                 <span class="gedcom-file-name" data-gedcom-folder-name data-user-content hidden></span>
                 <button type="button" class="button secondary gedcom-folder-remove" data-gedcom-folder-remove hidden
                     title="${text('attachments.removeFolder')}" aria-label="${text('attachments.removeFolder')}">${icon.trash}</button>
                 <input type="file" webkitdirectory multiple data-gedcom-folder hidden>
             </div>
             <div class="gedcom-file-row" data-gedcom-online hidden>
-                <button type="button" class="button secondary" data-gedcom-download>${text('download.start')}</button>
+                <button type="button" class="button secondary" data-gedcom-download>${icon.download}<span>${text('download.start')}</span></button>
             </div>
             </div>
             <div data-gedcom-attachment-status aria-live="polite"></div>
@@ -149,25 +150,33 @@ function abortGedcomPhotoDownload(dialog)
 function syncGedcomDownloadButton(dialog)
 {
     const { download, onlineReferences } = dialog;
+    const note = dialog.root.querySelector('[data-gedcom-photo-note]');
+    note.hidden = true;
     if (!onlineReferences?.size) return;
     if (dialog.downloading)
     {
         download.hidden = false;
-        download.textContent = gedcomText(dialog.stopping ? 'download.stopping' : 'download.stop');
+        download.querySelector('span').textContent = gedcomText(dialog.stopping ? 'download.stopping' : 'download.stop');
         download.disabled = dialog.stopping;
         return;
     }
     const summary = gedcomPhotoDownloadSummary(onlineReferences, dialog.onlineMatches);
+    if (summary.remaining > 0 && !dialog.onlineRow.dataset.hasProgress)
+    {
+        note.textContent = gedcomText(dialog.committed ? 'outcomes.photosSkipped' : 'outcomes.photosOptional',
+            { items: gedcomCountPhrase(summary.remaining, 'onlinePhotographs') });
+        note.hidden = false;
+    }
     if (summary.remaining > 0)
     {
         download.hidden = false;
-        download.textContent = gedcomText(summary.processed > 0 ? 'download.resume' : 'download.start');
+        download.querySelector('span').textContent = gedcomText(summary.processed > 0 ? 'download.resume' : 'download.start');
         download.disabled = false;
     }
     else if (summary.failed > 0)
     {
         download.hidden = false;
-        download.textContent = gedcomText('download.retryFailed');
+        download.querySelector('span').textContent = gedcomText('download.retryFailed');
         download.disabled = false;
     }
     else
@@ -266,7 +275,7 @@ function clearGedcomAttachmentFolder(dialog)
     const { folderInput, folderChoose, folderRemove, folderName, attachmentHelp, attachmentStatus } = dialog;
     folderInput.value = '';
     dialog.matches = new Map();
-    folderChoose.textContent = gedcomText('attachments.selectFolder');
+    folderChoose.querySelector('span').textContent = gedcomText('attachments.selectFolder');
     folderRemove.hidden = folderName.hidden = true;
     folderName.textContent = folderName.title = '';
     attachmentHelp.hidden = !dialog.references?.size;
@@ -285,7 +294,7 @@ async function readGedcomImportFile(dialog, file)
     delete onlineRow.dataset.hasProgress;
     dialog.downloadProgress.reset();
     download.hidden = false;
-    download.textContent = gedcomText('download.start');
+    download.querySelector('span').textContent = gedcomText('download.start');
     download.disabled = false;
     dialog.folderChoose.disabled = dialog.folderRemove.disabled = false;
     clearGedcomAttachmentFolder(dialog);
@@ -350,7 +359,7 @@ async function stageGedcomAttachmentFolder(dialog)
     const request = ++dialog.revision;
     abortGedcomPhotoDownload(dialog);
     dialog.error.hidden = true;
-    folderChoose.textContent = gedcomText('attachments.changeFolder');
+    folderChoose.querySelector('span').textContent = gedcomText('attachments.changeFolder');
     const roots = new Set(files.map(file => file.webkitRelativePath?.split('/')[0] || ''));
     const root = roots.size === 1 ? roots.values().next().value : '';
     folderName.textContent = folderName.title = root.trim() || gedcomText('attachments.selectedFolder');
@@ -592,8 +601,9 @@ function showGedcomImportResult(report, resume = null)
         + '<div class="modal-header"><h2 id="gedcomResultTitle">' + escapeHtml(i18nT('projects:activity.gedcom.title')) + '</h2></div>'
         + '<div class="modal-body gedcom-result-body"><div data-gedcom-result-counts>' + gedcomResultCountsMarkup(report) + '</div>'
         + (report.projectName ? '<strong class="gedcom-project-name" data-user-content>' + escapeHtml(report.projectName) + '</strong>' : '')
-        + (download ? '<div class="gedcom-file-row" data-gedcom-online><button type="button" class="button secondary" data-gedcom-download>'
-            + escapeHtml(gedcomText('download.start')) + '</button></div>'
+        + (download ? '<div class="gedcom-result-media"><p class="gedcom-photo-note" data-gedcom-photo-note hidden></p>'
+            + '<div class="gedcom-file-row" data-gedcom-online><button type="button" class="button secondary" data-gedcom-download>'
+            + icon.download + '<span>' + escapeHtml(gedcomText('download.start')) + '</span></button></div></div>'
             + '<p class="gedcom-error-panel" data-gedcom-error role="alert" tabindex="-1" hidden></p>' : '')
         + '<div data-gedcom-result-warnings>' + gedcomResultWarningsMarkup(report, Boolean(download)) + '</div>'
         + matchingPanel

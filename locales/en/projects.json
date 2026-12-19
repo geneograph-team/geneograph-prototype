@@ -143,6 +143,10 @@
       }
     },
     "outcomes": {
+      "photosOptional": "{{items}} available to download. This is optional.",
+      "photosSkipped": "{{items}} skipped. You can still download them.",
+      "categories_one": "{{count}} category",
+      "categories_other": "{{count}} categories",
       "warningGroup": "Import warnings",
       "about": "About {{title}}",
       "line": "GEDCOM line {{line}}",
@@ -200,15 +204,15 @@
         "action": "Review the imported Sources and link them where needed."
       },
       "datesAsText": {
-        "title": "Dates preserved as text ({{count}})",
+        "title": "Dates preserved as text",
         "reason": "These dates could not be parsed into structured calendar fields, so the original text was kept."
       },
       "textFormat": {
-        "title": "Text formatting simplified ({{count}})",
+        "title": "Text formatting simplified",
         "reason": "Unsupported markup was converted to readable text while keeping the content."
       },
       "unsafeText": {
-        "title": "Unsafe content removed ({{count}})",
+        "title": "Unsafe content removed",
         "reason": "Active or unsafe markup was removed for security while keeping surrounding readable text."
       },
       "parentage": {
@@ -223,7 +227,7 @@
       },
       "lookupReason": "Affected places remain without coordinates.",
       "lines": "Lines {{lines}}",
-      "technicalDetails": "Technical details",
+      "technicalDetails": "View examples",
       "firstTagTypes": "Showing the first 25 tag types."
     },
     "defaults": {

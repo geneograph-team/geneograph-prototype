@@ -169,7 +169,8 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         pushOutcome({
             id: 'date-text',
             severity: 'info',
-            title: gedcomText('outcomes.datesAsText.title', { count }),
+            title: gedcomText('outcomes.datesAsText.title'),
+            count,
             reason: gedcomText('outcomes.datesAsText.reason'),
             tags: datesAsText
         });
@@ -181,7 +182,8 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         pushOutcome({
             id: 'text-format',
             severity: 'info',
-            title: gedcomText('outcomes.textFormat.title', { count: totalCount(formattedText) }),
+            title: gedcomText('outcomes.textFormat.title'),
+            count: totalCount(formattedText),
             reason: gedcomText('outcomes.textFormat.reason'),
             tags: formattedText
         });
@@ -193,7 +195,8 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         pushOutcome({
             id: 'text-unsafe',
             severity: 'warning',
-            title: gedcomText('outcomes.unsafeText.title', { count: totalCount(unsafeText) }),
+            title: gedcomText('outcomes.unsafeText.title'),
+            count: totalCount(unsafeText),
             reason: gedcomText('outcomes.unsafeText.reason'),
             tags: unsafeText
         });
@@ -295,32 +298,31 @@ function gedcomWarningExamples(item)
         + ' <small>' + escapeHtml(gedcomText('outcomes.line', { line })) + '</small></li>').join('');
 }
 
-function gedcomWarningItem(title, help, details)
+function gedcomWarningItem(title, help, details, id, count)
 {
+    const hint = 'gedcom-help-' + id;
     return '<div class="gedcom-outcome-item"><div class="gedcom-outcome-head"><strong>' + escapeHtml(title)
-        + '</strong><details class="gedcom-help"><summary aria-label="' + escapeHtml(gedcomText('outcomes.about', { title }))
-        + '">ⓘ</summary></details><p class="gedcom-help-copy">' + escapeHtml(help) + '</p></div>' + details + '</div>';
+        + '</strong><button type="button" class="gedcom-help" aria-label="' + escapeHtml(gedcomText('outcomes.about', { title }))
+        + '" aria-describedby="' + hint + '">' + icon.info + '</button>'
+        + '<span role="tooltip" class="gedcom-help-copy" id="' + hint + '">' + escapeHtml(help) + '</span>'
+        + (count ? '<span class="gedcom-count">' + count.toLocaleString(i18nLanguage()) + '</span>' : '')
+        + '</div>' + details + '</div>';
 }
 
 function gedcomImportWarnings(report, { phase = 'final', hasOnlineProgress = false, canDownload = false } = {})
 {
     const outcomes = buildGedcomImportOutcomes(report, { phase, hasOnlineProgress, canDownload });
-    let photos = '';
     const warnings = [];
     for (const outcome of outcomes)
     {
+        if (outcome.id === 'online-available' || (outcome.id === 'online-not-downloaded' && canDownload)) continue;
         const items = (outcome.tags || []).slice(0, 25).map(gedcomWarningExamples).join('');
         const details = items ? '<details class="gedcom-outcome-details"><summary>'
             + escapeHtml(gedcomText('outcomes.technicalDetails')) + '</summary><ul>' + items + '</ul>'
             + (outcome.tags.length > 25 ? '<p>' + escapeHtml(gedcomText('outcomes.firstTagTypes')) + '</p>' : '') + '</details>' : '';
-        if (outcome.id === 'online-available' || (outcome.id === 'online-not-downloaded' && canDownload))
-        {
-            photos = '<div class="gedcom-photo-note">' + escapeHtml(outcome.title) + details + '</div>';
-            continue;
-        }
         const help = ['date-text', 'text-format', 'text-unsafe', 'lookup-quota', 'lookup-unavailable'].includes(outcome.id)
             ? gedcomText('outcomes.help.' + outcome.id) : outcome.reason;
-        warnings.push(gedcomWarningItem(outcome.title, [help, outcome.action].filter(Boolean).join(' '), details));
+        warnings.push(gedcomWarningItem(outcome.title, [help, outcome.action].filter(Boolean).join(' '), details, outcome.id, outcome.count));
     }
     const incomplete = (report.attachments || []).filter(item =>
         !['imported', 'consolidatedPortrait', 'fallbackPortrait'].includes(item.status));
@@ -331,11 +333,12 @@ function gedcomImportWarnings(report, { phase = 'final', hasOnlineProgress = fal
             + escapeHtml(gedcomAttachmentStatusText(item.status)) + '</li>').join('');
         warnings.push(gedcomWarningItem(gedcomText('attachments.needAttention', { count: incomplete.length }),
             gedcomText('outcomes.help.files'), '<details class="gedcom-outcome-details"><summary>'
-            + escapeHtml(gedcomText('outcomes.technicalDetails')) + '</summary><ul>' + items + '</ul></details>'));
+            + escapeHtml(gedcomText('outcomes.technicalDetails')) + '</summary><ul>' + items + '</ul></details>', 'attachments'));
     }
-    if (!warnings.length) return photos;
-    return photos + '<details class="gedcom-warning-group"><summary>' + escapeHtml(gedcomText('outcomes.warningGroup'))
-        + ' (' + warnings.length + ')</summary><div class="gedcom-outcome-list">' + warnings.join('') + '</div></details>';
+    if (!warnings.length) return '';
+    return '<details class="gedcom-warning-group"><summary>' + icon.warning + escapeHtml(gedcomText('outcomes.warningGroup'))
+        + '<span class="gedcom-count">' + escapeHtml(gedcomText('outcomes.categories', { count: warnings.length }))
+        + '</span>' + icon.chevron + '</summary><div class="gedcom-outcome-list">' + warnings.join('') + '</div></details>';
 }
 
 function gedcomAttachmentSummary(report, committed = false, { hideSummaryLine = false } = {})

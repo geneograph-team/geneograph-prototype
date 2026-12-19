@@ -1442,8 +1442,7 @@ button.app-chip:disabled,
     display: grid;
     gap: var(--space-3);
     padding-top: 0;
-    padding-bottom: var(--space-3);
-    border-bottom: 1px solid var(--border-default);
+    padding-bottom: 0;
 }
 
 .gedcom-media-actions {
@@ -1478,16 +1477,49 @@ button.app-chip:disabled,
     overflow-wrap: anywhere;
 }
 
-.gedcom-photo-note {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
+.gedcom-result-media {
+    display: grid;
     gap: var(--space-2);
 }
 
-.gedcom-photo-note details[open] {
-    flex-basis: 100%;
-    min-width: 0;
+.gedcom-file-identity > svg,
+.gedcom-media-actions .button > svg,
+.gedcom-result-media .button > svg,
+.gedcom-warning-group svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+}
+
+.gedcom-file-identity > svg {
+    color: var(--brand-green-300);
+    width: 22px;
+    height: 22px;
+}
+
+.gedcom-file-identity .gedcom-file-name {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.gedcom-file-selector:has(.gedcom-file-identity:not([hidden])) [data-gedcom-choose] {
+    order: 1;
+    color: var(--brand-green-300);
+    font-weight: 600;
+    background: transparent;
+    border-color: transparent;
+    padding-inline: var(--space-1);
+}
+
+.gedcom-file-selector:has(.gedcom-file-identity:not([hidden])) [data-gedcom-choose] > svg {
+    display: none;
+}
+
+.gedcom-media-actions .button,
+.gedcom-result-media .button {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    gap: var(--space-2);
 }
 
 .gedcom-photo-note,
@@ -1517,14 +1549,34 @@ button.app-chip:disabled,
 }
 
 .gedcom-warning-group > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    list-style: none;
     padding: var(--space-3);
     font-weight: 600;
     background: color-mix(in srgb, var(--gg-status-warning-accent) 6%, transparent);
     border-radius: inherit;
 }
 
-.gedcom-warning-group > summary::marker {
+.gedcom-warning-group > summary > svg:first-child,
+.gedcom-count {
     color: var(--gg-status-warning-accent);
+}
+
+.gedcom-warning-group > summary .gedcom-count {
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.gedcom-warning-group > summary > svg:last-child {
+    margin-inline-start: auto;
+    color: var(--text-secondary);
+    transform: rotate(90deg);
+}
+
+.gedcom-warning-group[open] > summary > svg:last-child {
+    transform: rotate(-90deg);
 }
 
 .gedcom-outcome-item {
@@ -1539,41 +1591,58 @@ button.app-chip:disabled,
     font-weight: 600;
 }
 
-.gedcom-help {
-    display: inline;
+.gedcom-outcome-head {
+    display: flex;
+    align-items: center;
+    position: relative;
+    gap: var(--space-1);
 }
 
-.gedcom-help summary {
+.gedcom-outcome-head .gedcom-count {
+    margin-inline-start: auto;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.gedcom-help {
     display: inline-grid;
     place-items: center;
+    flex: none;
     width: 28px;
     height: 28px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: help;
     color: var(--text-secondary);
-    font-size: 1rem;
-    list-style: none;
 }
 
-.gedcom-help summary:hover,
-.gedcom-help[open] summary {
-    color: var(--gg-primary);
+.gedcom-help:is(:hover, :focus) {
+    color: var(--brand-green-300);
 }
 
 .gedcom-help-copy {
     display: none;
-    color: var(--text-secondary);
+    position: absolute;
+    z-index: 3;
+    bottom: 100%;
+    inset-inline-start: 0;
+    box-sizing: border-box;
+    width: min(100%, 340px);
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface-card);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-soft);
+    color: var(--text-primary);
     font-size: 0.8125rem;
-    padding-block: var(--space-1);
+    line-height: 1.45;
 }
 
-.gedcom-help[open] + .gedcom-help-copy,
-.gedcom-help:has(summary:focus-visible) + .gedcom-help-copy {
+.gedcom-help:is(:hover, :focus) + .gedcom-help-copy,
+.gedcom-help-copy:hover {
     display: block;
-}
-
-@media (hover: hover) {
-    .gedcom-help:has(summary:hover) + .gedcom-help-copy {
-        display: block;
-    }
 }
 
 .gedcom-outcome-details {
@@ -1584,7 +1653,10 @@ button.app-chip:disabled,
 
 .gedcom-outcome-details summary {
     cursor: pointer;
-    color: var(--text-secondary);
+    width: fit-content;
+    list-style: none;
+    font-weight: 600;
+    color: var(--brand-green-300);
     border-radius: 4px;
     padding: 2px 4px;
     margin-inline-start: -4px;
@@ -1774,7 +1846,8 @@ button.app-chip:disabled,
 }
 
 .gedcom-counts dd {
-    font-weight: 700;
+    font-size: 1.0625rem;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
 
