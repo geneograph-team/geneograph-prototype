@@ -133,6 +133,69 @@ function archivePdfWorkerUrl() {
 
 // A render cancelled because a newer one replaced it is benign; any other render failure is
 // reported once through onRenderError and stops the viewer (#753).
+// Drag-to-pan for the full PDF viewer (#1062). The box that scrolls differs by entry point:
+// the document body in the Archive viewer, the dialog body in the record viewer (#754), so a
+// drag moves the nearest ancestor that can scroll. Only a primary mouse drag pans: touch and
+// pen keep native scrolling, and the canvas is moved, never rendered again.
+function archiveDocumentScrollParent(element) {
+    for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (/auto|scroll/.test(`${style.overflowX} ${style.overflowY}`)
+            && (node.scrollWidth > node.clientWidth || node.scrollHeight > node.clientHeight)) return node;
+    }
+    return null;
+}
+
+function archiveDocumentBindPdfPan(stage) {
+    let drag = null;
+    const update = () => stage.classList.toggle('is-pannable', Boolean(archiveDocumentScrollParent(stage)));
+    const end = () => {
+        if (!drag) return;
+        const { pointerId } = drag;
+        drag = null;
+        stage.classList.remove('is-panning');
+        if (stage.hasPointerCapture?.(pointerId)) stage.releasePointerCapture(pointerId);
+    };
+    const onPointerDown = event => {
+        if (drag || event.pointerType !== 'mouse' || event.button !== 0
+            || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const scroller = archiveDocumentScrollParent(stage);
+        if (!scroller) return;
+        drag = { pointerId: event.pointerId, scroller, x: event.clientX, y: event.clientY,
+            left: scroller.scrollLeft, top: scroller.scrollTop };
+        stage.setPointerCapture?.(event.pointerId);
+        stage.classList.add('is-panning');
+    };
+    const onPointerMove = event => {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        // A release the page never saw (outside the window, a lost capture) ends the drag.
+        if (!(event.buttons & 1)) return end();
+        event.preventDefault();
+        drag.scroller.scrollLeft = drag.left - (event.clientX - drag.x);
+        drag.scroller.scrollTop = drag.top - (event.clientY - drag.y);
+    };
+    const onPointerEnd = event => {
+        if (drag && event.pointerId === drag.pointerId) end();
+    };
+    stage.addEventListener('pointerdown', onPointerDown);
+    stage.addEventListener('pointermove', onPointerMove);
+    stage.addEventListener('pointerup', onPointerEnd);
+    stage.addEventListener('pointercancel', onPointerEnd);
+    stage.addEventListener('lostpointercapture', onPointerEnd);
+    stage.addEventListener('pointerenter', update);
+    const dispose = () => {
+        end();
+        stage.removeEventListener('pointerdown', onPointerDown);
+        stage.removeEventListener('pointermove', onPointerMove);
+        stage.removeEventListener('pointerup', onPointerEnd);
+        stage.removeEventListener('pointercancel', onPointerEnd);
+        stage.removeEventListener('lostpointercapture', onPointerEnd);
+        stage.removeEventListener('pointerenter', update);
+        stage.classList.remove('is-pannable');
+    };
+    return { update, dispose };
+}
+
 async function archiveDocumentRenderPdf(blob, host, modal, { preview = false, onRenderError = archiveDocumentShowRenderError } = {}) {
     const pdfjs = await import(archivePdfModuleUrl());
     pdfjs.GlobalWorkerOptions.workerSrc = archivePdfWorkerUrl();
@@ -162,6 +225,7 @@ async function archiveDocumentRenderPdf(blob, host, modal, { preview = false, on
     }
     stage.append(canvas);
     host.append(stage);
+    const pan = preview ? null : archiveDocumentBindPdfPan(stage);
     let pageNumber = 1;
     let zoom = 1;
     let renderSerial = 0;
@@ -205,11 +269,13 @@ async function archiveDocumentRenderPdf(blob, host, modal, { preview = false, on
         toolbar.querySelector('[data-pdf-zoom]').textContent = `${Math.round(zoom * 100)}%`;
         toolbar.querySelector('[data-pdf-prev]').disabled = pageNumber === 1;
         toolbar.querySelector('[data-pdf-next]').disabled = pageNumber === pdf.numPages;
+        pan?.update();
     };
     const dispose = () => {
         observer.disconnect();
         cleanup.disconnect();
         document.removeEventListener('keydown', onKeyDown);
+        pan?.dispose();
         renderTask?.cancel();
         pdf.loadingTask.destroy();
     };
@@ -253,6 +319,7 @@ async function archiveDocumentRenderPdf(blob, host, modal, { preview = false, on
     // growing around its canvas) does not start a new render.
     const observer = new ResizeObserver(() => {
         if (!modal.isConnected) { observer.disconnect(); return; }
+        pan?.update();
         if (host.clientWidth !== renderedWidth) rerender();
     });
     const cleanup = new MutationObserver(() => {

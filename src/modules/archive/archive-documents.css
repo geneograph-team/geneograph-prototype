@@ -196,6 +196,10 @@
 
 .archive-document-pdf-stage:focus-visible { outline: 2px solid var(--brand-green-400); outline-offset: -2px; }
 
+/* A page larger than its scroll area moves by dragging (#1062). */
+.archive-document-pdf-stage.is-pannable { cursor: grab; user-select: none; }
+.archive-document-pdf-stage.is-panning { cursor: grabbing; }
+
 .archive-document-pdf-canvas { display: block; max-width: none; background: white; }
 
 .archive-document-drop {

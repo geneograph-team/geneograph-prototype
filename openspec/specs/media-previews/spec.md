@@ -231,6 +231,11 @@ Photos, Archive files, notes and sources SHALL preview through one shared read-o
 - **AND** photo and file details use one labelled list (Description, Date, Albums) with no file type label
 - **AND** a note or document scrolls in the dialog body only, and the wheel scrolls it over the document content
 
+#### Scenario: Pan a PDF by dragging
+- **WHEN** a PDF page in the Archive viewer, the full record viewer or the file picker is larger than the area that scrolls it, and the user drags the page with the primary mouse button
+- **THEN** the area that scrolls the page moves with the pointer on both axes within its bounds, without drawing the page again, showing a grab cursor before and a grabbing cursor during the drag
+- **AND** releasing the button, inside or outside the page, cancelling the pointer or closing the viewer ends the drag; touch, pen, other buttons and modified clicks keep their usual behavior, and inline previews do not pan
+
 #### Scenario: Preview in Profile
 - **WHEN** a user selects a connected record in the People Profile explorer
 - **THEN** the inline preview shows the record with Open full view and the same actions as the viewer, and a note or document fills the height beside the record list, fading out only when it is cut off, instead of scrolling inside the preview
