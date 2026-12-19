@@ -131,17 +131,14 @@
 .geneo-family-review .common-select-chevron svg { width: 14px; height: 14px; transform: none; }
 
 /* Not linked: the best match first, then search and create. */
-.gr-find { margin-top: 18px; padding: 16px; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-card); }
-.gr-find > h4 { margin: 0; font-size: 15px; font-weight: 650; }
-.gr-find > p { margin: 4px 0 0; color: var(--text-secondary); font-size: 13px; }
-.gr-match { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 12px; border: 1px solid var(--brand-green-500); border-radius: var(--radius-sm); background: var(--surface-selected); }
-.gr-match > span { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.gr-find { display: grid; gap: 12px; margin-top: 18px; }
+.gr-find > .gr-hint { margin: 0; }
+.gr-match { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--brand-green-500); border-radius: var(--radius-sm); background: var(--surface-selected); }
+.gr-match > span { flex: 1 1 160px; min-width: 0; display: grid; gap: 1px; }
 .gr-match > span small:first-child { color: var(--brand-green-500); font-size: 12px; font-weight: 600; }
 .gr-match > span strong { font-size: 14px; font-weight: 600; }
 .gr-match > span small { color: var(--text-secondary); font-size: 12px; }
-.gr-find-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.gr-find-actions .button { display: inline-flex; align-items: center; gap: 6px; }
-.gr-find-actions svg { width: 14px; height: 14px; }
+.gr-find-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Several selected: what will change. */
 /* Several selected: each object keeps its cards, under a compact header. */

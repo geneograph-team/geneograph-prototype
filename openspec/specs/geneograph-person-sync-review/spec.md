@@ -78,7 +78,14 @@ One Sync dialog SHALL review the people, place cards and note stickies of a canv
 #### Scenario: Review an unlinked person
 
 - **WHEN** a user opens a person who is not linked
-- **THEN** the best eligible match is shown first with Link, followed by Search the Family Tree and Create in Family Tree
+- **THEN** Add to Family Tree and Link sit beside the person's name, in that order, and Link opens the Family Tree person picker
+- **AND** the best eligible match is shown under the name with Link to that person, and a person without a first name or surname gets no Add to Family Tree and is told to add one
+
+#### Scenario: Link an unlinked relative
+
+- **WHEN** a relative found only on the canvas has no Family Tree match and would be added as a new person
+- **THEN** Link sits beside Add to Family Tree in the relative's row and opens the Family Tree person picker, with no separate line saying the relative will be added as a new person
+- **AND** a relative with a suggested match or several equal matches keeps its line under the row
 
 ### Requirement: Explicit field transfers
 

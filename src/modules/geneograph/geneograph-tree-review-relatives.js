@@ -61,18 +61,34 @@ function geneoReviewAutomaticMatch(draft, personId)
     return tied > 1 ? { tied } : matches[0];
 }
 
-// Who a canvas relative will be in the Family Tree, under its row: the match
-// with Change and New person, a new person, or a prompt when several match.
-// A relative already linked on its own needs no line.
-function geneoReviewRelativeMatchLine(draft, relation, personId, automaticMatch)
+// Who a canvas relative will be in the Family Tree, or '' for a relative
+// already linked on its own, who needs no choice here.
+function geneoReviewRelativeIdentityTarget(draft, relation, personId, automaticMatch)
 {
     const explicit = draft.relativeTargets.has(`${relation.id}|${personId}`);
     const own = draft.choices.get(personId);
     if (!explicit && own && !['skip', 'unlink'].includes(own)) return '';
-    const target = geneoReviewRelativeTarget(draft, relation, personId, automaticMatch);
+    return geneoReviewRelativeTarget(draft, relation, personId, automaticMatch) || 'choose';
+}
+
+// Link, beside Add to Family Tree: picks an existing Family Tree person for a
+// relative who would otherwise be added as a new person.
+function geneoReviewRelativeLinkButton(relation, personId)
+{
+    return `<button type="button" class="button secondary gr-add" data-gr-relative-search data-relation="${escapeHtml(relation.id)}" data-person="${escapeHtml(personId)}">${icon.link}${escapeHtml(geneoText('sync.link'))}</button>`;
+}
+
+// Who a canvas relative will be in the Family Tree, under its row: the match
+// with Change and New person, or a prompt when several match. A relative that
+// will be added as a new person needs no line: Link sits beside Add in the row,
+// or here beside the name when the row stands for two parents.
+function geneoReviewRelativeMatchLine(draft, relation, personId, automaticMatch, single)
+{
+    const target = geneoReviewRelativeIdentityTarget(draft, relation, personId, automaticMatch);
+    if (!target || target === 'create' && single) return '';
     const attrs = `data-relation="${escapeHtml(relation.id)}" data-person="${escapeHtml(personId)}"`;
     const button = (attribute, key) => `<button type="button" class="gr-text" ${attribute} ${attrs}>${escapeHtml(geneoText(key))}</button>`;
-    const tree = !['', 'skip', 'create', 'unlink'].includes(target) ? getPerson(target) : null;
+    const tree = !['choose', 'skip', 'create', 'unlink'].includes(target) ? getPerson(target) : null;
     if (tree)
     {
         const duplicate = geneoReviewDuplicate(draft, personId, tree.id);
@@ -80,7 +96,11 @@ function geneoReviewRelativeMatchLine(draft, relation, personId, automaticMatch)
             ${button('data-gr-relative-search', 'sync.changeMatch')}${button('data-gr-relative-create', 'sync.newPerson')}
             ${duplicate ? `<button type="button" class="gr-text" data-gr-locate="${escapeHtml(duplicate.id)}">${escapeHtml(geneoReviewText('locateExisting'))}</button>` : ''}</p>`;
     }
-    if (target === 'create') return `<p class="gr-relation-match">${escapeHtml(geneoText('sync.asNewPerson'))} ${button('data-gr-relative-search', 'sync.useExisting')}</p>`;
+    if (target === 'create')
+    {
+        const name = geneoPersonDisplayName(geneoReviewPersonById(draft, personId));
+        return `<p class="gr-relation-match"><strong>${escapeHtml(name)}</strong>${geneoReviewRelativeLinkButton(relation, personId)}</p>`;
+    }
     const tied = automaticMatch(personId)?.tied;
     return `<p class="gr-relation-match">${escapeHtml(tied ? geneoText('sync.severalMatch', { count: tied }) : geneoText('sync.chooseMatch'))}
         ${button('data-gr-relative-search', 'sync.choose')}${button('data-gr-relative-create', 'sync.newPerson')}</p>`;
@@ -165,12 +185,16 @@ function geneoReviewRelations(draft, person, plan, shown = null)
         // Update canvas keeps a line drawn only on the canvas as a canvas-only line.
         const canvasOnly = !onTree && choice === 'tree';
         const chosenKey = canvasOnly ? 'sync.willStayCanvasOnly' : onTree ? 'sync.willAddToCanvas' : 'sync.willAddToTree';
+        // One relative who will be added as a new person gets Link beside Add.
+        const single = subjects.length === 1;
+        const link = !onTree && !choice && single && geneoReviewRelativeIdentityTarget(draft, relation, subjects[0], automaticMatch) === 'create'
+            ? geneoReviewRelativeLinkButton(relation, subjects[0]) : '';
         const action = choice
             ? `<span class="gr-added">${icon.check}${escapeHtml(geneoText(chosenKey))}</span><button type="button" class="gr-text" data-gr-relation="${escapeHtml(relation.id)}" data-source="none">${escapeHtml(geneoReviewText('undo'))}</button>`
-            : needsSetup && !setupOpen ? add(`data-gr-relation-setup="${escapeHtml(relation.id)}"`, onTree || ready)
-                : add(`data-gr-relation="${escapeHtml(relation.id)}" data-source="${onTree ? 'tree' : 'board'}"`, canAdd);
+            : (needsSetup && !setupOpen ? add(`data-gr-relation-setup="${escapeHtml(relation.id)}"`, onTree || ready)
+                : add(`data-gr-relation="${escapeHtml(relation.id)}" data-source="${onTree ? 'tree' : 'board'}"`, canAdd)) + link;
         const sub = [geneoReviewText(role), dates, geneoText(onTree ? 'sync.onlyInTree' : 'sync.onlyOnCanvas')].filter(Boolean).join(' · ');
-        const matchLines = onTree || choice ? '' : subjects.map(id => geneoReviewRelativeMatchLine(draft, relation, id, automaticMatch)).join('');
+        const matchLines = onTree || choice ? '' : subjects.map(id => geneoReviewRelativeMatchLine(draft, relation, id, automaticMatch, single)).join('');
         const familyLabel = family => escapeHtml(geneoReviewFamilyParents(family).map(id => connectPersonName(getPerson(id))).join(` ${geneoReviewText('and')} `));
         const siblingFamilies = relation.type === 'sibling' && !onTree ? familyIndex
             ? [...new Set(relation.ids.flatMap(personId => familyIndex.parentFamilies(draft.choices.get(personId))))]

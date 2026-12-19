@@ -397,21 +397,28 @@ function geneoReviewPersonMenu(draft, person)
             ${person.treePersonId ? item('data-gr-unlink', geneoReviewText('unlink'), icon.unlink) : ''}</div>` : ''}</div>`;
 }
 
-// A person who is not linked: the best match first, then search and create.
+// The actions of a person who is not linked, beside the name: Add to Family
+// Tree, then Link. The Family Tree needs a first name or surname, so Add is
+// left out for an unnamed person, who is told how to get one instead.
+function geneoReviewFindActions(person, canCreate)
+{
+    const named = Boolean(person.names.first || person.names.last);
+    return `<div class="gr-find-actions">${canCreate && named ? `<button type="button" class="button secondary gr-add" data-gr-identity-new>${icon.plus}${escapeHtml(geneoText('sync.addToTree'))}</button>` : ''}
+        <button type="button" class="button secondary gr-add" data-gr-link>${icon.link}${escapeHtml(geneoText('sync.link'))}</button></div>`;
+}
+
+// Under the name of a person who is not linked: the best Family Tree match,
+// and how to make an unnamed person addable.
 function geneoReviewFindCard(draft, person, canCreate)
 {
-    const name = geneoPersonDisplayName(person);
-    // The Family Tree needs a first name or surname, so an unnamed person is
-    // told how to get one instead of being offered a creation that will fail.
     const named = Boolean(person.names.first || person.names.last);
     const match = geneoTreeImportMatches(person, draft.projectId, draft, { eligibleOnly: true })[0];
+    const matchName = match ? personDisplayName(match.person) : '';
     const matchHtml = match ? `<div class="gr-match">${geneoReviewAvatar(match.person)}<span><small>${escapeHtml(geneoReviewText(match.strong ? 'strongMatch' : 'possibleMatch'))}</small>
-        <strong>${escapeHtml(personDisplayName(match.person))}</strong><small>${escapeHtml(connectPersonLifeLine(match.person) || '')}</small></span>
-        <button type="button" class="button primary" data-gr-link-match="${escapeHtml(match.person.id)}">${escapeHtml(geneoText('sync.link'))}</button></div>` : '';
-    return `<section class="gr-find"><h4>${escapeHtml(geneoText('sync.findTitle', { name }))}</h4><p>${escapeHtml(geneoText('sync.findHint'))}</p>${matchHtml}
-        <div class="gr-find-actions"><button type="button" class="button secondary" data-gr-link>${icon.search}${escapeHtml(geneoText('sync.searchTree'))}</button>
-        ${canCreate && named ? `<button type="button" class="button secondary" data-gr-identity-new>${icon.plus}${escapeHtml(geneoText('sync.createInTree'))}</button>` : ''}</div>
-        ${canCreate && !named ? `<p class="gr-hint">${escapeHtml(geneoText('sync.createNeedsName'))}</p>` : ''}</section>`;
+        <strong>${escapeHtml(matchName)}</strong><small>${escapeHtml(connectPersonLifeLine(match.person) || '')}</small></span>
+        <button type="button" class="button primary" data-gr-link-match="${escapeHtml(match.person.id)}">${escapeHtml(geneoReviewText('linkToName', { name: matchName }))}</button></div>` : '';
+    const hint = canCreate && !named ? `<p class="gr-hint">${escapeHtml(geneoText('sync.createNeedsName'))}</p>` : '';
+    return matchHtml || hint ? `<section class="gr-find">${matchHtml}${hint}</section>` : '';
 }
 
 function geneoReviewPersonDetail(draft, plan)
@@ -430,12 +437,14 @@ function geneoReviewPersonDetail(draft, plan)
     const relationships = !move && (tree || choice === 'create') ? geneoReviewRelations(draft, person, plan) : '';
     const undo = attribute => `<button type="button" class="gr-text" ${attribute}>${escapeHtml(geneoReviewText('undo'))}</button>`;
     const statusText = (text, svg = '') => `<span class="gr-link-state">${svg}${escapeHtml(text)}</span>`;
+    const unlinked = !tree && !move && !['create', 'unlink'].includes(choice);
     const status = move ? ''
         : choice === 'unlink' ? statusText(geneoReviewText('linkWillBeRemoved')) + undo('data-gr-identity-reset')
             : choice === 'create' ? statusText(geneoReviewText('willBeCreatedInFamilyTree'), icon.plus) + undo('data-gr-identity-new')
                 : stagedLink && tree ? statusText(geneoText('sync.willLink', { name: personDisplayName(tree) }), icon.link) + undo('data-gr-identity-reset')
                     : tree ? statusText(geneoText('sync.linkedToTree'), icon.link)
-                        : statusText(person.treePersonId ? geneoReviewText('treeRecordUnavailable') : geneoText('sync.canvasOnly'));
+                        : statusText(person.treePersonId ? geneoReviewText('treeRecordUnavailable') : geneoText('sync.canvasOnly'))
+                            + geneoReviewFindActions(person, canCreate);
     let quick = '';
     const options = tree && !move ? geneoReviewPersonChoices(draft, person, plan) : null;
     if (options && options.fieldKeys.length + options.relationKeys.length + options.addKeys.length)
@@ -451,7 +460,7 @@ function geneoReviewPersonDetail(draft, plan)
             to: geneoPersonDisplayName(geneoReviewPersonById(draft, move.to))
         }))} ${undo(`data-gr-undo-board-link="${escapeHtml(move.from)}"`)}</p>` : ''}
         ${stagedLink && !move && original && original.id !== tree?.id ? `<p class="gr-notice">${escapeHtml(geneoReviewText('replaceTheLinkToFromWith', { from: personDisplayName(original), to: personDisplayName(tree) }))}</p>` : ''}
-        ${!tree && !move && !['create', 'unlink'].includes(choice) ? geneoReviewFindCard(draft, person, canCreate) : ''}
+        ${unlinked ? geneoReviewFindCard(draft, person, canCreate) : ''}
         ${facts}${relationships}
         ${tree && !move && !facts && !relationships ? `<p class="gr-review-empty">${escapeHtml(geneoReviewText('noDifferencesForThisPerson'))}</p>` : ''}</div>`;
 }
