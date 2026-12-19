@@ -323,7 +323,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
               ${action === 'select' && !linked ? `<span class="media-viewer-pill">${escapeHtml(mediaViewerText('notLinked'))}</span>` : ''}
               ${action === 'target' ? '<span class="media-viewer-radio" aria-hidden="true"></span>' : ''}
             </button>
-            ${action === 'select' ? `<button type="button" class="button ghost icon-button media-viewer-person-menu" data-mv-menu="${escapeHtml(id)}" aria-haspopup="menu" aria-label="${escapeHtml(mediaViewerText('moreActions', { name }))}" title="${escapeHtml(mediaViewerText('moreActions', { name }))}">${icon.more}</button>` : ''}
+            ${action === 'select' ? `<button type="button" class="more-button media-viewer-person-menu" data-mv-menu="${escapeHtml(id)}" aria-haspopup="menu" aria-label="${escapeHtml(mediaViewerText('moreActions', { name }))}" title="${escapeHtml(mediaViewerText('moreActions', { name }))}">${icon.more}</button>` : ''}
           </div>`;
     };
 
