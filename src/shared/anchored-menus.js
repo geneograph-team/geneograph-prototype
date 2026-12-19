@@ -368,7 +368,8 @@ function bindActionMenuKeyboard(menu, anchor)
             anchor?.focus?.({ preventScroll: true });
         }
     });
-    if (geneoTourRuntime.active) return;
+    // A menu the tour opens to point at keeps focus on the tour card; the card's own menu takes it.
+    if (geneoTourRuntime.active && !geneoTourRuntime.root?.contains(menu)) return;
     const focusItem = () => (menu.querySelector('[aria-checked="true"]') || items()[0])?.focus({ preventScroll: true });
     // The mobile sheet focuses its Close button first.
     if (menu.classList.contains('mobile-choice-sheet')) requestAnimationFrame(focusItem);

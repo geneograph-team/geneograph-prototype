@@ -89,6 +89,24 @@ assert.match(read('src/modules/geneograph/geneograph-library.js'),
 const help = read('src/core/app-shell.js').split("querySelector('[data-help-tour]')")[1].split('});')[0];
 assert.match(help, /startGeneoProductTour\(\);/, 'Help opens the detailed tour at its intro card');
 
+// Both cards share the collapsed module section and the language menu.
+const markup = vm.createContext({
+    icon: {}, escapeHtml: String, appShellModuleLabel: module => module, geneoTourModules: modules, geneoTourModuleIconNames: {},
+    i18nT: key => key, globalLanguageChoices: () => [{ code: 'en', selected: false, label: 'English' }, { code: 'ru', selected: true, label: 'Русский' }]
+});
+vm.runInContext(tour.slice(tour.indexOf('function geneoTourLanguageMarkup('), tour.indexOf('// host is the card'))
+    + tour.slice(tour.indexOf('function geneoTourModulesSectionMarkup('), tour.indexOf('function geneoTourModulesExpanded(')), markup);
+const collapsed = markup.geneoTourModulesSectionMarkup({ title: 'Choose a module', rowIcon: '' });
+assert.match(collapsed, /aria-expanded="false" aria-controls="geneoTourModules"/);
+assert.match(collapsed, /id="geneoTourModules"[^>]* hidden>/, 'The module buttons start hidden');
+assert.equal(collapsed.split('data-geneo-tour-module=').length - 1, modules.length);
+const expanded = markup.geneoTourModulesSectionMarkup({ title: 'Choose a module', rowIcon: '', expanded: true });
+assert.match(expanded, /aria-expanded="true"/);
+assert.doesNotMatch(expanded, / hidden>/);
+const picker = markup.geneoTourLanguageMarkup();
+assert.match(picker, /aria-haspopup="menu" aria-expanded="false" aria-label="[^"]*Русский \(RU\)"/);
+assert.match(picker, />RU/, 'The picker shows the code of the current language');
+
 const shape = value => value && typeof value === 'object'
     ? Object.fromEntries(Object.keys(value).sort().map(key => [key, shape(value[key])])) : typeof value;
 const english = JSON.parse(read('locales/en/tour.json'));
@@ -98,6 +116,7 @@ for (const language of ['ru', 'uk'])
     const catalog = JSON.parse(read(`locales/${language}/tour.json`));
     for (const key of ['welcome', 'overview'])
         assert.deepEqual(shape(catalog[key]), shape(english[key]), `${language} covers tour:${key}`);
+    assert.ok(catalog.chooseModule, `${language} names the module section`);
     assert.match(catalog.welcome.guides, /\{\{link\}\}/);
 }
 

@@ -112,10 +112,6 @@ body.geneo-tour-tree-relationship-actions .tree-inspector
     gap: 12px;
 }
 
-.geneo-tour.is-welcome .geneo-tour-module-grid {
-    margin-top: var(--space-4);
-}
-
 .geneo-tour.is-welcome .geneo-tour-card-head {
     display: none;
 }
@@ -128,58 +124,117 @@ body.geneo-tour-tree-relationship-actions .tree-inspector
     font-size: 18px;
 }
 
-/* Shared with the Welcome card: the language code and the module buttons. */
+/* Shared with the Welcome card: the language picker and the module section. */
 .geneo-tour-language {
-    position: relative;
+    display: flex;
+    min-width: 44px;
+    height: 36px;
     flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 8px;
+    border: 0;
     border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
 }
 
 .geneo-tour-brand .geneo-tour-language {
     margin-inline-start: auto;
 }
 
-.geneo-tour-language-code {
-    display: flex;
-    min-width: 44px;
-    height: 36px;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    padding: 0 8px;
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.geneo-tour-language-code svg {
+.geneo-tour-language svg {
     width: 12px;
     height: 12px;
     transform: rotate(90deg);
 }
 
-.geneo-tour-language select {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    background: var(--surface-input);
+.geneo-tour-language:is(:hover, [aria-expanded="true"]) {
     color: var(--text-primary);
+}
+
+/* The tour layer lets pointer events through except on its own parts. */
+.geneo-tour-language-menu {
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    pointer-events: auto;
+}
+
+.geneo-tour-modules-row {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 14px;
+    margin-top: 15px;
+    padding: 15px 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
     cursor: pointer;
 }
 
-.geneo-tour-language:hover .geneo-tour-language-code {
-    color: var(--text-primary);
+.geneo-tour-modules-row:hover {
+    background: color-mix(in srgb, var(--gg-text) 4%, transparent);
 }
 
-.geneo-tour-language:has(select:focus-visible) {
-    outline: 2px solid var(--control-focus-color);
+.geneo-tour-modules-badge {
+    display: grid;
+    flex: 0 0 40px;
+    height: 40px;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--gg-accent-creative-blue-container);
+    color: var(--gg-accent-creative-blue-accent);
+}
+
+.geneo-tour-modules-badge svg {
+    width: 20px;
+    height: 20px;
+}
+
+.geneo-tour-modules-copy {
+    display: grid;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 3px;
+    font-size: 14px;
+}
+
+.geneo-tour-modules-copy strong {
+    font-weight: 650;
+}
+
+.geneo-tour-modules-copy > span {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.geneo-tour-modules-chevron {
+    display: inline-flex;
+    color: var(--text-secondary);
+}
+
+.geneo-tour-modules-chevron svg {
+    width: 17px;
+    height: 17px;
+    transition: transform var(--ease);
+}
+
+.geneo-tour-modules-row[aria-expanded="true"] .geneo-tour-modules-chevron svg {
+    transform: rotate(90deg);
 }
 
 .geneo-tour-module-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
+    gap: var(--space-2);
 }
 
 .geneo-tour-module-grid[hidden] {
@@ -649,21 +704,13 @@ body.geneo-tour-tree-relationship-actions .tree-inspector
     0%, 10%, 100% { transform: translateX(0); }
 }
 
-.geneo-tour.is-welcome .geneo-tour-actions {
-    display: grid;
-    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-}
-
-.geneo-tour.is-welcome .geneo-tour-actions .geneo-tour-action {
-    min-width: 0;
-}
-
-.geneo-tour.is-finish .geneo-tour-actions {
+/* Equal columns, so the buttons line up with the module buttons above them. */
+.geneo-tour:is(.is-welcome, .is-finish) .geneo-tour-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.geneo-tour.is-finish .geneo-tour-actions .geneo-tour-action {
+.geneo-tour:is(.is-welcome, .is-finish) .geneo-tour-actions .geneo-tour-action {
     min-width: 0;
 }
 

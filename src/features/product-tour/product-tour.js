@@ -1361,14 +1361,22 @@ function geneoTourOnKeydown(event)
     {
         event.preventDefault();
         event.stopImmediatePropagation();
-        if (geneoTourRuntime.root?.classList.contains('is-module-map')) geneoTourCloseModuleMap();
+        if (geneoTourRuntime.root?.querySelector('#projectMenu'))
+        {
+            closeMenu();
+            geneoTourRuntime.root.querySelector('[data-geneo-tour-language]').focus({ preventScroll: true });
+        }
+        else if (geneoTourRuntime.root?.classList.contains('is-module-map')) geneoTourCloseModuleMap();
         else geneoTourClose();
         return;
     }
     if (!geneoTourRuntime.root) return;
+    // The language menu moves between its own items.
+    if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)
+        && event.target.closest?.('#projectMenu') && geneoTourRuntime.root.contains(event.target)) return;
     if (event.key === 'Tab')
     {
-        const controls = [...geneoTourRuntime.root.querySelectorAll('button:not([disabled]), select')]
+        const controls = [...geneoTourRuntime.root.querySelectorAll('button:not([disabled])')]
             .filter(control => control.getClientRects().length);
         const first = controls[0];
         const last = controls.at(-1);
@@ -1614,20 +1622,76 @@ const GENEO_TOUR_COVER_SVG = `
     </svg>
 `;
 
-// The picker shows only the language code; the transparent select over it keeps the
-// native list with full language names, its label and its keyboard control.
+// Shared with the Welcome card: the picker shows only the language code and opens a menu
+// with the full language names.
 function geneoTourLanguageMarkup({ initialFocus = false } = {})
 {
-    return `<span class="geneo-tour-language"><span class="geneo-tour-language-code" aria-hidden="true">${escapeHtml(i18nLanguage().toUpperCase())}${icon.chevron}</span><select data-geneo-tour-language${initialFocus ? ' data-modal-initial-focus' : ''} aria-label="${escapeHtml(i18nT('settings:general.regional.languageLabel'))}">${globalLanguageOptions()}</select></span>`;
+    const current = globalLanguageChoices().find(choice => choice.selected);
+    const code = current.code.toUpperCase();
+    return `<button class="geneo-tour-language" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="${escapeHtml(`${i18nT('settings:general.regional.languageLabel')}: ${current.label} (${code})`)}" data-geneo-tour-language${initialFocus ? ' data-modal-initial-focus' : ''}>${escapeHtml(code)}${icon.chevron}</button>`;
 }
 
-// One button per module, for the Welcome card and the detailed tour's intro card.
-function geneoTourModuleButtonsMarkup()
+// host is the card's layer, so the menu stays inside the dialog's focus trap.
+function bindGeneoTourLanguage(host, align, onChange)
 {
-    return geneoTourModules.map(module => `<button type="button" data-geneo-tour-module="${escapeHtml(module)}"><span aria-hidden="true">${icon[geneoTourModuleIconNames[module]]}</span><span>${escapeHtml(appShellModuleLabel(module))}</span></button>`).join('');
+    const trigger = host.querySelector('[data-geneo-tour-language]');
+    trigger?.addEventListener('click', () =>
+    {
+        if (trigger.getAttribute('aria-expanded') === 'true') { closeMenu(); return; }
+        closeMenu();
+        const menu = document.createElement('div');
+        menu.id = 'projectMenu';
+        menu.className = 'menu-popover app-sort-popover geneo-tour-language-menu';
+        menu.setAttribute('role', 'menu');
+        menu.setAttribute('aria-label', i18nT('settings:general.regional.languageLabel'));
+        menu.innerHTML = `<div class="app-sort-popover-group" role="none">${globalLanguageChoices().map(({ code, selected, label }) =>
+            renderAppSortOption({ value: code, label, selected, attribute: 'data-language', role: 'menuitemradio' })).join('')}</div>`;
+        host.append(menu);
+        positionAnchoredActionMenu(menu, trigger, { align });
+        menu.addEventListener('click', event =>
+        {
+            const option = event.target.closest('[data-language]');
+            if (!option) return;
+            closeMenu();
+            trigger.focus({ preventScroll: true });
+            if (option.getAttribute('aria-checked') !== 'true') onChange(option.dataset.language);
+        });
+        bindMenuLifecycle(trigger);
+    });
 }
 
-function geneoTourRenderOverlay(target = null)
+// The expandable row with one button per module, for the Welcome card and the detailed
+// tour's intro card. firstButton is markup placed before the modules.
+function geneoTourModulesSectionMarkup({ title, description = '', rowIcon, expanded = false, firstButton = '' })
+{
+    const modules = geneoTourModules.map(module => `<button type="button" data-geneo-tour-module="${escapeHtml(module)}"><span aria-hidden="true">${icon[geneoTourModuleIconNames[module]]}</span><span>${escapeHtml(appShellModuleLabel(module))}</span></button>`).join('');
+    return `
+        <button class="geneo-tour-modules-row" type="button" aria-expanded="${expanded}" aria-controls="geneoTourModules" data-geneo-tour-modules-toggle>
+            <span class="geneo-tour-modules-badge" aria-hidden="true">${rowIcon}</span>
+            <span class="geneo-tour-modules-copy"><strong>${escapeHtml(title)}</strong>${description ? `<span>${escapeHtml(description)}</span>` : ''}</span>
+            <span class="geneo-tour-modules-chevron" aria-hidden="true">${icon.chevron}</span>
+        </button>
+        <div class="geneo-tour-module-grid" id="geneoTourModules" role="group" aria-label="${escapeHtml(title)}"${expanded ? '' : ' hidden'}>${firstButton}${modules}</div>`;
+}
+
+function geneoTourModulesExpanded(card)
+{
+    return card.querySelector('#geneoTourModules')?.hidden === false;
+}
+
+function bindGeneoTourModulesSection(card)
+{
+    const toggle = card.querySelector('[data-geneo-tour-modules-toggle]');
+    toggle?.addEventListener('click', () =>
+    {
+        const modules = card.querySelector('#geneoTourModules');
+        modules.hidden = !modules.hidden;
+        toggle.setAttribute('aria-expanded', String(!modules.hidden));
+        if (!modules.hidden) modules.scrollIntoView({ block: 'nearest' });
+    });
+}
+
+function geneoTourRenderOverlay(target = null, { modulesExpanded = false } = {})
 {
     geneoTourDestroyOverlay({ keepInert: true });
     const index = geneoTourRuntime.index;
@@ -1667,7 +1731,7 @@ function geneoTourRenderOverlay(target = null)
                 ${index < 0 ? `<div class="geneo-tour-welcome"><div class="geneo-tour-brand">${icon.logo}<strong>GeneoGraph</strong>${geneoTourLanguageMarkup()}</div><div class="geneo-tour-cover" aria-hidden="true">${GENEO_TOUR_COVER_SVG}</div></div>` : ''}
                 <h2 id="geneoTourTitle" data-geneo-tour-title></h2>
                 <p id="geneoTourBody" data-geneo-tour-body></p>
-                ${index < 0 ? `<div class="geneo-tour-module-grid" role="group" aria-label="${escapeHtml(tourText('browseModules'))}">${geneoTourModuleButtonsMarkup()}</div>` : ''}
+                ${index < 0 ? geneoTourModulesSectionMarkup({ title: tourText('chooseModule'), rowIcon: icon.grid, expanded: modulesExpanded }) : ''}
                 <p class="geneo-tour-fallback" data-geneo-tour-fallback hidden>${escapeHtml(tourText('fallback'))}</p>
                 <div class="geneo-tour-actions">${actions.map(([action, label]) => `<button class="geneo-tour-action${['next', 'start', 'finish'].includes(action) ? ' is-primary' : ''}" type="button" data-geneo-tour-action="${action}" data-geneo-tour-label="${escapeHtml(label)}"${action === 'back' && overviewPosition === 0 ? ' disabled' : ''}>${action === 'back' ? arrow : ''}<span data-geneo-tour-action-text></span>${label === 'next' ? arrow : ''}</button>`).join('')}</div>
             </div>
@@ -1677,6 +1741,11 @@ function geneoTourRenderOverlay(target = null)
     geneoTourRuntime.root = root;
     document.documentElement.classList.add('geneo-tour-open');
     root.addEventListener('click', event => event.stopPropagation());
+    // Clicks stop here, so a click outside the language menu closes it from this layer.
+    root.addEventListener('click', event =>
+    {
+        if (root.querySelector('#projectMenu') && !event.target.closest('#projectMenu, [data-geneo-tour-language]')) closeMenu();
+    }, true);
     root.addEventListener('pointerdown', event => event.stopPropagation());
     geneoTourRuntime.target = target;
     const secondarySelector = geneoTourSteps[index]?.id === 'archive-inspector' && innerWidth <= BREAKPOINTS.laptop
@@ -1712,10 +1781,12 @@ function geneoTourRenderOverlay(target = null)
         else if (action === 'browse-modules') geneoTourOpenModuleMap();
         else if (action === 'return-to-tour') geneoTourCloseModuleMap();
     }));
-    root.querySelector('[data-geneo-tour-language]')?.addEventListener('change', event =>
+    bindGeneoTourModulesSection(root);
+    bindGeneoTourLanguage(root, 'right', language =>
     {
-        setLanguage(event.target.value);
-        geneoTourRenderOverlay();
+        const modulesExpanded = geneoTourModulesExpanded(root);
+        setLanguage(language);
+        geneoTourRenderOverlay(null, { modulesExpanded });
         geneoTourRuntime.root.querySelector('[data-geneo-tour-language]').focus({ preventScroll: true });
     });
     root.querySelectorAll('[data-geneo-tour-module]').forEach(button => button.addEventListener('click', () =>

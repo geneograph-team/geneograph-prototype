@@ -1,4 +1,5 @@
-/* The Welcome card (#1065). It stays a card with a margin on phones, so it does not
+/* The Welcome card (#1065). Its language picker and module section are styled in
+   product-tour.css. It stays a card with a margin on phones, so it does not
    use the shared .modal, which fills the screen there. */
 .geneo-welcome {
     display: flex;
@@ -19,6 +20,7 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scroll-padding-bottom: 90px;
 }
 
 .geneo-welcome-hero {
@@ -102,11 +104,14 @@
     object-fit: cover;
 }
 
+.geneo-welcome .geneo-tour-language:not(:hover, [aria-expanded="true"]) {
+    color: var(--gg-accent-heritage-green-on-container);
+}
+
 .geneo-welcome .geneo-tour-language {
     position: absolute;
     top: 14px;
     left: 14px;
-    color: var(--gg-accent-heritage-green-on-container);
 }
 
 .geneo-welcome-close {
@@ -174,72 +179,6 @@
     transform: scaleX(-1);
 }
 
-.geneo-welcome-row {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    gap: 14px;
-    margin-top: 15px;
-    padding: 15px 0;
-    border: 0;
-    background: transparent;
-    color: var(--text-primary);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-
-.geneo-welcome-row:hover {
-    background: color-mix(in srgb, var(--gg-text) 4%, transparent);
-}
-
-.geneo-welcome-badge {
-    display: grid;
-    flex: 0 0 40px;
-    height: 40px;
-    place-items: center;
-    border-radius: 11px;
-    background: var(--gg-accent-creative-blue-container);
-    color: var(--gg-accent-creative-blue-accent);
-}
-
-.geneo-welcome-badge svg {
-    width: 20px;
-    height: 20px;
-}
-
-.geneo-welcome-row-copy {
-    display: grid;
-    flex: 1 1 auto;
-    min-width: 0;
-    gap: 3px;
-    font-size: 14px;
-}
-
-.geneo-welcome-row-copy strong {
-    font-weight: 650;
-}
-
-.geneo-welcome-row-copy > span {
-    color: var(--text-secondary);
-    font-size: 13px;
-}
-
-.geneo-welcome-chevron {
-    display: inline-flex;
-    color: var(--text-secondary);
-}
-
-.geneo-welcome-chevron svg {
-    width: 17px;
-    height: 17px;
-    transition: transform var(--ease);
-}
-
-.geneo-welcome-row[aria-expanded="true"] .geneo-welcome-chevron svg {
-    transform: rotate(90deg);
-}
-
 .geneo-welcome .geneo-tour-module-grid {
     padding-bottom: 15px;
 }
@@ -260,13 +199,15 @@
     line-height: 1.55;
 }
 
+/* Pinned inside the scrolling part, so a scrollbar narrows it together with the
+   module buttons and the columns stay aligned. */
 .geneo-welcome-footer {
-    display: flex;
-    flex: none;
-    flex-wrap: wrap;
+    position: sticky;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: center;
-    justify-content: space-between;
-    gap: 14px;
+    gap: var(--space-2);
     padding: 16px 30px;
     border-top: 1px solid var(--border-default);
     background: var(--surface-panel);
@@ -320,21 +261,14 @@
         font-size: 23px;
     }
 
-    .geneo-welcome-row {
-        gap: 10px;
-    }
-
     .geneo-welcome-footer {
         padding: 13px 20px;
     }
-}
-
-@media (max-width: 390px) {
-    .geneo-welcome-footer {
-        gap: 6px;
-    }
 
     .geneo-welcome-footer .button {
-        width: 100%;
+        height: auto;
+        min-height: 44px;
+        padding: 6px 10px;
+        white-space: normal;
     }
 }

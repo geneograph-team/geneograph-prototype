@@ -33,7 +33,8 @@ The app SHALL introduce itself with a Welcome card that offers the Quick overvie
 #### Scenario: Change the language on the card
 
 - **WHEN** the card is open
-- **THEN** its language picker shows only the code of the current language, such as EN, and lists the languages by their full names
+- **THEN** its language picker shows only the code of the current language, such as EN, and opens the app's own menu with the full language names and a check beside the current one
+- **AND** the menu opens with focus on the current language, arrow keys, Home and End move between languages, and Escape closes only the menu and returns focus to the picker
 - **WHEN** the person picks another language on the card
 - **THEN** the app and the card switch immediately, and the card keeps its expanded section, checkbox and focus
 
@@ -59,7 +60,9 @@ The detailed tour SHALL open from Help with its own intro card, which starts the
 #### Scenario: Take the tour from Help
 
 - **WHEN** the person chooses Take the tour in Help
-- **THEN** the intro card opens directly, without the Welcome card, with its artwork, the compact language picker and one button per module
+- **THEN** the intro card opens directly, without the Welcome card, with its artwork and the same language picker as the Welcome card
+- **AND** Choose a module is a collapsed row that expands to one button per module, and stays expanded when the language changes
+- **AND** the two buttons below it are as wide as the module buttons and line up with them
 
 #### Scenario: Choose where to start
 

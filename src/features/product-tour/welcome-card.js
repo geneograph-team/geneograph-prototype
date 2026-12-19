@@ -66,15 +66,13 @@ function geneoWelcomeToursMarkup(expanded)
     const text = key => escapeHtml(tourText('welcome.' + key));
     return `
         <button class="button primary geneo-welcome-overview" type="button" data-geneo-welcome-tour="overview"><span>${text('overview')}</span><span class="geneo-welcome-arrow" aria-hidden="true">${icon.arrow}</span></button>
-        <button class="geneo-welcome-row" type="button" aria-expanded="${expanded}" aria-controls="geneoWelcomeModules" data-geneo-welcome-detailed>
-            <span class="geneo-welcome-badge" aria-hidden="true">${icon.book}</span>
-            <span class="geneo-welcome-row-copy"><strong>${text('detailedTitle')}</strong><span>${text('detailedDescription')}</span></span>
-            <span class="geneo-welcome-chevron" aria-hidden="true">${icon.chevron}</span>
-        </button>
-        <div class="geneo-tour-module-grid" id="geneoWelcomeModules" role="group" aria-label="${text('detailedTitle')}"${expanded ? '' : ' hidden'}>
-            <button class="is-full-tour" type="button" data-geneo-welcome-tour="full"><span aria-hidden="true">${icon.play}</span><span>${text('fullTour')}</span></button>
-            ${geneoTourModuleButtonsMarkup()}
-        </div>`;
+        ${geneoTourModulesSectionMarkup({
+        title: tourText('welcome.detailedTitle'),
+        description: tourText('welcome.detailedDescription'),
+        rowIcon: icon.book,
+        expanded,
+        firstButton: `<button class="is-full-tour" type="button" data-geneo-welcome-tour="full"><span aria-hidden="true">${icon.play}</span><span>${text('fullTour')}</span></button>`
+    })}`;
 }
 
 // The sentence around the guides link is one translatable text.
@@ -103,11 +101,11 @@ function openGeneoWelcome({ expanded = false, hidden = geneoWelcomeHidden(), foc
                     <p class="geneo-welcome-guides">${geneoWelcomeGuidesMarkup()}</p>
                     <p class="geneo-welcome-note">${text('prototypeNote')}</p>
                 </div>
+                <footer class="geneo-welcome-footer">
+                    <label class="checkbox-row"><input type="checkbox" data-geneo-welcome-hide ${hidden ? 'checked' : ''}><span>${text('dontShowAgain')}</span></label>
+                    <button class="button secondary" type="button" data-close>${escapeHtml(tourText('actions.exploreOnMyOwn'))}</button>
+                </footer>
             </div>
-            <footer class="geneo-welcome-footer">
-                <label class="checkbox-row"><input type="checkbox" data-geneo-welcome-hide ${hidden ? 'checked' : ''}><span>${text('dontShowAgain')}</span></label>
-                <button class="button secondary" type="button" data-close>${escapeHtml(tourText('actions.exploreOnMyOwn'))}</button>
-            </footer>
         </section>`);
     const card = modalBackdrop.querySelector('.geneo-welcome');
     if (!focusLanguage)
@@ -119,8 +117,6 @@ function openGeneoWelcome({ expanded = false, hidden = geneoWelcomeHidden(), foc
 
 function bindGeneoWelcome(card)
 {
-    const detailed = card.querySelector('[data-geneo-welcome-detailed]');
-    const modules = card.querySelector('#geneoWelcomeModules');
     const hide = card.querySelector('[data-geneo-welcome-hide]');
     const startTour = options =>
     {
@@ -128,17 +124,12 @@ function bindGeneoWelcome(card)
         startGeneoProductTour(options);
     };
     hide.addEventListener('change', () => geneoWelcomeSetHidden(hide.checked));
-    card.querySelector('[data-geneo-tour-language]').addEventListener('change', event =>
+    bindGeneoTourLanguage(modalBackdrop, 'left', language =>
     {
-        setLanguage(event.target.value);
-        openGeneoWelcome({ expanded: modules?.hidden === false, hidden: hide.checked, focusLanguage: true });
+        setLanguage(language);
+        openGeneoWelcome({ expanded: geneoTourModulesExpanded(card), hidden: hide.checked, focusLanguage: true });
     });
-    detailed?.addEventListener('click', () =>
-    {
-        modules.hidden = !modules.hidden;
-        detailed.setAttribute('aria-expanded', String(!modules.hidden));
-        if (!modules.hidden) modules.scrollIntoView({ block: 'nearest' });
-    });
+    bindGeneoTourModulesSection(card);
     card.querySelector('[data-geneo-welcome-tour="overview"]')
         ?.addEventListener('click', () => startTour({ overview: true }));
     card.querySelector('[data-geneo-welcome-tour="full"]')

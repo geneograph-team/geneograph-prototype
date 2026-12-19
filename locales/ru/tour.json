@@ -58,6 +58,7 @@
     "startExploring": "Начать исследование",
     "continueDetailed": "Перейти к подробной экскурсии"
   },
+  "chooseModule": "Выберите раздел",
   "browseModules": "Обзор разделов",
   "browseModulesCurrent": "Обзор разделов: {{module}}",
   "returnToTour": "Вернуться к экскурсии",

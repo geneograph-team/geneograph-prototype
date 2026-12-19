@@ -1321,14 +1321,20 @@ function selectGlobalSettingsSection(section, refresh = false)
 
 // One option per configured language, named in that language; a partial
 // translation says so in the interface language.
+function globalLanguageChoices()
+{
+    return GENEO_I18N_LANGUAGE_CONFIG.map(language => ({
+        code: language.code,
+        selected: state.language === language.code,
+        label: language.complete ? language.name
+            : i18nT('settings:general.regional.partialLanguage', { language: language.name })
+    }));
+}
+
 function globalLanguageOptions()
 {
-    return GENEO_I18N_LANGUAGE_CONFIG.map(language =>
-    {
-        const label = language.complete ? language.name
-            : i18nT('settings:general.regional.partialLanguage', { language: language.name });
-        return `<option value='${language.code}' ${state.language === language.code ? 'selected' : ''}>${escapeHtml(label)}</option>`;
-    }).join('');
+    return globalLanguageChoices().map(({ code, selected, label }) =>
+        `<option value='${code}' ${selected ? 'selected' : ''}>${escapeHtml(label)}</option>`).join('');
 }
 
 function bindGlobalSettingsPanel(root)
