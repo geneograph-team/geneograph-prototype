@@ -1380,7 +1380,8 @@ function geneoTourOnKeydown(event)
             .filter(control => control.getClientRects().length);
         const first = controls[0];
         const last = controls.at(-1);
-        if (event.shiftKey && document.activeElement === first)
+        // Also from the intro card itself, which holds the first focus.
+        if (event.shiftKey && document.activeElement.contains(first))
         {
             event.preventDefault();
             last?.focus();
@@ -1720,7 +1721,7 @@ function geneoTourRenderOverlay(target = null, { modulesExpanded = false } = {})
         <div class="geneo-tour-target-block" data-geneo-tour-block-secondary hidden></div>
         <div class="geneo-tour-target-block" data-geneo-tour-block-tertiary hidden></div>
         <div class="geneo-tour-target-block" data-geneo-tour-block-quaternary hidden></div>
-        <section class="geneo-tour-card" role="dialog" aria-modal="true" aria-labelledby="geneoTourTitle" aria-describedby="geneoTourBody">
+        <section class="geneo-tour-card"${index < 0 ? ' tabindex="-1"' : ''} role="dialog" aria-modal="true" aria-labelledby="geneoTourTitle" aria-describedby="geneoTourBody">
             <div class="geneo-tour-card-head">
                 ${outerScreen ? '' : overview ? `<div class="geneo-tour-chapter is-overview">${icon[geneoTourModuleIconNames[geneoTourSteps[index].module]]}<span data-geneo-tour-overview-module></span></div>` : `<div class="geneo-tour-chapter"><button class="geneo-tour-browse" type="button" data-geneo-tour-action="browse-modules">${icon.grid}<span data-geneo-tour-module-name aria-live="polite"></span><span class="geneo-tour-browse-chevron" aria-hidden="true">${icon.chevron}</span></button></div>`}
                 ${outerScreen || overview ? '' : '<h2 class="geneo-tour-map-title" id="geneoTourMapTitle" data-geneo-tour-map-title></h2>'}
@@ -1806,7 +1807,8 @@ function geneoTourRenderOverlay(target = null, { modulesExpanded = false } = {})
     if (geneoTourRuntime.secondaryTarget) geneoTourRuntime.resizeObserver.observe(geneoTourRuntime.secondaryTarget);
     if (geneoTourRuntime.tertiaryTarget) geneoTourRuntime.resizeObserver.observe(geneoTourRuntime.tertiaryTarget);
     if (geneoTourRuntime.quaternaryTarget) geneoTourRuntime.resizeObserver.observe(geneoTourRuntime.quaternaryTarget);
-    root.querySelector('[data-geneo-tour-action="start"], [data-geneo-tour-action="next"], [data-geneo-tour-action="finish"]')?.focus({ preventScroll: true });
+    // The intro card itself takes the first focus, so no button opens with a focus ring.
+    root.querySelector(index < 0 ? '.geneo-tour-card' : '[data-geneo-tour-action="next"], [data-geneo-tour-action="finish"]')?.focus({ preventScroll: true });
     geneoTourPosition();
     document.fonts.ready.then(geneoTourQueuePosition);
 }

@@ -343,10 +343,11 @@ function handleModalKeydown(
             focusable.length - 1
         ];
 
+    // Also from a dialog that holds the focus itself, with every control after it.
     if (
         event.shiftKey
         && document.activeElement
-          === first
+            .contains(first)
     )
     {
         event.preventDefault();

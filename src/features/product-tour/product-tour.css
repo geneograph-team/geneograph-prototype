@@ -742,6 +742,10 @@ body.geneo-tour-tree-relationship-actions .tree-inspector
     grid-column: 1 / -1;
 }
 
+.geneo-tour-card:focus {
+    outline: none;
+}
+
 .geneo-tour-card button:focus-visible {
     outline: 2px solid var(--text-primary);
     outline-offset: 2px;

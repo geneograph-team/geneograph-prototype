@@ -89,7 +89,7 @@ function openGeneoWelcome({ expanded = false, hidden = geneoWelcomeHidden(), foc
     if (geneoTourRuntime.active || (!focusLanguage && modalBackdrop.classList.contains('open'))) return false;
     const text = key => escapeHtml(tourText('welcome.' + key));
     openModal(`
-        <section class="geneo-welcome" role="dialog" aria-modal="true" aria-labelledby="geneoWelcomeTitle" aria-describedby="geneoWelcomeIntro">
+        <section class="geneo-welcome" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="geneoWelcomeTitle" aria-describedby="geneoWelcomeIntro">
             <div class="geneo-welcome-scroll">
                 ${GENEO_WELCOME_HERO}
                 ${geneoTourLanguageMarkup({ initialFocus: focusLanguage })}
@@ -108,9 +108,8 @@ function openGeneoWelcome({ expanded = false, hidden = geneoWelcomeHidden(), foc
             </div>
         </section>`);
     const card = modalBackdrop.querySelector('.geneo-welcome');
-    if (!focusLanguage)
-        (card.querySelector('[data-geneo-welcome-tour="overview"]') || card.querySelector('.geneo-welcome-footer [data-close]'))
-            .setAttribute('data-modal-initial-focus', '');
+    // The card itself takes the first focus, so no button opens with a focus ring.
+    if (!focusLanguage) card.setAttribute('data-modal-initial-focus', '');
     bindGeneoWelcome(card);
     return true;
 }

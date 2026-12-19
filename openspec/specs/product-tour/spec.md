@@ -15,6 +15,7 @@ The app SHALL introduce itself with a Welcome card that offers the Quick overvie
 - **WHEN** the app opens on the Projects library with no project or dialog open
 - **THEN** the card appears once in that browser tab, and reloading the tab does not repeat it
 - **AND** it appears again in a new tab until Don't show again is ticked
+- **AND** focus starts on the card itself, so no button shows a focus ring until the person reaches it with the keyboard, and Tab and Shift+Tab stay inside the card
 
 #### Scenario: Don't show again
 
@@ -61,6 +62,7 @@ The detailed tour SHALL open from Help with its own intro card, which starts the
 
 - **WHEN** the person chooses Take the tour in Help
 - **THEN** the intro card opens directly, without the Welcome card, with its artwork and the same language picker as the Welcome card
+- **AND** focus starts on the card itself, as on the Welcome card
 - **AND** Choose a module is a collapsed row that expands to one button per module, and stays expanded when the language changes
 - **AND** the two buttons below it are as wide as the module buttons and line up with them
 
