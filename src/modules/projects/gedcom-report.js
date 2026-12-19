@@ -20,7 +20,7 @@ function gedcomImportReport(draft)
     if (draft.records.archiveFiles.length) rows.push(['archiveFiles', draft.records.archiveFiles.length]);
     if (draft.records.notes.length) rows.push(['notes', draft.records.notes.length]);
     if (draft.records.sources.length) rows.push(['sources', draft.records.sources.length]);
-    return { rows: rows.filter(([, count]) => count > 0), warnings: draft.warnings, attachments: draft.attachmentReport,
+    return { projectName: draft.project?.name, rows: rows.filter(([, count]) => count > 0), warnings: draft.warnings, attachments: draft.attachmentReport,
         placeMatching: draft.placeMatching || null, matchingDiagnostics: draft.placeMatchingDiagnostics || [],
         attachmentCount: draft.records.media.length + draft.records.archiveFiles.length, distinctFilesFound: draft.distinctFilesFound,
         onlinePhotoCount: draft.onlinePhotoCount, remoteAttachments: draft.remoteAttachments || [],
@@ -282,27 +282,60 @@ function gedcomAttachmentStatusText(status)
     return gedcomText('attachments.statuses.' + status);
 }
 
+function gedcomWarningExamples(item)
+{
+    const tag = '<strong>' + escapeHtml(item.tag) + '</strong> × ' + item.count;
+    const examples = item.examples || [];
+    if (!examples.length)
+        return '<li>' + tag + (item.lines?.length ? ' ' + escapeHtml(gedcomText('outcomes.lines', { lines: item.lines.join(', ') })) : '') + '</li>';
+    return examples.map(({ name, line, sample }, index) =>
+        '<li>' + (name ? '<bdi data-user-content>' + escapeHtml(name) + '</bdi> ' : '')
+        + (index ? escapeHtml(item.tag) : tag)
+        + (sample ? ' <bdi class="gedcom-outcome-sample" data-user-content>' + escapeHtml(sample) + '</bdi>' : '')
+        + ' <small>' + escapeHtml(gedcomText('outcomes.line', { line })) + '</small></li>').join('');
+}
+
+function gedcomWarningItem(title, help, details)
+{
+    return '<div class="gedcom-outcome-item"><div class="gedcom-outcome-head"><strong>' + escapeHtml(title)
+        + '</strong><details class="gedcom-help"><summary aria-label="' + escapeHtml(gedcomText('outcomes.about', { title }))
+        + '">ⓘ</summary></details><p class="gedcom-help-copy">' + escapeHtml(help) + '</p></div>' + details + '</div>';
+}
+
 function gedcomImportWarnings(report, { phase = 'final', hasOnlineProgress = false, canDownload = false } = {})
 {
     const outcomes = buildGedcomImportOutcomes(report, { phase, hasOnlineProgress, canDownload });
-    if (!outcomes.length) return '';
-
-    return '<div class="gedcom-outcome-list">' + outcomes.map(outcome =>
+    let photos = '';
+    const warnings = [];
+    for (const outcome of outcomes)
     {
-        const tagItems = (outcome.tags || []).slice(0, 25).map(item =>
-            '<li><strong>' + escapeHtml(item.tag) + '</strong> × ' + item.count
-            + (item.lines?.length ? ' <small>(' + escapeHtml(gedcomText('outcomes.lines', { lines: item.lines.join(', ') })) + ')</small>' : '')
-            + (item.samples?.length ? ' — ' + item.samples.map(sample =>
-                '<code class="gedcom-outcome-sample"><bdi data-user-content>' + escapeHtml(sample) + '</bdi></code>').join(', ') : '')
-            + '</li>').join('');
-        const details = tagItems ? '<details class="gedcom-outcome-details"><summary>' + escapeHtml(gedcomText('outcomes.technicalDetails')) + '</summary><ul>'
-            + tagItems + '</ul>' + ((outcome.tags?.length || 0) > 25 ? '<p>' + escapeHtml(gedcomText('outcomes.firstTagTypes')) + '</p>' : '') + '</details>' : '';
-        return '<div class="gedcom-outcome-item" data-severity="' + escapeHtml(outcome.severity) + '">'
-            + '<div class="gedcom-outcome-head"><strong>' + escapeHtml(outcome.title) + '</strong></div>'
-            + (outcome.reason ? '<p class="gedcom-outcome-reason">' + escapeHtml(outcome.reason) + '</p>' : '')
-            + (outcome.action ? '<p class="gedcom-outcome-action">' + escapeHtml(outcome.action) + '</p>' : '')
-            + details + '</div>';
-    }).join('') + '</div>';
+        const items = (outcome.tags || []).slice(0, 25).map(gedcomWarningExamples).join('');
+        const details = items ? '<details class="gedcom-outcome-details"><summary>'
+            + escapeHtml(gedcomText('outcomes.technicalDetails')) + '</summary><ul>' + items + '</ul>'
+            + (outcome.tags.length > 25 ? '<p>' + escapeHtml(gedcomText('outcomes.firstTagTypes')) + '</p>' : '') + '</details>' : '';
+        if (outcome.id === 'online-available' || (outcome.id === 'online-not-downloaded' && canDownload))
+        {
+            photos = '<div class="gedcom-photo-note">' + escapeHtml(outcome.title) + details + '</div>';
+            continue;
+        }
+        const help = ['date-text', 'text-format', 'text-unsafe', 'lookup-quota', 'lookup-unavailable'].includes(outcome.id)
+            ? gedcomText('outcomes.help.' + outcome.id) : outcome.reason;
+        warnings.push(gedcomWarningItem(outcome.title, [help, outcome.action].filter(Boolean).join(' '), details));
+    }
+    const incomplete = (report.attachments || []).filter(item =>
+        !['imported', 'consolidatedPortrait', 'fallbackPortrait'].includes(item.status));
+    if (incomplete.length)
+    {
+        const items = incomplete.map(item => '<li><bdi data-user-content>' + escapeHtml(item.name) + '</bdi> '
+            + (item.extension ? escapeHtml(item.extension.toUpperCase()) + ' ' : '')
+            + escapeHtml(gedcomAttachmentStatusText(item.status)) + '</li>').join('');
+        warnings.push(gedcomWarningItem(gedcomText('attachments.needAttention', { count: incomplete.length }),
+            gedcomText('outcomes.help.files'), '<details class="gedcom-outcome-details"><summary>'
+            + escapeHtml(gedcomText('outcomes.technicalDetails')) + '</summary><ul>' + items + '</ul></details>'));
+    }
+    if (!warnings.length) return photos;
+    return photos + '<details class="gedcom-warning-group"><summary>' + escapeHtml(gedcomText('outcomes.warningGroup'))
+        + ' (' + warnings.length + ')</summary><div class="gedcom-outcome-list">' + warnings.join('') + '</div></details>';
 }
 
 function gedcomAttachmentSummary(report, committed = false, { hideSummaryLine = false } = {})
@@ -310,22 +343,13 @@ function gedcomAttachmentSummary(report, committed = false, { hideSummaryLine = 
     const { attachments: entries, attachmentCount, distinctFilesFound } = report;
     if (!entries.length) return '';
     const found = entries.filter(item => item.found || item.status === 'consolidatedPortrait').length;
-    const incomplete = entries.filter(item => !['imported', 'consolidatedPortrait', 'fallbackPortrait'].includes(item.status));
     const progress = gedcomText(found === distinctFilesFound ? 'attachments.filesFound' : 'attachments.referencesMatched',
         { found, total: entries.length });
     const consolidated = entries.filter(item => item.status === 'consolidatedPortrait').length;
     const summaryParts = [progress];
     if (attachmentCount > 0) summaryParts.push(gedcomText(committed ? 'attachments.imported' : 'attachments.readyToImport', { count: attachmentCount }));
     if (consolidated > 0) summaryParts.push(gedcomText('attachments.portraitsMatched', { count: consolidated }));
-    const summaryLine = hideSummaryLine
-        ? ''
-        : '<p>' + escapeHtml(summaryParts.join(' · ')) + '</p>';
-    return summaryLine
-        + (incomplete.length ? '<details class="gedcom-attachment-warnings"><summary>'
-            + escapeHtml(gedcomText('attachments.needAttention', { count: incomplete.length })) + '</summary><ul>'
-            + incomplete.map(item => '<li><bdi data-user-content>' + escapeHtml(item.name) + '</bdi> · '
-                + (item.extension ? escapeHtml(item.extension.toUpperCase()) + ' · ' : '')
-                + escapeHtml(gedcomAttachmentStatusText(item.status)) + '</li>').join('') + '</ul></details>' : '');
+    return hideSummaryLine ? '' : '<p>' + escapeHtml(summaryParts.join('. ')) + '</p>';
 }
 
 function gedcomImportErrorDetail(failure)

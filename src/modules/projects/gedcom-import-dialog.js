@@ -22,9 +22,9 @@ function gedcomImportDialogMarkup()
         </div>
         <div class="field full" data-gedcom-name hidden><label for="gedcomProjectName">${escapeHtml(i18nT('projects:fields.name'))}</label><input id="gedcomProjectName" maxlength="120" required disabled></div>
         <div class="gedcom-preview" data-gedcom-preview></div>
-        <section class="gedcom-attachments" data-gedcom-attachments hidden aria-labelledby="gedcomAttachmentsTitle">
-            <h3 id="gedcomAttachmentsTitle">${text('attachments.title')}</h3>
+        <section class="gedcom-attachments" data-gedcom-attachments hidden aria-label="${text('attachments.title')}">
             <p data-gedcom-attachment-help hidden></p>
+            <div class="gedcom-media-actions">
             <div class="gedcom-file-row" data-gedcom-local hidden>
                 <button type="button" class="button secondary" data-gedcom-folder-choose>${text('attachments.selectFolder')}</button>
                 <span class="gedcom-file-name" data-gedcom-folder-name data-user-content hidden></span>
@@ -34,6 +34,7 @@ function gedcomImportDialogMarkup()
             </div>
             <div class="gedcom-file-row" data-gedcom-online hidden>
                 <button type="button" class="button secondary" data-gedcom-download>${text('download.start')}</button>
+            </div>
             </div>
             <div data-gedcom-attachment-status aria-live="polite"></div>
         </section>
@@ -586,20 +587,19 @@ function showGedcomImportResult(report, resume = null)
 {
     const projectId = [...gedcomImportReports].find(([, value]) => value === report)?.[0];
     const matchingPanel = projectId ? renderGedcomMatchingStatus(projectId) : '';
-    const cleanNotice = gedcomImportCleanNotice(report);
     const download = projectId && resume?.projectId === projectId ? resume : null;
     openModal('<div class="modal gedcom-result-modal" role="dialog" aria-modal="true" aria-labelledby="gedcomResultTitle">'
         + '<div class="modal-header"><h2 id="gedcomResultTitle">' + escapeHtml(i18nT('projects:activity.gedcom.title')) + '</h2></div>'
         + '<div class="modal-body gedcom-result-body"><div data-gedcom-result-counts>' + gedcomResultCountsMarkup(report) + '</div>'
+        + (report.projectName ? '<strong class="gedcom-project-name" data-user-content>' + escapeHtml(report.projectName) + '</strong>' : '')
         + (download ? '<div class="gedcom-file-row" data-gedcom-online><button type="button" class="button secondary" data-gedcom-download>'
             + escapeHtml(gedcomText('download.start')) + '</button></div>'
             + '<p class="gedcom-error-panel" data-gedcom-error role="alert" tabindex="-1" hidden></p>' : '')
-        + '<p>' + escapeHtml(gedcomText('modal.sessionNote')) + '</p>'
-        + '<div data-gedcom-result-warnings>' + gedcomImportWarnings(report, { phase: 'final', canDownload: Boolean(download) }) + '</div>'
+        + '<div data-gedcom-result-warnings>' + gedcomResultWarningsMarkup(report, Boolean(download)) + '</div>'
         + matchingPanel
         + (!matchingPanel && (report.matchingState || report.placeMatching?.lookups) ? geneographGeocoder.attributionHtml() : '') + '</div>'
-        + '<div class="modal-footer gedcom-result-footer">'
-        + (cleanNotice ? '<p class="gedcom-outcome-clean">' + escapeHtml(cleanNotice) + '</p>' : '')
+        + '<div class="modal-footer gedcom-result-footer"><p class="gedcom-session-note">'
+        + escapeHtml(gedcomText('modal.sessionNote')) + '</p>'
         + '<button class="button primary" type="button" data-close data-gedcom-done>'
         + escapeHtml(gedcomText('modal.done')) + '</button></div></div>');
     bindGedcomMatchingStatus(modalBackdrop);
@@ -671,15 +671,23 @@ function renderGedcomResultReport(dialog)
 {
     const { report, find } = dialog;
     find('[data-gedcom-result-counts]').innerHTML = gedcomResultCountsMarkup(report);
-    find('[data-gedcom-result-warnings]').innerHTML = gedcomImportWarnings(report, { phase: 'final', canDownload: true });
-    const footer = find('.gedcom-result-footer');
-    footer.querySelector('.gedcom-outcome-clean')?.remove();
-    const cleanNotice = gedcomImportCleanNotice(report);
-    if (cleanNotice)
-    {
-        const notice = document.createElement('p');
-        notice.className = 'gedcom-outcome-clean';
-        notice.textContent = cleanNotice;
-        footer.prepend(notice);
-    }
+    refreshGedcomResultWarnings(find('.gedcom-result-body'), report);
+}
+
+function gedcomResultWarningsMarkup(report, canDownload)
+{
+    const clean = gedcomImportCleanNotice(report);
+    return clean ? '<p class="gedcom-outcome-clean">' + escapeHtml(clean) + '</p>'
+        : gedcomImportWarnings(report, { phase: 'final', canDownload });
+}
+
+function refreshGedcomResultWarnings(body, report)
+{
+    const container = body.querySelector('[data-gedcom-result-warnings]');
+    const expanded = container.querySelector('.gedcom-warning-group')?.open;
+    const markup = gedcomResultWarningsMarkup(report, Boolean(body.querySelector('[data-gedcom-download]')));
+    if (container.innerHTML === markup) return;
+    container.innerHTML = markup;
+    const group = container.querySelector('.gedcom-warning-group');
+    if (expanded && group) group.open = true;
 }

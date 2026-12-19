@@ -579,6 +579,12 @@ function updateGedcomMatchingStatus(projectId)
             continue;
         }
         const text = gedcomMatchingStatusText(report);
+        if (root.dataset.matchingPlacement === 'result' && report && report.matchingState !== 'running'
+            && root.dataset.matchingState !== report.matchingState)
+        {
+            const body = root.closest('.gedcom-result-body');
+            if (body) refreshGedcomResultWarnings(body, report);
+        }
         root.dataset.matchingState = report?.matchingState || '';
         const status = root.querySelector('[role="status"]');
         if (status && status.textContent !== text) status.textContent = text;

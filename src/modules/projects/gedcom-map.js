@@ -273,11 +273,12 @@ function createGedcomMapContext(parsed, project, matches, references)
     const warn = (tag, line, kind = 'skipped', sample = '') =>
     {
         const key = kind + ':' + tag;
-        const entry = warnings.get(key) || { tag, kind, count: 0, lines: [], samples: [] };
+        const entry = warnings.get(key) || { tag, kind, count: 0, lines: [], samples: [], examples: [] };
         entry.count++;
         if (entry.lines.length < 3) entry.lines.push(line);
         const clean = gedcomWarningSample(sample);
         if (clean && entry.samples.length < 3 && !entry.samples.includes(clean)) entry.samples.push(clean);
+        if (entry.examples.length < 3) entry.examples.push({ line, sample: clean });
         warnings.set(key, entry);
     };
     const resolve = (table, node) =>
@@ -1543,6 +1544,25 @@ function* gedcomFinishMap(map)
         obje: localAttachmentTags.obje,
         file: localAttachmentTags.file
     };
+    // Resolve only sampled lines after names are complete. A family or shared note
+    // has no single owner, so never borrow the preceding individual's name.
+    const ownerName = line =>
+    {
+        let start = 0, end = parsed.roots.length;
+        while (start < end)
+        {
+            const middle = Math.floor((start + end) / 2);
+            if (parsed.roots[middle].line <= line) start = middle + 1;
+            else end = middle;
+        }
+        const root = parsed.roots[start - 1];
+        const person = root?.tag === 'INDI' && peopleByXref.get(root.xref);
+        return person ? formatPersonFullName(person) : '';
+    };
+    for (const warning of warnings.values())
+        for (const example of warning.examples) example.name = ownerName(example.line);
+    for (const tag of [...onlinePhotoLines, ...remoteAttachments.flatMap(remote => remote.tags)])
+        tag.examples = tag.lines.map(line => ({ line, name: ownerName(line) }));
     return { ...draft, warnings: [...warnings.values()], attachmentReport, attachmentAssets, distinctFilesFound,
         onlinePhotoCount: onlinePhotos.size, remoteAttachments, onlinePhotoLines, localAttachmentLines,
         onlineFailedCount, unsupportedRemoteCount, exporter: parsed.exporter,

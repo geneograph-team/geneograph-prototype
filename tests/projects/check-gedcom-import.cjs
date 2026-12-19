@@ -295,8 +295,8 @@ assert.ok(classifiedFormatting.records.notes.some(note => note.body === 'Safe te
 assert.equal(classifiedFormatting.records.sources[0].notes, 'Evidence Record (https://example.test/record)');
 const classifiedReport = context.gedcomImportReport(classifiedFormatting);
 const classifiedHtml = context.gedcomImportWarnings(classifiedReport);
-assert.ok(classifiedHtml.includes('Unsupported or incomplete text formatting simplified (2)'));
-assert.ok(classifiedHtml.includes('Unsafe or active imported content omitted (1)'));
+assert.ok(classifiedHtml.includes('Text formatting simplified (2)'));
+assert.ok(classifiedHtml.includes('Unsafe content removed (1)'));
 assert.ok(!classifiedHtml.includes('Imported text formatting simplified or unsafe content omitted'));
 const attachmentReview = {attachments:[
     { name:'original.jpg', found:true, status:'imported' },
@@ -304,7 +304,8 @@ const attachmentReview = {attachments:[
     { name:'fallback.jpg', found:true, status:'fallbackPortrait' },
     { name:'missing.jpg', found:false, status:'notFound' }
 ], attachmentCount:2, distinctFilesFound:2};
-const attachmentHtml = context.gedcomAttachmentSummary(attachmentReview, true);
+const attachmentHtml = context.gedcomAttachmentSummary(attachmentReview, true)
+    + context.gedcomImportWarnings(attachmentReview);
 assert.ok(attachmentHtml.includes('3 of 4 file references matched'));
 assert.ok(attachmentHtml.includes('Attachments that need attention (1)'));
 assert.ok(attachmentHtml.includes('missing.jpg'));
@@ -313,13 +314,27 @@ assert.ok(!attachmentHtml.includes('Fallback portraits retained'));
 assert.ok(!attachmentHtml.includes('fallback.jpg'));
 const attachmentAttentionOnly = context.gedcomAttachmentSummary(attachmentReview, false, { hideSummaryLine: true });
 assert.ok(!attachmentAttentionOnly.includes('3 of 4 file references matched'));
-assert.ok(attachmentAttentionOnly.includes('Attachments that need attention (1)'));
+assert.equal(attachmentAttentionOnly, '');
 const resultSource = context.showGedcomImportResult.toString();
 assert.ok(!resultSource.includes('gedcomPlaceMatchingSummary'));
 assert.ok(resultSource.includes('attributionHtml'));
 assert.ok(resultSource.includes('renderGedcomMatchingStatus'));
 assert.ok(!context.gedcomImportWarnings({...classifiedReport,placeMatching:{assigned:23,uncertain:33,ineligible:93}}).includes('Place coordinate lookup'));
 assert.ok(context.gedcomImportWarnings({...classifiedReport,placeMatching:{quota:5,unavailable:2}}).includes('Place coordinate lookup interrupted by provider quota (5)'));
+
+const dated = map(file(['0 @I1@ INDI', '1 NAME Jane /Smith/', '1 BIRT', '2 DATE Spring 1892',
+    '0 @I2@ INDI', '1 NAME Alex /Jones/', '1 BIRT', '2 DATE Winter 1900',
+    '0 @F1@ FAM', '1 HUSB @I2@', '1 WIFE @I1@', '1 MARR', '2 DATE Summer 1920']));
+for (const phase of ['preview', 'final'])
+{
+    const html = context.gedcomImportWarnings(context.gedcomImportReport(dated), { phase });
+    assert.equal(html.split('class="gedcom-warning-group"').length, 2);
+    assert.ok(html.includes('Import warnings') && html.includes('gedcom-help'));
+    const lines = html.split('<li>').slice(1).map(row => row.split('</li>')[0]);
+    assert.ok(lines.some(row => row.includes('Jane Smith') && row.includes('Spring 1892') && row.includes('GEDCOM line')));
+    assert.ok(lines.some(row => row.includes('Alex Jones') && row.includes('Winter 1900')));
+    assert.ok(lines.some(row => row.includes('Summer 1920') && !row.includes('Jones') && !row.includes('Smith')));
+}
 
 const literalNotes = map(file(['0 @I1@ INDI', '1 NOTE 2 < 3; <placeholder>; A & B &amp; C']));
 assert.equal(literalNotes.records.notes[0].body, '2 < 3; <placeholder>; A & B &amp; C');
@@ -1796,7 +1811,7 @@ async function verifyImportReportOutcomes()
     assert.equal(context.gedcomImportWarnings(cleanReport, { phase: 'final' }), '');
     assert.equal(context.gedcomImportCleanNotice(cleanReport), 'Imported without warnings.');
     const attachmentWarnReport = { ...cleanReport, attachments: [{ name: 'missing.jpg', found: false, status: 'notFound' }] };
-    assert.equal(context.gedcomImportWarnings(attachmentWarnReport, { phase: 'final' }), '');
+    assert.ok(context.gedcomImportWarnings(attachmentWarnReport, { phase: 'final' }).includes('missing.jpg'));
     assert.equal(context.gedcomImportCleanNotice(attachmentWarnReport), '');
 
     // 5. Russian pluralization forms for 1, 3, and 5+.
@@ -2788,7 +2803,7 @@ async function verifyPhotosAfterImport()
         assert.equal(context.gedcomPhotoDownloadResume({ ...dialog, onlineMatches: done }, draft), null,
             'nothing left to download or retry offers no download');
         assert.equal(context.gedcomPhotoDownloadResume({ ...dialog, onlineReferences: new Map() }, draft), null);
-        assert.ok(context.gedcomImportWarnings(report, { phase: 'final', canDownload: true }).includes('Use Download linked photos above'));
+        assert.ok(context.gedcomImportWarnings(report, { phase: 'final', canDownload: true }).includes('not downloaded'));
         assert.ok(!context.gedcomImportWarnings(report, { phase: 'final' }).includes('Use Download linked photos above'));
 
         // The committed project, with a record of another project that must stay as it is.

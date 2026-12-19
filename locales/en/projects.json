@@ -54,7 +54,7 @@
     "attachments": {
       "title": "Attach referenced files",
       "help": "Select the folder with the files for this GEDCOM.",
-      "selectFolder": "Select folder",
+      "selectFolder": "Attach files",
       "changeFolder": "Change folder",
       "selectedFolder": "Selected folder",
       "removeFolder": "Remove selected folder",
@@ -143,6 +143,17 @@
       }
     },
     "outcomes": {
+      "warningGroup": "Import warnings",
+      "about": "About {{title}}",
+      "line": "GEDCOM line {{line}}",
+      "help": {
+        "date-text": "You can still read these dates as written. Edit them only if you want to filter by year.",
+        "text-format": "The words are still there. Some formatting, such as a font, may look different. No action is needed.",
+        "text-unsafe": "Your notes are still readable. Geneograph removed interactive content during a routine safety check. No action is needed.",
+        "lookup-quota": "Your place names are still there. The map service reached its lookup limit. You can add missing positions later.",
+        "lookup-unavailable": "Your place names are still there. The map service was unavailable. You can add missing positions later.",
+        "files": "Your tree can still be used. You can add missing files later if you have copies."
+      },
       "clean": "Imported without warnings.",
       "notImported": "{{items}} not imported",
       "availableToDownload": "{{items}} available to download",
@@ -193,11 +204,11 @@
         "reason": "These dates could not be parsed into structured calendar fields, so the original text was kept."
       },
       "textFormat": {
-        "title": "Unsupported or incomplete text formatting simplified ({{count}})",
+        "title": "Text formatting simplified ({{count}})",
         "reason": "Unsupported markup was converted to readable text while keeping the content."
       },
       "unsafeText": {
-        "title": "Unsafe or active imported content omitted ({{count}})",
+        "title": "Unsafe content removed ({{count}})",
         "reason": "Active or unsafe markup was removed for security while keeping surrounding readable text."
       },
       "parentage": {
