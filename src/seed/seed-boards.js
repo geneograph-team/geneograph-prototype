@@ -17,7 +17,7 @@ sampleData.boards = geneoSeedBoardEntries.map(entry =>
         projectId: entry.projectId,
         title: payload.board.title,
         description: payload.board.description,
-        collectionIds: ['board-col-research-theory'],
+        collectionIds: entry.collectionIds,
         // The entry's own dates match the sample activity; exportedAt is only when the file was made.
         createdAt: entry.createdAt,
         modifiedAt: entry.modifiedAt,

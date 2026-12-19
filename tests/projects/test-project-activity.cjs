@@ -256,7 +256,7 @@ function createActivityTestContext(language = 'en')
     assert.ok(actStart >= 0 && actEnd > actStart, 'sampleData.activity must be defined in core/state-tree-core.js');
     vm.runInContext(stateCoreSrc.slice(actStart, actEnd + 2), context);
 
-    assert.equal(context.sampleData.activity.length, 18);
+    assert.equal(context.sampleData.activity.filter(e => e.projectId === 'p1').length, 18);
     assert.ok(context.sampleData.activity.every(e => e.provenance === 'sample'));
     assert.ok(!context.sampleData.activity.some(e => e.type === 'gedcom-import'));
 

@@ -12,7 +12,7 @@ const defaultPlaceFilters = Object.freeze({
 const state = {
     projectOpen: false,
     currentProjectId: null,
-    selectedProjectId: 'p1',
+    selectedProjectId: 'whiskerfield',
     activeModule: 'Projects',
     viewMode: 'grid',
     search: '',
@@ -1172,35 +1172,28 @@ const workspace = document.querySelector('.workspace');
 
 // Sample notifications name what to check; the shell reads their counts and
 // labels from live project data and hides any that no longer apply.
-sampleData.notifications = [
-    {
-        id: 'unsorted-photos',
-        kind: 'unsortedPhotos',
-        icon: icon.image
-    },
-    {
-        id: 'places-review',
-        kind: 'placesReview',
-        icon: icon.mapPin
-    },
-    {
-        id: 'rupert-death-next-step',
-        kind: 'noteNextStep',
-        noteId: 'note-rupert-death',
-        icon: icon.checklist
-    },
-    {
-        id: 'luna-interview-source',
-        kind: 'newSource',
-        sourceId: 'as4',
-        icon: icon.archive
-    }
-].map(notification => ({
-    ...notification,
-    projectId: 'p1'
-}));
+sampleData.notifications = [['whiskerfield', 'wf-', 'wf-note-mum-born', 'wf-source-nora'], ['p1', '', 'note-rupert-death', 'as4']]
+    .flatMap(([projectId, prefix, noteId, sourceId]) => [
+        { id: prefix + 'unsorted-photos', kind: 'unsortedPhotos', icon: icon.image },
+        { id: prefix + 'places-review', kind: 'placesReview', icon: icon.mapPin },
+        { id: prefix + 'note-next-step', kind: 'noteNextStep', noteId, icon: icon.checklist },
+        { id: prefix + 'new-source', kind: 'newSource', sourceId, icon: icon.archive }
+    ].map(notification => ({ ...notification, projectId })));
 
 sampleData.activity = [
+    { id: 'wf-seed-act-1', seq: 101, projectId: 'whiskerfield', category: 'person', action: 'added', module: 'People', targetId: 'wf-barnaby', targetType: 'person', labelSnapshot: 'Barnaby Whiskerfield', occurredAt: '2026-05-05T12:15:00Z', provenance: 'sample' },
+    { id: 'wf-seed-act-2', seq: 102, projectId: 'whiskerfield', category: 'place', action: 'added', module: 'Places', targetId: 'wf-place-old-cattery', targetType: 'place', labelSnapshot: 'Old Cattery, North Yorkshire, England', occurredAt: '2026-05-12T12:10:00Z', provenance: 'sample' },
+    { id: 'wf-seed-act-3', seq: 103, projectId: 'whiskerfield', category: 'archive-folder', action: 'created', module: 'Archive', targetId: 'wf-folder-records', targetType: 'archive-folder', labelSnapshot: 'Family records', occurredAt: '2026-05-20T12:00:00Z', provenance: 'sample' },
+    { id: 'wf-seed-act-4', seq: 104, projectId: 'whiskerfield', category: 'source', action: 'created', module: 'Archive', targetId: 'wf-source-archive', targetType: 'source', labelSnapshot: 'Pawford County Archive — registers', occurredAt: '2026-05-24T12:20:00Z', provenance: 'sample' },
+    { id: 'wf-seed-act-5', seq: 105, projectId: 'whiskerfield', category: 'archive-file', action: 'added', module: 'Archive', targetId: 'wf-file-register-2004', targetType: 'archive-file', labelSnapshot: 'pawford-household-register-2004.jpg', occurredAt: '2026-06-02T12:05:00Z', provenance: 'sample' },
+    { id: 'wf-seed-act-6', seq: 106, projectId: 'whiskerfield', category: 'note-collection', action: 'created', module: 'Notes', targetId: 'wf-note-col-sources', targetType: 'note-collection', labelSnapshot: 'What the papers say', occurredAt: '2026-06-06T08:30:00Z', provenance: 'sample' },
+    { id: 'wf-seed-act-7', seq: 107, projectId: 'whiskerfield', category: 'album', action: 'created', module: 'Albums', targetId: 'wf-al-box', targetType: 'album', labelSnapshot: 'The box under the stairs', occurredAt: '2026-07-26T21:00:00Z', provenance: 'sample' },
+    { id: 'wf-seed-act-8', seq: 108, projectId: 'whiskerfield', category: 'person', action: 'added', module: 'People', targetId: 'wf-william', targetType: 'person', labelSnapshot: 'William Hartley', occurredAt: '2026-08-02T11:40:00Z', provenance: 'sample' },
+    { id: 'wf-seed-act-9', seq: 109, projectId: 'whiskerfield', category: 'note', action: 'created', module: 'Notes', targetId: 'wf-note-names-on-the-back', targetType: 'note', labelSnapshot: 'The names on the back', occurredAt: '2026-09-06T09:00:00Z', provenance: 'sample' },
+    { id: 'wf-seed-act-10', seq: 110, projectId: 'whiskerfield', category: 'archive-file', action: 'linked', module: 'Archive', targetId: 'wf-file-residents-1912', targetType: 'archive-file', labelSnapshot: 'pawford-residents-1912.jpg', occurredAt: '2026-10-11T16:05:00Z', provenance: 'sample' },
+    { id: 'wf-seed-act-11', seq: 111, projectId: 'whiskerfield', category: 'note', action: 'updated', module: 'Notes', targetId: 'wf-note-felix', targetType: 'note', labelSnapshot: 'Where did Felix go?', occurredAt: '2026-11-08T12:10:00Z', provenance: 'sample' },
+    { id: 'wf-seed-act-12', seq: 112, projectId: 'whiskerfield', category: 'person', action: 'updated', module: 'People', targetId: 'wf-daisy', targetType: 'person', labelSnapshot: 'Daisy Whiskerfield', occurredAt: '2026-11-22T16:45:00Z', provenance: 'sample' },
+    { id: 'wf-seed-act-13', seq: 113, projectId: 'whiskerfield', category: 'board', action: 'updated', module: 'Geneograph', targetId: 'wf-board-names', targetType: 'board', boardId: 'wf-board-names', labelSnapshot: 'The names on the back', occurredAt: '2026-12-06T17:20:00Z', provenance: 'sample' },
     // Authored Whiskerfield sample research history (session-only metadata, not historical evidence).
     { id: 'seed-act-1', seq: 1, projectId: 'p1', category: 'person', action: 'added', module: 'People', targetId: 'barnaby', targetType: 'person', labelSnapshot: 'Barnaby Whiskerfield', occurredAt: '2026-05-05T12:15:00Z', provenance: 'sample' },
     { id: 'seed-act-2', seq: 2, projectId: 'p1', category: 'place', action: 'added', module: 'Places', targetId: 'place-old-cattery', targetType: 'place', labelSnapshot: 'Old Cattery, North Yorkshire, England', occurredAt: '2026-05-07T12:10:00Z', provenance: 'sample' },

@@ -50,7 +50,7 @@ Preparation clones the input and validates record shapes and references before r
 
 Structured dates identify a calendar, date type, and state. Calendar parts contain year, month, and day values as integers or null. Structured Place IDs in dates and facts resolve within the project. Board-local child memberships identify their person, record a supported parentage type, and may carry an override for each parent in the same family. Board image assets can retain their metadata when the image locator is unavailable.
 
-The contract suite checks that the detached Whiskerfield draft preserves its authored records exactly, reconstructs the same timeline as startup, and preserves resolvable evidence links. The unmodified sample board diagram passes validation before theme colors are applied. The suite also checks a blank project, malformed fields and references, and metadata-only media.
+The contract suite checks that the detached draft of the earlier Whiskerfield project (`p1`) preserves its authored records exactly, reconstructs the same timeline as startup, and preserves resolvable evidence links. The unmodified sample board diagram passes validation before theme colors are applied. The suite also checks a blank project, malformed fields and references, and metadata-only media. `tests/projects/test-whiskerfield-sample.cjs` validates the main sample project, its stored file sizes, its canvas cards and the records the product tour opens.
 
 
 ## V1 backup boundary

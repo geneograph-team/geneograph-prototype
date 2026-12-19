@@ -1,11 +1,912 @@
 {
   "projects": {
-    "p1": {
+    "whiskerfield": {
       "name": "Whiskerfield Family Tree",
+      "desc": "Silver’s research into two families: the Whiskerfields, where he was born, and the Hartleys, where he lives. Pawford, Meowbridge, Fishmarket Row and Old Cattery."
+    },
+    "p1": {
+      "name": "Whiskerfield old",
       "desc": "Research into the Whiskerfield and Purrington family lines from Pawford, Meowbridge, Fishmarket Row, and Old Cattery."
     }
   },
   "people": {
+    "wf-silver": {
+      "names": {
+        "first": "Silver",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Silver Whiskerfield",
+      "profile": {
+        "biography": {
+          "body": "I look into two families: the Whiskerfields, where I was born, and the Hartleys, where I live. They are next door to each other, which saves time.\nI work mostly from a box the Hartleys keep under the stairs. I slept on it for years before I thought of looking inside.\nIf you find a mistake here, tell me. I would rather be corrected than certain."
+        }
+      },
+      "attributes": {
+        "wf-occu-silver": {
+          "value": "Family historian"
+        }
+      }
+    },
+    "wf-luna": {
+      "names": {
+        "first": "Luna",
+        "middle": "Mabel",
+        "last": "Whiskerfield",
+        "maiden": "Purrington"
+      },
+      "fullName": "Luna Mabel Whiskerfield",
+      "profile": {
+        "biography": {
+          "body": "My wife, and the first reader of everything here. If a sentence is missing, she probably asked me how I knew.\nShe grew up in Meowbridge and went to school there. Our families visited each other, so we met long before either of us thought it mattered.\nIn 2006 my mother sorted the family photographs for her. I should have paid attention to that."
+        }
+      },
+      "attributes": {
+        "wf-education-luna": {
+          "value": "School education",
+          "institutionName": "Meowbridge School"
+        }
+      }
+    },
+    "wf-oliver": {
+      "names": {
+        "first": "Oliver",
+        "middle": "Felix",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Oliver Felix Whiskerfield",
+      "profile": {
+        "biography": {
+          "body": "Our eldest. His middle name comes from his great-grandfather Felix, whom none of us has managed to find.\nHe helps with the research by sitting on it."
+        }
+      }
+    },
+    "wf-mochi": {
+      "names": {
+        "first": "Mochi",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Mochi Whiskerfield",
+      "profile": {
+        "biography": {
+          "body": "Cleo’s twin. She has Luna’s dark mask and blue eyes, and Luna’s way of looking at me when I am wrong."
+        }
+      }
+    },
+    "wf-cleo": {
+      "names": {
+        "first": "Cleo",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Cleo Whiskerfield",
+      "profile": {
+        "biography": {
+          "body": "Mochi’s twin, and ginger like me. So far that is all we know for certain. She is one."
+        }
+      }
+    },
+    "wf-iris": {
+      "names": {
+        "first": "Iris",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Iris Whiskerfield",
+      "profile": {
+        "biography": {
+          "body": "My older sister. Mum and Dad adopted her in 1997, the year before I was born, so she has been here longer than I have and mentions it.\nWe don’t know who her birth parents were. She says she isn’t in a hurry. I have written down where one might look."
+        }
+      }
+    },
+    "wf-barnaby": {
+      "names": {
+        "first": "Barnaby",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Barnaby Whiskerfield",
+      "profile": {
+        "biography": {
+          "body": "My father. He worked in the Pawford records room for nineteen years, from 1995 to 2014. Half of what I know about archives I learned from him, and the other half is about where the warm shelves are.\nHe is left-pawed and signs everything with a small fish.\nEvery Sunday he still takes the long way home, past the mill, to see the swans.\nPawford parish index\nHistory of the records room"
+        }
+      },
+      "attributes": {
+        "wf-occu-barnaby": {
+          "value": "Archive clerk",
+          "company": "Pawford records room"
+        }
+      }
+    },
+    "wf-daisy": {
+      "names": {
+        "first": "Daisy",
+        "last": "Whiskerfield",
+        "maiden": "Milkpaw"
+      },
+      "fullName": "Daisy Whiskerfield",
+      "profile": {
+        "biography": {
+          "body": "My mother. She keeps the family photographs and knows who is in nearly all of them.\nWhere she was born is less clear. The extract says Pawford. Her own mother says Meowbridge, and she was there.\nShe makes the best fish pie I know. The recipe is written down, with one step missing. She says it isn’t.\nHer fish pie recipe"
+        }
+      }
+    },
+    "wf-rupert": {
+      "names": {
+        "first": "Rupert",
+        "last": "Purrington"
+      },
+      "fullName": "Rupert Purrington",
+      "profile": {
+        "biography": {
+          "body": "Luna’s father, a clockmaker from Fishmarket Row. His clocks are exact. He himself arrives when he arrives."
+        }
+      },
+      "attributes": {
+        "wf-occu-rupert": {
+          "value": "Clockmaker"
+        }
+      }
+    },
+    "wf-mabel": {
+      "names": {
+        "first": "Mabel",
+        "last": "Purrington",
+        "maiden": "Softtail"
+      },
+      "fullName": "Mabel Purrington",
+      "profile": {
+        "biography": {
+          "body": "Luna’s mother, a school librarian. She remembers who borrowed what and in which year.\nHer father Felix left when she was small. She has kept his last postcard since 1980, and she let me copy it."
+        }
+      },
+      "attributes": {
+        "wf-occu-mabel": {
+          "value": "School librarian"
+        }
+      }
+    },
+    "wf-primrose": {
+      "names": {
+        "first": "Primrose",
+        "last": "Napworth",
+        "maiden": "Whiskerfield"
+      },
+      "fullName": "Primrose Napworth"
+    },
+    "wf-edmund": {
+      "names": {
+        "first": "Edmund",
+        "last": "Napworth"
+      },
+      "fullName": "Edmund Napworth"
+    },
+    "wf-poppy": {
+      "names": {
+        "first": "Poppy",
+        "last": "Napworth"
+      },
+      "fullName": "Poppy Napworth"
+    },
+    "wf-barley": {
+      "names": {
+        "first": "Barley",
+        "last": "Napworth"
+      },
+      "fullName": "Barley Napworth"
+    },
+    "wf-leo": {
+      "names": {
+        "first": "Leo",
+        "last": "Purrington"
+      },
+      "fullName": "Leo Purrington"
+    },
+    "wf-coral": {
+      "names": {
+        "first": "Coral",
+        "last": "Purrington"
+      },
+      "fullName": "Coral Purrington"
+    },
+    "wf-archibald": {
+      "names": {
+        "first": "Archibald",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Archibald Whiskerfield",
+      "profile": {
+        "biography": {
+          "body": "My grandfather, a joiner. He learned the trade in his own grandfather Bartholomew’s workshop. I was eleven when he died, and I still know which shelves in this town are his. They are wide enough to sit on.\nHe and Robert Hartley next door had lunch together for years. Each of them thought it was his idea.\nNobody ever told him who his mother was."
+        }
+      },
+      "attributes": {
+        "wf-occu-archibald": {
+          "value": "Joiner"
+        }
+      }
+    },
+    "wf-edith": {
+      "names": {
+        "first": "Edith",
+        "last": "Whiskerfield",
+        "maiden": "Mackerelton"
+      },
+      "fullName": "Edith Whiskerfield",
+      "profile": {
+        "biography": {
+          "body": "My grandmother. She was born in Old Cattery and lost her mother at about five.\nShe had a half-sister, Fiona, and mentioned her perhaps twice. I was twenty when Grandma died. I had not yet learned to ask a second question."
+        }
+      }
+    },
+    "wf-percival": {
+      "names": {
+        "first": "Percival",
+        "last": "Milkpaw"
+      },
+      "fullName": "Percival Milkpaw"
+    },
+    "wf-nora": {
+      "names": {
+        "first": "Nora",
+        "last": "Milkpaw",
+        "maiden": "Creamfur"
+      },
+      "fullName": "Nora Milkpaw",
+      "profile": {
+        "biography": {
+          "body": "My mother’s mother, and the only one of my grandparents by birth I can still ask. She answers in her own order.\nShe writes letters. One of them disagrees with an official record, and I have filed both."
+        }
+      }
+    },
+    "wf-algernon": {
+      "names": {
+        "first": "Algernon",
+        "last": "Purrington"
+      },
+      "fullName": "Algernon Purrington"
+    },
+    "wf-beatrice": {
+      "names": {
+        "first": "Beatrice",
+        "last": "Purrington",
+        "maiden": "Threadtail"
+      },
+      "fullName": "Beatrice Purrington"
+    },
+    "wf-felix": {
+      "names": {
+        "first": "Felix",
+        "last": "Softtail"
+      },
+      "fullName": "Felix Softtail",
+      "profile": {
+        "biography": {
+          "body": "Luna’s grandfather. He left when his daughter Mabel was small. In August 1980 he sent her a postcard from Whitby and promised to write again.\nThat is the last we have. I don’t know where he went next, or when he died. If you know something about a black and white cat in Whitby, please tell me."
+        }
+      }
+    },
+    "wf-pearl": {
+      "names": {
+        "first": "Pearl",
+        "last": "Softtail",
+        "maiden": "Velveteen"
+      },
+      "fullName": "Pearl Softtail",
+      "profile": {
+        "biography": {
+          "body": "Luna’s grandmother. She brought up Mabel on her own after Felix left.\nI knew her when I was young. She let Luna and me sit at the table with the adults, where most of the useful things were said.\nShe died in Old Cattery in 2011. I am still looking for the burial entry."
+        }
+      }
+    },
+    "wf-augustus": {
+      "names": {
+        "first": "Augustus",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Augustus Whiskerfield"
+    },
+    "wf-tobias": {
+      "names": {
+        "first": "Tobias",
+        "last": "Creamfur"
+      },
+      "fullName": "Tobias Creamfur"
+    },
+    "wf-marigold": {
+      "names": {
+        "first": "Marigold",
+        "last": "Butterscotch"
+      },
+      "fullName": "Marigold Butterscotch"
+    },
+    "wf-clementine": {
+      "names": {
+        "first": "Clementine",
+        "last": "Purrington"
+      },
+      "fullName": "Clementine Purrington",
+      "profile": {
+        "biography": {
+          "body": "Luna’s great-grandmother. Her parents sold fish on Fishmarket Row, and so, for a while, did she.\nShe gave her son Algernon her own surname. The clerk asked twice who the father was. It is written down that she said it was nobody’s business."
+        }
+      }
+    },
+    "wf-horatio": {
+      "names": {
+        "first": "Horatio",
+        "last": "Threadtail"
+      },
+      "fullName": "Horatio Threadtail"
+    },
+    "wf-solomon": {
+      "names": {
+        "first": "Solomon",
+        "last": "Velveteen"
+      },
+      "fullName": "Solomon Velveteen"
+    },
+    "wf-opal": {
+      "names": {
+        "first": "Opal",
+        "last": "Velveteen",
+        "maiden": "Silktail"
+      },
+      "fullName": "Opal Velveteen"
+    },
+    "wf-rufus": {
+      "names": {
+        "first": "Rufus",
+        "last": "Milkpaw"
+      },
+      "fullName": "Rufus Milkpaw",
+      "attributes": {
+        "wf-occu-rufus": {
+          "value": "Miller"
+        }
+      }
+    },
+    "wf-hazel": {
+      "names": {
+        "first": "Hazel",
+        "last": "Milkpaw",
+        "maiden": "Tabbington"
+      },
+      "fullName": "Hazel Milkpaw"
+    },
+    "wf-hazel-tabbington": {
+      "names": {
+        "first": "Hazel",
+        "last": "Tabbington"
+      },
+      "fullName": "Hazel Tabbington",
+      "profile": {
+        "biography": {
+          "body": "From Rupert’s list of Fishmarket Row families. She left to marry a miller."
+        }
+      }
+    },
+    "wf-walter": {
+      "names": {
+        "first": "Walter",
+        "last": "Mackerelton"
+      },
+      "fullName": "Walter Mackerelton"
+    },
+    "wf-ida": {
+      "names": {
+        "first": "Ida",
+        "last": "Mackerelton",
+        "maiden": "Tidewhisker"
+      },
+      "fullName": "Ida Mackerelton"
+    },
+    "wf-gilbert": {
+      "names": {
+        "first": "Gilbert",
+        "last": "Softtail"
+      },
+      "fullName": "Gilbert Softtail"
+    },
+    "wf-millicent": {
+      "names": {
+        "first": "Millicent",
+        "last": "Softtail",
+        "maiden": "Featherby"
+      },
+      "fullName": "Millicent Softtail"
+    },
+    "wf-milo": {
+      "names": {
+        "first": "Milo",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Milo Whiskerfield",
+      "profile": {
+        "biography": {
+          "body": "Great-grandfather Augustus’s older brother, a ship’s cook. He came home with stories about the sea that nobody could check, and I have not managed to either.\nThere may have been a son. See the canvas."
+        }
+      },
+      "attributes": {
+        "wf-occu-milo": {
+          "value": "Ship's cook"
+        }
+      }
+    },
+    "wf-agatha": {
+      "names": {
+        "first": "Agatha",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Agatha Whiskerfield",
+      "profile": {
+        "biography": {
+          "body": "Great-grandfather Augustus’s younger sister. Most of what we know about the old Whiskerfields comes from her, through Dad.\nShe used to say that her mother Henrietta had one dark paw and grew up among books. I was five when she died. I remember a green armchair."
+        }
+      }
+    },
+    "wf-bartholomew": {
+      "names": {
+        "first": "Bartholomew",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Bartholomew Whiskerfield",
+      "profile": {
+        "biography": {
+          "body": "My great-great-grandfather, a joiner. In 1910 he married Henrietta Inkpaw, and they lived in Binders’ Yard, over the bindery. My grandfather learned joinery from him.\nHe was striped. So is the cat on the step in Alice Hartley’s photograph, from the same year and the same yard. I would like it to be him, which is a good reason to be careful."
+        }
+      },
+      "attributes": {
+        "wf-occu-bartholomew": {
+          "value": "Joiner"
+        }
+      }
+    },
+    "wf-henrietta": {
+      "names": {
+        "first": "Henrietta",
+        "last": "Whiskerfield",
+        "maiden": "Inkpaw"
+      },
+      "fullName": "Henrietta Whiskerfield",
+      "profile": {
+        "biography": {
+          "body": "My great-great-grandmother. She was born Henrietta Inkpaw and married Bartholomew in 1910.\nShe was white, with one dark front paw, or so her daughter Agatha always said. In the register of 1912, where others have a trade or a complaint, the clerk wrote that she reads."
+        }
+      }
+    },
+    "wf-ambrose": {
+      "names": {
+        "first": "Ambrose",
+        "last": "Creamfur"
+      },
+      "fullName": "Ambrose Creamfur",
+      "attributes": {
+        "wf-occu-ambrose": {
+          "value": "Dairyman"
+        }
+      }
+    },
+    "wf-winifred": {
+      "names": {
+        "first": "Winifred",
+        "last": "Creamfur",
+        "maiden": "Catmint"
+      },
+      "fullName": "Winifred Creamfur"
+    },
+    "wf-septimus": {
+      "names": {
+        "first": "Septimus",
+        "last": "Butterscotch"
+      },
+      "fullName": "Septimus Butterscotch",
+      "profile": {
+        "biography": {
+          "body": "He was fifty when he married and fifty-two when Marigold was born. I checked it twice."
+        }
+      }
+    },
+    "wf-violet": {
+      "names": {
+        "first": "Violet",
+        "last": "Butterscotch",
+        "maiden": "Mooncatcher"
+      },
+      "fullName": "Violet Butterscotch"
+    },
+    "wf-jasper": {
+      "names": {
+        "first": "Jasper",
+        "last": "Purrington"
+      },
+      "fullName": "Jasper Purrington",
+      "profile": {
+        "biography": {
+          "body": "Clementine was born two years after her parents’ wedding. She liked the number to be exact."
+        }
+      },
+      "attributes": {
+        "wf-occu-jasper": {
+          "value": "Fishmonger"
+        }
+      }
+    },
+    "wf-stella": {
+      "names": {
+        "first": "Stella",
+        "last": "Purrington",
+        "maiden": "Silverclaw"
+      },
+      "fullName": "Stella Purrington"
+    },
+    "wf-fergus": {
+      "names": {
+        "first": "Fergus",
+        "last": "Threadtail"
+      },
+      "fullName": "Fergus Threadtail",
+      "attributes": {
+        "wf-occu-fergus": {
+          "value": "Tailor"
+        }
+      }
+    },
+    "wf-flora": {
+      "names": {
+        "first": "Flora",
+        "last": "Threadtail",
+        "maiden": "Bramblefur"
+      },
+      "fullName": "Flora Threadtail"
+    },
+    "wf-cuthbert": {
+      "names": {
+        "first": "Cuthbert",
+        "last": "Velveteen"
+      },
+      "fullName": "Cuthbert Velveteen"
+    },
+    "wf-cordelia": {
+      "names": {
+        "first": "Cordelia",
+        "last": "Velveteen",
+        "maiden": "Quietstep"
+      },
+      "fullName": "Cordelia Velveteen"
+    },
+    "wf-montague": {
+      "names": {
+        "first": "Montague",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Montague Whiskerfield"
+    },
+    "wf-lavinia": {
+      "names": {
+        "first": "Lavinia",
+        "last": "Whiskerfield",
+        "maiden": "Candlewick"
+      },
+      "fullName": "Lavinia Whiskerfield"
+    },
+    "wf-magnus": {
+      "names": {
+        "first": "Magnus",
+        "last": "Purrington"
+      },
+      "fullName": "Magnus Purrington"
+    },
+    "wf-harriet": {
+      "names": {
+        "first": "Harriet",
+        "last": "Purrington",
+        "maiden": "Nightpurr"
+      },
+      "fullName": "Harriet Purrington"
+    },
+    "wf-rowland": {
+      "names": {
+        "first": "Rowland",
+        "last": "Velveteen"
+      },
+      "fullName": "Rowland Velveteen"
+    },
+    "wf-rosalind": {
+      "names": {
+        "first": "Rosalind",
+        "last": "Velveteen",
+        "maiden": "Ashwhisker"
+      },
+      "fullName": "Rosalind Velveteen"
+    },
+    "wf-humphrey": {
+      "names": {
+        "first": "Humphrey",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Humphrey Whiskerfield"
+    },
+    "wf-matilda": {
+      "names": {
+        "first": "Matilda",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Matilda Whiskerfield"
+    },
+    "wf-thomas": {
+      "names": {
+        "first": "Thomas",
+        "last": "Hartley"
+      },
+      "fullName": "Thomas Hartley",
+      "profile": {
+        "biography": {
+          "body": "One of the two humans who raised me after I moved next door. He is a bookbinder, like his great-grandfather William. He believes the desk is his.\nHe keeps the box of family papers. Without it there would be nothing here to read."
+        }
+      },
+      "attributes": {
+        "wf-occu-thomas": {
+          "value": "Bookbinder"
+        }
+      }
+    },
+    "wf-helen": {
+      "names": {
+        "first": "Helen",
+        "last": "Hartley",
+        "maiden": "Ellis"
+      },
+      "fullName": "Helen Hartley",
+      "profile": {
+        "biography": {
+          "body": "She teaches, and she reads old letters aloud. That is how I know what is in them.\nIn September 2004 she said I was not staying. I have seen the diary. I have also seen the cushions."
+        }
+      },
+      "attributes": {
+        "wf-occu-helen": {
+          "value": "Teacher"
+        }
+      }
+    },
+    "wf-emma": {
+      "names": {
+        "first": "Emma",
+        "last": "Hartley"
+      },
+      "fullName": "Emma Hartley",
+      "profile": {
+        "biography": {
+          "body": "My sister on the Hartley side. She guessed my name on the first try and took most of the early photographs of me, including the good ones."
+        }
+      }
+    },
+    "wf-james": {
+      "names": {
+        "first": "James",
+        "last": "Hartley"
+      },
+      "fullName": "James Hartley",
+      "profile": {
+        "biography": {
+          "body": "My brother on the Hartley side. We grew up together. He gave me a cushion on my second day, and I have never forgotten it."
+        }
+      }
+    },
+    "wf-susan": {
+      "names": {
+        "first": "Susan",
+        "last": "Hartley"
+      },
+      "fullName": "Susan Hartley"
+    },
+    "wf-robert": {
+      "names": {
+        "first": "Robert",
+        "last": "Hartley"
+      },
+      "fullName": "Robert Hartley",
+      "profile": {
+        "biography": {
+          "body": "Thomas’s father. He worked as a railway clerk and ate his lunch on the garden bench, half of it with my grandfather Archibald.\nHe thought he was sharing it with the cat from next door. He was right about that, but there was more to it.\nArthur and Robert were both railway clerks. Robert started at sixteen, in 1954, and stayed until 1998."
+        }
+      },
+      "attributes": {
+        "wf-occu-robert": {
+          "value": "Railway clerk"
+        }
+      }
+    },
+    "wf-margaret": {
+      "names": {
+        "first": "Margaret",
+        "last": "Hartley",
+        "maiden": "Dawson"
+      },
+      "fullName": "Margaret Hartley",
+      "profile": {
+        "biography": {
+          "body": "Thomas’s mother, and the oldest of the Hartleys. She tells the family stories at dinner. Nobody else takes notes.\nShe has told me more than anyone, without ever being asked a question."
+        }
+      }
+    },
+    "wf-peter": {
+      "names": {
+        "first": "Peter",
+        "last": "Ellis"
+      },
+      "fullName": "Peter Ellis",
+      "attributes": {
+        "wf-occu-peter": {
+          "value": "Boat builder"
+        }
+      }
+    },
+    "wf-joan": {
+      "names": {
+        "first": "Joan",
+        "last": "Ellis",
+        "maiden": "Whitmore"
+      },
+      "fullName": "Joan Ellis"
+    },
+    "wf-martin": {
+      "names": {
+        "first": "Martin",
+        "last": "Ellis"
+      },
+      "fullName": "Martin Ellis"
+    },
+    "wf-arthur": {
+      "names": {
+        "first": "Arthur",
+        "last": "Hartley"
+      },
+      "fullName": "Arthur Hartley",
+      "attributes": {
+        "wf-occu-arthur": {
+          "value": "Railway clerk"
+        }
+      }
+    },
+    "wf-dorothy": {
+      "names": {
+        "first": "Dorothy",
+        "last": "Hartley",
+        "maiden": "Bennett"
+      },
+      "fullName": "Dorothy Hartley"
+    },
+    "wf-harold": {
+      "names": {
+        "first": "Harold",
+        "last": "Dawson"
+      },
+      "fullName": "Harold Dawson"
+    },
+    "wf-elsie": {
+      "names": {
+        "first": "Elsie",
+        "last": "Dawson",
+        "maiden": "Moss"
+      },
+      "fullName": "Elsie Dawson"
+    },
+    "wf-william": {
+      "names": {
+        "first": "William",
+        "last": "Hartley"
+      },
+      "fullName": "William Hartley",
+      "profile": {
+        "biography": {
+          "body": "Thomas’s great-grandfather. He had a bookbinding shop in Binders’ Yard and repaired other families’ books for a living.\nHis trade card says York. His neighbours upstairs would have said Pawford."
+        }
+      },
+      "attributes": {
+        "wf-occu-william": {
+          "value": "Bookbinder"
+        }
+      }
+    },
+    "wf-alice": {
+      "names": {
+        "first": "Alice",
+        "last": "Hartley",
+        "maiden": "Ashcroft"
+      },
+      "fullName": "Alice Hartley",
+      "profile": {
+        "biography": {
+          "body": "William’s wife, and the reason I started. In 1910 someone photographed her at the door of the shop. Everyone in this house knows her face.\nThere are two cats in the picture. In a hundred years, nobody had asked who they were."
+        }
+      }
+    },
+    "wf-florence": {
+      "names": {
+        "first": "Florence",
+        "last": "Hartley"
+      },
+      "fullName": "Florence Hartley"
+    },
+    "wf-ivy": {
+      "names": {
+        "first": "Ivy",
+        "last": "Hartley"
+      },
+      "fullName": "Ivy Hartley"
+    },
+    "wf-john": {
+      "names": {
+        "first": "John",
+        "last": "Hartley"
+      },
+      "fullName": "John Hartley"
+    },
+    "wf-hannah": {
+      "names": {
+        "first": "Hannah",
+        "last": "Hartley"
+      },
+      "fullName": "Hannah Hartley"
+    },
+    "wf-eleanor": {
+      "names": {
+        "first": "Eleanor",
+        "last": "Hartley"
+      },
+      "fullName": "Eleanor Hartley"
+    },
+    "wf-joseph": {
+      "names": {
+        "first": "Joseph",
+        "last": "Ashcroft"
+      },
+      "fullName": "Joseph Ashcroft"
+    },
+    "wf-sarah": {
+      "names": {
+        "first": "Sarah",
+        "last": "Ashcroft"
+      },
+      "fullName": "Sarah Ashcroft"
+    },
+    "wf-george": {
+      "names": {
+        "first": "George",
+        "last": "Ashcroft"
+      },
+      "fullName": "George Ashcroft"
+    },
+    "wf-martha": {
+      "names": {
+        "first": "Martha",
+        "last": "Ashcroft"
+      },
+      "fullName": "Martha Ashcroft"
+    },
+    "wf-esther": {
+      "names": {
+        "first": "Esther",
+        "last": "Ashcroft"
+      },
+      "fullName": "Esther Ashcroft"
+    },
+    "wf-frank": {
+      "names": {
+        "first": "Frank",
+        "last": "Ashcroft"
+      },
+      "fullName": "Frank Ashcroft"
+    },
+    "wf-rose": {
+      "names": {
+        "first": "Rose",
+        "last": "Ashcroft"
+      },
+      "fullName": "Rose Ashcroft",
+      "profile": {
+        "biography": {
+          "body": "Margaret keeps a Christmas card from Rose, posted in Leeds in 1990."
+        }
+      }
+    },
     "silver": {
       "names": {
         "first": "Silver",
@@ -247,6 +1148,86 @@
     }
   },
   "places": {
+    "wf-place-pawford": {
+      "name": "Pawford, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "York",
+        "1": "Pawford town"
+      }
+    },
+    "wf-place-meowbridge": {
+      "name": "Meowbridge, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Meow Bridge"
+      }
+    },
+    "wf-place-fishmarket-row": {
+      "name": "Fishmarket Row, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Fish Market Row"
+      }
+    },
+    "wf-place-old-cattery": {
+      "name": "Old Cattery, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "The Old Cattery"
+      }
+    },
+    "wf-place-binders-yard": {
+      "name": "Binders’ Yard, Pawford, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Binders’ Yard, York",
+        "1": "The bookbinder’s yard"
+      }
+    },
+    "wf-place-hartley-house": {
+      "name": "Hartley house, Pawford, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "The Hartleys’ house"
+      }
+    },
+    "wf-place-residence": {
+      "name": "Whiskerfield residence near Pawford, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Whiskerfield family house"
+      }
+    },
+    "wf-place-archive": {
+      "name": "Pawford County Archive, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Pawford archive"
+      }
+    },
+    "wf-place-cemetery": {
+      "name": "Pawford Cemetery, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Pawford burial ground"
+      }
+    },
+    "wf-place-whitby": {
+      "name": "Whitby, North Yorkshire, England"
+    },
+    "wf-place-leeds": {
+      "name": "Leeds, West Yorkshire, England"
+    },
+    "wf-place-pawford-garden": {
+      "name": "Whiskerfield family garden, Pawford, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Pawford family garden"
+      }
+    },
+    "wf-place-meowbridge-school": {
+      "name": "Meowbridge School, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Meowbridge school"
+      }
+    },
+    "wf-place-unknown": {
+      "name": "Unidentified village near Pawford, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Village near Pawford"
+      }
+    },
     "place-pawford": {
       "name": "Pawford, North Yorkshire, England",
       "alternativeNames": {
@@ -309,6 +1290,25 @@
     }
   },
   "placeSavedFilters": {
+    "wf-place-filter-whiskerfield": {
+      "name": "Whiskerfield places",
+      "description": "Places connected to members of the Whiskerfield family.",
+      "filters": {
+        "surname": "Whiskerfield"
+      }
+    },
+    "wf-place-filter-silver": {
+      "name": "My places",
+      "description": "Where I was born, where I live and where I got married."
+    },
+    "wf-place-filter-historic": {
+      "name": "Before 1900",
+      "description": "Places linked to events before 1900."
+    },
+    "wf-place-filter-unmapped": {
+      "name": "Not on the map yet",
+      "description": "Places that do not have coordinates yet."
+    },
     "place-filter-whiskerfield": {
       "name": "Whiskerfield places",
       "description": "Places connected to members of the Whiskerfield family.",
@@ -330,6 +1330,271 @@
     }
   },
   "photos": {
+    "wf-photo-silver-portrait": {
+      "title": "Silver portrait",
+      "caption": "Me in 2022. I was asked to look serious.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-family-table": {
+      "title": "At the Hartleys’ desk",
+      "caption": "Luna, her grandmother Pearl and me. The arm is Thomas’s.",
+      "placeText": "Hartley house, Pawford"
+    },
+    "wf-photo-barnaby-portrait": {
+      "title": "Barnaby portrait",
+      "caption": "Dad, around the time he started at the records room.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-luna-portrait": {
+      "title": "Luna portrait",
+      "caption": "Luna. She has noticed something and is deciding whether to mention it.",
+      "placeText": "Meowbridge"
+    },
+    "wf-photo-grandparents-garden": {
+      "title": "Grandparents in the garden",
+      "caption": "Mum and Dad in their garden, the summer they became grandparents.",
+      "placeText": "Whiskerfield family garden, Pawford"
+    },
+    "wf-photo-daisy-school": {
+      "title": "Daisy school portrait",
+      "caption": "Mum at school. She was not yet in charge of everyone’s photographs.",
+      "placeText": "Meowbridge School"
+    },
+    "wf-photo-silver-luna-wedding": {
+      "title": "Silver and Luna",
+      "caption": "Our wedding day, Meowbridge. The bow tie was not my idea.",
+      "placeText": "Meowbridge"
+    },
+    "wf-photo-purrington-family": {
+      "title": "Visiting the Purringtons",
+      "caption": "Pearl and me at Fishmarket Row. We had both been told to wait.",
+      "placeText": "Fishmarket Row"
+    },
+    "wf-photo-oliver-portrait": {
+      "title": "Oliver portrait",
+      "caption": "Oliver, a few months old and already helping.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-pearl-portrait": {
+      "title": "Pearl portrait",
+      "caption": "Pearl, around the year Mabel was born.",
+      "placeText": "Old Cattery"
+    },
+    "wf-photo-young-family": {
+      "title": "Young Whiskerfield family",
+      "caption": "All five of us. It took forty minutes.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-unidentified-studio": {
+      "title": "Unidentified studio portrait",
+      "caption": "Nobody knows who this is. It was kept with our pictures, which is not the same as being ours.",
+      "placeText": "North quay studio"
+    },
+    "wf-photo-archive-yard": {
+      "title": "Archive storage",
+      "caption": "The Pawford archive. Dad says the warm shelves are at the far end.",
+      "placeText": "Pawford County Archive"
+    },
+    "wf-photo-archibald-workshop": {
+      "title": "Archibald at the workshop",
+      "caption": "Granddad in his workshop.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-edith-portrait": {
+      "title": "Edith at sixty",
+      "caption": "Edith at sixty. She chose the angle.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-nora-portrait": {
+      "title": "Nora in her garden",
+      "caption": "Nora in her garden at Meowbridge, waiting for the photographer to finish.",
+      "placeText": "Meowbridge"
+    },
+    "wf-photo-iris-portrait": {
+      "title": "Iris at the window",
+      "caption": "Iris at the window.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-primrose-portrait": {
+      "title": "Primrose portrait",
+      "caption": "Aunt Primrose. The Whiskerfield fur, but better brushed.",
+      "placeText": "Old Cattery"
+    },
+    "wf-photo-edmund-sofa": {
+      "title": "Edmund on the good blanket",
+      "caption": "Uncle Edmund, on the good blanket.",
+      "placeText": "Old Cattery"
+    },
+    "wf-photo-poppy-box": {
+      "title": "Poppy’s box",
+      "caption": "Poppy, moved in.",
+      "placeText": "Old Cattery"
+    },
+    "wf-photo-barley-player": {
+      "title": "Barley and the warm machine",
+      "caption": "Barley found the warm machine.",
+      "placeText": "Old Cattery"
+    },
+    "wf-photo-rupert-portrait": {
+      "title": "Rupert portrait",
+      "caption": "Rupert on the terrace table.",
+      "placeText": "Meowbridge"
+    },
+    "wf-photo-mabel-library": {
+      "title": "Mabel at the library",
+      "caption": "Mabel at the school library.",
+      "placeText": "Meowbridge School"
+    },
+    "wf-photo-leo-window": {
+      "title": "Leo, first autumn",
+      "caption": "Leo, first autumn.",
+      "placeText": "Meowbridge"
+    },
+    "wf-photo-luna-leo-parcel": {
+      "title": "The parcel",
+      "caption": "Luna and Leo help to open a parcel.",
+      "placeText": "Meowbridge"
+    },
+    "wf-photo-coral-portrait": {
+      "title": "Coral outside the fish shop",
+      "caption": "Coral outside the fish shop.",
+      "placeText": "Fishmarket Row"
+    },
+    "wf-photo-beatrice-remote": {
+      "title": "Beatrice and the remote",
+      "caption": "Beatrice decides what we watch.",
+      "placeText": "Fishmarket Row"
+    },
+    "wf-photo-felix-portrait": {
+      "title": "Felix portrait",
+      "caption": "The only photograph of Felix that Mabel has.",
+      "placeText": "Meowbridge"
+    },
+    "wf-photo-solomon-bench": {
+      "title": "Solomon on his bench",
+      "caption": "Solomon on his bench, Old Cattery.",
+      "placeText": "Old Cattery"
+    },
+    "wf-photo-lavinia-studio": {
+      "title": "Lavinia at the studio",
+      "caption": "Lavinia at a photographer’s studio. The oldest cat portrait we have.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-village": {
+      "title": "A village near Pawford",
+      "caption": "A village near Pawford. Nobody has recognised it yet.",
+      "placeText": "Unidentified village near Pawford"
+    },
+    "wf-photo-mill-swans": {
+      "title": "The mill",
+      "caption": "The mill. Dad takes the long way home for the swans.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-pawford-street": {
+      "title": "Pawford, early",
+      "caption": "Pawford before anyone is up.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-silver-on-box": {
+      "title": "The box under the stairs",
+      "caption": "Me on the Hartleys’ box, the autumn I moved in.",
+      "placeText": "Hartley house, Pawford"
+    },
+    "wf-photo-barnaby-archive": {
+      "title": "Barnaby at work",
+      "caption": "Dad at work in the records room.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-daisy-sorting": {
+      "title": "Sorting the photographs",
+      "caption": "Mum sorting photographs for Luna.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-twins": {
+      "title": "Cleo and Mochi",
+      "caption": "Cleo and Mochi, two weeks old. They have not stopped moving since.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-silver-luna-2008": {
+      "title": "Summer at Fishmarket Row",
+      "caption": "Luna and me at Fishmarket Row. I was ten, she was almost nine.",
+      "placeText": "Fishmarket Row"
+    },
+    "wf-photo-archibald-robert": {
+      "title": "Lunch on the bench",
+      "caption": "Granddad and Robert Hartley at lunch. Both thought it was their idea.",
+      "placeText": "Hartley house, Pawford"
+    },
+    "wf-photo-augustus-archibald": {
+      "title": "Augustus and Archibald",
+      "caption": "Augustus with Archibald. On the back it says only “The two of us”.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-agatha-armchair": {
+      "title": "Agatha in her armchair",
+      "caption": "Great-great-aunt Agatha, who knew everything and said about half of it.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-william-workshop": {
+      "title": "William at the press",
+      "caption": "William at the press. The striped tail behind the bench is not mentioned.",
+      "placeText": "Binders’ Yard, Pawford"
+    },
+    "wf-photo-hartley-family": {
+      "title": "The Hartleys, 1911",
+      "caption": "The Hartleys in 1911. Arthur is missing because he had not been born.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-hartley-wedding": {
+      "title": "Thomas and Helen",
+      "caption": "Thomas and Helen, thirteen years before me.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-hartley-garden": {
+      "title": "Emma, James and me",
+      "caption": "Emma, James and me. I walked into the picture and stayed there too.",
+      "placeText": "Hartley house, Pawford"
+    },
+    "wf-photo-margaret-dinner": {
+      "title": "Margaret at dinner",
+      "caption": "Margaret telling the story of the shop. Only one of us is taking notes.",
+      "placeText": "Hartley house, Pawford"
+    },
+    "wf-photo-barnaby-daisy-wedding": {
+      "title": "Barnaby and Daisy",
+      "caption": "Mum and Dad on their wedding day.",
+      "placeText": "Pawford"
+    },
+    "wf-photo-clementine-fish": {
+      "title": "At the fish stall",
+      "caption": "Clementine and Algernon at the family fish stall. The father is not in the picture.",
+      "placeText": "Fishmarket Row"
+    },
+    "wf-photo-rufus-mill": {
+      "title": "Rufus at the mill",
+      "caption": "Rufus at the Meowbridge mill, white with flour or just white.",
+      "placeText": "Meowbridge"
+    },
+    "wf-photo-silver-books": {
+      "title": "Reading",
+      "caption": "Reading, according to me. Sleeping, according to Thomas.",
+      "placeText": "Hartley house, Pawford"
+    },
+    "wf-photo-shop-door": {
+      "title": "Alice at the shop door",
+      "caption": "Alice Hartley at the door of the shop, 1910. Everyone here knows her. Nobody has asked about the cats.",
+      "placeText": "Binders’ Yard, Pawford"
+    },
+    "wf-photo-shop-door-back": {
+      "title": "The back of Alice’s photograph",
+      "caption": "Two lines in two hands: “Alice at the shop, York, 1910” and “B. & H., Pawford”.",
+      "placeText": "Binders’ Yard, Pawford"
+    },
+    "wf-photo-three-kittens": {
+      "title": "Three kittens",
+      "caption": "From Dad’s album. The line under it stops after “Lisa, Sandra and”.",
+      "placeText": "Old Cattery"
+    },
     "photo-silver-portrait": {
       "title": "Silver portrait",
       "caption": "Portrait of Silver Whiskerfield.",
@@ -402,6 +1667,30 @@
     }
   },
   "albums": {
+    "wf-al-family": {
+      "name": "Family photos",
+      "description": "Both sides of the garden wall."
+    },
+    "wf-al-purringtons": {
+      "name": "Purringtons",
+      "description": "Luna’s side: clocks, fish and library books."
+    },
+    "wf-al-box": {
+      "name": "The box under the stairs",
+      "description": "What the Hartleys kept and stopped looking at."
+    },
+    "wf-al-portraits": {
+      "name": "Old portraits",
+      "description": "The oldest faces we have, and two pictures nobody can name."
+    },
+    "wf-al-around": {
+      "name": "Pawford and around",
+      "description": "Places, with nobody in them."
+    },
+    "wf-al-mine": {
+      "name": "Silver’s own",
+      "description": "Pictures I would save first."
+    },
     "al-family": {
       "name": "Family photos",
       "description": "Shared family portraits and gatherings."
@@ -424,6 +1713,39 @@
     }
   },
   "archiveFolders": {
+    "wf-folder-records": {
+      "name": "Family records"
+    },
+    "wf-folder-births": {
+      "name": "Births"
+    },
+    "wf-folder-marriages": {
+      "name": "Marriages"
+    },
+    "wf-folder-adoptions": {
+      "name": "Adoptions"
+    },
+    "wf-folder-letters": {
+      "name": "Correspondence"
+    },
+    "wf-folder-work": {
+      "name": "Work and trades"
+    },
+    "wf-folder-hartley-box": {
+      "name": "The box under the stairs"
+    },
+    "wf-folder-trips": {
+      "name": "Research trips"
+    },
+    "wf-folder-pawford": {
+      "name": "Pawford"
+    },
+    "wf-folder-registers": {
+      "name": "Register extracts"
+    },
+    "wf-folder-to-identify": {
+      "name": "To identify"
+    },
     "pawford": {
       "name": "Family records"
     },
@@ -456,6 +1778,84 @@
     }
   },
   "archiveFiles": {
+    "wf-file-silver-birth": {
+      "description": "My birth announcement."
+    },
+    "wf-file-daisy-birth": {
+      "description": "Mum’s birth extract. Issued in 1996, so it uses her married name."
+    },
+    "wf-file-algernon-birth": {
+      "description": "Algernon’s birth entry. The space for the father is empty, the remark is not."
+    },
+    "wf-file-marriage-2023": {
+      "description": "Our marriage extract."
+    },
+    "wf-file-marriage-packet": {
+      "description": "Everything I have on our own wedding, in one file."
+    },
+    "wf-file-marriage-1994": {
+      "description": "Mum and Dad’s marriage extract, signed by Aunt Primrose and Grandma Nora."
+    },
+    "wf-file-marriage-1910": {
+      "description": "Bartholomew Whiskerfield and Henrietta Inkpaw, 1910, both of Binders’ Yard."
+    },
+    "wf-file-iris-adoption": {
+      "description": "Iris’s adoption record. Her birth parents are not recorded."
+    },
+    "wf-file-silver-adoption": {
+      "description": "My adoption record. The Hartleys have not been asked."
+    },
+    "wf-file-daisy-letter": {
+      "description": "Mum’s letter to Luna about the family photographs."
+    },
+    "wf-file-daisy-letter-text": {
+      "description": "The same letter, typed out so that it can be searched."
+    },
+    "wf-file-nora-letter": {
+      "description": "Grandma Nora on where Mum was born. She disagrees with the extract."
+    },
+    "wf-file-felix-postcard": {
+      "description": "Felix’s postcard to Mabel. The last thing he sent."
+    },
+    "wf-file-staff-card": {
+      "description": "Dad’s staff card from the records room, signed with the fish."
+    },
+    "wf-file-archibald-bill": {
+      "description": "Granddad’s bill to Rufus Milkpaw. The two families knew each other twenty-five years before the wedding."
+    },
+    "wf-file-shop-back": {
+      "description": "The back of Alice’s photograph. The second line is in another hand."
+    },
+    "wf-file-trade-card": {
+      "description": "William Hartley’s trade card. It says York."
+    },
+    "wf-file-york-1911": {
+      "description": "The York household schedule of 1911. Four Hartleys and no cats."
+    },
+    "wf-file-helen-diary": {
+      "description": "A page from Helen’s diary, the weekend I moved in."
+    },
+    "wf-file-register-index": {
+      "description": "Name index that points to page 12 of the register."
+    },
+    "wf-file-visit-notes": {
+      "description": "My notes from the June visit to Pawford."
+    },
+    "wf-file-yard-map": {
+      "description": "A drawn plan of Binders’ Yard and the streets around it."
+    },
+    "wf-file-register-2004": {
+      "description": "Index page with Dad, Mum, me and Luna."
+    },
+    "wf-file-register-csv": {
+      "description": "The same four entries as a table, with my remarks."
+    },
+    "wf-file-residents-1912": {
+      "description": "The Pawford register of residents, Binders’ Yard, 1912. Henrietta reads."
+    },
+    "wf-file-unidentified": {
+      "description": "No name, no date. Waiting for somebody to recognise the ears."
+    },
     "af1": {
       "description": "Sample register table with four family names on separate lines."
     },
@@ -491,6 +1891,60 @@
     }
   },
   "sources": {
+    "wf-source-archive": {
+      "title": "Pawford County Archive — registers",
+      "providedBy": "Pawford County Archive",
+      "reference": "Register collection 12 / household series 3",
+      "notes": "Where Dad worked for nineteen years. He still knows which clerk had which handwriting."
+    },
+    "wf-source-announcements": {
+      "title": "Pawford birth announcements, 1990–2000",
+      "providedBy": "Pawford County Archive",
+      "reference": "Birth notices collection, 1990–2000",
+      "notes": "Short and cheerful. Good for dates, less good for everything else."
+    },
+    "wf-source-our-papers": {
+      "title": "Whiskerfield family papers",
+      "providedBy": "Daisy Whiskerfield",
+      "reference": "Mum’s drawer",
+      "notes": "Letters, certificates and the album. Mum knows the order, so nothing is to be moved."
+    },
+    "wf-source-hartley-box": {
+      "title": "The Hartleys’ box under the stairs",
+      "providedBy": "Thomas Hartley",
+      "reference": "Cupboard under the stairs, left of the vacuum cleaner",
+      "notes": "Photographs, the trade card and whatever Helen has put in since. I know it well from the outside."
+    },
+    "wf-source-margaret": {
+      "title": "Margaret Hartley, stories at dinner",
+      "providedBy": "Margaret Hartley",
+      "reference": "August 2015, after the soup",
+      "notes": "She did not know she was being interviewed."
+    },
+    "wf-source-barnaby": {
+      "title": "Barnaby Whiskerfield on his great-aunt Agatha",
+      "providedBy": "Barnaby Whiskerfield",
+      "reference": "Sunday walk to the mill",
+      "notes": "Secondhand, but he had it from Henrietta’s own daughter."
+    },
+    "wf-source-luna-interview": {
+      "title": "Interview with Luna, 2 April 2026",
+      "providedBy": "Luna Mabel Whiskerfield",
+      "reference": "Audio recording, 2 April 2026",
+      "notes": "The Purrington side, from 1944 to the present. She asked more questions than I did."
+    },
+    "wf-source-nora": {
+      "title": "Nora Milkpaw, letter of 6 February 2026",
+      "providedBy": "Nora Milkpaw",
+      "reference": "One sheet, one side",
+      "notes": "She was present at the event in question."
+    },
+    "wf-source-database": {
+      "title": "Regional genealogy database — York records",
+      "providedBy": "Regional genealogy database",
+      "reference": "York record collection, 1860–1950",
+      "notes": "Useful for the Hartleys up to 1950. Says York throughout, so it has been no help with the cats."
+    },
     "as1": {
       "title": "Pawford County Archive — parish and household registers",
       "providedBy": "Pawford County Archive",
@@ -529,6 +1983,188 @@
     }
   },
   "notes": {
+    "wf-note-names-on-the-back": {
+      "title": "The names on the back",
+      "body": "Everyone in the house knows Alice. She is standing at the door of the shop in 1910. Nobody has ever asked about the two cats.\nOn the back, under the Hartleys’ caption, someone else wrote “B. & H., Pawford”. Only cats say Pawford.\nWhat fits: Bartholomew Whiskerfield and Henrietta Inkpaw married that year and lived in Binders’ Yard, where Alice’s husband had his shop.\nWhat doesn’t: two initials are not two names, and a yard has more than two cats.",
+      "checklist": {
+        "wf-note-names-on-the-back-check-1": {
+          "text": "Find who wrote the second line"
+        },
+        "wf-note-names-on-the-back-check-2": {
+          "text": "Look for another photograph of the yard"
+        },
+        "wf-note-names-on-the-back-check-3": {
+          "text": "Ask Dad what else Agatha said"
+        }
+      }
+    },
+    "wf-note-two-registers": {
+      "title": "One yard, two registers",
+      "body": "The York schedule of 1911 lists four Hartleys in Binders’ Yard and nobody else.\nThe Pawford register of 1912 lists four Whiskerfields in the same yard. It also counts the Hartleys, and it noticed when Arthur was born.\nThe human record isn’t wrong. Nobody asked it about us."
+    },
+    "wf-note-henrietta-memory": {
+      "title": "What Dad remembers about Henrietta",
+      "body": "Told by Dad, who had it from his great-aunt Agatha, Henrietta’s daughter.\nHenrietta was white, with one dark paw, and “grew up among books”. Dad was a child when he heard it. He is sure about the paw and less sure about the books.\nSecondhand, but from the right house."
+    },
+    "wf-note-joined-hartleys": {
+      "title": "How I joined the Hartleys",
+      "body": "My version: I was adopted on 25 September 2004. It is registered.\nHelen’s version is in her diary for the same weekend. A ginger kitten came in out of the rain and she said he was not staying. Two days later she bought a second cushion.\nBoth sources agree on the date. Emma also guessed my name on the first try."
+    },
+    "wf-note-mum-born": {
+      "title": "Where was Mum born?",
+      "body": "The extract says Pawford. Grandma Nora says her own kitchen in Meowbridge, and she was there.\nThe extract was issued in 1996, two years after the wedding. That explains why it uses Mum’s married name. It may have been copied with other things changed too.\nGrandma says they took Mum to Pawford in the autumn to be registered. Perhaps the clerk wrote down where they were standing.",
+      "checklist": {
+        "wf-note-mum-born-check-1": {
+          "text": "Find the original 1972 entry"
+        },
+        "wf-note-mum-born-check-2": {
+          "text": "Compare its date with the date of birth"
+        },
+        "wf-note-mum-born-check-3": {
+          "text": "Visit the kitchen on Sunday"
+        }
+      }
+    },
+    "wf-note-felix": {
+      "title": "Where did Felix go?",
+      "body": "Luna’s grandfather left when her mother was five. The last thing he sent was a postcard from Whitby, postmarked 14 August 1980. He promised to write when he knew where he was going next.\nThe postcard proves he was in Whitby that week. It doesn’t prove he lived there. A room over a net loft is at least something to look for.\nAsk Mabel gently. She has kept the card for forty-six years.",
+      "checklist": {
+        "wf-note-felix-check-1": {
+          "text": "Look for net lofts in Whitby around 1980"
+        },
+        "wf-note-felix-check-2": {
+          "text": "Check burial records along the coast"
+        },
+        "wf-note-felix-check-3": {
+          "text": "Ask Mabel who else heard from him"
+        }
+      }
+    },
+    "wf-note-pearl-burial": {
+      "title": "Grandma Pearl’s burial",
+      "body": "Luna’s grandmother died on 2 February 2011 in Old Cattery. The family agrees that she was buried there. I have not found the entry.\nI searched under Softtail. Next time, also under Velveteen, the name she was born with. She and Felix had been apart for thirty years.",
+      "checklist": {
+        "wf-note-pearl-burial-check-1": {
+          "text": "Search the index under Velveteen"
+        }
+      }
+    },
+    "wf-note-dave": {
+      "title": "Dave, Andrew and a family nobody mentions",
+      "body": "Dad heard the name Dave as a child, in a conversation that stopped when he came in. Dave lived in Old Cattery and had two children. One was called Andrew.\nMilo, Augustus’s brother, is the right age to be his father. That would make Dave Granddad’s cousin.\nAll of this stays on the canvas until somebody finishes that conversation."
+    },
+    "wf-note-three-kittens": {
+      "title": "Three kittens in Dad’s album",
+      "body": "Grandma Edith had a half-sister, Fiona. She mentioned her perhaps twice.\nThe photograph shows two white kittens and a ginger one. On the page, in Grandma’s hand: “Fiona’s girls, Lisa, Sandra and”. The line ends there.\nI don’t know which face is whose, so nobody is tagged."
+    },
+    "wf-note-ask-nora": {
+      "title": "Questions for Grandma Nora",
+      "body": "She is seventy-eight and remembers everything. Start with what she saw herself, then what she was told.\nBring the photographs. Don’t correct her dates while she is talking. Leave room for a second cup.",
+      "checklist": {
+        "wf-note-ask-nora-check-1": {
+          "text": "Who was at Mum’s birth?"
+        },
+        "wf-note-ask-nora-check-2": {
+          "text": "When did her father Tobias die?"
+        },
+        "wf-note-ask-nora-check-3": {
+          "text": "Why did Marigold keep her own name?"
+        },
+        "wf-note-ask-nora-check-4": {
+          "text": "How did she meet Percival?"
+        }
+      }
+    },
+    "wf-note-iris": {
+      "title": "Iris before 1997",
+      "body": "My sister was nearly two when Mum and Dad adopted her. The record gives her birthday and nothing about her birth parents.\nShe says she isn’t in a hurry to know. I am writing down where one would look, in case that changes.\nShe still has the blanket."
+    },
+    "wf-note-margaret-dinner": {
+      "title": "Margaret at dinner",
+      "body": "Told by Margaret, August 2015. Nobody else was taking notes.\nThe shop closed some time after William died in 1951. The press was sold. The box of photographs went under the stairs because nobody could decide about it.\nHer husband Robert used to share his lunch with a ginger cat from next door. She laughs when she tells this. That was my grandfather.",
+      "checklist": {
+        "wf-note-margaret-dinner-check-1": {
+          "text": "Find out when the shop closed"
+        }
+      }
+    },
+    "wf-note-marriage-extract": {
+      "title": "Our marriage extract: what it says",
+      "body": "Groom: Silver Whiskerfield. Bride: Luna Purrington.\nDate: 18 August 2023. Place: Meowbridge, North Yorkshire.\nNo witnesses and no certificate number. I was there and could name both, but the extract can’t, so they stay out."
+    },
+    "wf-note-our-wedding": {
+      "title": "Our wedding: one record, one photograph",
+      "body": "The extract proves the date and the place. The photograph proves that Luna saw something interesting to the left.\nI keep them linked, because each knows something the other doesn’t."
+    },
+    "wf-note-register-2004": {
+      "title": "Pawford register index, 2004",
+      "body": "The page lists Dad, Mum, me and Luna, with birth years and references PW/001 to PW/004.\nIt is an index. It doesn’t say that we lived together, or where, or how we are related.\nLuna was a kitten that year and lived in Meowbridge. The index says Pawford. I would like to know why.",
+      "checklist": {
+        "wf-note-register-2004-check-transcribe": {
+          "text": "Copy out all four entries"
+        },
+        "wf-note-register-2004-check-request": {
+          "text": "Ask for the records behind the references"
+        },
+        "wf-note-register-2004-check-compare": {
+          "text": "Compare the names with the index for page 12"
+        }
+      }
+    },
+    "wf-note-photographs": {
+      "title": "Family photographs: who is who",
+      "body": "Named so far: Mum and Dad in the garden, and Luna, Pearl and me at the desk.\nStill nobody: the studio portrait. It was kept with our pictures. That tells us where it was kept and nothing else.\nMum sorted the photographs for Luna in April 2006. The order may be hers, so I am not moving anything."
+    },
+    "wf-note-names": {
+      "title": "Names in the Pawford records",
+      "body": "In the 2004 index Mum is Whiskerfield and Luna is Purrington. For that year both are right.\nA new surname is not a spelling mistake. I write down every name as the document gives it, with the date."
+    },
+    "wf-note-luna-name": {
+      "title": "Luna’s name in 2023",
+      "body": "The marriage extract says Luna Purrington. The tree says Luna Mabel Whiskerfield. Same cat, one day apart.\nNothing left to check."
+    },
+    "wf-note-my-profile": {
+      "title": "My own profile: what to check",
+      "body": "The easiest branch to research. The witness is always available.",
+      "checklist": {
+        "wf-note-my-profile-check-announcement": {
+          "text": "Check my birth announcement against the original notice"
+        },
+        "wf-note-my-profile-check-photos": {
+          "text": "Check the names and dates on my photographs"
+        },
+        "wf-note-my-profile-check-marriage": {
+          "text": "Check the marriage event against the extract"
+        }
+      }
+    },
+    "wf-note-luna-interview": {
+      "title": "Interview with Luna, 2 April 2026",
+      "body": "She knows her own photographs firsthand. What she told me about the older Whiskerfields she heard from others, so I write down who told her and when.\nShe also asked how I knew half of this. I have made a list.",
+      "checklist": {
+        "wf-note-luna-interview-check-album": {
+          "text": "Ask who kept the album before she saw it"
+        },
+        "wf-note-luna-interview-check-portrait": {
+          "text": "Show her the unidentified portrait"
+        }
+      }
+    },
+    "wf-note-archive-visit": {
+      "title": "Next visit to the Pawford archive",
+      "body": "The index gives four PW references. Ask for the entries behind them.\nWrite down what I don’t find as well. Otherwise I look twice on the same shelf.",
+      "checklist": {
+        "wf-note-archive-visit-check-entries": {
+          "text": "Ask for the four PW entries"
+        },
+        "wf-note-archive-visit-check-pages": {
+          "text": "Copy the neighbouring pages and the full reference"
+        },
+        "wf-note-archive-visit-check-shelves": {
+          "text": "Note every shelf I have already checked"
+        }
+      }
+    },
     "note-daisy-parentage": {
       "title": "Daisy’s birth extract: name and place to verify",
       "body": "What the extract says\nThe sample extract names Daisy Whiskerfield, gives 03 June 1949, and lists Pawford as her birthplace.\nThe extract does not identify Daisy’s parents.\nWhat the Tree says\nDaisy’s Tree profile records Milkpaw as her maiden name and leaves her birthplace unset. Percival Milkpaw and Nora Creamfur are already connected as her parents; Barnaby Whiskerfield is her husband.\nTo verify\nFind the full birth entry and check whether Whiskerfield is a later name on this extract.\nConfirm Pawford before adding it to Daisy’s birth fact.\nDo not use this extract alone to confirm her parents.",
@@ -641,6 +2277,22 @@
     }
   },
   "noteCollections": {
+    "wf-note-col-story": {
+      "name": "The names on the back",
+      "description": "One photograph and everything it has led to."
+    },
+    "wf-note-col-whiskerfield": {
+      "name": "Whiskerfields and Purringtons",
+      "description": "The cats’ side, with the questions still open."
+    },
+    "wf-note-col-sources": {
+      "name": "What the papers say",
+      "description": "Extracts, registers and what they leave out."
+    },
+    "wf-note-col-interviews": {
+      "name": "What people told me",
+      "description": "Who said it, when, and who told them."
+    },
     "note-col-pawford": {
       "name": "Pawford research",
       "description": "Records, places, and open questions connected to Pawford."
@@ -659,6 +2311,288 @@
     }
   },
   "boards": {
+    "wf-board-tree": {
+      "title": "Whiskerfield tree research",
+      "people": {
+        "geneo-person-wfseed-2-3a9409f476": {
+          "names": {
+            "first": "Bartholomew",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-wfseed-4-0648e4b32f": {
+          "names": {
+            "first": "Henrietta",
+            "last": "Whiskerfield",
+            "maiden": "Inkpaw"
+          }
+        },
+        "geneo-person-wfseed-6-1b2707a427": {
+          "names": {
+            "first": "Milo",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-wfseed-8-fd09a0cec9": {
+          "names": {
+            "first": "Augustus",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-wfseed-b-c9c9f71e3f": {
+          "names": {
+            "first": "Archibald",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-wfseed-e-9ad910683d": {
+          "names": {
+            "first": "Edith",
+            "last": "Whiskerfield",
+            "maiden": "Mackerelton"
+          }
+        },
+        "geneo-person-wfseed-h-5e5be465ad": {
+          "names": {
+            "first": "Barnaby",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-wfseed-k-1a27b35370": {
+          "names": {
+            "first": "Daisy",
+            "last": "Whiskerfield",
+            "maiden": "Milkpaw"
+          }
+        },
+        "geneo-person-wfseed-n-bdde38b0f3": {
+          "names": {
+            "first": "Silver",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-wfseed-q-0dc17e3a2d": {
+          "names": {
+            "first": "Luna",
+            "middle": "Mabel",
+            "last": "Whiskerfield",
+            "maiden": "Purrington"
+          }
+        },
+        "geneo-person-wfseed-t-160d46c992": {
+          "names": {
+            "first": "Iris",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-wfseed-w-1ed447f8c5": {
+          "names": {
+            "first": "Oliver",
+            "middle": "Felix",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-wfseed-z-fa4fe490a9": {
+          "names": {
+            "first": "Mochi",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-wfseed-12-1a32e1e925": {
+          "names": {
+            "first": "Cleo",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-wfseed-14-3db9c48c22": {
+          "names": {
+            "first": "Ida",
+            "last": "Mackerelton",
+            "maiden": "Tidewhisker"
+          }
+        },
+        "geneo-person-wfseed-16-3deba176e9": {
+          "names": {
+            "first": "Walter",
+            "last": "Mackerelton"
+          }
+        },
+        "geneo-person-wfseed-18-64afb6fd03": {
+          "names": {
+            "first": "Dave",
+            "last": "Whiskerfield?"
+          }
+        },
+        "geneo-person-wfseed-1a-1fd152409c": {
+          "names": {
+            "first": "Andrew",
+            "last": "Whiskerfield?"
+          }
+        },
+        "geneo-person-wfseed-1c-c9da82a5d7": {
+          "names": {
+            "first": "Fiona",
+            "last": "Mackerelton"
+          }
+        },
+        "geneo-person-wfseed-1e-709272137f": {
+          "names": {
+            "last": "Mackerelton"
+          }
+        },
+        "geneo-person-wfseed-1g-6c79f2fb65": {
+          "names": {
+            "first": "Lisa",
+            "last": "Mackerelton"
+          }
+        },
+        "geneo-person-wfseed-1i-de0a0b3110": {
+          "names": {
+            "first": "Sandra",
+            "last": "Mackerelton"
+          }
+        }
+      },
+      "assets": {
+        "geneo-asset-wfseed-9-ce4c3f597d": {
+          "displayName": "Augustus and Archibald"
+        },
+        "geneo-asset-wfseed-c-f7d1cdab19": {
+          "displayName": "Archibald at the workshop"
+        },
+        "geneo-asset-wfseed-f-15755d2bb5": {
+          "displayName": "Edith at sixty"
+        },
+        "geneo-asset-wfseed-i-c260912a38": {
+          "displayName": "Barnaby portrait"
+        },
+        "geneo-asset-wfseed-l-f8d65d1003": {
+          "displayName": "Daisy school portrait"
+        },
+        "geneo-asset-wfseed-o-d186f8ecce": {
+          "displayName": "Silver portrait"
+        },
+        "geneo-asset-wfseed-r-2338d148ba": {
+          "displayName": "Luna portrait"
+        },
+        "geneo-asset-wfseed-u-3aeddb9175": {
+          "displayName": "Iris at the window"
+        },
+        "geneo-asset-wfseed-x-1a99998359": {
+          "displayName": "Oliver portrait"
+        },
+        "geneo-asset-wfseed-10-ba38c3806b": {
+          "displayName": "Young Whiskerfield family"
+        },
+        "geneo-asset-wfseed-1r-ea3e4b0bf7": {
+          "displayName": "Three kittens"
+        }
+      },
+      "nodes": {
+        "geneo-node-wfseed-1k-9bafc6b1b9": {
+          "text": "Potential Whiskerfield branch from Old Cattery"
+        },
+        "geneo-node-wfseed-1l-530d84101e": {
+          "text": "Barnaby heard of a relative named Dave. Could he be Milo’s son?"
+        },
+        "geneo-node-wfseed-1m-5a6445dfe1": {
+          "text": "According to Barnaby, Dave had 2 children, one named Andrew. They lived in Old Cattery."
+        },
+        "geneo-node-wfseed-1o-7b34f1cbef": {
+          "text": "Adopted"
+        },
+        "geneo-node-wfseed-1p-e072709a48": {
+          "text": "Edith had a half-sister named Fiona"
+        },
+        "geneo-node-wfseed-1q-a6e5c146d0": {
+          "text": "Fiona’s branch"
+        },
+        "geneo-node-wfseed-1t-a4f0d28caf": {
+          "text": "Photo from Barnaby’s family album - potentially showing Mackerelton sisters, daughters of Fiona"
+        }
+      }
+    },
+    "wf-board-names": {
+      "title": "The names on the back",
+      "description": "Were our two families connected before me?",
+      "nodes": {
+        "geneo-node-wfseed-2x-9d5b9af357": {
+          "text": "Were our two families connected before me?"
+        },
+        "geneo-node-wfseed-32-73f78d82f1": {
+          "text": "Everyone in the house knows Alice. Nobody has asked about the cats."
+        },
+        "geneo-node-wfseed-33-5a63f6d54f": {
+          "text": "Still open: who wrote the second line?"
+        },
+        "geneo-node-wfseed-34-b4bec7adba": {
+          "title": "The Hartleys say York"
+        },
+        "geneo-node-wfseed-3c-7395aa87b9": {
+          "title": "Only cats say Pawford"
+        },
+        "geneo-node-wfseed-3o-05749cbe3a": {
+          "text": "What fits: the same initials, the same year and the same yard as William’s shop."
+        },
+        "geneo-node-wfseed-3p-2647b90292": {
+          "text": "Agatha told Dad that Henrietta was white, with one dark paw. Look at the cat in the window."
+        },
+        "geneo-node-wfseed-3q-c7090c4c1e": {
+          "text": "What doesn’t: two initials are not two names, and a yard has more than two cats."
+        }
+      },
+      "assets": {
+        "geneo-asset-wfseed-2y-bdf1eba579": {
+          "displayName": "Alice at the shop door"
+        },
+        "geneo-asset-wfseed-30-baf72123a8": {
+          "displayName": "The back of Alice’s photograph"
+        },
+        "geneo-asset-wfseed-36-99b93d1f46": {
+          "displayName": "William at the press"
+        },
+        "geneo-asset-wfseed-3a-d1098e5ab2": {
+          "displayName": "York household schedule, 1911"
+        },
+        "geneo-asset-wfseed-3h-8ff0b527e7": {
+          "displayName": "Marriage record, 1910"
+        },
+        "geneo-asset-wfseed-3j-3bd4d0c8b5": {
+          "displayName": "Pawford register of residents, 1912"
+        },
+        "geneo-asset-wfseed-3l-696165c8ec": {
+          "displayName": "Plan of Binders’ Yard"
+        }
+      },
+      "people": {
+        "geneo-person-wfseed-35-e2c073daa7": {
+          "names": {
+            "first": "William",
+            "last": "Hartley"
+          }
+        },
+        "geneo-person-wfseed-38-14bf260e1e": {
+          "names": {
+            "first": "Alice",
+            "last": "Hartley",
+            "maiden": "Ashcroft"
+          }
+        },
+        "geneo-person-wfseed-3d-51d830ecd4": {
+          "names": {
+            "first": "Bartholomew",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-wfseed-3f-052dddac1f": {
+          "names": {
+            "first": "Henrietta",
+            "last": "Whiskerfield",
+            "maiden": "Inkpaw"
+          }
+        }
+      }
+    },
     "gb1": {
       "title": "Whiskerfield tree research",
       "people": {
@@ -827,6 +2761,14 @@
     }
   },
   "boardCollections": {
+    "wf-board-col-research": {
+      "name": "Research",
+      "description": "Ideas that are not facts yet."
+    },
+    "wf-board-col-publication": {
+      "name": "Publication",
+      "description": "Layouts to print or share."
+    },
     "board-col-research-theory": {
       "name": "Research theory",
       "description": "Canvases for hypotheses, theories and unresolved research questions."

@@ -1,15 +1,15 @@
 const sampleData = {
     projects: [
-        { id: 'p1', name: 'Whiskerfield Family Tree', defaultPersonId: 'silver', createdAt: '2026-05-01T00:00:00Z', modifiedAt: '2026-05-25T12:30:00Z', status: 'Local project', cover: 'golden-tree', desc: 'Research into the Whiskerfield and Purrington family lines from Pawford, Meowbridge, Fishmarket Row, and Old Cattery.', meta: { builtInSample: true } },
+        { id: 'p1', name: 'Whiskerfield old', defaultPersonId: 'silver', createdAt: '2026-05-01T00:00:00Z', modifiedAt: '2026-05-25T12:30:00Z', status: 'Local project', cover: 'golden-tree', desc: 'Research into the Whiskerfield and Purrington family lines from Pawford, Meowbridge, Fishmarket Row, and Old Cattery.', meta: { builtInSample: true } },
         { id: 'p-family-tree-stress', name: 'Stress Test',
             defaultPersonId: 'p-family-tree-stress-person-1', createdAt: '2026-11-23T00:00:00Z',
             modifiedAt: '2026-11-23T00:00:00Z', status: 'Local project', cover: 'tree',
             desc: '6,481 people, 1,950 families. Remove before open user testing.' }
     ],
     projectContinuation: {
-        projectId: 'p1',
+        projectId: 'whiskerfield',
         module: 'Albums',
-        openedAt: '2026-06-16T10:42:00Z'
+        openedAt: '2026-12-06T17:35:00Z'
     },
     people: [
         {

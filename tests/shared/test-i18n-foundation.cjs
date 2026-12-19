@@ -792,7 +792,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     projCtx.registerBuiltInSampleFieldOriginals(projCtx.sampleData);
     const p1 = projCtx.sampleData.projects[0];
     const draftRu = projCtx.getProjectSettingsDraft(p1);
-    assert.equal(draftRu.name, 'Семейное древо Вискерфильдов');
+    assert.equal(draftRu.name, 'Вискерфильды, старый проект');
     // Change cover only in RU without editing name/description controls:
     draftRu.cover = 'dawn';
     projectsMain.controls.name = { value: draftRu.name, focus() {} };
@@ -803,7 +803,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.equal(p1.desc, 'Sample description', 'cover-only save preserves canonical project description');
     assert.equal(projCtx.isUnchangedBuiltInSampleField('project', p1, 'name', 'p1'), true);
     // Projects display: sample name through provenance, generated status by key, authored values verbatim.
-    assert.equal(projCtx.projectDisplayField(p1, 'name'), 'Семейное древо Вискерфильдов');
+    assert.equal(projCtx.projectDisplayField(p1, 'name'), 'Вискерфильды, старый проект');
     assert.equal(projCtx.projectDisplayField(projCtx.sampleData.projects[1], 'name'), projCtx.sampleData.projects[1].name);
     assert.equal(projCtx.projectStatusLabel('Local project'), 'Локальный проект');
     assert.equal(projCtx.projectStatusLabel('Archive copy'), 'Archive copy');
@@ -817,8 +817,8 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.match(appendedPopovers.at(-1).innerHTML, /Oak Family Tree/);
     assert.doesNotMatch(appendedPopovers.at(-1).innerHTML, /Oak Family History/);
     projCtx.openProjectNameOverlay({ getBoundingClientRect: () => ({ bottom: 20, left: 40 }) }, p1);
-    assert.match(appendedPopovers.at(-1).innerHTML, /Семейное древо Вискерфильдов/);
-    projCtx.overlayInput.value = 'Семейное древо Вискерфильдов';
+    assert.match(appendedPopovers.at(-1).innerHTML, /Вискерфильды, старый проект/);
+    projCtx.overlayInput.value = 'Вискерфильды, старый проект';
     projCtx.overlaySave.listeners.click();
     assert.equal(p1.name, 'Whiskerfield Family Tree');
 
@@ -846,8 +846,8 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.equal(p1.name, 'Whiskerfield Family Tree');
     assert.equal(projCtx.isUnchangedBuiltInSampleField('project', p1, 'name', 'p1'), true, 'rejected invalid rename keeps p1 authored state clean');
     projCtx.openRenameProjectModal('p1', null);
-    assert.match(projCtx.modalBackdrop.html, /Семейное древо Вискерфильдов/);
-    projCtx.renameInput.value = 'Семейное древо Вискерфильдов';
+    assert.match(projCtx.modalBackdrop.html, /Вискерфильды, старый проект/);
+    projCtx.renameInput.value = 'Вискерфильды, старый проект';
     projCtx.renameForm.listeners.submit({ preventDefault() {} });
     assert.equal(p1.name, 'Whiskerfield Family Tree');
     projCtx.openRenameProjectModal('p1', null);
@@ -1082,12 +1082,16 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     const bundleScripts = [
         'src/localization/i18n.js',
                                             'src/localization/sample-provenance.js',
+        'src/assets/boards/whiskerfield-names-on-the-back.js',
+        'src/assets/boards/whiskerfield-family-research.js',
         'src/assets/boards/whiskerfield-tree-research.js',
         'src/seed/sample-data.js',
+        'src/seed/whiskerfield-genealogy.js',
         'src/seed/seed-geneograph-collections.js',
         'src/seed/seed-boards.js',
         'src/seed/seed-archive-records.js',
         'src/seed/seed-notes-records.js',
+        'src/seed/whiskerfield-research.js',
         'src/shared/person-name-helpers.js'
     ];
     const pickerRecordsSrc = fs.readFileSync(path.join(root, 'src/shared/resource-picker-records.js'), 'utf8');
@@ -1124,7 +1128,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     // Non-circular concrete Russian output assertions across categories and nested ID-keyed fields.
     assert.equal(bundleCtx.isUnchangedBuiltInSampleField('project', realSampleProject, 'name', 'p1'), true);
     assert.equal(bundleCtx.isUnchangedBuiltInSampleField('project', realSampleProject, 'desc', 'p1'), true);
-    assert.equal(bundleCtx.localizedBuiltInSampleField('project', realSampleProject, 'name', { projectId: 'p1' }), 'Семейное древо Вискерфильдов');
+    assert.equal(bundleCtx.localizedBuiltInSampleField('project', realSampleProject, 'name', { projectId: 'p1' }), 'Вискерфильды, старый проект');
     assert.equal(bundleCtx.localizedBuiltInSampleField('person', realSilver, 'names.first', { projectId: 'p1' }), 'Сильвер');
     assert.equal(
         bundleCtx.localizedBuiltInSampleField('person', realSilver, 'attributes.education-silver-pawford-tutoring.value', { projectId: 'p1' }),
@@ -1444,11 +1448,11 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     bundleCtx.state.language = 'ru';
     assert.equal(JSON.stringify(realSilver), silverStored, 'opening the dialogs must not change the person');
 
-    assert.equal(realSampleData.notes.length, 12, 'all 12 real Whiskerfield notes loaded');
+    assert.equal(realSampleData.notes.filter(note => note.projectId === 'p1').length, 12, 'all 12 notes of the old Whiskerfield project loaded');
     for (const realNote of realSampleData.notes)
     {
         assert.equal(
-            bundleCtx.isUnchangedBuiltInSampleField('note', realNote, 'body', 'p1'),
+            bundleCtx.isUnchangedBuiltInSampleField('note', realNote, 'body', realNote.projectId),
             true,
             `seeded note ${realNote.id} must have provenance after seed-notes-records.js`
         );
@@ -1461,7 +1465,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     for (const realNote of realSampleData.notes)
     {
         if (!realNote.bodyDelta) continue;
-        const displayed = bundleCtx.localizedNoteBodyDelta(realNote.bodyDelta, 'p1', realNote);
+        const displayed = bundleCtx.localizedNoteBodyDelta(realNote.bodyDelta, realNote.projectId, realNote);
         const roundtrip = bundleCtx.transferLocalizedRichTextFormatting(realNote.bodyDelta, displayed);
         assert.equal(bundleCtx.richTextDeltasEqual(realNote.bodyDelta, roundtrip), true,
             `unchanged localized Delta roundtrip for ${realNote.id} must not create a canonical edit`);
@@ -1480,7 +1484,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     {
         bundleCtx.state.language = language;
         for (const realNote of realSampleData.notes)
-            assert.deepEqual(infoCounts(realNote), countsOf(bundleCtx.localizedNoteBodyText(realNote.body, 'p1', realNote)), `${language} counts of ${realNote.id}`);
+            assert.deepEqual(infoCounts(realNote), countsOf(bundleCtx.localizedNoteBodyText(realNote.body, realNote.projectId, realNote)), `${language} counts of ${realNote.id}`);
     }
     bundleCtx.state.language = 'ru';
     assert.notDeepEqual(infoCounts(realDaisyNote), countsOf(realDaisyNote.body));
@@ -1540,12 +1544,12 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     const previewProse = note => notePreview(note).split('<div class="rp-note-prose">')[1];
     const renderedBody = delta => bundleCtx.renderRichTextDeltaHtml(delta) + '</div></article>';
     const storedNotes = JSON.stringify(realSampleData.notes);
-    for (const realNote of realSampleData.notes)
+    for (const realNote of realSampleData.notes.filter(note => note.projectId === 'p1'))
     {
         const translated = previewProse(realNote);
         if (realNote.body) assert.match(translated, /[А-Яа-я]{4}/, `${realNote.id} previews in Russian`);
         if (!realNote.bodyDelta) continue;
-        assert.equal(translated, renderedBody(bundleCtx.localizedNoteBodyDelta(realNote.bodyDelta, 'p1', realNote)));
+        assert.equal(translated, renderedBody(bundleCtx.localizedNoteBodyDelta(realNote.bodyDelta, realNote.projectId, realNote)));
         const tags = html => html.match(/<\/?(?:h\d|p|li|ul|ol|blockquote|strong|em)\b/g);
         assert.deepEqual(tags(translated), tags(renderedBody(realNote.bodyDelta)), `${realNote.id} keeps its formatting`);
         bundleCtx.state.language = 'en';

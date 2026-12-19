@@ -7,12 +7,14 @@
  * retired at integrated closeout without touching this contract.
  */
 
+const BUILT_IN_SAMPLE_PROJECT_IDS = Object.freeze(['whiskerfield', 'p1']);
+
 function isBuiltInSampleProject(projectId = null)
 {
     const activeId = projectId
         ?? (typeof currentProjectId === 'function' ? currentProjectId()
             : typeof state !== 'undefined' ? state?.selectedProjectId : null);
-    if (activeId !== 'p1') return false;
+    if (!BUILT_IN_SAMPLE_PROJECT_IDS.includes(activeId)) return false;
     if (typeof sampleData === 'undefined' || !Array.isArray(sampleData?.projects)) return false;
     const project = sampleData.projects.find(item => item && item.id === activeId);
     return project?.meta?.builtInSample === true;
