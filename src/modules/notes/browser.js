@@ -1794,21 +1794,12 @@ function renderNoteSummaryChips(
       `;
 }
 
-function noteBodyWordCount(
-    note
-)
+// The note's plain text as the editor shows it: sample text in the interface language.
+function noteBodyDisplayText(note)
 {
-    const body =
-        String(
-            note?.body || ''
-        )
-            .trim();
-
-    return body
-        ? body
-            .split(/\s+/)
-            .length
-        : 0;
+    return note.bodyDelta
+        ? plainTextFromRichTextDelta(localizedNoteBodyDelta(note.bodyDelta, note.projectId, note))
+        : localizedNoteBodyText(note.body, note.projectId, note);
 }
 
 function formatNoteInfoDate(
@@ -3043,10 +3034,7 @@ function renderNoteInfoSection(
     note
 )
 {
-    const body =
-        String(
-            note.body || ''
-        );
+    const body = noteBodyDisplayText(note);
 
     return renderNoteEditorSection({
         id:
@@ -3082,9 +3070,7 @@ function renderNoteInfoSection(
             <div class="notes-info-row">
               <span>${escapeHtml(notesText('info.words'))}</span>
               <strong>
-                ${noteBodyWordCount(
-                    note
-                )}
+                ${body.split(/\s+/).filter(Boolean).length}
               </strong>
             </div>
 

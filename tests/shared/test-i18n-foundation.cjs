@@ -1456,6 +1456,25 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     }
     const localizedDaisy = bundleCtx.localizedNoteBodyText(realDaisyNote.body, 'p1', realDaisyNote);
     assert.notEqual(localizedDaisy.split('\n')[0], realDaisyNote.body.split('\n')[0], 'Daisy first heading translates in RU');
+    // Note info counts the words and characters of the text shown, not of the stored English (#980).
+    const notesBrowserSrc = fs.readFileSync(path.join(root, 'src/modules/notes/browser.js'), 'utf8');
+    for (const name of ['noteBodyDisplayText', 'renderNoteInfoSection'])
+        vm.runInContext(notesBrowserSrc.slice(notesBrowserSrc.indexOf(`function ${name}(`)).split('\n}')[0] + '\n}', bundleCtx, { filename: `${name}.js` });
+    vm.runInContext(fs.readFileSync(path.join(root, 'src/shared/rich-text.js'), 'utf8'), bundleCtx, { filename: 'rich-text.js' });
+    Object.assign(bundleCtx, { notesText: key => key, formatNoteInfoDate: () => '', renderNoteEditorSection: section => section.body });
+    const infoCounts = note => [...bundleCtx.renderNoteInfoSection(note).matchAll(/<strong>\s*(\d+)\s*<\/strong>/g)].map(match => Number(match[1]));
+    const countsOf = text => [text.trim() ? text.trim().split(/\s+/).length : 0, text.length];
+    for (const language of ['ru', 'en'])
+    {
+        bundleCtx.state.language = language;
+        for (const realNote of realSampleData.notes)
+            assert.deepEqual(infoCounts(realNote), countsOf(bundleCtx.localizedNoteBodyText(realNote.body, 'p1', realNote)), `${language} counts of ${realNote.id}`);
+    }
+    bundleCtx.state.language = 'ru';
+    assert.notDeepEqual(infoCounts(realDaisyNote), countsOf(realDaisyNote.body));
+    assert.deepEqual(infoCounts({ id: 'own', projectId: 'p1', body: 'Three plain words' }), [3, 17]);
+    assert.deepEqual(infoCounts({ id: 'empty', projectId: 'p1', body: '' }), [0, 0]);
+
     // Name prefix and suffix suggestions follow the interface language, also after a switch (#979).
     const affixElement = (extra = {}) => ({
         dataset: {}, attributes: {}, handlers: {}, hidden: true, innerHTML: '', value: '',
@@ -1502,7 +1521,6 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     }
 
     // The notes picker previews the translated rich body, with its formatting (#978).
-    vm.runInContext(fs.readFileSync(path.join(root, 'src/shared/rich-text.js'), 'utf8'), bundleCtx, { filename: 'rich-text.js' });
     vm.runInContext(pickerRecordsSrc.slice(pickerRecordsSrc.indexOf('function rpRecordIds('), pickerRecordsSrc.indexOf('function rpOpenSourcePicker(')),
         bundleCtx, { filename: 'note-picker.js' });
     Object.assign(bundleCtx, { validProjectById: () => true, openResourcePicker: adapter => adapter });
