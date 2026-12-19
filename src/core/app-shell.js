@@ -1175,8 +1175,7 @@ function bindTopbarPopover(popover, type)
     popover.querySelector('[data-help-tour]')?.addEventListener('click', () =>
     {
         closeTopbarPopover();
-        topbar.querySelector('[data-topbar-help]')?.focus({ preventScroll: true });
-        openGeneoWelcome();
+        startGeneoProductTour();
     });
     popover.querySelectorAll('[data-notification-id]').forEach(button => button.addEventListener('click', () => activateTopbarNotification(button.dataset.notificationId)));
     popover.querySelector('[data-notifications-read]')?.addEventListener('click', () =>

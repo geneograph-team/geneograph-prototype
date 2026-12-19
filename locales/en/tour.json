@@ -75,7 +75,7 @@
   "steps": {
     "welcome": {
       "title": "Explore a family story",
-      "body": "Follow a sample family through eight connected modules. You can skip to any module by clicking on the module name at the top of the tour card."
+      "body": "Follow a sample family through eight connected modules. Start from the beginning or go straight to a module."
     },
     "finish": {
       "title": "Explore on your own",

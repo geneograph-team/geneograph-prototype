@@ -26,7 +26,7 @@ so modules can call it; it starts the services on `DOMContentLoaded`, after
 Global settings are owned by `core/app-shell.js` (section navigation and panel
 bindings) and `core/global-settings.css` (bounded modal, independent content
 scrolling and short-viewport fallback). The Product tour entry in General
-and Help both open the Welcome card. Section changes replace only
+opens the Welcome card; Help opens the detailed tour. Section changes replace only
 the panel contents, retaining the dialog frame.
 
 The tour lives in `features/product-tour/`: `product-tour.js` owns the steps, the

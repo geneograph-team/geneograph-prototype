@@ -39,7 +39,7 @@ The app SHALL introduce itself with a Welcome card that offers the Quick overvie
 
 #### Scenario: Open the card later
 
-- **WHEN** the person chooses the tour in Help or in Settings
+- **WHEN** the person chooses the tour in Settings
 - **THEN** the Welcome card opens, also after Don't show again was ticked
 
 #### Scenario: Take the Geneograph tour
@@ -51,6 +51,22 @@ The app SHALL introduce itself with a Welcome card that offers the Quick overvie
 
 - **WHEN** the sample project is no longer available
 - **THEN** the card offers no tour, and its guides link and Explore on my own remain
+
+### Requirement: Detailed tour intro card
+
+The detailed tour SHALL open from Help with its own intro card, which starts the tour from the beginning or at a chosen module.
+
+#### Scenario: Take the tour from Help
+
+- **WHEN** the person chooses Take the tour in Help
+- **THEN** the intro card opens directly, without the Welcome card, with its artwork, the compact language picker and one button per module
+
+#### Scenario: Choose where to start
+
+- **WHEN** the intro card is open
+- **THEN** Start tour begins at the first step, and a module button begins at that module's chapter
+- **AND** Back on that first step returns to the intro card
+- **AND** Explore on my own closes the tour and restores the screen it was opened from, keeping a language picked on the card
 
 ### Requirement: Quick overview
 

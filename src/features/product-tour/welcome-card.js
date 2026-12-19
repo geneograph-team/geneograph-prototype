@@ -1,6 +1,6 @@
 // The Welcome card (#1065): the first-run choice between the Quick overview, the
 // detailed tour and exploring alone. It opens once per browser tab until "Don't show
-// again" is ticked, and again from Help and Settings. The tours themselves live in
+// again" is ticked, and again from Settings. The tours themselves live in
 // product-tour.js.
 const GENEO_WELCOME_STORAGE_KEY = 'geneograph.welcome';
 
@@ -44,13 +44,6 @@ function maybeOpenGeneoWelcome()
     });
 }
 
-// The picker shows only the language code; the transparent select over it keeps the
-// native list with full language names, its label and its keyboard control.
-function geneoWelcomeLanguageMarkup(focused)
-{
-    return `<span class="geneo-welcome-language"><span class="geneo-welcome-language-code" aria-hidden="true">${escapeHtml(i18nLanguage().toUpperCase())}${icon.chevron}</span><select data-geneo-welcome-language${focused ? ' data-modal-initial-focus' : ''} aria-label="${escapeHtml(i18nT('settings:general.regional.languageLabel'))}">${globalLanguageOptions()}</select></span>`;
-}
-
 // Static artwork: three sample portraits joined by research threads.
 const GENEO_WELCOME_HERO = `
     <div class="geneo-welcome-hero" aria-hidden="true">
@@ -78,9 +71,9 @@ function geneoWelcomeToursMarkup(expanded)
             <span class="geneo-welcome-row-copy"><strong>${text('detailedTitle')}</strong><span>${text('detailedDescription')}</span></span>
             <span class="geneo-welcome-chevron" aria-hidden="true">${icon.chevron}</span>
         </button>
-        <div class="geneo-welcome-modules" id="geneoWelcomeModules" role="group" aria-label="${text('detailedTitle')}"${expanded ? '' : ' hidden'}>
+        <div class="geneo-tour-module-grid" id="geneoWelcomeModules" role="group" aria-label="${text('detailedTitle')}"${expanded ? '' : ' hidden'}>
             <button class="is-full-tour" type="button" data-geneo-welcome-tour="full"><span aria-hidden="true">${icon.play}</span><span>${text('fullTour')}</span></button>
-            ${geneoTourModules.map(module => `<button type="button" data-geneo-welcome-module="${escapeHtml(module)}"><span aria-hidden="true">${icon[geneoTourModuleIconNames[module]]}</span><span>${escapeHtml(appShellModuleLabel(module))}</span></button>`).join('')}
+            ${geneoTourModuleButtonsMarkup()}
         </div>`;
 }
 
@@ -101,7 +94,7 @@ function openGeneoWelcome({ expanded = false, hidden = geneoWelcomeHidden(), foc
         <section class="geneo-welcome" role="dialog" aria-modal="true" aria-labelledby="geneoWelcomeTitle" aria-describedby="geneoWelcomeIntro">
             <div class="geneo-welcome-scroll">
                 ${GENEO_WELCOME_HERO}
-                ${geneoWelcomeLanguageMarkup(focusLanguage)}
+                ${geneoTourLanguageMarkup({ initialFocus: focusLanguage })}
                 <button class="geneo-welcome-close" type="button" aria-label="${escapeHtml(i18nT('common:actions.close'))}" data-close>${icon.close}</button>
                 <div class="geneo-welcome-body">
                     <h2 id="geneoWelcomeTitle">${text('title')}</h2>
@@ -135,7 +128,7 @@ function bindGeneoWelcome(card)
         startGeneoProductTour(options);
     };
     hide.addEventListener('change', () => geneoWelcomeSetHidden(hide.checked));
-    card.querySelector('[data-geneo-welcome-language]').addEventListener('change', event =>
+    card.querySelector('[data-geneo-tour-language]').addEventListener('change', event =>
     {
         setLanguage(event.target.value);
         openGeneoWelcome({ expanded: modules?.hidden === false, hidden: hide.checked, focusLanguage: true });
@@ -150,6 +143,6 @@ function bindGeneoWelcome(card)
         ?.addEventListener('click', () => startTour({ overview: true }));
     card.querySelector('[data-geneo-welcome-tour="full"]')
         ?.addEventListener('click', () => startTour({ welcome: false }));
-    card.querySelectorAll('[data-geneo-welcome-module]').forEach(button =>
-        button.addEventListener('click', () => startTour({ module: button.dataset.geneoWelcomeModule })));
+    card.querySelectorAll('[data-geneo-tour-module]').forEach(button =>
+        button.addEventListener('click', () => startTour({ module: button.dataset.geneoTourModule })));
 }

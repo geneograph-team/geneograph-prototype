@@ -86,6 +86,9 @@ assert.match(read('src/modules/geneograph/geneograph-library.js'),
     /\[data-geneo-library-tour\]'\)\?\.addEventListener\('click', \(\) => startGeneoProductTour\(\{ module: 'Geneograph' \}\)\)/,
     'The Geneograph library button starts the Geneograph chapter directly');
 
+const help = read('src/core/app-shell.js').split("querySelector('[data-help-tour]')")[1].split('});')[0];
+assert.match(help, /startGeneoProductTour\(\);/, 'Help opens the detailed tour at its intro card');
+
 const shape = value => value && typeof value === 'object'
     ? Object.fromEntries(Object.keys(value).sort().map(key => [key, shape(value[key])])) : typeof value;
 const english = JSON.parse(read('locales/en/tour.json'));
