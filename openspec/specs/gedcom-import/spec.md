@@ -147,7 +147,7 @@ MyHeritage imports SHALL retain supported genealogy and citation evidence with c
 - **WHEN** the GEDCOM header identifies MyHeritage and contains supported events or citations
 - **THEN** the following rules apply:
 
-    The importer SHALL identify MyHeritage by the GEDCOM header source. Preserve supported event and education details. Use shared Source records for undetailed citations and standalone sources; create citation-specific Sources for detailed evidence, inheriting original source metadata and retaining readable locators, dates, roles, excerpts and literal citation quality in Source Notes. Assign a URL only when a safe HTTP(S) destination is unambiguous. Reuse identical evidence only within the original source; preserve supported person/event links and explicit research Notes. Do not generate citation Notes or infer facts. Import a structured `DSCR` physical description as one Physical description Note with a labelled line per recorded field (height, weight, hair, eyes, description) and omit empty placeholders. Omit redundant unused base records when citation-specific Sources retain the original metadata. Preserve unresolved family citations as Sources with a report warning instead of assigning them to unrelated people. Omit residence/contact details, recorded ages and export bookkeeping from the report. Report online-only MyHeritage photos once per distinct file URL.
+    The importer SHALL identify MyHeritage by the GEDCOM header source. Preserve supported event and education details. Use shared Source records for undetailed citations and standalone sources; create citation-specific Sources for detailed evidence, inheriting original source metadata and retaining readable locators, dates, roles, excerpts and literal citation quality in Source Notes. Assign a URL only when a safe HTTP(S) destination is unambiguous. Reuse identical evidence only within the original source; preserve supported person/event links and explicit research Notes. Do not generate citation Notes or infer facts. Import inline person notes as the person's biography (see Import MyHeritage person notes as Biography). Import a structured `DSCR` physical description as one Physical description Note with a labelled line per recorded field (height, weight, hair, eyes, description) and omit empty placeholders. Omit redundant unused base records when citation-specific Sources retain the original metadata. Preserve unresolved family citations as Sources with a report warning instead of assigning them to unrelated people. Omit residence/contact details, recorded ages and export bookkeeping from the report. Report online-only MyHeritage photos once per distinct file URL.
 
 #### Scenario: Distinct records from one source
 
@@ -331,11 +331,11 @@ Automatic reconciliation SHALL require independently verified compatible identit
 
 ### Requirement: Keep imported notes as notes
 
-Every GEDCOM `NOTE` that imports as its own record SHALL stay a Note, including one written directly on an `INDI` record and one that holds only a web address. The importer SHALL NOT join Notes, convert them to Sources, or write them to a person's biography. Web addresses in a Note SHALL become links without changing its text.
+Every GEDCOM `NOTE` that imports as its own record SHALL stay a Note, including one written directly on an `INDI` record and one that holds only a web address. The importer SHALL NOT join Notes, convert them to Sources, or write them to a person's biography, except for MyHeritage person notes (see Import MyHeritage person notes as Biography). Web addresses in a Note SHALL become links without changing its text.
 
 #### Scenario: A person has several notes
 
-- **WHEN** an `INDI` record has more than one `NOTE`
+- **WHEN** an `INDI` record from an exporter other than MyHeritage has more than one `NOTE`
 - **THEN** each becomes a separate Note linked to that person, and the biography stays empty
 
 #### Scenario: A note is only a web address
@@ -347,3 +347,17 @@ Every GEDCOM `NOTE` that imports as its own record SHALL stay a Note, including 
 
 - **WHEN** several records refer to one note record
 - **THEN** it stays one Note linked to each of them
+
+### Requirement: Import MyHeritage person notes as Biography
+
+MyHeritage shows every note written directly on a person under Biography. When the GEDCOM header source identifies MyHeritage, the importer SHALL join a person's inline level-1 `NOTE` values into `profile.biography` in file order, an empty line apart, with the formatting and links the Note import gives them, and SHALL NOT create Notes for them. Empty inline notes are skipped, and a person without any keeps no biography. Pointers to shared `NOTE` records, family notes, notes under events or facts, and the Physical description Note from `DSCR` SHALL import as for other exporters. Other exporters are unchanged.
+
+#### Scenario: A MyHeritage person has several notes
+
+- **WHEN** a MyHeritage `INDI` record has more than one inline `NOTE`
+- **THEN** its biography holds their text and formatting in file order, separated by an empty line, and no Note is created for them
+
+#### Scenario: A MyHeritage person has other kinds of notes
+
+- **WHEN** a MyHeritage person refers to a shared note, belongs to a family with a note, or has notes under events, facts or a physical description
+- **THEN** those import as Notes or fact notes as they do for other exporters, linked to the same records

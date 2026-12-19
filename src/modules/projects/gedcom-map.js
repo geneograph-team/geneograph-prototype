@@ -183,11 +183,12 @@ function createGedcomMapContext(parsed, project, matches, references)
         const content = readRichText(node, true);
         return gedcomPlainEvidence(content);
     };
+    // Web addresses become links; text without any keeps its plain form.
+    const linkedOps = ({ body, ops }) => linkRichTextAddresses(ops || [{ insert: body + '\n' }]);
     const addNote = (key, content, title) =>
     {
         const { body, ops: formatted } = typeof content === 'string' ? gedcomPlainContent(content) : content;
-        // Web addresses become links; text without any keeps its plain form.
-        const linked = linkRichTextAddresses(formatted || [{ insert: body + '\n' }]);
+        const linked = linkedOps({ body, ops: formatted });
         const ops = formatted || linked.some(operation => operation.attributes) ? linked : null;
         const note = {
             id: projectId + '-note-' + (notes.size + 1), projectId,
@@ -230,6 +231,25 @@ function createGedcomMapContext(parsed, project, matches, references)
             imported.add(note);
         }
         return [...imported];
+    };
+    // MyHeritage shows every inline note written directly on a person as
+    // Biography (#1060). Join them in file order, an empty line apart, with
+    // the formatting and links a Note gets. Pointer notes stay Notes.
+    const importBiography = person =>
+    {
+        const included = new Set();
+        const ops = [];
+        for (const link of person.children.filter(child => child.tag === 'NOTE'))
+        {
+            if (/^@[^@]+@$/.test(link.value.trim())) continue;
+            included.add(link);
+            const content = readRichText(link);
+            if (!content.body.trim()) continue;
+            if (ops.length) ops.push({ insert: '\n' });
+            ops.push(...linkedOps(content));
+        }
+        const body = ops.map(operation => operation.insert).join('').slice(0, -1);
+        return { included, biography: ops.length ? { body, bodyDelta: { ops }, updatedAt: importedAt } : null };
     };
     const take = (node, tag) =>
     {
@@ -354,7 +374,7 @@ function createGedcomMapContext(parsed, project, matches, references)
         familiesByXref, places, media, eventOwners, notes, importedAt, myHeritage, importedRelativeDeathIds,
         familio, conflictingPlaces, placeSourceLines, invalidCoordinatePlaces, sourceDefinitions, sources,
         referencedSources, sourceLinks, onlinePhotos, readRichText, readText, readSourceText, addNote,
-        importNotes, take, read, restrictionFields, warn, resolve, positiveEvent, readPlace,
+        importNotes, importBiography, take, read, restrictionFields, warn, resolve, positiveEvent, readPlace,
         readDate, vital };
 }
 
@@ -362,7 +382,7 @@ function createGedcomMapContext(parsed, project, matches, references)
 function* gedcomMapRecords(map)
 {
     const {
-        addNote, eventOwners, familiesByXref, importNotes, importedRelativeDeathIds, myHeritage,
+        addNote, eventOwners, familiesByXref, importBiography, importNotes, importedRelativeDeathIds, myHeritage,
         notes, parsed, peopleByXref, positiveEvent, projectId, read, readDate, readPlace, readRichText, readText,
         restrictionFields, take, used, vital, warn
     } = map;
@@ -453,7 +473,13 @@ function* gedcomMapRecords(map)
             if (formerName && !aliases.some(alias => alias.normalize('NFC').toLowerCase() === formerName.normalize('NFC').toLowerCase()))
                 aliases.push(formerName);
             if (aliases.length) record.profile.alternativeNames = [...new Set(aliases)].join('; ');
-            importNotes(node, [record.id]);
+            if (myHeritage)
+            {
+                const { included, biography } = importBiography(node);
+                if (biography) record.profile.biography = biography;
+                importNotes(node, [record.id], null, null, included);
+            }
+            else importNotes(node, [record.id]);
             for (const description of node.children.filter(child => child.tag === 'DSCR'))
             {
                 let content = readRichText(description);

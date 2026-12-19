@@ -217,7 +217,7 @@ const escapedEvidence = map(file([
     '0 @S1@ SOUR', '1 TITL Register', '1 TEXT First&lt;br&gt;Second'
 ]));
 assert.deepEqual(Array.from(escapedEvidence.errors), []);
-assert.equal(escapedEvidence.records.notes[0].body, 'Literal &amp;lt;br&amp;gt; example');
+assert.equal(escapedEvidence.records.people[0].profile.biography.body, 'Literal &amp;lt;br&amp;gt; example');
 const escapedSource = escapedEvidence.records.sources[0];
 assert.equal(escapedSource.notes, 'First\nSecond\n\nExample person\nПол: мужчина\nРождение: 1900\nPage: 139\n<private>\nHousehold\nRecord (https://example.test/record?a=1&b=2)\nA B');
 assert.equal(escapedSource.url, 'https://example.test/record?a=1&b=2');
@@ -2180,11 +2180,59 @@ async function verifyImplicitPortrait()
     }
 }
 
+// MyHeritage shows the inline notes written directly on a person as
+// Biography (#1060): they join, in file order, an empty line apart. Shared,
+// family, event, fact and physical description notes stay Notes.
+function verifyMyHeritageBiographies()
+{
+    const link = 'https://www.archive.example.org/rec?id=42#p2';
+    const draft = map(file([
+        '1 SOUR MYHERITAGE',
+        '0 @I1@ INDI', '1 NAME Ada /Test/',
+        '1 NOTE Lived in Pawford', '2 CONT and kept bees.',
+        '1 NOTE <p>Kept <b>bees</b> for ' + link + '</p><ul><li>Honey</li></ul>',
+        '1 NOTE   ',
+        '1 NOTE @N1@',
+        '1 DSCR <DSCR><EYES>Gray</EYES></DSCR>',
+        '1 BIRT', '2 DATE 1900', '2 NOTE Born at home',
+        '1 OCCU Beekeeper', '2 NOTE Fact note',
+        '1 FAMS @F1@',
+        '0 @I2@ INDI', '1 NAME Bob /Test/', '1 NOTE Only note', '1 FAMS @F1@',
+        '0 @I3@ INDI', '1 NAME Cy /Test/', '1 NOTE @N1@',
+        '0 @F1@ FAM', '1 HUSB @I2@', '1 WIFE @I1@', '1 NOTE Family note',
+        '0 @N1@ NOTE Shared note'
+    ]));
+    assert.deepEqual(Array.from(draft.errors), []);
+    assert.equal(draft.warnings.length, 0);
+    const [ada, bob, cy] = draft.records.people;
+    const ops = Array.from(ada.profile.biography.bodyDelta.ops, op => ({ ...op }));
+    assert.equal(ada.profile.biography.body, 'Lived in Pawford\nand kept bees.\n\nKept bees for ' + link + '\nHoney');
+    assert.equal(ops.map(op => op.insert).join(''), ada.profile.biography.body + '\n');
+    assert.ok(ops.some(op => op.insert === ' bees' && op.attributes?.bold), 'formatting is kept');
+    assert.ok(ops.some(op => op.insert === link && op.attributes?.link === link), 'addresses become links');
+    assert.ok(ops.some(op => op.insert === '\n' && op.attributes?.list === 'bullet'), 'lists are kept');
+    assert.equal(ada.profile.biography.updatedAt, project.createdAt);
+    assert.deepEqual({ ...bob.profile.biography, bodyDelta: null }, { body: 'Only note', bodyDelta: null, updatedAt: project.createdAt });
+    assert.deepEqual(Array.from(bob.profile.biography.bodyDelta.ops, op => ({ ...op })), [{ insert: 'Only note\n' }]);
+    assert.ok(!cy.profile.biography, 'a shared note stays a Note');
+    const notesFor = person => Array.from(draft.records.notes.filter(note => note.linkedPersonIds.includes(person.id)), note => note.body).sort();
+    assert.deepEqual(notesFor(ada), ['Born at home', 'Eyes: Gray', 'Family note', 'Shared note']);
+    assert.equal(ada.attributes[0].notes, 'Fact note');
+    assert.deepEqual(notesFor(bob), ['Family note']);
+    assert.deepEqual(notesFor(cy), ['Shared note']);
+    assert.equal(draft.records.notes.length, 4);
+    assert.deepEqual(JSON.parse(JSON.stringify(context.validateProjectDraft(draft.project, draft.records))), []);
+
+    // Other exporters keep every inline person note as a Note.
+    const other = map(file(['0 @I1@ INDI', '1 NAME Ada /Test/', '1 NOTE First', '1 NOTE Second']));
+    assert.ok(!other.records.people[0].profile.biography);
+    assert.deepEqual(Array.from(other.records.notes, note => note.body), ['First', 'Second']);
+}
+
 function verifyNotesStayNotes()
 {
     for (const exporterLines of [
         ['1 SOUR AgelongTree'],
-        ['1 SOUR MYHERITAGE'],
         ['1 SOUR FAMILIO'],
         ['1 SOUR OTHER_EXPORTER'],
         []
@@ -2224,6 +2272,7 @@ function verifyNotesStayNotes()
         assert.equal(linkNote.bodyDelta.ops.map(op => op.insert).join(''), linkNote.body + '\n');
         assert.equal(draft.records.notes.find(note => note.body.trim() === 'Lived in Pawford').bodyDelta, null);
     }
+    verifyMyHeritageBiographies();
 
     const mixed = map(file([
         '1 SOUR FAMILIO',
