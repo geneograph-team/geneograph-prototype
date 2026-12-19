@@ -489,6 +489,11 @@ function bindProjectControls()
     {
         e.stopPropagation(); openProjectMenu(button.dataset.menu, button);
     }));
+    main.querySelectorAll('.project-grid .project-card').forEach(card =>
+    {
+        card.addEventListener('pointerenter', () => measureProjectCardTitleScroll(card));
+        card.addEventListener('focusin', () => measureProjectCardTitleScroll(card));
+    });
     main.querySelector('[data-continue-project]')?.addEventListener('click', event =>
     {
         const button = event.currentTarget;
@@ -504,6 +509,28 @@ function bindProjectControls()
     main.querySelector('[data-startup-empty-import]')?.addEventListener('click', () => openImportModal());
     bindStartupCreateTile();
     bindToasts(main);
+}
+
+// Measured when the pointer or focus arrives, so the distance follows the card's current width.
+function measureProjectCardTitleScroll(card)
+{
+    const title = card.querySelector('.project-cover-title');
+    const text = title?.querySelector('.project-cover-title-text');
+    if (!text) return;
+
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const distance = Math.ceil(range.getBoundingClientRect().width - title.clientWidth);
+    if (distance <= 0)
+    {
+        delete card.dataset.titleScroll;
+        return;
+    }
+
+    card.dataset.titleScroll = '';
+    card.style.setProperty('--project-title-scroll-distance', `${distance}px`);
+    // About 40px a second while moving; the keyframes hold each end for 15%.
+    card.style.setProperty('--project-title-scroll-duration', `${Math.max(1.5, distance / 40) / 0.7}s`);
 }
 
 function openProject(id)

@@ -295,14 +295,34 @@
     left: var(--space-3);
     margin: 0;
     overflow: hidden;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    white-space: nowrap;
     color: var(--gg-text);
     font-size: 20px;
     font-weight: 700;
     line-height: 1.2;
     text-shadow: 0 1px 2px color-mix(in srgb, var(--gg-scrim) 35%, transparent);
+}
+
+/* A long name stays on one line with an ellipsis. On hover or keyboard focus
+   it scrolls to its end and back; project-navigation.js measures how far. */
+.project-cover-title-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .project-card[data-title-scroll]:is(:hover, :focus-within) .project-cover-title-text {
+        width: max-content;
+        overflow: visible;
+        text-overflow: clip;
+        animation: project-cover-title-scroll var(--project-title-scroll-duration) ease-in-out 0.4s infinite alternate;
+    }
+}
+
+@keyframes project-cover-title-scroll {
+    0%, 15% { transform: none; }
+    85%, 100% { transform: translateX(calc(-1 * var(--project-title-scroll-distance))); }
 }
 
 .project-cover.tree::after {
@@ -482,7 +502,9 @@
 
 .project-grid .project-cover {
     grid-column: 1 / -1;
-    align-self: stretch;
+    /* Stretch both ways: with only align-self, a taller row widens the cover by
+       its aspect ratio past the card, and the card cuts off its right side. */
+    place-self: stretch;
     aspect-ratio: 3 / 2;
 }
 

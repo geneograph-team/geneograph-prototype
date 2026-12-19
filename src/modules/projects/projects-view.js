@@ -958,7 +958,7 @@ function renderProjectCard(project)
             class="project-cover ${coverClass}"
             style="${coverStyleAttr}">
             <div class="project-cover-shade" aria-hidden="true"></div>
-            <h3 class="project-cover-title" data-user-content>${escapeHtml(projectName)}</h3>
+            <h3 class="project-cover-title" data-user-content><span class="project-cover-title-text">${escapeHtml(projectName)}</span></h3>
           </div>
           <button class="project-card-open-area" type="button" data-open="${escapeHtml(project.id)}" aria-label="${openLabel}" title="${escapeHtml(projectName)}"></button>
           <button class="project-more" type="button" data-menu="${escapeHtml(project.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${escapeHtml(projectsText('card.moreActions', { name: projectName }))}">${icon.more}</button>
