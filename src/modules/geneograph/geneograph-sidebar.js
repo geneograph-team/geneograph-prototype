@@ -1118,6 +1118,21 @@ function geneoApplyLiveNodePaint(node, element, diagram = selectedGeneographDiag
     if (node.type === 'sticky') element.classList.toggle('has-paper-fill', Boolean(fill?.enabled && fill.opacity > 0));
 }
 
+// Most lines are painted on the canvas from the routed connector entries, so a
+// line paint edit rebuilds those entries; one rebuild per frame covers a drag.
+let geneoConnectionPaintRefreshFrame = 0;
+
+function geneoInvalidateSceneConnectionPaint()
+{
+    if (geneoConnectionPaintRefreshFrame) return;
+    geneoConnectionPaintRefreshFrame = requestAnimationFrame(() =>
+    {
+        geneoConnectionPaintRefreshFrame = 0;
+        if (!selectedGeneographDiagram() || !main.querySelector('.geneo-editor-main')) return;
+        refreshGeneographConnectionsRetained([], { action: null, refreshInspector: false });
+    });
+}
+
 function geneoInvalidateSceneNodePaint(nodeIds)
 {
     const scene = typeof geneoSceneCurrent === 'function' ? geneoSceneCurrent() : null;
@@ -1168,6 +1183,7 @@ function applyGeneoPaintTargetToDom(reference, { invalidateScene = true } = {})
             group.querySelector('marker path')?.setAttribute('fill', color);
         });
         refreshGeneoConnectionToolUi();
+        if (invalidateScene) geneoInvalidateSceneConnectionPaint();
     }
     else if (target.scope === 'connection')
     {
@@ -1177,6 +1193,7 @@ function applyGeneoPaintTargetToDom(reference, { invalidateScene = true } = {})
         group?.querySelector('marker path')?.setAttribute('fill', geneoPaintCssColor(target.paint));
         const status = sidebar.querySelector(`[data-geneo-layer-connection="${CSS.escape(target.id)}"] [data-geneo-connection-paint-status]`);
         if (status) status.hidden = target.paint.enabled;
+        if (invalidateScene) geneoInvalidateSceneConnectionPaint();
     }
     else
     {
@@ -1272,10 +1289,8 @@ function syncGeneoPaintUi(reference, sourceInput = null, applyToDom = true)
                 scope: target.scope === 'connection-multi' ? 'connection' : 'node', id: item.id,
                 property: target.property
             }, { invalidateScene: false }));
-            if (target.scope !== 'connection-multi')
-            {
-                geneoInvalidateSceneNodePaint(target.items.map(item => item.id));
-            }
+            if (target.scope === 'connection-multi') geneoInvalidateSceneConnectionPaint();
+            else geneoInvalidateSceneNodePaint(target.items.map(item => item.id));
             if (target.property === 'fill') refreshGeneoResolvedTextRows();
         }
         syncGeneoPaintPopover(target, sourceInput);
