@@ -1367,7 +1367,7 @@
     },
     "wf-photo-purrington-family": {
       "title": "Visiting the Purringtons",
-      "caption": "Pearl and me at Fishmarket Row. We had both been told to wait.",
+      "caption": "Mabel and me at Fishmarket Row. We had both been told to wait.",
       "placeText": "Fishmarket Row"
     },
     "wf-photo-oliver-portrait": {
@@ -1375,10 +1375,10 @@
       "caption": "Oliver, a few months old and already helping.",
       "placeText": "Pawford"
     },
-    "wf-photo-pearl-portrait": {
-      "title": "Pearl portrait",
-      "caption": "Pearl, around the year Mabel was born.",
-      "placeText": "Old Cattery"
+    "wf-photo-mabel-portrait": {
+      "title": "Mabel portrait",
+      "caption": "Mabel, the year Luna was born.",
+      "placeText": "Meowbridge"
     },
     "wf-photo-young-family": {
       "title": "Young Whiskerfield family",
@@ -1440,9 +1440,9 @@
       "caption": "Rupert on the terrace table.",
       "placeText": "Meowbridge"
     },
-    "wf-photo-mabel-library": {
-      "title": "Mabel at the library",
-      "caption": "Mabel at the school library.",
+    "wf-photo-pearl-library": {
+      "title": "Pearl at the library",
+      "caption": "Pearl at Mabel’s school library. She came for one book and stayed to inspect the shelves.",
       "placeText": "Meowbridge School"
     },
     "wf-photo-leo-window": {
