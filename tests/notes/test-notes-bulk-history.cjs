@@ -32,7 +32,13 @@ const currentProjectId = () => project;
 const filteredNotes = () => visible;
 const notesText = (key, options = {}) => key + (options.count === undefined ? '' : ':' + options.count);
 const showToast = () => {};
-let toolbarFits = 0;
+let toolbarFits = 0, menuItems = [];
+const i18nT = key => key, escapeHtml = value => String(value), icon = {};
+const renderBulkToolbarAction = ({ attribute }) => '<button ' + attribute + '></button>';
+const closeMenu = () => {}, positionAnchoredActionMenu = () => {}, bindMenuLifecycle = () => {};
+const renderActionMenuGroups = groups => { menuItems = groups.flatMap(group => group.items); return ''; };
+const document = { getElementById: () => null, body: { appendChild() {} },
+    createElement: () => ({ setAttribute() {}, addEventListener() {} }) };
 const fitModuleToolbar = () => toolbarFits++;
 const markPrototypeSessionEdited = () => invalidations++;
 const renderNotesPreservingInteraction = () => renders++;
@@ -188,6 +194,19 @@ syncNotesBulkControls(root);
 assert.equal(paneClasses.has('has-bulk-selection'), false);
 assert.equal(rowCheckbox.checked, false);
 assert.equal(bar.hidden, true);
+
+// The More menu lists exactly the actions the narrow bar hides, with their current labels.
+const barMarkup = renderNotesBulkBar();
+assert.deepEqual([...barMarkup.matchAll(/id="notesBulk-([a-z]+)"/g)].map(match => match[1]),
+    ['favorite', 'collection', 'archive', 'duplicate', 'canvas', 'more', 'delete', 'clear']);
+const shown = new Set(['delete', 'clear']);
+const narrowBar = { querySelector: selector => {
+    const action = selector.slice('#notesBulk-'.length);
+    return { title: 'label ' + action, getClientRects: () => shown.has(action) ? [{}] : [] };
+} };
+openNotesBulkMoreMenu(narrowBar, { title: 'More', getAttribute: () => 'false' });
+assert.deepEqual(menuItems.map(item => item.action + ':' + item.text), ['favorite', 'collection', 'archive', 'duplicate', 'canvas']
+    .map(action => action + ':label ' + action));
 
 console.log('Notes bulk selection, scoped mutations, collection and history controls passed.');
 `;

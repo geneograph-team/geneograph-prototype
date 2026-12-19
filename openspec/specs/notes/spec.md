@@ -52,8 +52,11 @@ Notes bulk actions SHALL affect only the intended selected notes and preserve st
 - **WHEN** a user opens or applies a contextual bulk action
 - **THEN** the following rules apply:
 
-    The contextual bar SHALL expose Favourite, Collection and Archive actions
-    and More (Duplicate and permanent Delete). Explicit add/remove favourite
+    The contextual bar SHALL expose Favourite, Collection, Archive, Duplicate,
+    Add to canvas, permanent Delete and Clear on one row in place of the
+    toolbar. Labels SHALL shorten to icons as the list narrows; when the icons
+    do not fit either, every action except Delete and Clear SHALL move into a
+    More actions menu. Explicit add/remove favourite
     and archive/unarchive choices SHALL affect only applicable notes and
     report actual affected counts. Collection management SHALL use the existing
     picker with checked/unchecked/indeterminate membership and selected-note

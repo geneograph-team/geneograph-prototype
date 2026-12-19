@@ -516,12 +516,16 @@ function restoreNotesInteractionState(
         syncNotesListWindow();
     }
 
-    const explicitTarget =
+    let explicitTarget =
         focusSelector
             ? main.querySelector(
                 focusSelector
             )
             : null;
+    // An action taken from the bulk bar's More menu returns there.
+    if (explicitTarget?.id.startsWith('notesBulk-') && !explicitTarget.closest('[hidden]')
+        && !explicitTarget.getClientRects().length)
+        explicitTarget = main.querySelector('#notesBulk-more');
 
     if (explicitTarget && !explicitTarget.closest('[hidden]'))
     {
@@ -1144,6 +1148,7 @@ function notesBulkCountText(count)
 
 // Bulk actions replace the search/filter/sort row while notes are selected (#661). Every action
 // is its own button; labels fold to icons (with an accessible name) as the module toolbar's do.
+// When the icons do not fit either, all but Delete and Clear move into a More menu.
 const NOTES_BULK_ACTIONS = [['favorite', 'star', 'favoriteAdd'], ['collection', 'folder'], ['archive', 'archive', 'archiveAdd'],
     ['duplicate', 'copy'], ['canvas', 'whiteboard'], ['delete', 'trash'], ['clear', 'close']];
 
@@ -1154,12 +1159,44 @@ function renderNotesBulkBar()
             attribute: 'id="notesBulk-' + action + '" data-notes-bulk-action="' + action + '"',
             artwork: icon[artwork], label: notesText('bulk.actions.' + labelKey), destructive: action === 'delete'
         });
+    const moreLabel = escapeHtml(notesText('bulk.actions.more'));
+    const more = '<button class="button secondary" type="button" id="notesBulk-more" aria-haspopup="menu" aria-expanded="false" aria-label="' +
+        moreLabel + '" title="' + moreLabel + '">' + icon.more + '</button>';
+    const fixed = ['delete', 'clear'];
     return '<div class="module-toolbar bulk-toolbar notes-bulk-bar" role="group" aria-label="' + escapeHtml(i18nT('shared:bulk.actionsLabel')) +
         '" data-notes-bulk-bar' + (notesBulkSelection.ids.size ? '' : ' hidden') +
         '><div class="notes-bulk-lead"><label class="checkbox-row notes-bulk-checkbox"><input type="checkbox" data-notes-bulk-all aria-label="' +
         escapeHtml(notesText('bulk.selectAll')) + '"></label><strong class="bulk-toolbar-summary" data-notes-bulk-count role="status">' +
         escapeHtml(notesBulkCountText(notesBulkSelection.ids.size)) + '</strong></div><div class="bulk-toolbar-actions">' +
-        NOTES_BULK_ACTIONS.map(button).join('') + '</div></div>';
+        NOTES_BULK_ACTIONS.filter(([action]) => !fixed.includes(action)).map(button).join('') + more +
+        NOTES_BULK_ACTIONS.filter(([action]) => fixed.includes(action)).map(button).join('') + '</div></div>';
+}
+
+// Lists the actions the bar has no room for, with the labels their buttons carry now.
+function openNotesBulkMoreMenu(bar, anchor)
+{
+    const wasOpen = anchor.getAttribute('aria-expanded') === 'true' && Boolean(document.getElementById('projectMenu'));
+    closeMenu();
+    if (wasOpen) return;
+    const items = NOTES_BULK_ACTIONS.map(([action, artwork]) => ({ action, artwork, button: bar.querySelector('#notesBulk-' + action) }))
+        .filter(({ button }) => button && !button.getClientRects().length)
+        .map(({ action, artwork, button }) => ({ action, icon: icon[artwork], text: button.title }));
+    const menu = document.createElement('div');
+    menu.id = 'projectMenu';
+    menu.className = 'menu-popover app-action-menu';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', anchor.title);
+    menu.innerHTML = renderActionMenuGroups([{ items }], 'data-notes-bulk-choice');
+    document.body.appendChild(menu);
+    positionAnchoredActionMenu(menu, anchor);
+    menu.addEventListener('click', event =>
+    {
+        const choice = event.target.closest('[data-notes-bulk-choice]')?.dataset.notesBulkChoice;
+        if (!choice) return;
+        closeMenu();
+        openNotesBulkAction(choice, anchor);
+    });
+    bindMenuLifecycle(anchor);
 }
 
 // Favourite and Archive are direct toggles (#733): set the flag on the notes that lack it, or
@@ -1232,6 +1269,7 @@ function bindNotesBulkControls(root = main)
         syncNotesBulkControls(root);
         if (!notesBulkSelection.ids.size) previous?.focus({ preventScroll: true });
     });
+    bar.querySelector('#notesBulk-more').addEventListener('click', event => openNotesBulkMoreMenu(bar, event.currentTarget));
     bar.addEventListener('click', event =>
     {
         const button = event.target.closest('[data-notes-bulk-action]');

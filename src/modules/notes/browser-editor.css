@@ -218,7 +218,11 @@
 .notes-bulk-bar .button svg { width: 17px; height: 17px; flex: 0 0 auto; }
 
 /* Clear is always an icon, and Favourites, Collections and Archive give up their labels
-   first. The shared toolbar folds then shorten the rest, Delete last. */
+   first. The shared toolbar folds then shorten the rest, Delete last. The next fold, which
+   turns search into a button elsewhere, moves all but Delete and Clear into the More menu. */
+#notesBulk-more { width: 44px; padding: 0; justify-content: center; }
+.notes-bulk-bar:not(.fold-search) #notesBulk-more,
+.notes-bulk-bar.fold-search .module-toolbar-secondary:not(#notesBulk-clear) { display: none; }
 #notesBulk-clear { width: 44px; padding: 0; justify-content: center; }
 #notesBulk-clear .module-toolbar-label { display: none; }
 

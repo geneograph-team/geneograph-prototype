@@ -299,6 +299,7 @@
       "duplicate": "Duplicate",
       "delete": "Delete selected",
       "clear": "Clear selection",
+      "more": "More actions",
       "canvas": "Add to canvas"
     },
     "affected": "Notes affected: {{count}}",
