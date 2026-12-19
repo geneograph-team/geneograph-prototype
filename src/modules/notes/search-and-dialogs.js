@@ -1,3 +1,10 @@
+// Event titles stay searchable by the stored text as well as the displayed one.
+function noteEntitySearchLabel(type, record)
+{
+    const label = noteEntityLabel(type, record);
+    return type === 'event' && record.title && record.title !== label ? `${record.title} ${label}` : label;
+}
+
 function notesSearchResources(projectId)
 {
     const context = acquireProjectReadModel(projectId);
@@ -22,7 +29,7 @@ function notesSearchResources(projectId)
                 const record = index.get(recordId);
                 if (!record) return [];
                 if (!text.has(recordId)) text.set(recordId, {
-                    label: noteEntityLabel(type, record), meta: noteEntityMeta(type, record),
+                    label: noteEntitySearchLabel(type, record), meta: noteEntityMeta(type, record),
                     person: type === 'person' ? personSearchHaystack(record) : null
                 });
                 return [text.get(recordId)];
@@ -79,7 +86,7 @@ function noteSearchText(
         )
             .flatMap(type =>
                 projection ? projection.resources(note, type).flatMap(record => [record.label, record.meta])
-                    : noteEntityRecordsForNote(note, type).flatMap(record => [noteEntityLabel(type, record), noteEntityMeta(type, record)])
+                    : noteEntityRecordsForNote(note, type).flatMap(record => [noteEntitySearchLabel(type, record), noteEntityMeta(type, record)])
             )
             .filter(Boolean)
             .join(' ');

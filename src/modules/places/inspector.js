@@ -131,14 +131,20 @@ function placeInspectorEventOwnerIds(
     ];
 }
 
+// Displayed event title: built-in titles in the interface language, authored ones as typed.
+function placeInspectorEventTitle(event)
+{
+    return event?.type === 'childBirth' ? projectedEventTitleText(event.title || 'Birth of child')
+        : event?.type === 'marriage' ? projectedEventTitleText(event.title || 'Marriage')
+        : placeInspectorEventLabel(event);
+}
+
 function placeInspectorEventPresentation(event, personId, resolvePerson = getPerson, { compact = false } = {})
 {
     const relationship = eventParticipantLabel(event, personId, { resolvePerson, compact });
     return {
         participants: Boolean(relationship),
-        title: event?.type === 'childBirth' ? projectedEventTitleText(event.title || 'Birth of child')
-            : event?.type === 'marriage' ? projectedEventTitleText(event.title || 'Marriage')
-            : placeInspectorEventLabel(event),
+        title: placeInspectorEventTitle(event),
         date: placeInspectorEventDateLabel(event),
         relationship: relationship || (event?.type === 'childBirth' ? String(event.description || '').trim() : '')
     };

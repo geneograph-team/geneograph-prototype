@@ -407,10 +407,7 @@ const NOTE_ENTITY_TYPES =
 
             label:
             record =>
-                record.title
-              || record.typeLabel
-              || record.type
-              || noteEntityText('event', 'contextLabel'),
+                placeInspectorEventTitle(record),
 
             meta:
             record =>
