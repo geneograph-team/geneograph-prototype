@@ -41,7 +41,7 @@
 
 .notes-shell.editor-open {
     grid-template-columns:
-        minmax(360px, var(--notes-browser-width, 550px)) 10px minmax(460px, 1fr);
+        minmax(360px, var(--notes-browser-width, 550px)) 0px minmax(460px, 1fr);
 }
 
 .notes-shell.right-collapsed,
@@ -418,8 +418,9 @@
         var(--gg-status-neutral-accent);
 }
 
-/* The resize handle fills the 10px grid track between the list and the editor
-   and stays inside it, so the list's scrollbar on its left remains draggable.
+/* The resize handle's grid track has no width, so the list and its toolbar band
+   reach the editor pane's border. Its 10px grab area lies over the editor pane's
+   left padding, above the sticky editor header and clear of the list's scrollbar.
    It draws no line of its own at rest: the editor pane's border is the single
    divider, and the handle lights that edge up on hover, drag and focus. */
 .notes-resizer {
@@ -427,7 +428,7 @@
     width: 10px;
     cursor: col-resize;
     position: relative;
-    z-index: 3;
+    z-index: 5;
     touch-action: none;
     outline: none;
 }
@@ -437,7 +438,7 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    right: -1px;
+    left: 0;
     width: 2px;
     background: transparent;
     transition: background-color 120ms ease;
