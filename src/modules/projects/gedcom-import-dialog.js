@@ -24,7 +24,6 @@ function gedcomImportDialogMarkup()
         <div class="gedcom-preview" data-gedcom-preview></div>
         <section class="gedcom-attachments" data-gedcom-attachments hidden aria-label="${text('attachments.title')}">
             <p data-gedcom-attachment-help hidden></p>
-            <p class="gedcom-photo-note" data-gedcom-photo-note hidden></p>
             <div class="gedcom-media-actions">
             <div class="gedcom-file-row" data-gedcom-local hidden>
                 <button type="button" class="button secondary" data-gedcom-folder-choose>${icon.folder}<span>${text('attachments.selectFolder')}</span></button>
@@ -35,6 +34,7 @@ function gedcomImportDialogMarkup()
             </div>
             <div class="gedcom-file-row" data-gedcom-online hidden>
                 <button type="button" class="button secondary" data-gedcom-download>${icon.download}<span>${text('download.start')}</span></button>
+                <p class="gedcom-photo-note" data-gedcom-photo-note hidden></p>
             </div>
             </div>
             <div data-gedcom-attachment-status aria-live="polite"></div>
@@ -601,9 +601,10 @@ function showGedcomImportResult(report, resume = null)
         + '<div class="modal-header"><h2 id="gedcomResultTitle">' + escapeHtml(i18nT('projects:activity.gedcom.title')) + '</h2></div>'
         + '<div class="modal-body gedcom-result-body"><div data-gedcom-result-counts>' + gedcomResultCountsMarkup(report) + '</div>'
         + (report.projectName ? '<strong class="gedcom-project-name" data-user-content>' + escapeHtml(report.projectName) + '</strong>' : '')
-        + (download ? '<div class="gedcom-result-media"><p class="gedcom-photo-note" data-gedcom-photo-note hidden></p>'
+        + (download ? '<div class="gedcom-result-media">'
             + '<div class="gedcom-file-row" data-gedcom-online><button type="button" class="button secondary" data-gedcom-download>'
-            + icon.download + '<span>' + escapeHtml(gedcomText('download.start')) + '</span></button></div></div>'
+            + icon.download + '<span>' + escapeHtml(gedcomText('download.start')) + '</span></button>'
+            + '<p class="gedcom-photo-note" data-gedcom-photo-note hidden></p></div></div>'
             + '<p class="gedcom-error-panel" data-gedcom-error role="alert" tabindex="-1" hidden></p>' : '')
         + '<div data-gedcom-result-warnings>' + gedcomResultWarningsMarkup(report, Boolean(download)) + '</div>'
         + matchingPanel
