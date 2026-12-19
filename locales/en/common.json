@@ -34,6 +34,15 @@
     "details": "Details",
     "closeDetails": "Close details"
   },
+  "moduleHints": {
+    "familyTree": "Relatives by generation and branch",
+    "people": "Everyone in the project, in one list",
+    "geneograph": "A free canvas for ideas and theories",
+    "albums": "Photos and other images",
+    "archive": "Documents and sources",
+    "notes": "Findings, questions and to-dos",
+    "places": "Places and events on a map"
+  },
   "nav": {
     "appNavigation": "App navigation",
     "back": "Back",

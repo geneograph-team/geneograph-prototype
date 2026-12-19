@@ -19,6 +19,21 @@ function appShellModuleLabel(moduleName)
     return Object.hasOwn(map, moduleName) ? i18nT(map[moduleName]) : String(moduleName || '');
 }
 
+// One line that tells similar modules apart, shown as the tab's tooltip (#907).
+function appShellModuleHint(moduleName)
+{
+    const map = {
+        'Family Tree': 'common:moduleHints.familyTree',
+        People: 'common:moduleHints.people',
+        Geneograph: 'common:moduleHints.geneograph',
+        Albums: 'common:moduleHints.albums',
+        Archive: 'common:moduleHints.archive',
+        Notes: 'common:moduleHints.notes',
+        Places: 'common:moduleHints.places'
+    };
+    return Object.hasOwn(map, moduleName) ? i18nT(map[moduleName]) : '';
+}
+
 function mountPlacesMobileDetailsClose()
 {
     if (mobileSurface !== 'details' || innerWidth > BREAKPOINTS.tablet)
@@ -999,7 +1014,8 @@ function renderTopbar()
                         : ''
                 }"
               type="button"
-              data-module="${escapeHtml(module)}">
+              data-module="${escapeHtml(module)}"
+              title="${escapeHtml(appShellModuleHint(module))}">
               ${escapeHtml(appShellModuleLabel(module))}
             </button>
           `).join('')}
