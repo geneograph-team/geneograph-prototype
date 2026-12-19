@@ -418,6 +418,10 @@
         var(--gg-status-neutral-accent);
 }
 
+/* The resize handle fills the 10px grid track between the list and the editor
+   and stays inside it, so the list's scrollbar on its left remains draggable.
+   It draws no line of its own at rest: the editor pane's border is the single
+   divider, and the handle lights that edge up on hover, drag and focus. */
 .notes-resizer {
     min-width: 10px;
     width: 10px;
@@ -425,30 +429,25 @@
     position: relative;
     z-index: 3;
     touch-action: none;
-    background:
-        linear-gradient(90deg,
-            transparent 0 3px,
-            var(--border-default) 3px 4px,
-            transparent 4px 6px,
-            var(--border-default) 6px 7px,
-            transparent 7px);
+    outline: none;
 }
 
 .notes-resizer::after {
     content: "";
     position: absolute;
-    inset: 0 -10px;
+    top: 0;
+    bottom: 0;
+    right: -1px;
+    width: 2px;
+    background: transparent;
+    transition: background-color 120ms ease;
+    pointer-events: none;
 }
 
-.notes-resizer:hover,
-.notes-resizer.dragging {
-    background:
-        linear-gradient(90deg,
-            transparent 0 3px,
-            color-mix(in srgb, var(--gg-primary) 68%, transparent) 3px 4px,
-            transparent 4px 6px,
-            color-mix(in srgb, var(--gg-primary) 68%, transparent) 6px 7px,
-            transparent 7px);
+.notes-resizer:hover::after,
+.notes-resizer:focus-visible::after,
+.notes-resizer.dragging::after {
+    background: color-mix(in srgb, var(--gg-primary) 68%, transparent);
 }
 
 .notes-right-pane {
