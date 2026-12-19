@@ -1,7 +1,7 @@
 // The Welcome card (#1065): the first-run choice between the Quick overview, the
 // detailed tour and exploring alone. It opens once per browser tab until "Don't show
-// again" is ticked, and again from Help, Settings and the Geneograph library. The
-// tours themselves live in product-tour.js.
+// again" is ticked, and again from Help and Settings. The tours themselves live in
+// product-tour.js.
 const GENEO_WELCOME_STORAGE_KEY = 'geneograph.welcome';
 
 // "Don't show again" is kept in localStorage. Blocked storage reads as not ticked.
@@ -42,6 +42,13 @@ function maybeOpenGeneoWelcome()
         if (state.activeModule !== 'Projects' || state.projectOpen) return;
         if (openGeneoWelcome()) geneoWelcomeMarkShownInTab();
     });
+}
+
+// The picker shows only the language code; the transparent select over it keeps the
+// native list with full language names, its label and its keyboard control.
+function geneoWelcomeLanguageMarkup(focused)
+{
+    return `<span class="geneo-welcome-language"><span class="geneo-welcome-language-code" aria-hidden="true">${escapeHtml(i18nLanguage().toUpperCase())}${icon.chevron}</span><select data-geneo-welcome-language${focused ? ' data-modal-initial-focus' : ''} aria-label="${escapeHtml(i18nT('settings:general.regional.languageLabel'))}">${globalLanguageOptions()}</select></span>`;
 }
 
 // Static artwork: three sample portraits joined by research threads.
@@ -94,7 +101,7 @@ function openGeneoWelcome({ expanded = false, hidden = geneoWelcomeHidden(), foc
         <section class="geneo-welcome" role="dialog" aria-modal="true" aria-labelledby="geneoWelcomeTitle" aria-describedby="geneoWelcomeIntro">
             <div class="geneo-welcome-scroll">
                 ${GENEO_WELCOME_HERO}
-                <span class="common-select-shell geneo-welcome-language"><select class="common-select" data-geneo-welcome-language${focusLanguage ? ' data-modal-initial-focus' : ''} aria-label="${escapeHtml(i18nT('settings:general.regional.languageLabel'))}">${globalLanguageOptions()}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></span>
+                ${geneoWelcomeLanguageMarkup(focusLanguage)}
                 <button class="geneo-welcome-close" type="button" aria-label="${escapeHtml(i18nT('common:actions.close'))}" data-close>${icon.close}</button>
                 <div class="geneo-welcome-body">
                     <h2 id="geneoWelcomeTitle">${text('title')}</h2>

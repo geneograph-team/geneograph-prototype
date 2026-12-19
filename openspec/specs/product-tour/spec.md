@@ -32,6 +32,8 @@ The app SHALL introduce itself with a Welcome card that offers the Quick overvie
 
 #### Scenario: Change the language on the card
 
+- **WHEN** the card is open
+- **THEN** its language picker shows only the code of the current language, such as EN, and lists the languages by their full names
 - **WHEN** the person picks another language on the card
 - **THEN** the app and the card switch immediately, and the card keeps its expanded section, checkbox and focus
 

@@ -106,18 +106,45 @@
     position: absolute;
     top: 14px;
     left: 14px;
-    width: 126px;
-    --control-height: 36px;
+    border-radius: var(--radius-sm);
+    color: var(--gg-accent-heritage-green-on-container);
 }
 
-.geneo-welcome-language .common-select {
-    padding-right: 32px;
+.geneo-welcome-language-code {
+    display: flex;
+    min-width: 44px;
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 8px;
     font-size: 13px;
-    text-overflow: ellipsis;
+    font-weight: 700;
 }
 
-.geneo-welcome-language .common-select-chevron {
-    right: 8px;
+.geneo-welcome-language-code svg {
+    width: 12px;
+    height: 12px;
+    transform: rotate(90deg);
+}
+
+.geneo-welcome-language select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    background: var(--surface-input);
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.geneo-welcome-language:hover .geneo-welcome-language-code {
+    color: var(--text-primary);
+}
+
+.geneo-welcome-language:has(select:focus-visible) {
+    outline: 2px solid var(--control-focus-color);
 }
 
 .geneo-welcome-close {
