@@ -76,5 +76,6 @@ assert.equal(duplicate(suffixed(''), suffixed('Мл.'), { sharedParent: true }),
 assert.equal(duplicate(suffixed('Jr.'), suffixed('Sr.'), { sharedParent: true }), null);
 assert.equal(duplicate(suffixed(''), suffixed('II'), { sharedParent: true }), null);
 assert.ok(duplicate(suffixed('Мл.'), suffixed('мл'), { sharedParent: true }));
+assert.equal(duplicate(suffixed(''), suffixed('мол.'), { sharedParent: true }), null);
 assert.ok(duplicate(suffixed(''), suffixed('PhD'), { sharedParent: true }));
 console.log('Person identity rules passed.');

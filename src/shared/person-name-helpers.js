@@ -1,7 +1,4 @@
 // ---------- Name prefix / suffix (shared) ----------
-const PREFIX_SUGGESTIONS = ['Dr.', 'Prof.', 'Rev.', 'Sir', 'Lady', 'Capt.'];
-const SUFFIX_SUGGESTIONS = ['Jr.', 'Sr.', 'II', 'III', 'IV', 'PhD'];
-
 function normalizeNameSegment(value)
 {
     return String(value == null ? '' : value).trim();
@@ -120,9 +117,14 @@ function clearNamedPersonPlaceholderRole(person)
     return person;
 }
 
+// Suggested titles and suffixes in the interface language; a chosen one is stored as shown.
+// Generation numerals and PhD are written the same way in every language.
 function nameAffixSuggestionList(kind)
 {
-    return kind === 'prefix' ? PREFIX_SUGGESTIONS : SUFFIX_SUGGESTIONS;
+    return kind === 'prefix'
+        ? [i18nT('shared:nameAffixes.doctor'), i18nT('shared:nameAffixes.professor'), i18nT('shared:nameAffixes.reverend'),
+            i18nT('shared:nameAffixes.sir'), i18nT('shared:nameAffixes.lady'), i18nT('shared:nameAffixes.captain')]
+        : [i18nT('shared:nameAffixes.junior'), i18nT('shared:nameAffixes.senior'), 'II', 'III', 'IV', 'PhD'];
 }
 
 function renderNameAffixCombobox({ id, label, value = '', displayValue = undefined, kind = 'prefix', className = 'full', inputAttrs = '' } = {})
@@ -163,7 +165,6 @@ function bindNameAffixComboboxes(root = document)
         const list = field.querySelector('.place-combobox-list');
         if (!input || !list) return;
         const kind = field.dataset.nameAffixKind === 'suffix' ? 'suffix' : 'prefix';
-        const suggestions = nameAffixSuggestionList(kind);
         let activeIndex = -1;
         let currentOptions = [];
         let openBeforePointer = null;
@@ -171,7 +172,8 @@ function bindNameAffixComboboxes(root = document)
         function buildOptions(query)
         {
             const q = (query || '').trim().toLowerCase();
-            if (!q) return suggestions.slice();
+            const suggestions = nameAffixSuggestionList(kind);
+            if (!q) return suggestions;
             return suggestions.filter(s => s.toLowerCase().includes(q));
         }
 

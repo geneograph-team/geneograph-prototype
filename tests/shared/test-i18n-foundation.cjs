@@ -1456,6 +1456,51 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     }
     const localizedDaisy = bundleCtx.localizedNoteBodyText(realDaisyNote.body, 'p1', realDaisyNote);
     assert.notEqual(localizedDaisy.split('\n')[0], realDaisyNote.body.split('\n')[0], 'Daisy first heading translates in RU');
+    // Name prefix and suffix suggestions follow the interface language, also after a switch (#979).
+    const affixElement = (extra = {}) => ({
+        dataset: {}, attributes: {}, handlers: {}, hidden: true, innerHTML: '', value: '',
+        setAttribute(name, value) { this.attributes[name] = value; }, removeAttribute(name) { delete this.attributes[name]; },
+        addEventListener(type, handler) { this.handlers[type] = handler; },
+        dispatchEvent(event) { this.handlers[event.type]?.(event); }, ...extra
+    });
+    bundleCtx.Event = class { constructor(type) { this.type = type; } };
+    const affixField = (kind, value = '') =>
+    {
+        const input = affixElement({ id: kind, value }), list = affixElement();
+        const field = affixElement({ dataset: { nameAffixKind: kind },
+            querySelector: selector => selector === '[data-name-affix-input]' ? input : list });
+        bundleCtx.bindNameAffixComboboxes({ querySelectorAll: () => [field] });
+        return { input, options: () =>
+        {
+            input.handlers.focus();
+            return [...list.innerHTML.matchAll(/<strong[^>]*>([^<]*)</g)].map(match => match[1]);
+        } };
+    };
+    const prefixField = affixField('prefix'), suffixField = affixField('suffix');
+    const suggestions = {
+        en: [['Dr.', 'Prof.', 'Rev.', 'Sir', 'Lady', 'Capt.'], ['Jr.', 'Sr.', 'II', 'III', 'IV', 'PhD']],
+        ru: [['д-р', 'проф.', 'преподобный', 'сэр', 'леди', 'капитан'], ['мл.', 'ст.', 'II', 'III', 'IV', 'PhD']],
+        uk: [['д-р', 'проф.', 'преподобний', 'сер', 'леді', 'капітан'], ['мол.', 'ст.', 'II', 'III', 'IV', 'PhD']]
+    };
+    for (const language of ['en', 'uk', 'ru'])
+    {
+        bundleCtx.state.language = language;
+        assert.deepEqual([prefixField.options(), suffixField.options()], suggestions[language], `${language} name suggestions`);
+    }
+    // Typing narrows the list, Enter takes the suggestion as shown, and stored or typed values stay.
+    prefixField.input.value = 'про';
+    assert.deepEqual(prefixField.options(), ['проф.']);
+    prefixField.input.handlers.keydown({ key: 'Enter', preventDefault() {} });
+    assert.equal(prefixField.input.value, 'проф.');
+    for (const stored of ['Dr.', 'Граф'])
+    {
+        const field = affixField('prefix', stored);
+        assert.deepEqual(field.options(), []);
+        assert.equal(field.input.value, stored);
+        const person = { id: 'titled', projectId: 'p1', names: { prefix: stored, first: 'Anna' } };
+        assert.equal(bundleCtx.peopleDisplayPersonName(person), `${stored} Anna`, 'a stored title is never translated');
+    }
+
     // The notes picker previews the translated rich body, with its formatting (#978).
     vm.runInContext(fs.readFileSync(path.join(root, 'src/shared/rich-text.js'), 'utf8'), bundleCtx, { filename: 'rich-text.js' });
     vm.runInContext(pickerRecordsSrc.slice(pickerRecordsSrc.indexOf('function rpRecordIds('), pickerRecordsSrc.indexOf('function rpOpenSourcePicker(')),

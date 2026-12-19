@@ -294,7 +294,15 @@
   },
   "nameAffixes": {
     "prefixPlaceholder": "e.g. Dr., Sir, Lady",
-    "suffixPlaceholder": "e.g. Jr., III, PhD"
+    "suffixPlaceholder": "e.g. Jr., III, PhD",
+    "doctor": "Dr.",
+    "professor": "Prof.",
+    "reverend": "Rev.",
+    "sir": "Sir",
+    "lady": "Lady",
+    "captain": "Capt.",
+    "junior": "Jr.",
+    "senior": "Sr."
   },
   "dates": {
     "placeholder": "e.g. 14 Feb 1915",

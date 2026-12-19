@@ -36,6 +36,17 @@ A missing translation SHALL show the English text, or the key when English lacks
 - **WHEN** the app looks up a key no catalog has, or one a complete language lacks
 - **THEN** the console warns once for that key and language and Diagnostics counts it
 
+### Requirement: Localized name title and suffix suggestions
+
+The name prefix and suffix fields SHALL suggest common titles and suffixes in the interface language. Generation numerals and PhD SHALL stay the same in every language. Stored, typed and imported values SHALL never be translated or rewritten.
+
+#### Scenario: Choose a suggested title
+
+- **WHEN** a user opens the prefix or suffix field in Russian
+- **THEN** it suggests `д-р`, `проф.`, `преподобный`, `сэр`, `леди` and `капитан`, or `мл.`, `ст.`, `II`, `III`, `IV` and `PhD`
+- **AND** the chosen suggestion is saved as shown and stays the same after switching the language
+- **AND** any other text can still be typed, and a saved `Dr.` or `Jr.` shows as stored
+
 ### Requirement: Canonical and localized genealogy dates
 
 Stored date labels SHALL stay canonical English whatever the interface language or catalog text. Displayed dates SHALL use the interface language's catalog words and month names. Typed dates SHALL parse in any configured language, and GEDCOM month codes and the canonical English forms SHALL always parse.

@@ -165,6 +165,7 @@ different parents, or when a seniority suffix tells them apart.
 
 #### Scenario: Seniority suffix
 - **WHEN** the two people have different seniority suffixes (Мл., Ст.,
-  младший, старший, Jr., Sr., Junior, Senior, I to IV), or only one has one
+  младший, старший, мол., молодший, Jr., Sr., Junior, Senior, I to IV), or
+  only one has one
 - **THEN** Review Center SHALL NOT report them; other suffixes SHALL NOT
   affect the pair

@@ -10,7 +10,7 @@ const PersonIdentity = (() =>
     // unusually long lifespan finding.
     const LIFESPAN_DAYS = 110 * 365.25;
     // Suffixes that tell a person apart from a namesake relative.
-    const SENIORITY = /^(?:мл|ст|младш\p{L}*|старш\p{L}*|jr|sr|junior|senior|i{1,3}|iv)$/u;
+    const SENIORITY = /^(?:мл|мол|ст|младш\p{L}*|старш\p{L}*|молодш\p{L}*|jr|sr|junior|senior|i{1,3}|iv)$/u;
     const PLACEHOLDERS = new Set(['unknown', 'unnamed', 'unknown father', 'unknown mother',
         'неизвестно', 'неизвестный', 'неизвестная']);
     // Grades from strongest to weakest. A later given name is a middle name

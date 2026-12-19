@@ -334,7 +334,15 @@
   },
   "nameAffixes": {
     "prefixPlaceholder": "Например, д-р, сэр, леди",
-    "suffixPlaceholder": "Например, мл., III, PhD"
+    "suffixPlaceholder": "Например, мл., III, PhD",
+    "doctor": "д-р",
+    "professor": "проф.",
+    "reverend": "преподобный",
+    "sir": "сэр",
+    "lady": "леди",
+    "captain": "капитан",
+    "junior": "мл.",
+    "senior": "ст."
   },
   "dates": {
     "placeholder": "Например, 14 февр. 1915",

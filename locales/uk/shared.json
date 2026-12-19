@@ -1,4 +1,16 @@
 {
+  "nameAffixes": {
+    "prefixPlaceholder": "Наприклад, д-р, сер, леді",
+    "suffixPlaceholder": "Наприклад, мол., III, PhD",
+    "doctor": "д-р",
+    "professor": "проф.",
+    "reverend": "преподобний",
+    "sir": "сер",
+    "lady": "леді",
+    "captain": "капітан",
+    "junior": "мол.",
+    "senior": "ст."
+  },
   "dates": {
     "calendar": "Календар",
     "convertToJulian": "Перевести в юліанський календар",
