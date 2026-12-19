@@ -145,4 +145,19 @@ state.archiveFileLayout = 'images';
 assert.ok(run('renderArchiveFilesViewWithDiagnosticsBody()').includes('VIEWER'));
 run('archiveRefreshResponsiveFiles()');
 assert.equal(full, 3, 'viewer owns its resize');
+// The bulk bar replaces the toolbar, so it must be the same band with the divider above the breadcrumbs (#1059).
+let bulkItems = { folders: [{ id: 'f' }], files: [] };
+context.archiveSelectedBulkItems = () => bulkItems;
+context.geneoArchiveImageTransferItems = ids => ({ ids });
+vm.runInContext(extract('function renderArchiveSelectionBar(', 'function archiveSortFoldersForTable('), context);
+assert.equal(run('renderArchiveSelectionBar([])'), '', 'one item keeps the normal toolbar');
+for (const selected of [{ folders: [], files: files.slice(0, 2) }, { folders, files: files.slice(0, 1) }])
+{
+    bulkItems = selected;
+    const bar = run('renderArchiveSelectionBar([])');
+    const classes = bar.match(/^<div class="([^"]+)"/)[1].split(' ');
+    assert.ok(classes.includes('module-toolbar') && !classes.includes('module-toolbar-inline'));
+    for (const name of ['move', 'favorite'])
+        assert.match(bar, new RegExp(`module-toolbar-secondary" type="button" data-archive-selection-action="${name}" aria-label=`));
+}
 console.log('Archive presentation: first/repeat selection, accessibility state, bulk fallback and active layout passed.');

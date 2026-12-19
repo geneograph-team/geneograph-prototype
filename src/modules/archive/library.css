@@ -393,7 +393,7 @@
 .archive-files-page > .archive-selection-bar { margin-bottom: var(--space-3); }
 
 .archive-selection-more,
-.archive-selection-clear { width: 40px; min-width: 40px; padding: 0; display: grid; place-items: center; }
+.archive-selection-clear { width: 44px; min-width: 44px; padding: 0; display: grid; place-items: center; }
 .archive-selection-more svg,
 .archive-selection-clear svg { width: 18px; height: 18px; }
 

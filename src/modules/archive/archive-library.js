@@ -1337,9 +1337,15 @@ function renderArchiveSelectionBar(files)
     const { folders, files: selectedFiles } = archiveSelectedBulkItems();
     if (folders.length + selectedFiles.length < 2) return '';
     const allFavorite = [...folders, ...selectedFiles].every(item => item.favorite);
-    return `<div class="bulk-toolbar archive-selection-bar" role="group" aria-label="${escapeHtml(i18nT('shared:bulk.actionsLabel'))}"><strong class="bulk-toolbar-summary">${escapeHtml(archiveBulkSelectionLabel())}</strong><div class="bulk-toolbar-actions archive-selection-actions">
-        <button class="button secondary" type="button" data-archive-selection-action="move">${escapeHtml(archiveText('actions.move'))}</button>
-        <button class="button secondary" type="button" data-archive-selection-action="favorite">${escapeHtml(archiveText(allFavorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites'))}</button>
+    const action = (name, artwork, key) =>
+    {
+        const label = escapeHtml(archiveText(key));
+        return `<button class="button secondary module-toolbar-secondary" type="button" data-archive-selection-action="${name}" aria-label="${label}" title="${label}">${artwork}<span class="module-toolbar-label">${label}</span></button>`;
+    };
+    // The same band as the toolbar it replaces: divider, height and label folding (#1059).
+    return `<div class="module-toolbar bulk-toolbar archive-selection-bar" role="group" aria-label="${escapeHtml(i18nT('shared:bulk.actionsLabel'))}"><strong class="bulk-toolbar-summary">${escapeHtml(archiveBulkSelectionLabel())}</strong><div class="bulk-toolbar-actions archive-selection-actions">
+        ${action('move', icon.movefolder, 'actions.move')}
+        ${action('favorite', icon.star, allFavorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites')}
         <button class="button secondary archive-selection-more" type="button" data-archive-selection-more aria-label="${escapeHtml(archiveText('actions.moreActions'))}" aria-expanded="false">${icon.more}</button>
         <button class="button ghost archive-selection-clear" type="button" data-archive-selection-action="clear" aria-label="${escapeHtml(archiveText('actions.clearSelection'))}">${icon.close}</button>
         ${!folders.length ? `<button hidden type="button" data-archive-selection-action="links">${escapeHtml(archiveText('actions.addLinks'))}</button>` : ''}
