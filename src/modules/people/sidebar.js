@@ -810,13 +810,6 @@ function bindPersonSidebarSources(root, context)
                     projectId:
                 centralPerson.projectId,
 
-
-                    subtitle:
-                `Connect existing sources to ${
-                    formatPersonFullName(centralPerson)
-                  || 'this person'
-                }.`,
-
                     afterSave:
                 () =>
                 {

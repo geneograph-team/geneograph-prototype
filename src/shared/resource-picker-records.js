@@ -28,9 +28,10 @@ function rpRecordPickerLabel(kind, record, nameField = '')
         return unknownPersonName(record);
     if (!label || !record || i18nIsFallbackLanguage() || !isBuiltInSampleProject(record.projectId)) return label;
     if (kind === 'event' && field === 'title') return projectedEventTitleText(label);
-    const resolvedField = kind === 'person' && field === 'names' ? 'fullName' : field;
+    // Name segments translate one by one, so an edited first name keeps the localized surname.
+    if (kind === 'person' && field === 'names') return peopleDisplayPersonName(record);
     if (typeof localizedBuiltInSampleField === 'function')
-        return localizedBuiltInSampleField(kind, record, resolvedField, { projectId: record.projectId });
+        return localizedBuiltInSampleField(kind, record, field, { projectId: record.projectId });
     return label;
 }
 

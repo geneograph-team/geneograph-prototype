@@ -561,8 +561,9 @@ function bindAddPersonSideCards(editPerson = null)
         || currentProjectId();
 
     const subjectLabel =
-        formatPersonFullName(editPerson)
-        || 'New person';
+        editPerson
+            ? peopleDisplayPersonName(editPerson)
+            : i18nT('shared:recordPicker.newPerson');
 
     modalBackdrop
         ?.querySelector('[data-add-person-photos]')
@@ -596,11 +597,8 @@ function bindAddPersonSideCards(editPerson = null)
             openConnectedFilesModal({
                 projectId,
 
-                title:
-              `Add files to ${subjectLabel}`,
-
                 subtitle:
-              'Connect existing Archive files or add new files.',
+              subjectLabel,
 
                 existingFileIds:
               readAddPersonFileIds(),
@@ -637,8 +635,7 @@ function bindAddPersonSideCards(editPerson = null)
 
 
                 subtitle: i18nT('shared:recordPicker.linkNotesToNamed', {
-                    name: editPerson ? rpRecordPickerLabel('person', editPerson)
-                        : i18nT('shared:recordPicker.newPerson')
+                    name: subjectLabel
                 }),
 
                 existingNoteIds:

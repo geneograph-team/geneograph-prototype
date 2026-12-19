@@ -1387,6 +1387,51 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     );
     bundleCtx.state.language = 'ru';
 
+    // Connected resource dialogs name the person as the rest of the interface does (#977).
+    const filesModalSrc = fs.readFileSync(path.join(root, 'src/modules/people/person-panel.js'), 'utf8');
+    const sideCardsSrc = fs.readFileSync(path.join(root, 'src/modules/people/relationship-possible-matches.js'), 'utf8');
+    const sideCardHandlers = {};
+    const openedPickers = [];
+    Object.assign(bundleCtx, {
+        getPerson: id => realSampleData.people.find(person => person.id === id) || null,
+        openConnectedFilesModal: options => openedPickers.push(options),
+        openAddPhotosForPersonDraftModal: options => openedPickers.push(options),
+        openNoteLinkPickerModal: options => openedPickers.push(options),
+        readAddPersonPhotoIds: () => [], readAddPersonFileIds: () => [], readAddPersonNoteIds: () => [],
+        refreshAddPersonAttachmentCounts() {}, openNestedModal() {},
+        modalBackdrop: { querySelector: selector => ({ addEventListener: (_type, handler) => { sideCardHandlers[selector] = handler; } }) }
+    });
+    vm.runInContext(filesModalSrc.slice(filesModalSrc.indexOf('function getArchiveFilesForPerson('), filesModalSrc.indexOf('function getNotesForPerson(')),
+        bundleCtx, { filename: 'person-files-modal.js' });
+    vm.runInContext(sideCardsSrc.slice(sideCardsSrc.indexOf('function bindAddPersonSideCards(')), bundleCtx, { filename: 'person-side-cards.js' });
+    const personDialogNames = person =>
+    {
+        openedPickers.length = 0;
+        if (person) bundleCtx.openPersonFilesModal(person.id);
+        bundleCtx.bindAddPersonSideCards(person);
+        for (const card of ['photos', 'files', 'note']) sideCardHandlers[`[data-add-person-${card}]`]();
+        return openedPickers.map(options => options.subjectLabel || options.subtitle);
+    };
+    const linkNotesTo = name => bundleCtx.i18nT('shared:recordPicker.linkNotesToNamed', { name });
+    const namedDialogs = name => [name, name, name, linkNotesTo(name)];
+    const silverStored = JSON.stringify(realSilver);
+    assert.deepEqual(personDialogNames(realSilver), namedDialogs('Сильвер Вискерфильд'));
+    assert.equal(bundleCtx.rpRecordPickerLabel('person', realSilver), 'Сильвер Вискерфильд');
+    assert.deepEqual(personDialogNames(null), namedDialogs('Новый человек').slice(1));
+    // An edited segment stays as typed while the unchanged surname keeps its translation.
+    realSilver.names.first = 'Archie';
+    assert.deepEqual(personDialogNames(realSilver), namedDialogs('Archie Вискерфильд'));
+    assert.equal(bundleCtx.rpRecordPickerLabel('person', realSilver), 'Archie Вискерфильд');
+    realSilver.names.first = 'Silver';
+    const authoredPerson = { id: 'authored-silver', projectId: 'p1', names: { first: 'Silver', last: 'Whiskerfield' } };
+    realSampleData.people.push(authoredPerson);
+    assert.deepEqual(personDialogNames(authoredPerson), namedDialogs('Silver Whiskerfield'));
+    realSampleData.people.pop();
+    bundleCtx.state.language = 'en';
+    assert.deepEqual(personDialogNames(realSilver), namedDialogs('Silver Whiskerfield'));
+    bundleCtx.state.language = 'ru';
+    assert.equal(JSON.stringify(realSilver), silverStored, 'opening the dialogs must not change the person');
+
     assert.equal(realSampleData.notes.length, 12, 'all 12 real Whiskerfield notes loaded');
     for (const realNote of realSampleData.notes)
     {

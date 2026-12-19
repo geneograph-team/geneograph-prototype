@@ -65,11 +65,6 @@ function openPersonFilesModal(
         return;
     }
 
-    const name =
-        formatPersonFullName(person)
-        || person.name
-        || 'this person';
-
     const existingFileIds =
         getArchiveFilesForPerson(
             person.id
@@ -82,11 +77,8 @@ function openPersonFilesModal(
           person.projectId
           || currentProjectId(),
 
-        title:
-          `Add files to ${name}`,
-
         subtitle:
-          name,
+          peopleDisplayPersonName(person),
 
         existingFileIds,
 
