@@ -1158,7 +1158,7 @@ function openGeneographTreeImportBody(options)
             || draft.personMenuOpen && !event.target.closest('.gr-person-menu');
         if (dismissFilter && !event.target.closest('.gr-filter')) draft.filterOpen = false;
         if (dismissFilter && !event.target.closest('.gr-person-menu')) draft.personMenuOpen = false;
-        const button = event.target.closest('button');
+        const button = event.target.closest('button') || geneoNoteSyncSideHeading(event);
         if (button?.hasAttribute('data-close')) { draft.applyAbort?.abort(); return; }
         if (draft.applying || !button || button.disabled)
         { if (dismissFilter && !draft.applying) { geneoTreeImportRender(true); geneoReviewTrackPopup(modal, draft); } return; }

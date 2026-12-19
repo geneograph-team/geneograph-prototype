@@ -62,6 +62,7 @@ One Sync dialog SHALL review the people, place cards and note stickies of a canv
 - **WHEN** a user opens a place card or a sticky in the dialog
 - **THEN** only the differing fields are listed, each as two cards labelled Canvas and Places or Notes, with no card chosen
 - **AND** choosing a card keeps its value, Quick sync offers Update canvas and Update Places or Update Notes for every field of the object, and an unlinked card offers Link to a place or Save as note
+- **AND** in a note's text comparison, a click on either side's heading or text chooses that side, while selecting text, following a link or pressing Show unchanged chooses nothing
 
 #### Scenario: Review a person
 

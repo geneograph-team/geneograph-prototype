@@ -340,19 +340,21 @@ function renderGeneographNoteSyncField(label, attributes, left, right, source, o
     const numbered = rows.map(row => ({ ...row, numbers: [row.left, row.right].map((paragraph, side) =>
         (listNumbers[side] = paragraph?.block.list === 'ordered' ? listNumbers[side] + 1 : paragraph ? 0 : listNumbers[side])) }));
     const sideClass = ['is-canvas', 'is-notes'];
+    // The two headings are the choice: 'board' keeps the sticky, 'tree' keeps the note.
+    const direction = side => side ? 'tree' : 'board';
+    // A click on a side's text picks that side too, through its heading (#1071).
+    const pick = side => `data-gr-note-side="${direction(side)}"`;
     const cell = (row, side) =>
     {
         if (row.folded)
-            return `<div class="geneo-note-sync-fold ${sideClass[side]}">${escapeHtml(geneoText('noteSync.unchanged', { count: row.folded }))}
+            return `<div class="geneo-note-sync-fold ${sideClass[side]}" ${pick(side)}>${escapeHtml(geneoText('noteSync.unchanged', { count: row.folded }))}
                 <button type="button" class="gr-text" data-gr-note-expand>${escapeHtml(geneoText('noteSync.showUnchanged'))}</button></div>`;
         const paragraph = side ? row.right : row.left;
-        if (!paragraph) return `<div class="geneo-note-sync-cell ${sideClass[side]} is-missing" aria-hidden="true"></div>`;
+        if (!paragraph) return `<div class="geneo-note-sync-cell ${sideClass[side]} is-missing" ${pick(side)} aria-hidden="true"></div>`;
         const tokens = row.changed ? geneoNoteSyncMarkedTokens(row.left, row.right)[side] : geneoNoteSyncTokens(paragraph);
-        return `<div class="geneo-note-sync-cell ${sideClass[side]} ${row.changed ? 'is-changed' : ''}">${geneoNoteSyncParagraphHtml(paragraph, tokens, row.numbers[side])}</div>`;
+        return `<div class="geneo-note-sync-cell ${sideClass[side]} ${row.changed ? 'is-changed' : ''}" ${pick(side)}>${geneoNoteSyncParagraphHtml(paragraph, tokens, row.numbers[side])}</div>`;
     };
     const visible = geneoNoteSyncVisibleRows(numbered, options.expanded);
-    // The two headings are the choice: 'board' keeps the sticky, 'tree' keeps the note.
-    const direction = side => side ? 'tree' : 'board';
     const heading = (side, name, svg) =>
     {
         const chosen = source === direction(side);
@@ -367,8 +369,18 @@ function renderGeneographNoteSyncField(label, attributes, left, right, source, o
           ${renderCompareDirection(source ? source === 'board' ? 'right' : 'left' : '')}
           ${heading(1, geneoText('sync.types.note'), icon.note)}
           ${visible.map(row => cell(row, 0) + cell(row, 1)).join('')}
-          <div class="geneo-note-sync-end is-canvas"></div><div class="geneo-note-sync-end is-notes"></div>
+          <div class="geneo-note-sync-end is-canvas" ${pick(0)}></div><div class="geneo-note-sync-end is-notes" ${pick(1)}></div>
         </div></section>`;
+}
+
+// The heading button of the note version whose text was clicked, or null when
+// the click selected text, followed a link or hit another control.
+function geneoNoteSyncSideHeading(event)
+{
+    const side = event.target.closest('[data-gr-note-side]');
+    if (!side || event.target.closest('a, button, input, select, textarea, label')) return null;
+    if (String(globalThis.getSelection?.() || '').trim()) return null;
+    return side.closest('.geneo-note-sync-diff')?.querySelector(`.geneo-note-sync-heading[data-source="${side.dataset.grNoteSide}"]`) || null;
 }
 
 // Save as note (#758): a board-only sticky with content becomes a new note in

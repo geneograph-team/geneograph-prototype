@@ -177,6 +177,7 @@
 .geneo-note-sync-diff > .is-notes { grid-column: 3; }
 .geneo-note-sync-diff.is-to-project > .is-notes.is-changed, .geneo-note-sync-diff.is-to-canvas > .is-canvas.is-changed { color: var(--text-secondary); text-decoration: line-through; }
 .geneo-note-sync-heading.compare-pick { min-height: 44px; border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.geneo-note-sync-diff > [data-gr-note-side] { cursor: pointer; }
 .geneo-note-sync-cell, .geneo-note-sync-fold, .geneo-note-sync-end { border-inline: 1px solid var(--border-default); background: var(--surface-input); }
 .geneo-note-sync-cell { position: relative; min-width: 0; padding: 5px 12px 5px 24px; color: var(--text-primary); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
 .geneo-note-sync-end { min-height: 8px; border-bottom: 1px solid var(--border-default); border-radius: 0 0 5px 5px; }
