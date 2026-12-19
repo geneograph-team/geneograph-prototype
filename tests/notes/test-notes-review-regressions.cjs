@@ -113,7 +113,7 @@ const oldStart = Date.now();
 const oldIds = new Set(noteEntityRecords('person', project.id).map(p => p.id));
 const oldMs = Date.now() - oldStart;
 const oldLabels = labels;
-assert.ok(oldLabels > 6480);
+assert.equal(oldLabels, 6480, 'sorting the records reads each label once');
 const requested = ['p8', 'p0', 'p1', 'foreign', 'p8', 'missing'];
 const expected = normalizeCentralNoteIdArray(requested).filter(id => oldIds.has(id));
 labels = 0;

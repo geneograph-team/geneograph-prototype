@@ -1100,7 +1100,17 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         treeSeedSrc.indexOf('const PROJECTED_EVENT_TITLE_KEYS'),
         treeSeedSrc.indexOf('function buildSampleEvents(')
     );
-    const concatenatedBundle = [...bundleScripts.map(rel => fs.readFileSync(path.join(root, rel), 'utf8')), pickerSlice, projectedTitleSlice].join('\n');
+    const sourceSlice = (rel, from, to) =>
+    {
+        const src = fs.readFileSync(path.join(root, rel), 'utf8');
+        return src.slice(src.indexOf(from), src.indexOf(to));
+    };
+    const eventTitleSlices = [
+        sourceSlice('src/modules/places/inspector.js', 'function placeInspectorEventLabel(', 'function placeInspectorEventDateLabel('),
+        sourceSlice('src/modules/places/inspector.js', 'function placeInspectorEventTitle(', 'function placeInspectorEventPresentation('),
+        sourceSlice('src/modules/people/person-panel.js', 'function timelineEventTitle(', 'function renderTimelineItem(')
+    ];
+    const concatenatedBundle = [...bundleScripts.map(rel => fs.readFileSync(path.join(root, rel), 'utf8')), pickerSlice, projectedTitleSlice, ...eventTitleSlices].join('\n');
     vm.runInContext(concatenatedBundle, bundleCtx, { filename: 'concatenated-app-seed.js' });
     assert.ok(vm.runInContext('GENEO_I18N_NAMESPACES', bundleCtx).includes('sample'), 'sample namespace registered in i18n runtime');
     const realSampleData = vm.runInContext('sampleData', bundleCtx);
@@ -1375,6 +1385,8 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     const archiveFile = realSampleData.archiveFiles.find(f => f.id === 'af1');
     assert.equal(bundleCtx.rpRecordPickerLabel('file', archiveFile), 'pawford_household_register_2004.png');
     assert.equal(bundleCtx.rpRecordPickerLabel('event', { id: 'event-silver-birth', projectId: 'p1', title: 'Birth' }), 'Рождение');
+    assert.equal(bundleCtx.rpRecordPickerLabel('event', { id: 'event-own', projectId: 'p-user', title: 'Birth' }), 'Рождение',
+        'built-in event titles follow the language in every project');
     assert.equal(bundleCtx.rpRecordPickerLabel('person', realSilver, 'first'), 'Сильвер');
     assert.equal(
         bundleCtx.rpRecordPickerLabel('person', { id: 'unk-f', projectId: 'p1', meta: { placeholderRole: 'father' }, names: {} }),

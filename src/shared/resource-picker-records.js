@@ -26,8 +26,8 @@ function rpRecordPickerLabel(kind, record, nameField = '')
     const [field, label] = rpRecordPickerLabelEntry(kind, record, nameField);
     if (kind === 'person' && !nameField && record?.names && (field !== 'names' || isUnnamedFatherPlaceholder(record)))
         return unknownPersonName(record);
+    if (kind === 'event' && field === 'title') return placeInspectorEventTitle(record);
     if (!label || !record || i18nIsFallbackLanguage() || !isBuiltInSampleProject(record.projectId)) return label;
-    if (kind === 'event' && field === 'title') return projectedEventTitleText(label);
     // Name segments translate one by one, so an edited first name keeps the localized surname.
     if (kind === 'person' && field === 'names') return peopleDisplayPersonName(record);
     if (typeof localizedBuiltInSampleField === 'function')
@@ -204,7 +204,7 @@ function rpOpenSourcePicker(options = {})
     const adapter = {
         kind: 'sources', projectId,
         subtitle: !draftMode && target() ? rpRecordPickerLabel(options.targetType, target())
-            || (options.targetType === 'event' && target().title ? projectedEventTitleText(target().title) : i18nT('shared:recordPicker.connectSourcesSubtitle'))
+            || i18nT('shared:recordPicker.connectSourcesSubtitle')
             : options.subtitle || i18nT('shared:recordPicker.connectSourcesSubtitle'),
         existingIds: rpRecordIds(existing()), partialIds: options.partialIds || [], records, mode: 'manage',
         name: source => rpRecordPickerLabel('source', source) || i18nT('shared:recordPicker.untitledSource'),

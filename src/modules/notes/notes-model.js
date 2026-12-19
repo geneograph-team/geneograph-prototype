@@ -696,18 +696,9 @@ function noteEntityRecords(
 
     return config
         .records(projectId)
-        .slice()
-        .sort(
-            (
-                first,
-                second
-            ) =>
-                config
-                    .label(first)
-                    .localeCompare(
-                        config.label(second)
-                    )
-        );
+        .map(record => ({ record, label: config.label(record) }))
+        .sort((first, second) => first.label.localeCompare(second.label))
+        .map(({ record }) => record);
 }
 
 function noteEntityById(

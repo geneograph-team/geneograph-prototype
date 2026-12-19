@@ -49,9 +49,11 @@ function placeInspectorPersonName(person)
     return peopleDisplayPersonName(person);
 }
 
-function placeInspectorEventLabel(event)
+// A titled event reads as in the person timeline; personId is the person whose side is shown.
+function placeInspectorEventLabel(event, personId = '')
 {
-    const stored = event?.title || event?.eventType || event?.typeLabel;
+    if (event?.title) return timelineEventTitle(event, personId);
+    const stored = event?.eventType || event?.typeLabel;
     if (stored) return projectedEventTitleText(stored);
     if (event?.type && typeof placeEventTypeLabel === 'function') return placeEventTypeLabel(event.type);
     return placesText('route.event');
@@ -132,11 +134,10 @@ function placeInspectorEventOwnerIds(
 }
 
 // Displayed event title: built-in titles in the interface language, authored ones as typed.
-function placeInspectorEventTitle(event)
+function placeInspectorEventTitle(event, personId = '')
 {
-    return event?.type === 'childBirth' ? projectedEventTitleText(event.title || 'Birth of child')
-        : event?.type === 'marriage' ? projectedEventTitleText(event.title || 'Marriage')
-        : placeInspectorEventLabel(event);
+    const untitled = { childBirth: 'Birth of child', marriage: 'Marriage' }[event?.title ? '' : event?.type];
+    return untitled ? projectedEventTitleText(untitled) : placeInspectorEventLabel(event, personId);
 }
 
 function placeInspectorEventPresentation(event, personId, resolvePerson = getPerson, { compact = false } = {})
@@ -144,7 +145,7 @@ function placeInspectorEventPresentation(event, personId, resolvePerson = getPer
     const relationship = eventParticipantLabel(event, personId, { resolvePerson, compact });
     return {
         participants: Boolean(relationship),
-        title: placeInspectorEventTitle(event),
+        title: placeInspectorEventTitle(event, personId),
         date: placeInspectorEventDateLabel(event),
         relationship: relationship || (event?.type === 'childBirth' ? String(event.description || '').trim() : '')
     };

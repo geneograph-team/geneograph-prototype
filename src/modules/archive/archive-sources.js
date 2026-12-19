@@ -444,7 +444,7 @@ function connectedSourceTargetLabel(
 
     if (targetType === 'event')
     {
-        return projectedEventTitleText(target.title || target.typeLabel || target.type || '') || noun;
+        return placeInspectorEventTitle(target) || noun;
     }
 
     if (targetType === 'note')

@@ -327,7 +327,7 @@ Every action that removes a link between two records SHALL ask first in one shar
 #### Scenario: Remove a link
 - **WHEN** a user chooses Remove link for a note, file, source, photo, person, place, event or related note linked to another record
 - **THEN** the dialog names the record, says that neither record is deleted and where the record stays, and that other links are kept
-- **AND** an event is named as in its list row: a built-in name follows the interface language and an authored name stays as typed
+- **AND** an event is named as in its list row and the person timeline: a built-in name or an imported relative's death follows the interface language and an authored name stays as typed
 - **AND** confirming removes only that link and refreshes the list it came from, and Cancel, Close or Escape leave both records unchanged
 
 #### Scenario: Remove a person's main photo link

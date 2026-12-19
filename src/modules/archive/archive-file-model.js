@@ -64,7 +64,7 @@ function archiveEventLabel(event)
 {
     if (!event) return archiveText('entities.event.fallback');
     const people = (event.personIds || []).map(id => peopleDisplayPersonName(getPerson(id))).filter(Boolean);
-    const title = projectedEventTitleText(event.title || event.type) || archiveText('entities.event.fallback');
+    const title = placeInspectorEventTitle(event) || archiveText('entities.event.fallback');
     return [title, people.join(' & ')].filter(Boolean).join(' · ');
 }
 

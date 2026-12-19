@@ -2325,7 +2325,9 @@ function unlinkNoteEntity(note, type, id)
     const record = noteEntityById(type, id, note.projectId);
     if (!record) return;
     const noteTitle = noteDisplayTitle(note);
-    const recordName = connectedNoteContextName(type, record);
+    // An event is named as in its row, from the side of a person the note links.
+    const recordName = (type === 'event' && eventRelationItemModel(record, note.linkedPersonIds)?.eventTitle)
+        || connectedNoteContextName(type, record);
     openUnlinkConfirm({
         subject: recordName,
         kept: notesText('connected.notDeleted'),
