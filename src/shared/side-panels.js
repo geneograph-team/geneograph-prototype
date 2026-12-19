@@ -4,8 +4,9 @@
 // keyboard focus or a click on its rail, so the middle column never reflows.
 // One pin state per side applies to every module and is remembered; until the
 // person chooses, it follows the window width the app opened at. Full screen
-// starts with both panels on their rails; a pin chosen there lasts until full
-// screen ends and is not remembered.
+// starts with both panels on their rails without changing the remembered pins;
+// a pin or unpin chosen there is remembered like any other choice and applies
+// once full screen ends (#1068).
 
 const SIDE_PANEL_STORAGE_KEYS = Object.freeze({ left: 'geneograph.leftPanel', right: 'geneograph.rightPanel' });
 // Narrowest middle column worth keeping both panels pinned for.
@@ -192,12 +193,9 @@ function placeSidePanelLeftPin()
 function setSidePanelPinned(side, pinned)
 {
     if (sidePanelRuntime.peek === side) sidePanelRuntime.peek = null;
-    if (sidePanelRuntime.fullscreen)
-    {
-        sidePanelRuntime.fullscreenPinned[side] = pinned;
-        applySidePanelState();
-        return;
-    }
+    // A choice made in full screen shows at once and is also remembered, so it
+    // still holds after full screen ends; the automatic fold never saves.
+    if (sidePanelRuntime.fullscreen) sidePanelRuntime.fullscreenPinned[side] = pinned;
     sidePanelRuntime.pinned[side] = pinned;
     try
     {
