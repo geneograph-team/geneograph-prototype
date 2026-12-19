@@ -81,6 +81,11 @@ assert.equal(definitions.geneoTourStepCentered(steps.find(step => step.id === 'p
     'The full tour still points at the module tabs');
 assert.equal(steps[definitions.geneoTourModuleIndex('Projects')].id, 'projects-welcome');
 
+assert.equal(steps[definitions.geneoTourModuleIndex('Geneograph')].id, 'geneograph-welcome');
+assert.match(read('src/modules/geneograph/geneograph-library.js'),
+    /\[data-geneo-library-tour\]'\)\?\.addEventListener\('click', \(\) => startGeneoProductTour\(\{ module: 'Geneograph' \}\)\)/,
+    'The Geneograph library button starts the Geneograph chapter directly');
+
 const shape = value => value && typeof value === 'object'
     ? Object.fromEntries(Object.keys(value).sort().map(key => [key, shape(value[key])])) : typeof value;
 const english = JSON.parse(read('locales/en/tour.json'));

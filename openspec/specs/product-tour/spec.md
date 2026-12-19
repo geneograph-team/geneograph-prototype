@@ -37,8 +37,13 @@ The app SHALL introduce itself with a Welcome card that offers the Quick overvie
 
 #### Scenario: Open the card later
 
-- **WHEN** the person chooses the tour in Help, in Settings or in the Geneograph library
+- **WHEN** the person chooses the tour in Help or in Settings
 - **THEN** the Welcome card opens, also after Don't show again was ticked
+
+#### Scenario: Take the Geneograph tour
+
+- **WHEN** the person chooses Take the Geneograph tour in the Geneograph library
+- **THEN** the detailed tour starts at the Geneograph chapter without the Welcome card
 
 #### Scenario: Sample project deleted
 

@@ -1528,7 +1528,7 @@ function bindGeneographHome()
         'geneoBoardSearch',
         renderGeneographHome
     );
-    main.querySelector('[data-geneo-library-tour]')?.addEventListener('click', () => openGeneoWelcome());
+    main.querySelector('[data-geneo-library-tour]')?.addEventListener('click', () => startGeneoProductTour({ module: 'Geneograph' }));
     main.querySelector('[data-geneo-clear-search]')?.addEventListener('click', () =>
     {
         state.geneoBoardSearch = '';
