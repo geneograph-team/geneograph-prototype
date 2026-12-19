@@ -23,7 +23,7 @@
       },
       "people-welcome": {
         "title": "Everyone in one list",
-        "body": "Search, sort and filter everyone in the project, then open a profile for the full story, including the person’s biography."
+        "body": "Search, sort and filter everyone in the project, then open a profile for the full story."
       },
       "geneograph-editor-welcome": {
         "title": "A canvas for your ideas",
@@ -39,7 +39,7 @@
       },
       "notes-welcome": {
         "title": "Notes and to-dos",
-        "body": "Record findings, questions and checklists, and link them to people, places and events. A person’s life story belongs in their biography in People."
+        "body": "Record findings, questions and checklists, and link them to people, places and events."
       },
       "places-welcome": {
         "title": "Where the story happened",
