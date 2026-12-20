@@ -167,3 +167,27 @@ body.archive-image-expanded:not(.mobile-details-open) .archive-image-shell > :is
     height: 68px;
     justify-content: flex-end;
 }
+
+.archive-location-row > .archive-mobile-select-toggle { display: none; }
+
+/* Phones go back and forward with the bottom bar, which follows folder history
+   too, and start picking items from the location row instead of a row of its own. */
+@media (max-width: 600px) {
+    .archive-location-button--back,
+    .archive-location-button--forward,
+    .archive-mobile-section-head {
+        display: none;
+    }
+
+    .archive-location-row > .archive-mobile-select-toggle {
+        display: block;
+        flex: none;
+        min-height: 44px;
+        padding: 0 var(--space-2);
+        border: 0;
+        background: transparent;
+        color: var(--brand-green-300);
+        font: inherit;
+        font-weight: 700;
+    }
+}

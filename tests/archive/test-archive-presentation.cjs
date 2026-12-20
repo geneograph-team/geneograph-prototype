@@ -73,6 +73,7 @@ const context = vm.createContext({
     archiveFolderMatchProjection: () => ({ matchingCountByFolder: new Map() }),
     archiveFileFilteringActive: () => false, archiveFolderById: () => null,
     renderArchiveToolbar: () => '', renderArchiveLocationRow: () => '',
+    renderArchiveMobileSelectToggle: () => '', archiveMobileSelecting: () => false,
     renderArchiveActiveFilterbar: () => '', renderArchiveFilterResultsBar: () => '',
     renderArchiveSelectionBar: () => '', archiveBulkSelectionLabel: () => 'Selected',
     escapeHtml: value => String(value), archiveText: key => key, i18nT: key => key, icon: { close: '' },

@@ -403,7 +403,9 @@ function bindArchiveDesktopDragAndLayout(root)
         if (innerWidth <= BREAKPOINTS.tablet)
         {
             main.querySelector(`[data-archive-mobile-file="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
-            openMobileSurface('details');
+            // Phones open the file itself; its details stay on the bottom bar.
+            if (innerWidth <= BREAKPOINTS.narrow) openArchiveDocumentViewer(id);
+            else openMobileSurface('details');
         }
     }));
     root.querySelectorAll('.archive-mobile-file').forEach(row => {

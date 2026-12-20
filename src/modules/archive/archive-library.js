@@ -1205,7 +1205,7 @@ function renderArchiveBreadcrumbs()
       `;
 }
 
-function renderArchiveLocationRow()
+function renderArchiveLocationRow(selectToggle = '')
 {
     return `
         <div
@@ -1243,8 +1243,22 @@ function renderArchiveLocationRow()
           </div>
 
           ${renderArchiveBreadcrumbs()}
+          ${selectToggle}
         </div>
       `;
+}
+
+function archiveMobileSelecting()
+{
+    return archiveMobileSelectMode || state.archiveSelectedFileIds.length > 0
+        || (state.archiveSelectedFolderIds || []).length > 0;
+}
+
+// Starts and ends picking items on touch layouts. Phones show it in the
+// location row; wider touch layouts show it above the list.
+function renderArchiveMobileSelectToggle(selecting)
+{
+    return `<button type="button" class="archive-mobile-select-toggle" data-archive-mobile-select>${escapeHtml(selecting ? i18nT('common:actions.cancel') : archiveText('library.select'))}</button>`;
 }
 
 function renderArchiveFilterResultsBar(
@@ -2004,8 +2018,7 @@ function renderArchiveFileTableDesktop(
 
 function renderArchiveMobileItems(files, folders, showPaths)
 {
-    const selecting = archiveMobileSelectMode || state.archiveSelectedFileIds.length > 0
-        || (state.archiveSelectedFolderIds || []).length > 0;
+    const selecting = archiveMobileSelecting();
     const folderRows = folders.map(folder => {
         const checked = (state.archiveSelectedFolderIds || []).includes(folder.id);
         const folderName = archiveFolderDisplayName(folder);
@@ -2032,7 +2045,7 @@ function renderArchiveMobileItems(files, folders, showPaths)
         </li>`;
     }).join('');
     return `<div class="archive-mobile-items" aria-label="${escapeHtml(archiveText('library.filesAndFolders'))}">
-        ${folders.length || files.length ? `<div class="archive-mobile-section-head"><button type="button" data-archive-mobile-select>${escapeHtml(selecting ? i18nT('common:actions.cancel') : archiveText('library.select'))}</button></div>${selecting ? `<label class="archive-mobile-select-all"><input type="checkbox" class="albums-select-checkbox" data-archive-select-all> ${escapeHtml(archiveText('library.selectAll'))}</label>` : ''}` : ''}
+        ${folders.length || files.length ? `<div class="archive-mobile-section-head">${renderArchiveMobileSelectToggle(selecting)}</div>${selecting ? `<label class="archive-mobile-select-all"><input type="checkbox" class="albums-select-checkbox" data-archive-select-all> ${escapeHtml(archiveText('library.selectAll'))}</label>` : ''}` : ''}
         ${folders.length ? `<section aria-label="${escapeHtml(archiveText('nav.folders'))}"><h2>${escapeHtml(archiveText('nav.folders'))}</h2><ul>${folderRows}</ul></section>` : ''}
         ${files.length ? `<section aria-label="${escapeHtml(archiveText('library.files'))}"><h2>${escapeHtml(archiveText('library.files'))}</h2><ul>${fileRows}</ul></section>` : ''}
     </div>`;
@@ -2261,7 +2274,9 @@ function renderArchiveFilesViewWithDiagnosticsBody()
         <div class="archive-page archive-files-page" data-archive-files-presentation="${presentation}" data-archive-result-item-count="${files.length + folders.length}">
           <div class="archive-file-navigation">
             ${selectionInToolbar || renderArchiveToolbar()}
-            ${renderArchiveLocationRow()}
+            ${renderArchiveLocationRow(presentation !== 'desktop' && hasRows && state.archiveFileLayout !== 'images'
+                ? renderArchiveMobileSelectToggle(archiveMobileSelecting())
+                : '')}
           </div>
 
           ${archiveFileFilteringActive() ? renderArchiveFilterResultsBar(matchingFiles.length) : renderArchiveActiveFilterbar()}
