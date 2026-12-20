@@ -428,6 +428,7 @@ class MiniElement
     }
     getAttribute(name) { return this._attrs.has(name) ? this._attrs.get(name) : null; }
     hasAttribute(name) { return this._attrs.has(name); }
+    removeAttribute(name) { this._attrs.delete(name); }
     append(...nodes)
     {
         for (const node of nodes)
@@ -551,7 +552,7 @@ document.activeElement = null;
 const modalBackdrop = new MiniElement('div');
 const modal = new MiniElement('div');
 modal.className = 'geneo-family-review';
-modal.innerHTML = '<div data-gr-body></div><div data-gr-changes hidden></div><footer class="gr-footer"><p data-gr-error></p><button data-gr-reset-blocked-fields hidden></button><button data-gr-locate-error hidden></button><button data-gr-refresh hidden></button><span data-gr-selected hidden></span><button data-gr-summary aria-expanded="false"></button><button data-gr-next></button></footer>';
+modal.innerHTML = '<div data-gr-body></div><div data-gr-changes hidden></div><div data-gr-errors hidden><p><strong data-gr-error-title></strong><span data-gr-error></span><span data-gr-error-more hidden></span></p><button data-gr-locate-error hidden></button><button data-gr-refresh hidden></button><button data-gr-reset-blocked-fields hidden></button></div><footer class="gr-footer"><span data-gr-selected hidden></span><button data-gr-summary aria-expanded="false"></button><button data-gr-next></button></footer>';
 modalBackdrop.append(modal);
 globalThis.modalBackdrop = modalBackdrop;
 

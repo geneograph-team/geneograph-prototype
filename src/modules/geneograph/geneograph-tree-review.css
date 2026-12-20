@@ -14,7 +14,8 @@
 .gr-text { border: 0; background: none; color: var(--brand-green-500); padding: 4px 0; cursor: pointer; font-size: 13px !important; font-weight: 600; text-align: left; }
 .gr-text:not(:disabled):hover { text-decoration: underline; }
 .gr-muted { color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
-.gr-error, .gr-errors { color: var(--red); }
+.gr-error { display: flex; align-items: flex-start; gap: 6px; color: var(--gg-status-error-accent); font-size: 13px; font-weight: 600; line-height: 1.45; }
+.gr-error svg { width: 14px; height: 14px; flex: none; margin-top: 2px; }
 .gr-unlink-confirm { position: fixed; inset: 0; margin: auto; color: var(--text-primary); }
 .gr-unlink-confirm::backdrop { background: color-mix(in srgb, var(--gg-scrim) 66%, transparent); }
 
@@ -106,6 +107,11 @@
 /* Family relationships: one row per relative. */
 .gr-relation { padding: 10px 0; }
 .gr-relation + .gr-relation { border-top: 1px solid var(--border-default); }
+/* A relationship that blocks Apply (#1073). */
+.gr-relation.is-blocked { margin: 4px -12px; padding: 10px 12px 12px 9px; border: 0; border-left: 3px solid var(--gg-status-error-outline); border-radius: var(--radius-sm); background: var(--gg-status-error-subtle-container); }
+.gr-relation.is-blocked + .gr-relation { border-top: 0; }
+.gr-relation.is-blocked:focus { outline: none; }
+.gr-relation.is-blocked:focus-visible { outline: 2px solid var(--brand-green-500); outline-offset: 2px; }
 .gr-relation-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .gr-relation-name { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .gr-relation-name strong { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
@@ -158,9 +164,17 @@
 .gr-final > h3 { margin: 0 0 14px; font-size: 15px; }
 .gr-changes { flex: none; max-height: 35%; overflow: auto; border-top: 1px solid var(--border-default); background: var(--surface-card); }
 .gr-changes[hidden] { display: none; }
-.gr-errors { padding: 0 24px; font-size: 12px; flex: none; }
-.gr-errors:has([data-gr-error]:empty) { display: none; }
-.gr-errors [data-gr-refresh] { margin-left: 10px; }
+/* Why Apply is blocked, above the footer buttons (#1073). */
+.gr-errors { flex: none; display: flex; align-items: flex-start; gap: 10px; margin: 0 24px 2px; padding: 10px 14px; border: 1px solid var(--gg-status-error-outline); border-radius: var(--radius-sm); background: var(--gg-status-error-container); color: var(--gg-status-error-on-container); font-size: 14px; line-height: 1.45; }
+.gr-errors[hidden] { display: none; }
+.gr-errors-icon { flex: none; display: grid; place-items: center; height: 20px; color: var(--gg-status-error-accent); }
+.gr-errors-icon svg { width: 18px; height: 18px; }
+.gr-errors-text { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.gr-errors-text strong:empty { display: none; }
+.gr-errors-more { color: inherit; opacity: .85; }
+.gr-errors-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 14px; flex: none; }
+.gr-errors-actions [hidden] { display: none; }
+.gr-errors .gr-text { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .geneo-family-review .modal-footer { flex: none; gap: 12px; padding: 14px 24px; }
 .gr-selected-count, .gr-footer-summary { align-self: center; }
 .gr-selected-count { color: var(--text-primary); font-size: 13px; font-weight: 600; }
@@ -215,7 +229,8 @@
     .gr-type-tabs button, .gr-add, .gr-added, .gr-text, .gr-filter-menu button, .gr-menu-list button { min-height: 44px; }
     .geneo-family-review .modal-footer { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
     .gr-footer-summary { width: 100%; }
-    .gr-errors { padding: 0 16px; }
+    .gr-errors { margin: 0 16px 2px; flex-wrap: wrap; }
+    .gr-errors-actions { width: 100%; justify-content: flex-start; padding-left: 28px; }
 }
 @media (max-width: 600px) {
     .geneo-note-sync-diff { display: flex; flex-direction: column; }

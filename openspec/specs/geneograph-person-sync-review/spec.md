@@ -88,6 +88,13 @@ One Sync dialog SHALL review the people, place cards and note stickies of a canv
 - **THEN** Link sits beside Add to Family Tree in the relative's row and opens the Family Tree person picker, with no separate line saying the relative will be added as a new person
 - **AND** a relative with a suggested match or several equal matches keeps its line under the row
 
+#### Scenario: A choice blocks Apply
+
+- **WHEN** a staged choice fails validation, such as a parent who would give a child a third biological parent or two of one sex
+- **THEN** a banner above the footer says that the changes can't be applied yet and gives the reason, and Apply stays unavailable and is described by the banner
+- **AND** when the problem belongs to a relationship, that row is highlighted with the reason beside it, its person is marked Needs resolution, and Show the problem opens the person and moves to the row
+- **AND** a problem no single relationship caused, such as a cycle, stays in the banner only, and the banner goes away once the choice is undone or changed
+
 ### Requirement: Explicit field transfers
 
 The sync dialogue SHALL stage only the selected fields for existing relationships and apply them alongside explicitly selected identity or connection changes.

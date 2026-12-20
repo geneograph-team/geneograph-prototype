@@ -741,6 +741,41 @@ function geneoUpdateReviewRailDom(railEl, parts, includeChrome)
     return peopleList;
 }
 
+// The first error the dialog can point at: a person in the list, with the
+// relationship row when there is one, or a place or note record.
+function geneoReviewLocatableError(draft, plan)
+{
+    return plan.errors.find(error => error.personId && draft.people.some(person => person.id === error.personId)
+        || error.recordId && (draft.recordIds || []).includes(error.recordId)) || null;
+}
+
+// The banner above the footer says why Apply is blocked, and links to the
+// relationship, person or record that needs attention. An error no single
+// record caused stays in the banner until it is resolved.
+function geneoReviewRenderErrors(modal, draft, plan)
+{
+    const message = draft.error || plan.error || '';
+    const banner = modal.querySelector('[data-gr-errors]');
+    banner.hidden = !message;
+    modal.querySelector('[data-gr-error-title]').textContent = plan.error ? geneoReviewText('changesCannotBeAppliedYet') : '';
+    modal.querySelector('[data-gr-error]').textContent = message;
+    const others = plan.error ? plan.errors.length - 1 : 0;
+    const more = modal.querySelector('[data-gr-error-more]');
+    more.textContent = others > 0 ? geneoReviewText('moreProblemsToResolve', { count: others }) : '';
+    more.hidden = others <= 0;
+    const blockedField = plan.errors.find(error => error.relationId && draft.relationshipFields.has(error.relationId));
+    const clearField = modal.querySelector('[data-gr-reset-blocked-fields]');
+    clearField.hidden = !blockedField;
+    clearField.dataset.grResetBlockedFields = blockedField?.relationId || '';
+    const locate = modal.querySelector('[data-gr-locate-error]');
+    const affected = plan.error ? geneoReviewLocatableError(draft, plan) : null;
+    locate.hidden = !affected;
+    locate.dataset.grLocateError = affected?.personId || '';
+    locate.dataset.grLocateRelation = affected?.relationId || '';
+    locate.dataset.grLocateRecord = affected?.personId ? '' : affected?.recordId || '';
+    modal.querySelector('[data-gr-refresh]').hidden = !plan.errors.some(error => error.code === 'aReviewedRecordChangedRefreshThe');
+}
+
 function geneoTreeImportRenderBody(reusePlan, region = 'all')
 {
     const draft = geneoTreeImportDraft;
@@ -817,10 +852,7 @@ function geneoTreeImportRenderBody(reusePlan, region = 'all')
             changes.hidden = true;
             modal.querySelector('[data-gr-summary]').setAttribute('aria-expanded', false);
         }
-        const reviewError = modal.querySelector('[data-gr-locate-error]');
-        const affected = plan.errors.find(error => error.personId && draft.people.some(person => person.id === error.personId));
-        reviewError.hidden = !affected || affected.personId === draft.activePersonId;
-        reviewError.dataset.grLocateError = affected?.personId || '';
+        geneoReviewRenderErrors(modal, draft, plan);
         for (const container of [peopleList, nextDetail].filter(Boolean))
         {
             geneoEnhanceReviewSelects(container);
@@ -860,16 +892,7 @@ function geneoTreeImportRenderBody(reusePlan, region = 'all')
     changes.hidden = !draft.summaryOpen;
     if (draft.summaryOpen && mounted) localized.push(changes);
     for (const container of localized) geneoEnhanceReviewSelects(container);
-    modal.querySelector('[data-gr-error]').textContent = draft.error || plan.error || '';
-    const blockedField = plan.errors.find(error => error.relationId && draft.relationshipFields.has(error.relationId));
-    const clearField = modal.querySelector('[data-gr-reset-blocked-fields]');
-    clearField.hidden = !blockedField;
-    clearField.dataset.grResetBlockedFields = blockedField?.relationId || '';
-    const reviewError = modal.querySelector('[data-gr-locate-error]');
-    const affected = plan.errors.find(error => error.personId && draft.people.some(person => person.id === error.personId));
-    reviewError.hidden = !affected || affected.personId === draft.activePersonId;
-    reviewError.dataset.grLocateError = affected?.personId || '';
-    modal.querySelector('[data-gr-refresh]').hidden = !plan.errors.some(error => error.code === 'aReviewedRecordChangedRefreshThe');
+    geneoReviewRenderErrors(modal, draft, plan);
     const counts = geneoReviewChangeCounts(draft, plan).map(([label, count]) => `${label}: ${geneoText('sync.changes', { count })}`);
     modal.querySelector('[data-gr-summary]').textContent = counts.join(' · ') || geneoReviewText('noChangesSelected');
     // With nothing selected the summary is plain text, not something to open.
@@ -883,6 +906,9 @@ function geneoTreeImportRenderBody(reusePlan, region = 'all')
     const next = modal.querySelector('[data-gr-next]');
     next.textContent = geneoReviewText('applyChanges');
     next.disabled = !plan.patches.length || Boolean(plan.error);
+    // Screen readers hear why Apply is unavailable.
+    if (plan.error) next.setAttribute('aria-describedby', 'grErrorText');
+    else next.removeAttribute('aria-describedby');
     const selected = modal.querySelector('[data-gr-selected]');
     selected.hidden = draft.ticked.size < 2;
     selected.textContent = geneoText('sync.selected', { count: draft.ticked.size });
@@ -1145,7 +1171,9 @@ function openGeneographTreeImportBody(options)
         <header class="modal-header"><h2 id="geneoReviewTitle">${escapeHtml(geneoText('sync.title'))}</h2><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></header>
         <div class="gr-body" data-gr-body></div>
         <div class="gr-changes" id="grSelectedChanges" data-gr-changes role="region" aria-label="${escapeHtml(geneoReviewText('selectedChanges'))}" hidden></div>
-        <div class="gr-errors"><span role="alert" data-gr-error></span><button type="button" class="gr-text" data-gr-refresh hidden>${escapeHtml(geneoReviewText('refreshReview'))}</button><button type="button" class="gr-text" data-gr-reset-blocked-fields hidden>${escapeHtml(geneoReviewText('clearSelectedChanges'))}</button><button type="button" class="gr-text" data-gr-locate-error hidden>${escapeHtml(geneoReviewText('reviewPerson'))}</button></div>
+        <div class="gr-errors" data-gr-errors hidden><span class="gr-errors-icon" aria-hidden="true">${icon.warning}</span>
+            <p class="gr-errors-text" id="grErrorText" role="alert"><strong data-gr-error-title></strong> <span data-gr-error></span> <span class="gr-errors-more" data-gr-error-more hidden></span></p>
+            <span class="gr-errors-actions"><button type="button" class="gr-text" data-gr-locate-error hidden>${escapeHtml(geneoReviewText('showTheProblem'))}</button><button type="button" class="gr-text" data-gr-refresh hidden>${escapeHtml(geneoReviewText('refreshReview'))}</button><button type="button" class="gr-text" data-gr-reset-blocked-fields hidden>${escapeHtml(geneoReviewText('clearSelectedChanges'))}</button></span></div>
         <footer class="modal-footer"><span class="gr-selected-count" data-gr-selected hidden></span><button type="button" class="gr-footer-summary gr-text" data-gr-summary aria-controls="grSelectedChanges" aria-expanded="false" title="${escapeHtml(geneoReviewText('showSelectedChanges'))}"></button><button type="button" class="button secondary" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button primary" type="button" data-gr-next>${escapeHtml(geneoReviewText('applyChanges'))}</button></footer></div>`);
     const modal = modalBackdrop.querySelector('.geneo-family-review');
     modalBackdrop.beforeClose = () => { geneoTreeImportDraft?.applyAbort?.abort(); };
@@ -1195,6 +1223,11 @@ function openGeneographTreeImportBody(options)
         else if (button.hasAttribute('data-gr-focus-clear')) draft.focus = '';
         else if (button.hasAttribute('data-gr-synced')) draft.syncedOpen = button.getAttribute('aria-expanded') !== 'true';
         else if (button.hasAttribute('data-gr-filter-toggle')) draft.filterOpen = !draft.filterOpen;
+        else if (button.hasAttribute('data-gr-locate-error') && button.dataset.grLocateRecord)
+        {
+            draft.activeRecordId = button.dataset.grLocateRecord;
+            draft.summaryOpen = false; draft.mobileDetail = true; draft.bulkView = false;
+        }
         else if (button.hasAttribute('data-gr-person') || button.hasAttribute('data-gr-locate') || button.hasAttribute('data-gr-locate-error'))
         {
             draft.activePersonId = button.dataset.grPerson || button.dataset.grLocate || button.dataset.grLocateError;
@@ -1353,7 +1386,16 @@ function openGeneographTreeImportBody(options)
         if (button.hasAttribute('data-gr-person-menu') && draft.personMenuOpen) modal.querySelector('.gr-menu-list button')?.focus();
         if (button.hasAttribute('data-gr-select-mode') || button.hasAttribute('data-gr-select-done'))
             modal.querySelector(button.hasAttribute('data-gr-select-mode') ? '[data-gr-select-done]' : '[data-gr-select-mode]')?.focus();
-        if (['person', 'record', 'locate', 'locate-error'].some(action => button.hasAttribute(`data-gr-${action}`)) && !button.closest('.gr-final'))
+        // Show the problem moves to the relationship that blocks Apply, when it is listed.
+        const blockedRow = button.dataset.grLocateRelation
+            && [...modal.querySelectorAll('.gr-detail [data-gr-record-row]')].find(item => item.dataset.grRecordRow === button.dataset.grLocateRelation);
+        if (blockedRow)
+        {
+            blockedRow.tabIndex = -1;
+            blockedRow.scrollIntoView({ block: 'center' });
+            blockedRow.focus({ preventScroll: true });
+        }
+        else if (['person', 'record', 'locate', 'locate-error'].some(action => button.hasAttribute(`data-gr-${action}`)) && !button.closest('.gr-final'))
         {
             const heading = modal.querySelector('.gr-detail h3');
             if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }

@@ -148,6 +148,10 @@ function geneoReviewRelations(draft, person, plan, shown = null)
         const status = plan.statuses.get(relation.id);
         const parentFamilies = relation.origin !== 'tree' && relation.type === 'child' ? geneoReviewTreeFamilyCandidates(draft, relation) : [];
         const error = plan.index?.errorsByRelation ? plan.index.errorsByRelation.get(relation.id) : plan.errors.find(item => item.relationId === relation.id);
+        // A relationship that blocks Apply stands out, and its message is tied to it.
+        const errorId = error ? `grRelationError-${relation.id}` : '';
+        const articleClass = error ? 'gr-relation is-blocked' : 'gr-relation';
+        const invalid = error ? ` aria-invalid="true" aria-describedby="${escapeHtml(errorId)}"` : '';
         const title = subjects.map(id => geneoPersonDisplayName(geneoReviewPersonById(draft, id))).join(` ${geneoReviewText('and')} `);
         const first = geneoReviewPersonById(draft, subjects[0]);
         const gender = first?.gender;
@@ -158,7 +162,7 @@ function geneoReviewRelations(draft, person, plan, shown = null)
         if (fields)
         {
             const choices = draft.relationshipFields.get(relation.id);
-            return `<article class="gr-relation" data-gr-record-row="${escapeHtml(relation.id)}">${head([geneoReviewText(role), geneoText('sync.detailsDiffer')].join(' · '))}
+            return `<article class="${articleClass}" data-gr-record-row="${escapeHtml(relation.id)}"${invalid}>${head([geneoReviewText(role), geneoText('sync.detailsDiffer')].join(' · '))}
                 ${!fields.length && status !== 'sameRelationship' ? `<p class="gr-muted">${escapeHtml(geneoReviewText(status))}</p>` : ''}
                 <div class="gr-relation-fields">${fields.filter(field => !field.boardBlocked || !field.treeBlocked).map(field =>
                 {
@@ -167,7 +171,7 @@ function geneoReviewRelations(draft, person, plan, shown = null)
                         `data-gr-relationship-field="${escapeHtml(field.key)}" data-gr-relationship-id="${escapeHtml(relation.id)}"`, field);
                 }).join('')}</div>
                 ${geneoReviewRelationshipNotice(fields)}
-                ${error ? `<p class="gr-error">${escapeHtml(error.message)}</p><button type="button" class="gr-text" data-gr-clear-relationship-fields="${escapeHtml(relation.id)}">${escapeHtml(geneoReviewText('clearSelectedChanges'))}</button>` : ''}</article>`;
+                ${error ? `<p class="gr-error" id="${escapeHtml(errorId)}">${icon.warning}<span>${escapeHtml(error.message)}</span></p><button type="button" class="gr-text" data-gr-clear-relationship-fields="${escapeHtml(relation.id)}">${escapeHtml(geneoReviewText('clearSelectedChanges'))}</button>` : ''}</article>`;
         }
         const onTree = relation.origin === 'tree';
         const types = relation.type === 'partner' ? ADD_PERSON_RELATIONSHIP_TYPES : PARENT_CHILD_RELATIONSHIP_TYPES;
@@ -179,7 +183,10 @@ function geneoReviewRelations(draft, person, plan, shown = null)
         const needsSetup = !proposedType
             || parentFamilies.length > 1 && !draft.treeFamilyChoices?.get(relation.id)
             || relation.type === 'sibling' && !onTree && !draft.siblingFamilies.get(relation.id);
-        const setupOpen = Boolean(error || needsSetup && draft.relationshipExpanded.get(relation.id));
+        // An error opens the setup only when the setup has something to choose;
+        // otherwise the message sits on the row itself.
+        const hasSetupChoices = !sourceType || draft.transferTypes.has(relation.id) || relation.type === 'sibling' && !onTree || parentFamilies.length > 1;
+        const setupOpen = Boolean(error && hasSetupChoices || needsSetup && draft.relationshipExpanded.get(relation.id));
         const addKey = onTree ? 'sync.addToCanvas' : 'sync.addToTree';
         const add = (attribute, enabled) => `<button type="button" class="button secondary gr-add" ${attribute} ${enabled ? '' : 'disabled'}>${icon.plus}${escapeHtml(geneoText(addKey))}</button>`;
         // Update canvas keeps a line drawn only on the canvas as a canvas-only line.
@@ -203,8 +210,9 @@ function geneoReviewRelations(draft, person, plan, shown = null)
             ${!sourceType || draft.transferTypes.has(relation.id) ? `<label class="gr-label">${escapeHtml(typeFieldLabel)}<select class="common-select" data-gr-transfer-type="${escapeHtml(relation.id)}"><option value="">${escapeHtml(geneoReviewText('chooseRelationshipType'))}</option>${types.map(type => `<option value="${escapeHtml(type)}" ${type === proposedType ? 'selected' : ''}>${escapeHtml(geneoReviewValueText(type))}</option>`).join('')}</select></label>` : ''}
             ${relation.type === 'sibling' && !onTree ? `<label class="gr-label">${escapeHtml(geneoReviewText('sharedParents'))}<select class="common-select" data-gr-sibling="${escapeHtml(relation.id)}"><option value="">${escapeHtml(geneoReviewText('chooseSharedParents'))}</option>${siblingFamilies.map(family => `<option value="${escapeHtml(family.id)}" ${draft.siblingFamilies.get(relation.id) === family.id ? 'selected' : ''}>${familyLabel(family)}</option>`).join('')}</select></label>` : ''}
             ${parentFamilies.length > 1 ? `<label class="gr-label">${escapeHtml(geneoReviewText('parents'))}<select class="common-select" data-gr-tree-family="${escapeHtml(relation.id)}"><option value="">${escapeHtml(geneoReviewText('chooseParents'))}</option>${parentFamilies.map(family => `<option value="${escapeHtml(family.id)}" ${draft.treeFamilyChoices?.get(relation.id) === family.id ? 'selected' : ''}>${familyLabel(family)}</option>`).join('')}</select></label>` : ''}
-            ${error ? `<p class="gr-error">${escapeHtml(error.message)}</p>` : ''}</div>` : '';
-        return `<article class="gr-relation" data-gr-record-row="${escapeHtml(relation.id)}">${head(sub, `<div class="gr-relation-action">${action}</div>`)}${matchLines}${setup}
+            ${error ? `<p class="gr-error" id="${escapeHtml(errorId)}">${icon.warning}<span>${escapeHtml(error.message)}</span></p>` : ''}</div>` : '';
+        return `<article class="${articleClass}" data-gr-record-row="${escapeHtml(relation.id)}"${invalid}>${head(sub, `<div class="gr-relation-action">${action}</div>`)}${matchLines}${setup}
+            ${error && !setupOpen ? `<p class="gr-error" id="${escapeHtml(errorId)}">${icon.warning}<span>${escapeHtml(error.message)}</span></p>` : ''}
             ${choice ? `<span class="sr-only" role="status">${escapeHtml(canvasOnly ? `${geneoText(chosenKey)}: ${title}`
                 : `${geneoReviewText(choice === 'board' ? 'willBeConnectedInFamilyTree' : 'willBeUpdatedOnTheBoard')}: ${title} · ${geneoReviewValueText(proposedType)}`)}</span>` : ''}</article>`;
     });

@@ -1202,6 +1202,9 @@ function createGeneoTreePreviewProjection(previewBuild)
     };
     const touchedPeople = new Set();
     const touchedFamilies = new Set();
+    // Which reviewed relationships changed each Family Tree family, so a check
+    // on the projected family can point at the relationship that caused it.
+    const familyRelations = new Map();
     const fieldFamilies = new Map();
     const relationshipDateChecks = new Map();
     const liveCollections = new Map();
@@ -1262,6 +1265,7 @@ function createGeneoTreePreviewProjection(previewBuild)
         writableRecord,
         touchedPeople,
         touchedFamilies,
+        familyRelations,
         fieldFamilies,
         relationshipDateChecks,
         liveRecord,
@@ -1402,6 +1406,7 @@ function stageGeneoTreePreviewRelations(previewBuild)
         appendRecord,
         writableRecord,
         touchedFamilies,
+        familyRelations,
         fieldFamilies,
         relationshipDateChecks,
         liveRecord,
@@ -1422,6 +1427,12 @@ function stageGeneoTreePreviewRelations(previewBuild)
     for (const originalRelation of result.relations)
     {
         let relation = originalRelation;
+        const touchFamily = familyId =>
+        {
+            touchedFamilies.add(familyId);
+            if (!familyRelations.has(familyId)) familyRelations.set(familyId, []);
+            familyRelations.get(familyId).push(originalRelation);
+        };
         const owner = draft.relationReviewers?.get(relation.id) || (relation.ids.includes(draft.anchorId) ? draft.anchorId
             : relation.ids.find(id => draftPeopleById.has(id)) || draft.anchorId);
         const automatic = geneoReviewAutomaticParentLink(draft, relation) && relation.ids.some(id => draft.choices.get(id) === 'create');
@@ -1655,7 +1666,7 @@ function stageGeneoTreePreviewRelations(previewBuild)
             addToIndexSet(projectedFamiliesByParent, ids[0], target);
             target.parentChildTypes = { ...(target.parentChildTypes || {}), [`${ids[0]}|${treeChild}`]: type };
             geneoReviewCopyRelationship(source, target);
-            touchedFamilies.add(target.id);
+            touchFamily(target.id);
             operation(relation.ids.at(-1), 'relationship', 'familyConnections', { relationId: relation.id, ids: relation.ids, source: decision, clears });
             continue;
         }
@@ -1800,7 +1811,7 @@ function stageGeneoTreePreviewRelations(previewBuild)
                     target.parentChildTypes = target.parentChildTypes || {};
                     target.parentChildTypes[`${onlyParent}|${childId}`] = parentChildRelationshipType(parentFamily, onlyParent, childId);
                 }
-                touchedFamilies.add(target.id);
+                touchFamily(target.id);
             }
             const other = ids.find(id => !(target.childIds || []).includes(id));
             if (other)
@@ -1816,7 +1827,7 @@ function stageGeneoTreePreviewRelations(previewBuild)
                 const type = draft.transferTypes?.get(relation.id) || draft.parentTypes.get(relation.id) || PARENT_CHILD_RELATIONSHIP_TYPES.find(item => item.toLowerCase() === String(connection?.parentageType || '').toLowerCase());
                 if (!type) { fail('theRecordedParentageTypeIsUnavailable', relation.ids.at(-1), relation.id); continue; }
                 for (const parent of selectedParents) target.parentChildTypes[`${parent}|${other}`] = type;
-                touchedFamilies.add(target.id);
+                touchFamily(target.id);
             }
         }
         else if (decision === 'board')
@@ -1895,12 +1906,12 @@ function stageGeneoTreePreviewRelations(previewBuild)
                         left.childIds = left.childIds.filter(id => id !== childId);
                         delete left.parentChildTypes?.[`${parents[0]}|${childId}`];
                         projectedFamiliesByChild.get(childId)?.delete(left);
-                        touchedFamilies.add(left.id);
+                        touchFamily(left.id);
                     }
             }
-            touchedFamilies.add(target.id);
+            touchFamily(target.id);
         }
-        else { fail('theSelectedRelationshipChoiceIsUnavailable'); continue; }
+        else { fail('theSelectedRelationshipChoiceIsUnavailable', relation.ids.at(-1), relation.id); continue; }
         operation(relation.ids.at(-1), 'relationship', 'familyConnections', { relationId: relation.id, ids: relation.ids, source: decision, clears });
     }
 }
@@ -1917,10 +1928,28 @@ function validateGeneoTreePreviewAncestry(previewBuild)
         projectedFamiliesByChild,
         touchedPeople,
         touchedFamilies,
+        familyRelations,
         fieldFamilies,
         relationshipDateChecks,
+        mappingByTreeId,
         read
     } = previewBuild;
+    // The reviewed relationship behind a problem in a projected family, so the
+    // error shows on that relationship. A problem no single relationship
+    // caused, such as a cycle, stays a dialog-wide error.
+    const familyRelation = (familyIds, treePersonId = '') =>
+    {
+        const boardPersonId = treePersonId ? mappingByTreeId?.get(treePersonId) : '';
+        const candidates = familyIds.flatMap(id => [...(familyRelations?.get(id) || []), fieldFamilies.get(id)]).filter(Boolean);
+        return candidates.find(relation => boardPersonId && relation.ids.includes(boardPersonId)) || candidates[0] || null;
+    };
+    const failFamily = (message, familyIds, treePersonId = '') =>
+    {
+        const relation = familyRelation(familyIds, treePersonId);
+        const boardPersonId = treePersonId ? mappingByTreeId?.get(treePersonId) : '';
+        const personId = relation?.ids.includes(boardPersonId) ? boardPersonId : relation?.ids.at(-1) || boardPersonId || '';
+        fail(message, personId, relation?.id || '');
+    };
     for (const [id, choices] of draft.relationshipFields)
     {
         const fields = result.relationshipFields.get(id) || [];
@@ -1978,13 +2007,15 @@ function validateGeneoTreePreviewAncestry(previewBuild)
         const family = projectedFamiliesById.get(familyId);
         if (!family) continue;
         const [a, b] = geneoReviewFamilyParents(family);
-        if (a && b && (hasAncestor(ancestry, a, b) || hasAncestor(ancestry, b, a))) fail('directAncestorsCannotBePartners');
+        if (a && b && (hasAncestor(ancestry, a, b) || hasAncestor(ancestry, b, a))) failFamily('directAncestorsCannotBePartners', [familyId]);
     }
     for (const relation of result.relations.filter(item => item.origin === 'tree' && ['partner', 'sibling'].includes(item.type) && draft.relationChoices.get(item.id) === 'tree'))
     {
         const [a, b] = relation.ids;
-        if (hasAncestor(boardAncestors, a, b) || hasAncestor(boardAncestors, b, a)) fail(relation.type === 'partner' ? 'directAncestorsCannotBePartners' : 'directAncestorsCannotBeSiblings');
+        if (hasAncestor(boardAncestors, a, b) || hasAncestor(boardAncestors, b, a))
+            fail(relation.type === 'partner' ? 'directAncestorsCannotBePartners' : 'directAncestorsCannotBeSiblings', relation.ids.at(-1), relation.id);
     }
+    const conflictingChildren = new Set();
     for (const familyId of new Set([...touchedFamilies, ...fieldFamilies.keys()]))
     {
         const family = projectedFamiliesById.get(familyId);
@@ -1992,11 +2023,12 @@ function validateGeneoTreePreviewAncestry(previewBuild)
         for (const id of [...geneoReviewFamilyParents(family), ...(family.childIds || [])])
         {
             const person = projectedPeopleById.get(id);
-            if (!person || person.deleted || person.projectId !== draft.projectId) fail('chooseAnAvailablePersonInThis');
+            if (!person || person.deleted || person.projectId !== draft.projectId) failFamily('chooseAnAvailablePersonInThis', [familyId], id);
             if (touchedFamilies.has(family.id)) touchedPeople.add(id);
         }
         for (const child of family.childIds || [])
         {
+            if (conflictingChildren.has(child)) continue;
             const biological = new Set();
             for (const item of projectedFamiliesByChild.get(child) || [])
             {
@@ -2006,7 +2038,13 @@ function validateGeneoTreePreviewAncestry(previewBuild)
             }
             const genders = [...biological].map(id => projectedPeopleById.get(id)?.gender);
             if (biological.size > 2 || genders.filter(gender => gender === 'male').length > 1 || genders.filter(gender => gender === 'female').length > 1)
-                fail('theBiologicalParentsConflictWithAn');
+            {
+                conflictingChildren.add(child);
+                // Prefer the reviewed relationship that put this child in one of its parent families.
+                const childFamilies = [...(projectedFamiliesByChild.get(child) || [])].map(item => item.id)
+                    .filter(id => touchedFamilies.has(id) || fieldFamilies.has(id));
+                failFamily('theBiologicalParentsConflictWithAn', [...new Set([familyId, ...childFamilies])], child);
+            }
         }
     }
 }
