@@ -49,6 +49,7 @@
   },
   "actions": {
     "exploreOnMyOwn": "Explore on my own",
+    "explore": "Explore",
     "start": "Start tour",
     "restart": "Start again",
     "exploreDemo": "Explore the demo",

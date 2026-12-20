@@ -103,7 +103,7 @@ function openGeneoWelcome({ expanded = false, hidden = geneoWelcomeHidden(), foc
                 </div>
                 <footer class="geneo-welcome-footer">
                     <label class="checkbox-row"><input type="checkbox" data-geneo-welcome-hide ${hidden ? 'checked' : ''}><span>${text('dontShowAgain')}</span></label>
-                    <button class="button secondary" type="button" data-close>${escapeHtml(tourText('actions.exploreOnMyOwn'))}</button>
+                    <button class="button secondary" type="button" data-close><span class="geneo-welcome-explore-full">${escapeHtml(tourText('actions.exploreOnMyOwn'))}</span><span class="geneo-welcome-explore-short">${escapeHtml(tourText('actions.explore'))}</span></button>
                 </footer>
             </div>
         </section>`);

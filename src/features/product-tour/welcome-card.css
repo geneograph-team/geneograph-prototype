@@ -240,6 +240,11 @@
     outline-offset: 2px;
 }
 
+/* Phones show the short Explore label. */
+.geneo-welcome-explore-short {
+    display: none;
+}
+
 @media (max-width: 600px) {
     .geneo-welcome {
         width: auto;
@@ -262,6 +267,14 @@
     #geneoWelcomeIntro,
     .geneo-welcome-guides {
         display: none;
+    }
+
+    .geneo-welcome-explore-full {
+        display: none;
+    }
+
+    .geneo-welcome-explore-short {
+        display: inline;
     }
 
     .geneo-welcome-body {
