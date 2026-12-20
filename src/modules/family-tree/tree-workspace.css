@@ -971,6 +971,23 @@
 }
 
 @media (max-width: 600px) {
+    /* Phones span the zoom bar across the canvas foot with thumb-sized buttons. */
+    .tree-zoom {
+        left: 12px;
+        right: 12px;
+        bottom: calc(12px + var(--app-bottom-nav-h));
+        justify-content: space-between;
+    }
+
+    .zoom-button {
+        width: 44px;
+        height: 44px;
+    }
+
+    .zoom-value {
+        min-width: 0;
+    }
+
     .tree-settings-control-grid {
         grid-template-columns: minmax(0, 1fr);
     }

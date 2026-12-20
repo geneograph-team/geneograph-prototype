@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const context = vm.createContext({});
+// A desktop window: phones hide card actions behind a sheet.
+const context = vm.createContext({ window: { innerWidth: 1440 }, BREAKPOINTS: { narrow: 600 } });
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/core/application-performance.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/family-tree/tree-performance.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/family-tree/tree-geometry.js'), 'utf8'), context);

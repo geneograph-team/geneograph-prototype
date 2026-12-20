@@ -166,11 +166,14 @@ function fitTreeViewport()
 }
 
 // The first view of a tree: the focus person, with their close family around them.
+// A phone opens smaller, so parents and children fit beside the focus person.
 const TREE_OPENING_SCALE = .73;
+const TREE_PHONE_OPENING_SCALE = .5;
 
 function openTreeViewport(runtime, personId)
 {
-    centerTreeOnOccurrence(runtime.scene.primaryByPerson.get(personId), false, TREE_OPENING_SCALE);
+    const scale = innerWidth <= BREAKPOINTS.narrow ? TREE_PHONE_OPENING_SCALE : TREE_OPENING_SCALE;
+    centerTreeOnOccurrence(runtime.scene.primaryByPerson.get(personId), false, scale);
     clearTreeViewportEdges(runtime);
 }
 

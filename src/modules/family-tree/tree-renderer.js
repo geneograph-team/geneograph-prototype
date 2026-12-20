@@ -305,7 +305,8 @@ function renderTreeViewport(runtime)
     const visible = sceneViewport(transform, canvas.clientWidth, canvas.clientHeight);
     const viewport = sceneViewport(transform, canvas.clientWidth, canvas.clientHeight, 96);
     const detail = treeDetailLevel(transform.k);
-    const hideCardActions = transform.k < .30;
+    // Phones reach card actions through the sheet a tap on the card opens.
+    const hideCardActions = transform.k < .30 || window.innerWidth <= BREAKPOINTS.narrow;
     stage.style.transform = 'translate(' + transform.x + 'px, ' + transform.y + 'px) scale(' + transform.k + ')';
     if (hideCardActions)
     {
@@ -398,6 +399,42 @@ function syncTreeStageDetail(stage, k, hideCardActions)
     stage.style.setProperty('--tree-overview-name-size', Math.min(104, Math.max(33, 11 / k)) + 'px');
 }
 
+// On phones a tap on a person card opens its actions as a bottom sheet,
+// in place of the small edit, add and photo buttons on the card.
+function openTreeCardActions(personId)
+{
+    const person = getPerson(personId);
+    if (!person) return;
+    closeMenu();
+    const anchor = () => main.querySelector(`.tree-person-card[data-person-id="${CSS.escape(personId)}"]`);
+    const menu = document.createElement('div');
+    menu.id = 'projectMenu';
+    menu.className = 'menu-popover app-action-menu';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', peopleDisplayPersonName(person));
+    menu.innerHTML = renderActionMenuGroups([{ items: [
+        { action: 'details', text: i18nT('common:modules.details'), icon: icon.inspector },
+        { action: 'edit', text: i18nT('tree:card.edit'), icon: icon.edit },
+        { action: 'add', text: i18nT('tree:card.addRelative'), icon: icon.plus },
+        { action: 'photo', text: i18nT(person.primaryPhotoId && getPhoto(person.primaryPhotoId, { projectId: person.projectId }) ? 'tree:card.changePhoto' : 'tree:card.addPhoto'), icon: icon.camera },
+        { action: 'focus', text: i18nT('tree:card.focusPerson'), icon: icon.focus }
+    ] }], 'data-tree-card-action');
+    document.body.append(menu);
+    positionAnchoredActionMenu(menu, anchor());
+    menu.addEventListener('click', event =>
+    {
+        const action = event.target.closest('[data-tree-card-action]')?.dataset.treeCardAction;
+        if (!action) return;
+        closeMenu();
+        if (action === 'details') openMobileSurface('details');
+        else if (action === 'edit') openEditPersonModal(personId);
+        else if (action === 'add') openRelativePopover(anchor() || main, personId, { focusTreeBranch: false });
+        else if (action === 'photo') openPersonPhotoPicker(personId);
+        else setTreeFocusPerson(personId);
+    });
+    bindMenuLifecycle(anchor());
+}
+
 function bindTreeRenderer(runtime)
 {
     const { shell, controller } = runtime;
@@ -410,7 +447,9 @@ function bindTreeRenderer(runtime)
         const personId = card?.dataset.personId;
         if (!button)
         {
-            if (personId && !event.target.closest('a, input, select, textarea')) navigateFamilyTreeToPerson(personId, { center: false });
+            if (!personId || event.target.closest('a, input, select, textarea')) return;
+            navigateFamilyTreeToPerson(personId, { center: false });
+            if (window.innerWidth <= BREAKPOINTS.narrow) openTreeCardActions(personId);
             return;
         }
         if (button.matches('[data-tree-expand-ancestry]'))
