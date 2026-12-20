@@ -1,0 +1,98 @@
+/* Shared read-only image preview with zoom (#1082): the Resource Picker preview and the
+   full record viewer. media-zoom-preview.js sizes the image frame. */
+
+.media-zoom-preview
+{
+    display:flex;
+    flex-direction:column;
+    flex:1;
+    min-height:0;
+}
+
+.media-zoom-preview-header
+{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    padding:16px 0;
+    flex:none;
+}
+
+.media-zoom-preview-identity
+{
+    flex:1;
+    min-width:0;
+}
+
+.media-zoom-preview-identity h3
+{
+    margin:0;
+    font-size:16px;
+    overflow-wrap:anywhere;
+}
+
+.media-zoom-preview-identity p
+{
+    margin:6px 0 0;
+    font-size:13px;
+    color:var(--text-secondary);
+}
+
+.media-zoom-preview-identity > p:first-child
+{
+    margin-top:0;
+}
+
+.media-zoom-preview-tools
+{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    flex:none;
+}
+
+.media-zoom-preview-tools .control-icon-button
+{
+    width:42px;
+    height:42px;
+    flex:0 0 42px;
+    cursor:pointer;
+}
+
+.media-zoom-preview-tools .control-icon-button svg
+{
+    width:20px;
+    height:20px;
+}
+
+.media-zoom-preview-tools .button
+{
+    height:42px;
+    min-height:42px;
+    padding:8px 14px;
+}
+
+/* The frame inside fills the stage; a missing image keeps its fallback there. */
+.media-zoom-preview-stage
+{
+    flex:1;
+    min-height:160px;
+    overflow:auto;
+    display:grid;
+    background:transparent;
+}
+
+@media(max-width:600px)
+{
+    .media-zoom-preview-header
+    {
+        gap:8px;
+        flex-wrap:wrap;
+    }
+
+    .media-zoom-preview-tools
+    {
+        margin-left:auto;
+    }
+}

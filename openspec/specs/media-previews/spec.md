@@ -227,8 +227,9 @@ Photos, Archive files, notes and sources SHALL preview through one shared read-o
 
 #### Scenario: Fit images and scroll documents
 - **WHEN** the viewer shows a photo or an image file
-- **THEN** the image fits the dialog without scrolling, top-aligned with its details beside it on wide screens and below it on narrow screens
-- **AND** photo and file details use one labelled list (Description, Date, Albums) with no file type label
+- **THEN** the viewer uses the Resource Picker's preview: a photo's date and the Zoom out, Fit and Zoom in controls above, the complete image centered and fitted to the free height, and its details below, with the title in the dialog header
+- **AND** each record opens at Fit; zooming starts from the fitted size, stays between 10% and 400% of the image's real size, and scrolls the image when it is larger than the stage; the zoom controls never step records
+- **AND** photo and file details use one labelled list (Description, Date, Albums) with no file type label; the full view leaves out Date, which it shows above the photo
 - **AND** a note or document scrolls in the dialog body only, and the wheel scrolls it over the document content
 
 #### Scenario: Pan a PDF by dragging

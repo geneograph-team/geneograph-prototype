@@ -36,65 +36,6 @@
         return `<span class="rp-media-thumbnail${source ? ' has-image' : ' is-placeholder'}" role="img" data-missing-label="${escapeHtml(missingLabel)}" aria-label="${escapeHtml(source ? title : missingLabel)}">${source ? `<img src="${escapeHtml(source)}" alt="${escapeHtml(title)}" loading="lazy" onerror="this.parentElement.setAttribute('aria-label',this.parentElement.dataset.missingLabel);this.parentElement.classList.remove('has-image');this.parentElement.classList.add('is-placeholder');this.remove()">` : ''}${icon.file}</span>`;
     }
 
-    function rpMediaPreview(html, title, date = '')
-    {
-        return `<section class="rp-media-preview" aria-label="${escapeHtml(title)}">
-            <header class="rp-media-preview-header"><div class="rp-media-preview-identity"><h3 data-user-content>${escapeHtml(title)}</h3>${date ? `<p>${escapeHtml(date)}</p>` : ''}</div>
-            <div class="rp-media-preview-tools" role="toolbar" aria-label="${escapeHtml(i18nT('shared:mediaPicker.zoom'))}">
-                <button type="button" class="icon-button" data-rp-media-zoom="out" aria-label="${escapeHtml(i18nT('shared:mediaPicker.zoomOut'))}" title="${escapeHtml(i18nT('shared:mediaPicker.zoomOut'))}">${icon.zoomOut}</button>
-                <button type="button" class="button secondary" data-rp-media-zoom="fit">${escapeHtml(i18nT('shared:mediaPicker.fit'))}</button>
-                <button type="button" class="icon-button" data-rp-media-zoom="in" aria-label="${escapeHtml(i18nT('shared:mediaPicker.zoomIn'))}" title="${escapeHtml(i18nT('shared:mediaPicker.zoomIn'))}">${icon.zoomIn}</button>
-            </div></header>
-            <div class="rp-media-preview-stage" data-rp-media-stage>${html}</div>
-        </section>`;
-    }
-
-    function rpBindMediaPreview(root)
-    {
-        const stage = root.querySelector('[data-rp-media-stage]');
-        const image = stage?.querySelector('img');
-        if (!image) return;
-        const frame = image.parentElement;
-        if (frame !== stage)
-        {
-            frame.style.position = 'relative';
-            frame.style.width = '100%';
-            frame.style.height = `${stage.clientHeight}px`;
-            frame.style.display = 'grid';
-            frame.style.placeItems = 'center';
-            frame.style.overflow = 'visible';
-        }
-        let zoom = 1;
-        const update = () =>
-        {
-            if (frame !== stage) frame.style.height = `${stage.clientHeight}px`;
-            image.style.maxWidth = zoom === 1 ? '100%' : 'none';
-            image.style.maxHeight = zoom === 1 ? `${stage.clientHeight}px` : 'none';
-            image.style.objectFit = 'contain';
-            image.style.position = 'static';
-            image.style.transform = 'none';
-            image.style.width = zoom === 1 ? 'auto' : `${image.naturalWidth * zoom}px`;
-            image.style.height = zoom === 1 ? 'auto' : `${image.naturalHeight * zoom}px`;
-        };
-        image.addEventListener('load', update);
-        update();
-        const resize = new ResizeObserver(update);
-        resize.observe(stage);
-        const cleanup = new MutationObserver(() =>
-        {
-            if (stage.isConnected) return;
-            resize.disconnect();
-            cleanup.disconnect();
-        });
-        cleanup.observe(modalBackdrop, { childList: true, subtree: true });
-        root.querySelectorAll('[data-rp-media-zoom]').forEach(button => button.addEventListener('click', () =>
-        {
-            const action = button.dataset.rpMediaZoom;
-            zoom = action === 'fit' ? 1 : Math.max(0.1, Math.min(4, zoom * (action === 'in' ? 1.25 : 0.8)));
-            update();
-        }));
-    }
-
     function rpCreatePhotoUpload(session, config)
     {
         const title = i18nT('shared:mediaPicker.uploadPhotos');
@@ -276,9 +217,9 @@
                 && (!values.person || getPhotoPeople(photo).some(person => person.id === values.person)),
             dateValue: photo => photoDateModel(photo).sortDate || '',
             describe: photo => ({ title: adapter.name(photo), description: photoDisplayField(photo, 'caption'), meta: '', imageHtml: rpMediaThumbnail(photo.src, adapter.name(photo)) }),
-            preview: photo => rpMediaPreview(rpMediaThumbnail(photo.src, adapter.name(photo)), adapter.name(photo), formatPhotoDate(photo) || '')
+            preview: photo => renderMediaZoomPreview(rpMediaThumbnail(photo.src, adapter.name(photo)), { title: adapter.name(photo), meta: formatPhotoDate(photo) || '' })
                 + (photo.caption ? `<p data-user-content>${escapeHtml(photoDisplayField(photo, 'caption'))}</p>` : ''),
-            bindPreview: rpBindMediaPreview,
+            bindPreview: bindMediaZoomPreview,
             validate: session => typeof config.validate === 'function' ? config.validate(session) : true,
             create: session => rpCreatePhotoUpload(session, { ...config, projectId }),
             commit: async (ids, context) =>
@@ -400,11 +341,11 @@
     {
         const meta = [connectedFileMeta(file), archiveFormatDate(file.date || file.addedAt, '')].filter(Boolean).join(' · ');
         const preview = renderArchivePreview(file);
-        if (preview) return rpMediaPreview(rpMediaThumbnail(archiveImageSource(file), file.name || file.title || ''), file.name || file.title || '', meta);
-        return `<section class="archive-document-modal rp-media-preview" data-rp-document-preview>
-            <header class="rp-media-preview-header"><div class="rp-media-preview-identity"><h3 data-user-content>${escapeHtml(file.name || file.title || file.filename || i18nT('shared:mediaPicker.untitledFile'))}</h3>
+        if (preview) return renderMediaZoomPreview(rpMediaThumbnail(archiveImageSource(file), file.name || file.title || ''), { title: file.name || file.title || '', meta });
+        return `<section class="archive-document-modal media-zoom-preview" data-rp-document-preview>
+            <header class="media-zoom-preview-header"><div class="media-zoom-preview-identity"><h3 data-user-content>${escapeHtml(file.name || file.title || file.filename || i18nT('shared:mediaPicker.untitledFile'))}</h3>
             <p>${escapeHtml(meta)}</p></div>
-            <div class="archive-document-tools rp-media-preview-tools" data-document-tools hidden></div></header>
+            <div class="archive-document-tools media-zoom-preview-tools" data-document-tools hidden></div></header>
             <div class="archive-document-body" data-document-body style="height:360px;max-height:50vh;overflow:auto" aria-live="polite"><p>${escapeHtml(i18nT('shared:mediaPicker.loadingDocument'))}</p></div>
             <button type="button" class="button secondary" data-document-download>${icon.download || ''}<span>${escapeHtml(i18nT('shared:mediaPicker.download'))}</span></button>
         </section>`;
@@ -412,9 +353,9 @@
 
     async function rpBindFilePreview(root, file)
     {
-        if (root.querySelector('[data-rp-media-stage]'))
+        if (root.querySelector('[data-media-zoom-stage]'))
         {
-            rpBindMediaPreview(root);
+            bindMediaZoomPreview(root);
             return;
         }
         const modal = root.querySelector('[data-rp-document-preview]');

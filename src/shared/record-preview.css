@@ -182,8 +182,9 @@
     overscroll-behavior: auto;
 }
 
-/* Images fit the dialog without scrolling: the image takes the free height and the
-   details sit beside it, scrolling on their own only when they are very long. */
+/* Images use the shared zoom preview (#1082): the photo fits the free height with its
+   date and zoom controls above and its details below, which scroll on their own only when
+   they are very long. */
 .record-preview-viewer > .modal-body.is-media {
     display: flex;
     overflow: hidden;
@@ -192,40 +193,18 @@
 .record-preview-viewer > .modal-body.is-media > .record-preview-content {
     flex: 1;
     min-height: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
-    gap: var(--space-5);
+    display: flex;
+    flex-direction: column;
 }
 
-.record-preview-viewer .is-media .record-preview-file-media,
-.record-preview-viewer .is-media .photo-thumbnail.record-preview-media {
-    min-height: 0;
-    height: 100%;
-}
-
-/* Top-align the media so its first line meets the details column beside it. */
-.record-preview-viewer .is-media .photo-thumbnail.record-preview-media > .thumb-img {
-    width: 100%;
-    height: 100%;
-    max-height: none;
-    object-position: center top;
+.record-preview-viewer .is-media .media-zoom-preview-header {
+    padding-top: 0;
 }
 
 .record-preview-viewer .is-media .record-preview-details {
-    min-height: 0;
+    flex: none;
+    max-height: 35%;
     overflow: auto;
-    padding-block: 0;
-}
-
-.record-preview-viewer .is-media .record-preview-fields {
-    padding-top: 0;
-    border-top: 0;
-}
-
-/* The narrow details column beside media stacks each label above its value. */
-.record-preview-viewer .is-media .record-preview-fields .archive-file-read-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
 }
 
 .record-preview-viewer .modal-footer {
@@ -233,15 +212,6 @@
 }
 
 @media (max-width: 900px) {
-    .record-preview-viewer > .modal-body.is-media > .record-preview-content {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: minmax(0, 1fr) auto;
-    }
-
-    .record-preview-viewer .is-media .record-preview-details {
-        max-height: 30dvh;
-    }
-
     .modal.record-preview-viewer {
         width: 100vw;
         height: 100dvh;

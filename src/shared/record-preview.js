@@ -83,12 +83,15 @@ function renderRecordPreviewContent(kind, item, full = false)
     if (kind === 'photos')
     {
         const caption = photoDisplayField(record, 'caption');
-        return `${renderPhotoThumbnail(record, { className: 'record-preview-media', label: item.title })}
-            ${renderRecordPreviewDetails([
-                [recordPreviewText('description'), caption ? `<span data-user-content>${escapeHtml(caption)}</span>` : ''],
-                [recordPreviewText('date'), escapeHtml(item.date || '')],
-                [recordPreviewText('albums'), item.albumNames.map(name => `<span class="record-preview-album" data-user-content>${escapeHtml(name)}</span>`).join('')]
-            ])}`;
+        // The full view shows the date above the zoomable photo and the rest below it (#1082).
+        const details = renderRecordPreviewDetails([
+            [recordPreviewText('description'), caption ? `<span data-user-content>${escapeHtml(caption)}</span>` : ''],
+            [recordPreviewText('date'), full ? '' : escapeHtml(item.date || '')],
+            [recordPreviewText('albums'), item.albumNames.map(name => `<span class="record-preview-album" data-user-content>${escapeHtml(name)}</span>`).join('')]
+        ]);
+        return full
+            ? `${renderMediaZoomPreview(renderPhotoThumbnail(record, { label: item.title }), { meta: item.date || '' })}${details}`
+            : `${renderPhotoThumbnail(record, { className: 'record-preview-media', label: item.title })}${details}`;
     }
     if (kind === 'archive')
     {
@@ -103,6 +106,7 @@ function renderRecordPreviewContent(kind, item, full = false)
                 <div class="archive-document-body" data-document-body>${paragraph(recordPreviewText('loadingDocument'))}</div>
                 ${details}`;
         }
+        if (full && image) return `${renderMediaZoomPreview(renderPhotoThumbnail({ src: image }, { label: item.title }))}${details}`;
         const badge = renderRecordPreviewArchiveBadge(record);
         const media = image
             ? `<div class="record-preview-file-media">${renderPhotoThumbnail({ src: image }, { className: 'record-preview-media', label: item.title })}${badge}</div>`
@@ -246,9 +250,12 @@ function openRecordPreviewViewer({ kind, items, index = 0, projectId, actions = 
         content.innerHTML = item
             ? renderRecordPreviewContent(kind, item, true)
             : `<p class="record-preview-unavailable">${escapeHtml(recordPreviewText('recordUnavailable'))}</p>`;
-        // An image fits the dialog beside its details; documents and text scroll in the body.
-        body.classList.toggle('is-media', Boolean(item) && recordPreviewIsMedia(kind, item.record));
+        // An image fits the dialog above its details, starting at Fit for each record;
+        // documents and text scroll in the body.
+        const media = Boolean(item) && recordPreviewIsMedia(kind, item.record);
+        body.classList.toggle('is-media', media);
         body.replaceChildren(content);
+        if (media) bindMediaZoomPreview(content);
         body.scrollTop = 0;
         // Records cycle in both directions (#657); a single record has nowhere to go.
         previous.disabled = next.disabled = items.length < 2;
