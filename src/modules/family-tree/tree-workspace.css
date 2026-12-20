@@ -848,13 +848,6 @@
     color: var(--text-secondary);
 }
 
-/* The person search results sit on the same surface as the tree's Find person menu, so a hovered
-   or keyboard-active row shows the menu's hover color (the input surface hides it in the dark theme). */
-.tree-branch-reference .shared-filter-listbox {
-    border-color: var(--border-default);
-    background: var(--surface-card);
-}
-
 .tree-palette-info-wrap:hover .tree-palette-tooltip,
 .tree-palette-info-wrap:focus-within .tree-palette-tooltip,
 .tree-branch-reference .shared-filter-hint-wrap:hover .shared-filter-tooltip,

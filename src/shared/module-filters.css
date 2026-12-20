@@ -486,9 +486,11 @@
     width: auto;
     max-height: 320px;
     padding: 5px;
-    border: 1px solid var(--border-strong);
+    /* The surface of a menu, such as the tree's Find person menu, so a hovered or keyboard-active
+       row shows the menu hover color; on the input surface it disappears in the dark theme. */
+    border: 1px solid var(--border-default);
     border-radius: var(--radius-sm);
-    background: var(--surface-input);
+    background: var(--surface-card);
     box-shadow: var(--shadow-soft);
     overflow-y: auto;
     overscroll-behavior: contain;
