@@ -899,6 +899,20 @@ var GeneoPixiRenderer = (function (global)
         return boardFontAssetsPromise;
     }
 
+    // Pixi works out how soft a glyph edge is in CSS pixels. Scaling the font's
+    // distance range by the screen density keeps the edge one screen pixel wide.
+    function syncBoardFontEdge(owner)
+    {
+        const density = owner.app?.renderer?.resolution || rendererResolution();
+        owner.boardFontRanges ??= new Map();
+        for (const font of owner.boardFonts?.values() || [])
+        {
+            if (!font.distanceField) continue;
+            if (!owner.boardFontRanges.has(font)) owner.boardFontRanges.set(font, font.distanceField.range);
+            font.distanceField.range = owner.boardFontRanges.get(font) * density;
+        }
+    }
+
     function applyDecodedBoardFonts(owner, decoded, invalidateScene = true)
     {
         if (owner !== sharedState || owner.destroyed || !Array.isArray(decoded)) return;
@@ -911,6 +925,7 @@ var GeneoPixiRenderer = (function (global)
             PIXI.Cache.set(font.fontFamily + '-bitmap', font);
             owner.boardFonts.set(Number(font.fontFamily.split(' ').at(-1)), font);
         }
+        syncBoardFontEdge(owner);
         if (!invalidateScene) return;
         const scene = owner.activeScene;
         if (scene?._pixi)
@@ -1236,12 +1251,12 @@ var GeneoPixiRenderer = (function (global)
         const shader = new PIXI.SdfShader(shared.app?.renderer?.limits?.maxBatchableTextures || 16);
         graphics.context.customShader = shader;
         const scale = size / font.baseMeasurementFontSize;
-        const range = font.distanceField.range * scale;
         // The edge softness follows the zoom, as BitmapText sets it.
         graphics.onRender = () =>
         {
             const { a, b, c, d } = graphics.groupTransform;
-            shader.resources.localUniforms.uniforms.uDistance = range * (Math.hypot(a, b) + Math.hypot(c, d)) / 2;
+            shader.resources.localUniforms.uniforms.uDistance =
+                font.distanceField.range * scale * (Math.hypot(a, b) + Math.hypot(c, d)) / 2;
         };
         graphics.on('destroyed', () => shader.destroy());
         return {
@@ -3054,6 +3069,36 @@ var GeneoPixiRenderer = (function (global)
         }
     }
 
+    function observeCanvasPixels(shared, canvas)
+    {
+        if (shared.pixelObserver || typeof ResizeObserver !== 'function') return;
+        shared.pixelObserver = new ResizeObserver(entries =>
+        {
+            const entry = entries[entries.length - 1];
+            const size = entry?.devicePixelContentBoxSize?.[0];
+            if (!size) return;
+            const next = {
+                width: size.inlineSize,
+                height: size.blockSize,
+                cssWidth: Math.round(entry.contentBoxSize[0].inlineSize),
+                cssHeight: Math.round(entry.contentBoxSize[0].blockSize),
+                dpr: rendererResolution()
+            };
+            const last = shared.devicePixels;
+            shared.devicePixels = next;
+            if (!last || last.width !== next.width || last.height !== next.height || last.dpr !== next.dpr)
+                shared.activeScene?.frame?.request?.();
+        });
+        try
+        {
+            shared.pixelObserver.observe(canvas, { box: 'device-pixel-content-box' });
+        }
+        catch (_error)
+        {
+            // Browsers without device-pixel boxes keep the rounded size.
+        }
+    }
+
     function positionCanvas(st, scene, camera, viewport = null)
     {
         const { shared } = st;
@@ -3088,12 +3133,21 @@ var GeneoPixiRenderer = (function (global)
         const nextTransform = unscaledHost ? 'none' : `scale(${1 / camera.k})`;
         const nextZIndex = unscaledHost ? '1' : (st.pendingCardRuns?.length ? '16' : '15');
 
-        if (shared.lastWidth !== clientWidth || shared.lastHeight !== clientHeight || shared.lastDpr !== dpr)
+        // The browser snaps the canvas box to whole screen pixels. Drawing exactly that
+        // many pixels stops it from rescaling the picture, which blurs text at 125%.
+        const snapped = shared.devicePixels;
+        const exact = snapped && snapped.cssWidth === clientWidth && snapped.cssHeight === clientHeight
+            && snapped.dpr === dpr;
+        const pixelWidth = exact ? snapped.width : Math.round(clientWidth * dpr);
+        const pixelHeight = exact ? snapped.height : Math.round(clientHeight * dpr);
+        observeCanvasPixels(shared, canvas);
+        if (shared.lastWidth !== pixelWidth || shared.lastHeight !== pixelHeight || shared.lastDpr !== dpr)
         {
             shared.app.renderer.resolution = dpr;
-            shared.app.renderer.resize(Math.max(1, clientWidth), Math.max(1, clientHeight));
-            shared.lastWidth = clientWidth;
-            shared.lastHeight = clientHeight;
+            shared.app.renderer.resize(Math.max(1, pixelWidth) / dpr, Math.max(1, pixelHeight) / dpr);
+            if (shared.lastDpr !== dpr) syncBoardFontEdge(shared);
+            shared.lastWidth = pixelWidth;
+            shared.lastHeight = pixelHeight;
             shared.lastDpr = dpr;
             // renderer.resize() may update canvas inline width/height when style dimensions exist.
             shared.styleCache.width = '';
@@ -3934,6 +3988,8 @@ var GeneoPixiRenderer = (function (global)
         }
         const shared = sharedState;
         shared.destroyed = true;
+        shared.pixelObserver?.disconnect();
+        shared.pixelObserver = null;
         clearPreservedBoardMedia(shared);
         if (shared.activeScene)
         {

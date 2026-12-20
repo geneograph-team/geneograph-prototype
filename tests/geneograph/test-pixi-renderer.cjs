@@ -221,6 +221,7 @@ class FakeApplication
             resolution: 1,
             resize(w, h)
             {
+                canvasEl.lastResize = [w, h];
                 canvasEl.style.width = `${w}px`;
                 canvasEl.style.height = `${h}px`;
             }
@@ -562,6 +563,29 @@ setImmediate(async () =>
     assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.1 }, [{ key: 'n1', node: n1 }], new Set()), true);
     assert.equal(canvasEl.style.width, '1920px');
     assert.equal(canvasEl.style.transform, 'none');
+
+    // At a fractional screen scale the canvas draws the exact pixel box the browser reports (#1078).
+    let reportCanvasPixels = null;
+    ctx.ResizeObserver = class
+    {
+        constructor(callback) { reportCanvasPixels = callback; }
+        observe() {}
+        disconnect() {}
+    };
+    ctx.devicePixelRatio = 1.25;
+    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.1 }, [{ key: 'n1', node: n1 }], new Set()), true);
+    assert.deepEqual(canvasEl.lastResize, [1920, 600], 'the rounded size is used until the browser reports its box');
+    reportCanvasPixels([{
+        devicePixelContentBoxSize: [{ inlineSize: 2399, blockSize: 751 }],
+        contentBoxSize: [{ inlineSize: 1920, blockSize: 600 }]
+    }]);
+    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.1 }, [{ key: 'n1', node: n1 }], new Set()), true);
+    assert.deepEqual(canvasEl.lastResize, [2399 / 1.25, 751 / 1.25]);
+    assert.equal(canvasEl.style.width, '1920px', 'the CSS box stays the viewport size');
+    delete ctx.devicePixelRatio;
+    delete ctx.ResizeObserver;
+    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.1 }, [{ key: 'n1', node: n1 }], new Set()), true);
+    assert.deepEqual(canvasEl.lastResize, [1920, 600]);
 
     // Fractional zoom (k = 0.15) mounts cleanly, and panelsLayer paints visible panel underlays below edges & cards.
     const panelNode = { id: 'pan-1', type: 'panel', order: 1, x: -20, y: -20, width: 320, height: 220, visible: true };

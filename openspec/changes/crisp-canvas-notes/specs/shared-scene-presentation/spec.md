@@ -2,7 +2,7 @@
 
 ### Requirement: Formatted notes are drawn as canvas text
 
-Formatted stickies and text items on the canvas SHALL be drawn as text in the board fonts, laid out like their PNG, SVG and PDF export, with headings, lists, quotes, inline formatting, colors and links kept. The canvas SHALL be drawn at the screen's pixel density, up to three times a standard screen.
+Formatted stickies and text items on the canvas SHALL be drawn as text in the board fonts, laid out like their PNG, SVG and PDF export, with headings, lists, quotes, inline formatting, colors and links kept. The canvas SHALL be drawn at the screen's pixel density, up to three times a standard screen. It SHALL draw exactly the screen pixels its box covers, and glyph edges SHALL be one screen pixel wide at any screen scale.
 
 #### Scenario: Zoom a formatted note
 
@@ -10,6 +10,11 @@ Formatted stickies and text items on the canvas SHALL be drawn as text in the bo
 - **THEN** their text SHALL stay as sharp as text written on the canvas, without a new layout for each zoom
 - **AND** semantic zoom SHALL still hide note content at marker size and restore it on zoom-in
 - **AND** the export fonts SHALL load only when a formatted note is drawn or a PNG, SVG or PDF is prepared
+
+#### Scenario: Fractional screen scale
+
+- **WHEN** the board is shown at a screen scale such as 125%
+- **THEN** the browser SHALL show the canvas without rescaling it, so card and note text is not softened
 
 #### Scenario: Change a formatted note
 
