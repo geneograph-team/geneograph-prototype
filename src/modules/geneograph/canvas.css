@@ -2407,6 +2407,15 @@
 .geneo-resize-edge:is(.e, .w) span:first-child { top: 0; }
 .geneo-resize-edge:is(.e, .w) span:last-child { bottom: 0; }
 
+/* On phones a finger needs a bigger target than the visible square. */
+@media (max-width: 600px) {
+    .geneo-resize-handle::before {
+        content: "";
+        position: absolute;
+        inset: -16px;
+    }
+}
+
 .geneo-resize-handle:is(:hover, :active) {
     background: var(--gg-inverse-surface);
 }

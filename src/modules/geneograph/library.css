@@ -157,6 +157,13 @@
     aspect-ratio: 3 / 2;
 }
 
+/* One card per row on phones: a wider preview fits more canvases on screen. */
+@media (max-width: 600px) {
+    .geneo-board-grid .geneo-thumb {
+        aspect-ratio: 2 / 1;
+    }
+}
+
 .geneo-thumb .geneo-preview-art {
     display: block;
     width: 100%;

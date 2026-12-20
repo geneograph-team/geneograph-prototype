@@ -18,6 +18,8 @@ function sceneViewport(transform, width, height, margin = 0)
 const SCENE_ZOOM_BAR_SPACE = 88;
 // The smallest opening scale: person cards still show a given name and surname.
 const SCENE_READABLE_SCALE = .31;
+// On phones the opening scale also keeps card titles legible at arm's length.
+const SCENE_PHONE_READABLE_SCALE = .5;
 
 function sceneFit(bounds, width, height, { margin = 16, bottom = margin, maxScale = 1.8 } = {})
 {

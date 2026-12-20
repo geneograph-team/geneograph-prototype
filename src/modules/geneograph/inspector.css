@@ -261,31 +261,6 @@
     }
 }
 
-@media (max-width: 600px) {
-    body.mobile-details-open .geneo-inspector-header:has(.geneo-inspector-header-actions) {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 5px;
-        padding: 12px 16px 10px;
-    }
-
-    body.mobile-details-open .geneo-inspector-header-actions {
-        justify-self: start;
-    }
-
-    body.mobile-details-open .geneo-inspector-identity.has-icon {
-        grid-template-columns: 20px minmax(0, 1fr);
-    }
-
-    body.mobile-details-open .geneo-inspector-identity>.geneo-layer-icon {
-        display: block;
-    }
-
-    body.mobile-details-open .geneo-inspector-identity.has-icon .geneo-inspector-title {
-        grid-column: 2;
-    }
-}
-
 .geneo-inspector-header>.people-collapse-button {
     flex: 0 0 34px;
     align-self: center;

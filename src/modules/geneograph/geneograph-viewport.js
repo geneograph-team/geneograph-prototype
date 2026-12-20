@@ -999,8 +999,10 @@ function fitGeneographViewport({ opening = false, openingCenter = null, nodes = 
     const margin = 16;
     const content = geneoContentBounds(nodes ? { nodes } : undefined);
     const fit = sceneFit(content, wrap.clientWidth, wrap.clientHeight, { margin, bottom: SCENE_ZOOM_BAR_SPACE, maxScale });
-    const readable = !opening || fit.k >= SCENE_READABLE_SCALE;
-    const zoom = readable ? Math.max(3, Math.floor(fit.k * 100)) : SCENE_READABLE_SCALE * 100;
+    // A phone shows fewer, larger items, so its card titles stay legible.
+    const readableScale = innerWidth <= BREAKPOINTS.narrow ? SCENE_PHONE_READABLE_SCALE : SCENE_READABLE_SCALE;
+    const readable = !opening || fit.k >= readableScale;
+    const zoom = readable ? Math.max(3, Math.floor(fit.k * 100)) : readableScale * 100;
     const center = !readable && openingCenter
         || { x: (content.left + content.right) / 2, y: (content.top + content.bottom) / 2 };
     setGeneographZoom(zoom, { center });
