@@ -263,16 +263,10 @@ assert.deepEqual(relatives(['ancestors'], 'all', 'p6'), ids(['p6', 'silver', 'p5
 assert.deepEqual(relatives(['ancestors'], 'all', 'missing'), []);
 assert.equal(context.peopleFiltersWithDefaults({ relations: ['ancestors'], relativesGenerations: '2' }).relations.length, 0);
 
-// The relatives chip (#1083): every relation, in any order, needs no list; a limit stays.
+// The relatives chip (#1083) names only the person, whatever the relations and generations.
 const summary = (relations, relativesGenerations = 'all') => context.peopleRelativesSummary({ relativesOf: 'default', relations, relativesGenerations });
-const allRelations = ['blood', 'partners', 'siblings', 'descendants', 'ancestors'];
-state.language = 'en';
-assert.equal(summary(allRelations), 'Person 0 Maple');
-assert.equal(summary(allRelations, '2'), 'Person 0 Maple, 2 generations');
-assert.equal(summary(['descendants', 'partners'], '2'), 'Person 0 Maple, Descendants, Partners, 2 generations');
-assert.equal(summary(allRelations.slice(1)), 'Person 0 Maple, Partners, Siblings, Descendants, Ancestors');
-state.language = 'ru';
-assert.equal(summary(allRelations, '2'), 'Person 0 Maple, 2 поколения');
+for (const [relations, generations] of [[['blood', 'partners', 'siblings', 'descendants', 'ancestors'], 'all'], [['descendants', 'partners'], '2']])
+    assert.equal(summary(relations, generations), 'Person 0 Maple');
 
 console.log('People directory query parity, bounded page preparation, direct Profile, cache invalidation and relatives filter passed.');
 

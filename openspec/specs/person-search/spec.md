@@ -124,11 +124,10 @@ People filters SHALL offer Relatives of (one person, or Default person following
 - **WHEN** a saved filter uses Default person and the default person changes in the tree settings
 - **THEN** the saved filter lists the new default person's relatives
 
-#### Scenario: Chip with every relation
+#### Scenario: Relatives chip
 
-- **WHEN** a user filters Relatives of a person with every relation selected
-- **THEN** the chip reads Relatives of with the person's name only, adding the generations when they are limited
-- **AND** with some relations selected the chip also lists them
+- **WHEN** a user filters Relatives of a person
+- **THEN** the chip reads Relatives of with the person's name only, without the relations or generations
 
 ### Requirement: Canvas collections in the shared picker
 
