@@ -722,7 +722,7 @@ function openDeletePlaceSavedFilterConfirm(savedFilterId)
         return;
     }
     openModal(`
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePlaceSavedFilterTitle">
+        <div class="modal modal-sheet" role="dialog" aria-modal="true" aria-labelledby="deletePlaceSavedFilterTitle">
           <div class="modal-header">
             <div>
               <h2 id="deletePlaceSavedFilterTitle">${escapeHtml(placesText('savedFilters.deleteTitle'))}</h2>

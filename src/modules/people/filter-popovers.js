@@ -639,7 +639,7 @@ function openDeletePeopleFilterConfirm(viewId)
 
     openModal(`
         <div
-          class="modal"
+          class="modal modal-sheet"
           role="dialog"
           aria-modal="true"
           aria-labelledby="deletePeopleFilterTitle"

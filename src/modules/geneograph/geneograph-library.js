@@ -1807,7 +1807,7 @@ function openDeleteGeneographBoardConfirm(boardId)
 
     openModal(`
         <div
-          class="modal"
+          class="modal modal-sheet"
 
           role="dialog"
           aria-modal="true"

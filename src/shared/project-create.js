@@ -38,7 +38,7 @@ function openCreateModal()
 {
     const text = key => escapeHtml(i18nT(`projects:${key}`));
     openModal(`
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="createTitle">
+        <div class="modal modal-sheet" role="dialog" aria-modal="true" aria-labelledby="createTitle">
           <div class="modal-header"><div><h2 id="createTitle">${text('create.title')}</h2><p>${text('create.description')}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
             <form id="createForm"><div class="modal-body form-grid">
               <div class="field">

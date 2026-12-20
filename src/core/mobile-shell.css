@@ -426,6 +426,17 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
     #modalBackdrop > .modal > .modal-footer {
         flex: 0 0 auto;
     }
+
+    /* Confirmations and short forms rise from the bottom as a sheet sized to
+       their content, with their buttons right under the text. */
+    body #modalBackdrop.modal-backdrop.open:has(> .modal-sheet) {
+        align-items: end;
+    }
+
+    #modalBackdrop > .modal.modal-sheet {
+        height: auto;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
 }
 
 @media (max-width: 390px) {

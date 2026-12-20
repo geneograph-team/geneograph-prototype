@@ -1359,7 +1359,7 @@ function openNotesBulkDeleteConfirm(action)
     const notes = resolveNotesBulkAction(action);
     if (!notes) return notesBulkUnavailable();
     const count = notes.length;
-    openModal('<div class="modal" role="dialog" aria-modal="true" aria-labelledby="notesBulkDeleteTitle">' +
+    openModal('<div class="modal modal-sheet" role="dialog" aria-modal="true" aria-labelledby="notesBulkDeleteTitle">' +
         '<div class="modal-header"><div><h2 id="notesBulkDeleteTitle">' +
         escapeHtml(count === 1 ? notesText('delete.title') : notesText('bulk.deleteTitle', { count })) + '</h2></div>' +
         '<button class="close-button" type="button" data-close aria-label="' + escapeHtml(i18nT('common:actions.close')) + '">' + icon.close + '</button></div>' +

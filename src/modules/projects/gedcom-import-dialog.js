@@ -3,7 +3,7 @@
 function gedcomImportDialogMarkup()
 {
     const text = key => escapeHtml(gedcomText(key));
-    return `<div class="modal gedcom-import-modal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+    return `<div class="modal modal-sheet gedcom-import-modal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
         <div class="modal-header"><h2 id="importTitle">${escapeHtml(i18nT('projects:library.importGedcom'))}</h2>
         <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
         <form data-gedcom-import><div class="modal-body gedcom-import-body">

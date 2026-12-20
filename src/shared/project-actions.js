@@ -269,7 +269,7 @@ function openDeleteProjectConfirm(projectId, anchor = null)
     if (!project) return;
     const text = key => escapeHtml(i18nT(`projects:${key}`));
     const name = localizedBuiltInSampleField('project', project, 'name', { projectId: project.id }) || project.name;
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteProjectTitle">
+    openModal(`<div class="modal modal-sheet" role="dialog" aria-modal="true" aria-labelledby="deleteProjectTitle">
         <div class="modal-header"><div><h2 id="deleteProjectTitle">${text('delete.title')}</h2><p>${escapeHtml(i18nT('projects:delete.description', { project: name }))}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
         <div class="modal-body">
           ${renderDeleteWarning()}

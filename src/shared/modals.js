@@ -636,7 +636,7 @@ function renderUnlinkConfirmContent({
 function openUnlinkConfirm({ modalOpener = openModal, onConfirm, onCancel = null, ...content })
 {
     const id = 'unlinkConfirm';
-    modalOpener(`<div class="modal unlink-relationship-modal" role="dialog" aria-modal="true"
+    modalOpener(`<div class="modal modal-sheet unlink-relationship-modal" role="dialog" aria-modal="true"
         aria-labelledby="${id}Title" aria-describedby="${id}Description">${renderUnlinkConfirmContent({ id, ...content })}</div>`);
     const confirm = modalBackdrop.querySelector('[data-unlink-confirm]');
     const confirmation = confirm?.closest('.modal');

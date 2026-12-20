@@ -726,7 +726,7 @@ function openDeletePhotoConfirm(photoIds)
         ? `<p data-user-content>${escapeHtml(photoDisplayTitle(photos[0]) || albumsText('photo.untitled'))}</p>`
         : '';
 
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePhotoTitle">
+    openModal(`<div class="modal modal-sheet" role="dialog" aria-modal="true" aria-labelledby="deletePhotoTitle">
         <div class="modal-header">
           <div>
             <h2 id="deletePhotoTitle">${escapeHtml(count === 1 ? albumsText('deletePhotos.titleSingle') : albumsText('deletePhotos.title', { count }))}</h2>

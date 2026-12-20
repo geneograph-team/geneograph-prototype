@@ -894,6 +894,17 @@ body.mobile-person-details-open .relative-popover-body {
     color: var(--brand-green-300);
 }
 
+/* Phones give the title and subtitle the header's full width. */
+@media (max-width: 600px) {
+    .add-person-header {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .add-person-icon {
+        display: none;
+    }
+}
+
 .add-person-grid {
     display: grid;
     grid-template-columns: 1fr 310px;
@@ -1243,6 +1254,25 @@ body.mobile-person-details-open .relative-popover-body {
 
 .connect-person-footer {
     justify-content: flex-end;
+}
+
+.connect-person-footer-hint {
+    display: none;
+}
+
+/* Phones say why Connect is not available yet, above the buttons. */
+@media (max-width: 600px) {
+    .connect-person-footer {
+        flex-wrap: wrap;
+    }
+
+    .connect-person-footer-hint {
+        display: block;
+        flex: 1 1 100%;
+        margin: 0;
+        color: var(--text-secondary);
+        font-size: 13px;
+    }
 }
 
 @media (max-width: 900px) {

@@ -856,6 +856,8 @@ function renderConnectPersonModalHtml()
     const selectedPerson = getPerson(connectPersonModalState.selectedPersonId);
     const selectedValidation = connectPersonSelectedValidation();
     const connectDisabled = !relationshipType || !selectedPerson || !selectedValidation.ok;
+    const connectHint = !relationshipType ? i18nT('tree:connect.needsRelationship')
+        : !selectedPerson ? i18nT('tree:connect.needsPerson') : '';
     const resultTitle = i18nT(connectPersonModalState.query ? 'tree:toolbar.searchResults'
         : relationshipType ? 'tree:connect.suggestedMatches' : 'tree:connect.peopleInProject');
 
@@ -908,8 +910,9 @@ function renderConnectPersonModalHtml()
         </div>
 
         <div class="modal-footer connect-person-footer">
+          ${connectHint ? `<p class="connect-person-footer-hint" id="connectPersonHint">${escapeHtml(connectHint)}</p>` : ''}
           <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
-          <button class="button primary" type="button" id="connectPersonConfirm" ${connectDisabled ? 'disabled' : ''}>${escapeHtml(i18nT('tree:connect.connect'))}</button>
+          <button class="button primary" type="button" id="connectPersonConfirm" ${connectDisabled ? 'disabled' : ''}${connectHint ? ' aria-describedby="connectPersonHint"' : ''}>${escapeHtml(i18nT('tree:connect.connect'))}</button>
         </div>
       </div>`;
 }

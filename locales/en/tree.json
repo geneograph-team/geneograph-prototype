@@ -90,6 +90,8 @@
       "partner": "Create and connect a new partner."
     },
     "createNeedsRelationship": "Select a relationship to create and connect a person.",
+    "needsRelationship": "Select a relationship and a person to connect.",
+    "needsPerson": "Select a person to connect.",
     "connect": "Connect",
     "alreadyConnectedAs": "Already connected as: {{types}}",
     "died": "Died {{date}}",
