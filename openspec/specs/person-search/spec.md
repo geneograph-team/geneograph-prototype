@@ -124,6 +124,12 @@ People filters SHALL offer Relatives of (one person, or Default person following
 - **WHEN** a saved filter uses Default person and the default person changes in the tree settings
 - **THEN** the saved filter lists the new default person's relatives
 
+#### Scenario: Chip with every relation
+
+- **WHEN** a user filters Relatives of a person with every relation selected
+- **THEN** the chip reads Relatives of with the person's name only, adding the generations when they are limited
+- **AND** with some relations selected the chip also lists them
+
 ### Requirement: Canvas collections in the shared picker
 
 The Create, Edit and Canvas settings dialogs SHALL edit only a canvas's name and description and SHALL NOT change its collections. Add to collections on the library canvas menu SHALL open the shared picker in membership mode, showing current collections first. A collection created from the picker SHALL be created only on Save while still selected.

@@ -131,17 +131,21 @@ function peopleRelativesPersonOptions()
             person, recordKind: 'person', records: [person] }))];
 }
 
-// One chip text, for example "Archibald Whiskerfield · Descendants, Partners · 2 generations".
+// One chip text, for example "Archibald Whiskerfield, Descendants, Partners, 2 generations".
+// With every relation selected the list says nothing, so only the person and any
+// generation limit remain (#1083).
 function peopleRelativesSummary(filters)
 {
-    const relations = filters.relations.map(value => peopleText(`filters.relations.${value}`)).join(', ');
-    const generations = filters.relativesGenerations === 'all'
-        ? '' : `, ${peopleText('filters.generationsCount', { count: Number(filters.relativesGenerations) })}`;
     const reference = peopleRelativesReferenceId(filters.relativesOf);
     const person = peopleDirectoryPerson(reference);
     const name = person ? peopleDisplayPersonName(person) : peopleText('filters.personNotFound');
     const label = reference === peopleReferenceId() ? '' : peopleRelationshipLabel(reference);
-    return `${name}${label ? ` (${label})` : ''}, ${relations}${generations}`;
+    const parts = [`${name}${label ? ` (${label})` : ''}`];
+    if (!PEOPLE_RELATIONS.every(value => filters.relations.includes(value)))
+        parts.push(filters.relations.map(value => peopleText(`filters.relations.${value}`)).join(', '));
+    if (filters.relativesGenerations !== 'all')
+        parts.push(peopleText('filters.generationsCount', { count: Number(filters.relativesGenerations) }));
+    return parts.join(', ');
 }
 
 // The person relationship labels are computed from: the project's default person.
