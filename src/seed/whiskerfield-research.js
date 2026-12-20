@@ -1180,7 +1180,7 @@ sampleData.notes.push(
         linkedPersonIds: ["wf-barnaby","wf-daisy","wf-silver","wf-luna","wf-pearl"],
         linkedPlaceIds: [],
         linkedEventIds: [],
-        linkedPhotoIds: ["wf-photo-grandparents-garden","wf-photo-family-table","wf-photo-unidentified-studio","wf-photo-daisy-sorting"],
+        linkedPhotoIds: ["wf-photo-barnaby-daisy-wedding","wf-photo-family-table","wf-photo-unidentified-studio","wf-photo-daisy-sorting"],
         linkedArchiveFileIds: ["wf-file-daisy-letter","wf-file-unidentified"],
         relatedNoteIds: ["wf-note-luna-interview"],
         createdAt: "2026-06-14T09:00:00Z",

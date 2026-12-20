@@ -43,7 +43,7 @@ function buildFamilyTreeStressTestBoards(draft)
         ['hartley-desk-2010.jpg', 1600, 1200, 248497],
         ['barnaby-portrait.jpg', 1000, 1202, 263723],
         ['luna-portrait.jpg', 1000, 1014, 225045],
-        ['grandparents-garden.jpg', 1448, 1086, 1163142],
+        ['barnaby-daisy-wedding-1994.jpg', 1122, 1402, 328594],
         ['daisy-school-portrait.jpg', 1000, 1500, 192632],
         ['silver-luna-wedding-2023.jpg', 1281, 1600, 499648],
         ['purrington-visit-2008.jpg', 1600, 1090, 206895]
