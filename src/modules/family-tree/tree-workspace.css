@@ -1515,7 +1515,7 @@ html.tree-fullscreen .tree-shell {
 }
 
 /* Icon-only orientation control; after the 900px block so its width wins. */
-@media (max-width: 430px) {
+@media (max-width: 390px) {
     .tree-view-mobile {
         position: relative;
         width: 48px;
