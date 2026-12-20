@@ -1032,6 +1032,13 @@ function commitPlaceEditorDraft()
     renderPlaces();
 }
 
+// Choosing on the map needs the Places map, so an editor opened from another
+// module (such as a People profile, #1081) offers typed coordinates only.
+function placeEditorCanChooseOnMap()
+{
+    return state.activeModule === 'Places';
+}
+
 function renderPlaceEditorModal(draft)
 {
     const coordinateState = readPlaceEditorCoordinateState(
@@ -1141,12 +1148,12 @@ function renderPlaceEditorModal(draft)
                   </div>
 
                   <div class="place-map-location-actions">
-                    <button
+                    ${placeEditorCanChooseOnMap() ? `<button
                       class="button secondary compact"
                       type="button"
                       data-place-choose-map>
                       ${escapeHtml(placesText(coordinateState.hasCoordinates ? 'editor.editOnMap' : 'editor.chooseOnMap'))}
-                    </button>
+                    </button>` : ''}
 
                     <button
                       class="place-editor-text-action"
@@ -1652,7 +1659,7 @@ function bindPlaceEditor()
         updatePlaceEditorCoordinateUi();
         renderPlaceEditorDuplicateWarning();
 
-        root.querySelector('[data-place-choose-map]')?.focus({
+        (root.querySelector('[data-place-choose-map]') || root.querySelector('#placeLatitudeInput'))?.focus({
             preventScroll: true
         });
     });

@@ -738,7 +738,8 @@ function archiveApplyDocumentPlace(
 // Name, document date and details are edited together in one Edit file dialog (#739), matching
 // Albums' Edit photo, so the inspector underneath stays read-only and keeps its layout. Rename
 // focuses the name and Edit the date. Nothing is saved unless the name and date are valid.
-function openArchiveFileEditModal(fileId, { focus = 'name', returnFocus = null } = {})
+// Another module can edit a file in place (#1081): onSaved replaces the Archive render.
+function openArchiveFileEditModal(fileId, { focus = 'name', returnFocus = null, onSaved = null } = {})
 {
     const file = archiveFileById(fileId);
     if (!file) return;
@@ -817,7 +818,7 @@ function openArchiveFileEditModal(fileId, { focus = 'name', returnFocus = null }
     modal.querySelector('#archiveFileEditForm').addEventListener('submit', event =>
     {
         event.preventDefault();
-        saveArchiveFileEdit(file, readForm(), modal);
+        saveArchiveFileEdit(file, readForm(), modal, onSaved);
     });
     requestAnimationFrame(() =>
     {
@@ -827,7 +828,7 @@ function openArchiveFileEditModal(fileId, { focus = 'name', returnFocus = null }
     });
 }
 
-function saveArchiveFileEdit(file, draft, modal)
+function saveArchiveFileEdit(file, draft, modal, onSaved = null)
 {
     if (!draft.name)
     {
@@ -844,7 +845,8 @@ function saveArchiveFileEdit(file, draft, modal)
     if (!archiveFileById(file.id))
     {
         closeModal({ force: true });
-        renderArchive();
+        if (onSaved) onSaved(null);
+        else renderArchive();
         return;
     }
 
@@ -879,7 +881,8 @@ function saveArchiveFileEdit(file, draft, modal)
         });
     }
     markPrototypeSessionEdited();
-    renderArchive();
+    if (onSaved) onSaved(file);
+    else renderArchive();
     showToast(archiveText(draft.nameChanged && !draft.dateChanged && !draft.description.changed && !draft.transcriptChanged ? 'toasts.fileRenamed' : 'toasts.fileUpdated'));
 }
 

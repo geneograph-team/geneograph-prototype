@@ -1504,4 +1504,143 @@ function openNewCollectionModal()
     });
 }
 
+// Edit note (#1081): title and body in a dialog, so another module, such as a People profile,
+// edits a note in place. Checklist, collections and links stay as they are; Notes edits those.
+function openNoteEditModal(noteId, { projectId = currentProjectId(), onSaved = null } = {})
+{
+    const note = getNote(noteId, { projectId, includeArchived: true });
+    if (!note) return false;
+    const titleSession = createLocalizedFieldSession('note', note, 'title', { projectId: note.projectId });
+    const bodySession = createLocalizedFieldSession('note', note, 'body', { projectId: note.projectId, multiline: true });
+    const richText = typeof window.Quill === 'function';
+    openModal(`<div class="modal note-edit-modal" role="dialog" aria-modal="true" aria-labelledby="noteEditTitle">
+        <div class="modal-header">
+          <div><h2 id="noteEditTitle">${escapeHtml(notesText('editDialog.title'))}</h2><p data-user-content>${escapeHtml(noteDisplayTitle(note))}</p></div>
+          <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
+        </div>
+        <form id="noteEditForm" novalidate>
+          <div class="modal-body form-grid">
+            <div class="field">
+              <label for="noteEditTitleInput">${escapeHtml(notesText('editor.title'))}</label>
+              <input id="noteEditTitleInput" maxlength="500" autocomplete="off" data-user-content
+                value="${escapeHtml(titleSession.displayedValue)}" placeholder="${escapeHtml(notesText('untitledNote'))}">
+            </div>
+            <div class="field">
+              <label for="noteEditBodyInput" id="noteEditBodyLabel">${escapeHtml(notesText('editor.body'))}</label>
+              <div class="notes-rich-editor-shell">
+                ${richText ? renderRichTextToolbar({ id: 'noteEditToolbar', ariaLabel: notesText('editor.formatting'), historyControls: true }) : ''}
+                <div data-note-edit-rich aria-labelledby="noteEditBodyLabel"${richText ? '' : ' hidden'}></div>
+                <textarea class="notes-body-input" id="noteEditBodyInput" rows="10" data-user-content
+                  placeholder="${escapeHtml(notesText('editor.bodyPlaceholder'))}"${richText ? ' hidden' : ''}>${escapeHtml(bodySession.displayedValue)}</textarea>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+            <button class="button primary" type="submit">${escapeHtml(notesText('editDialog.save'))}</button>
+          </div>
+        </form>
+      </div>`);
+    const modal = modalBackdrop.querySelector('.note-edit-modal');
+    const titleInput = modal.querySelector('#noteEditTitleInput');
+    const textarea = modal.querySelector('#noteEditBodyInput');
+    const toolbar = modal.querySelector('#noteEditToolbar');
+    const editor = richText ? createRichTextQuill({
+        editorHost: modal.querySelector('[data-note-edit-rich]'), toolbar, bounds: modal.querySelector('.notes-rich-editor-shell'),
+        placeholder: notesText('editor.bodyPlaceholder'), toolbarLabel: notesText('editor.formatting'), editorLabel: notesText('editor.body')
+    }) : null;
+    let displayedDelta = null;
+    let historyCleanup = null;
+    if (editor)
+    {
+        // Show the body as the Notes editor does: unchanged sample text in the interface language.
+        if (note.bodyDelta) editor.setContents(cloneRichTextDelta(localizedNoteBodyDelta(note.bodyDelta, note.projectId, note)), 'silent');
+        else editor.setText(bodySession.displayedValue, 'silent');
+        editor.history.clear();
+        linkPastedRichTextAddresses(editor);
+        historyCleanup = bindNotesHistoryControls(editor, toolbar, () => editor.root.isConnected);
+        displayedDelta = normalizeRichTextDelta(editor.getContents());
+        modal.querySelector('#noteEditBodyLabel').addEventListener('click', event =>
+        {
+            event.preventDefault();
+            editor.focus();
+        });
+    }
+    else if (toolbar) toolbar.hidden = true;
+    modalBackdrop.onCleanup = () =>
+    {
+        historyCleanup?.();
+        if (editor && typeof closeGeneoRichTextColorPicker === 'function') closeGeneoRichTextColorPicker(editor);
+        return null;
+    };
 
+    const readForm = () => ({
+        title: resolveLocalizedFieldSession(titleInput.value, titleSession, { clean: text => String(text ?? '').trim() }),
+        body: noteEditBodyChange(note, editor
+            ? { delta: normalizeRichTextDelta(editor.getContents()), text: plainTextFromQuill(editor), displayedDelta, displayedText: bodySession.displayedValue }
+            : { delta: null, text: textarea.value, displayedText: bodySession.displayedValue })
+    });
+    modalBackdrop.beforeClose = () =>
+    {
+        if (!modal.isConnected) return true;
+        const draft = readForm();
+        if (!draft.title.changed && !draft.body) return true;
+        openManageRelationshipsDiscardConfirm(() => closeModal({ force: true }), { message: notesText('editDialog.discardBody') });
+        return false;
+    };
+    modal.querySelector('#noteEditForm').addEventListener('submit', event =>
+    {
+        event.preventDefault();
+        const current = getNote(note.id, { projectId: note.projectId, includeArchived: true });
+        if (current !== note)
+        {
+            closeModal({ force: true });
+            showToast(notesText('toasts.noteNotFound'));
+            onSaved?.(null);
+            return;
+        }
+        const changed = saveNoteEditDraft(note, readForm());
+        closeModal({ force: true });
+        if (!changed) return;
+        touchNote(note);
+        onSaved?.(note);
+        showToast(notesText('editDialog.saved'));
+    });
+    requestAnimationFrame(() =>
+    {
+        titleInput.focus({ preventScroll: true });
+        titleInput.select();
+    });
+    return true;
+}
+
+// What Edit note would store for the body, or null when it is unchanged. Formatting a translated
+// sample keeps its original text when the formatting maps exactly, like the Notes editor; otherwise
+// the text as shown becomes the user's own. Without rich text the body is plain, as in Notes.
+function noteEditBodyChange(note, { delta, text, displayedDelta = null, displayedText })
+{
+    if (!delta) return text === displayedText ? null : { delta: null, text, textChanged: true };
+    if (richTextDeltasEqual(delta, displayedDelta)) return null;
+    const rawText = String(note.body || '');
+    const canonicalText = note.bodyDelta ? plainTextFromRichTextDelta(note.bodyDelta) : rawText;
+    if (text !== displayedText) return { delta, text, textChanged: true };
+    if (displayedText === canonicalText) return { delta, text, textChanged: false };
+    const base = note.bodyDelta || { ops: [{ insert: rawText.endsWith('\n') ? rawText : `${rawText}\n` }] };
+    const canonical = transferLocalizedRichTextFormatting(base, delta);
+    return canonical
+        ? { delta: normalizeRichTextDelta(canonical), text: rawText, textChanged: false }
+        : { delta, text, textChanged: true };
+}
+
+// Writes an Edit note draft. Returns whether the title or body changed.
+function saveNoteEditDraft(note, { title, body })
+{
+    const before = JSON.stringify([note.title || '', note.body || '', note.bodyDelta || null]);
+    if (title.changed)
+    {
+        note.title = title.value || '';
+        markBuiltInSampleFieldAuthored(note, 'title');
+    }
+    if (body) setNoteBody(note, body.delta, body.text, body.textChanged);
+    return JSON.stringify([note.title || '', note.body || '', note.bodyDelta || null]) !== before;
+}

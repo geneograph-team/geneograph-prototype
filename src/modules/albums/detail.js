@@ -55,10 +55,11 @@ function albumsPhotoTitleSession(photo)
 
 // Title, date, place and details are edited together in one Edit photo dialog (#658), so the
 // inspector underneath stays read-only and keeps its layout. Rename focuses the title and Edit
-// the date. Nothing is saved unless the title and date are valid.
-function openAlbumsPhotoEditModal({ focus = 'title', returnFocus = null } = {})
+// the date. Nothing is saved unless the title and date are valid. Another module can edit a
+// photo in place (#1081): it names the photo and gets onSaved instead of an Albums render.
+function openAlbumsPhotoEditModal({ focus = 'title', returnFocus = null, photoId = state.selectedPhotoId, onSaved = null } = {})
 {
-    const photo = getPhoto(state.selectedPhotoId, { projectId: currentProjectId() });
+    const photo = getPhoto(photoId, { projectId: currentProjectId() });
     if (!photo) return;
     const titleSession = albumsPhotoTitleSession(photo);
     const captionSession = albumsPhotoCaptionSession(photo);
@@ -143,7 +144,7 @@ function openAlbumsPhotoEditModal({ focus = 'title', returnFocus = null } = {})
     form.addEventListener('submit', event =>
     {
         event.preventDefault();
-        albumsAction('mutation', () => saveAlbumsPhotoEdit(photo, readForm(), modal));
+        albumsAction('mutation', () => saveAlbumsPhotoEdit(photo, readForm(), modal, onSaved));
     });
     requestAnimationFrame(() =>
     {
@@ -153,7 +154,7 @@ function openAlbumsPhotoEditModal({ focus = 'title', returnFocus = null } = {})
     });
 }
 
-function saveAlbumsPhotoEdit(photo, draft, modal)
+function saveAlbumsPhotoEdit(photo, draft, modal, onSaved = null)
 {
     if (!draft.title.value)
     {
@@ -170,7 +171,8 @@ function saveAlbumsPhotoEdit(photo, draft, modal)
     if (!getPhoto(photo.id, { projectId: photo.projectId }))
     {
         closeModal({ force: true });
-        renderAlbums();
+        if (onSaved) onSaved(null);
+        else renderAlbums();
         return;
     }
 
@@ -212,7 +214,8 @@ function saveAlbumsPhotoEdit(photo, draft, modal)
         });
     }
     markPrototypeSessionEdited();
-    renderAlbumsPreserveViewport({ reuseGrid: true, refreshPhotoId: photo.id });
+    if (onSaved) onSaved(photo);
+    else renderAlbumsPreserveViewport({ reuseGrid: true, refreshPhotoId: photo.id });
     showToast(albumsText('detail.photoUpdated'));
 }
 

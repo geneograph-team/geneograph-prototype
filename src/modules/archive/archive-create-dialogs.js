@@ -636,7 +636,9 @@ function openArchiveSourceModal(
             null,
         commitCreated = null,
         modalOpener = openModal,
-        targetProjectId = null
+        targetProjectId = null,
+        // Another module edits a source in place (#1081): Archive keeps its view.
+        onSaved = null
     } = {}
 )
 {
@@ -1103,6 +1105,14 @@ function openArchiveSourceModal(
                     target
                 );
 
+                return;
+            }
+
+            if (editing && typeof onSaved === 'function')
+            {
+                closeModal();
+                onSaved(target);
+                showToast(archiveText('toasts.sourceUpdated'));
                 return;
             }
 

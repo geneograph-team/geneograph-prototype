@@ -1816,6 +1816,16 @@ function bindRichTextColorPickers(instance, toolbar)
     }
 }
 
+// Stores a note body in its canonical shape. Changed text makes a sample body the user's own;
+// formatting alone keeps it translatable. Shared by the Notes editor and Edit note (#1081).
+function setNoteBody(note, bodyDelta, body, textChanged)
+{
+    note.bodyDelta = bodyDelta;
+    note.bodyFormat = bodyDelta ? 'quill-delta-v1' : '';
+    note.body = body;
+    if (textChanged) markBuiltInSampleFieldAuthored(note, 'body');
+}
+
 function createRichTextQuill({
     editorHost,
     toolbar,
@@ -2732,14 +2742,8 @@ function initializeNotesRichTextEditorWithDiagnosticsBody(
             };
             const saveBody = (bodyDelta, body, textChanged) =>
             {
-                currentNote.bodyDelta = bodyDelta;
-                currentNote.bodyFormat = bodyDelta ? 'quill-delta-v1' : '';
-                currentNote.body = body;
-                if (textChanged)
-                {
-                    markBuiltInSampleFieldAuthored(currentNote, 'body');
-                    notesRichTextRuntime.localizedBodySession = null;
-                }
+                setNoteBody(currentNote, bodyDelta, body, textChanged);
+                if (textChanged) notesRichTextRuntime.localizedBodySession = null;
                 rememberNotesEditorContent(currentNote);
                 touchNote(currentNote, { bodyOnly: true });
             };

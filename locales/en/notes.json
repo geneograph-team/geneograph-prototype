@@ -246,6 +246,12 @@
     "formatting": "Note formatting",
     "bodyPlaceholder": "Start writing…"
   },
+  "editDialog": {
+    "title": "Edit note",
+    "save": "Save changes",
+    "saved": "Note updated.",
+    "discardBody": "Your unsaved changes to this note will be lost."
+  },
   "checklist": {
     "complete": "Complete {{text}}",
     "item": "Checklist item",

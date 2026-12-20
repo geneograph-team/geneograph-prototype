@@ -884,8 +884,7 @@ function profileConnectedActions(person, kind)
     if (!open) return [];
     return [
         { id: 'open', label: recordPreviewOpenLabel(kind), icon: 'openlink', run: item => open(item.id) },
-        // A note opens in its editor, so Open already edits it.
-        ...kind !== 'notes' ? [{ id: 'edit', label: peopleText('common.edit'), icon: 'edit', run: item => openProfileConnectedRecordEditor(person, kind, item.id) }] : [],
+        { id: 'edit', label: peopleText('common.edit'), icon: 'edit', run: item => openProfileConnectedRecordEditor(person, kind, item.id) },
         { id: 'unlink', label: i18nT('common:links.remove'), icon: 'unlink', run: item => unlinkProfileConnectedRecord(person, kind, item.id) }
     ];
 }
@@ -902,6 +901,9 @@ function unlinkProfileConnectedRecord(person, kind, recordId)
     });
 }
 
+// Edit opens the record's own editor over the profile (#1081): no module switch or history entry.
+// Save draws the profile again with its selection, open sections and scroll, and focus goes back
+// to Edit; Cancel changes nothing and the dialog returns focus itself.
 function openProfileConnectedRecordEditor(person, kind, recordId)
 {
     const item = profileConnectedRecords(person)[kind]?.find(record => record.id === recordId);
@@ -910,46 +912,29 @@ function openProfileConnectedRecordEditor(person, kind, recordId)
         showToast(peopleText('profile.connectedRecordUnavailable'));
         return;
     }
+    const onSaved = () => refreshProfileAfterConnectedEdit(kind);
+    if (kind === 'photos') openAlbumsPhotoEditModal({ photoId: recordId, focus: 'date', onSaved });
+    if (kind === 'archive') openArchiveFileEditModal(recordId, { focus: 'date', onSaved });
+    if (kind === 'sources') openArchiveSourceModal(recordId, { onSaved });
+    if (kind === 'notes') openNoteEditModal(recordId, { projectId: person.projectId, onSaved });
+    if (kind === 'places') openPlaceModal(recordId, { completion: { onComplete: onSaved, onCancel: null } });
+}
 
-    if (kind === 'photos')
+// The whole profile is drawn again, as after linking or unlinking, so place names and other
+// linked details elsewhere on the page follow the edit.
+function refreshProfileAfterConnectedEdit(kind)
+{
+    if (state.activeModule !== 'People' || state.peopleView !== 'profile') return;
+    const scrollTop = main.scrollTop;
+    renderPeople();
+    main.scrollTop = scrollTop;
+    requestAnimationFrame(() =>
     {
-        openAlbumsForPhoto(recordId);
-        if (state.activeModule === 'Albums' && state.selectedPhotoId === recordId)
-            openAlbumsPhotoEditModal({ focus: 'date' });
-        return;
-    }
-
-    if (kind === 'archive')
-    {
-        openFamilyArchiveItem(recordId);
-        if (state.activeModule === 'Archive' && state.archiveSelectedFileId === recordId)
-            openArchiveFileEditModal(recordId, { focus: 'date' });
-        return;
-    }
-
-    if (kind === 'notes')
-    {
-        openCentralNoteFromContext(recordId, { type: 'person', id: person.id });
-        return;
-    }
-
-    if (kind === 'sources')
-    {
-        openConnectedSource(recordId, person.projectId);
-        if (state.activeModule === 'Archive' && state.archiveSelectedSourceId === recordId)
-            openArchiveSourceModal(recordId);
-        return;
-    }
-
-    if (kind === 'places')
-    {
-        state.activeModule = 'Places';
-        state.placesView = 'all';
-        state.selectedPlaceId = recordId;
-        state.placesInspectorCollapsed = false;
-        render();
-        openPlaceModal(recordId);
-    }
+        main.scrollTop = scrollTop;
+        const explorer = main.querySelector('[data-profile-connected-explorer]');
+        (explorer?.querySelector(kind === 'places' ? '[data-profile-edit-record]' : '[data-record-preview-action="edit"]')
+            || explorer?.querySelector('[data-profile-record-id][aria-pressed="true"]'))?.focus({ preventScroll: true });
+    });
 }
 
 function renderProfileConnectedIcon(kind, record, glyph)
