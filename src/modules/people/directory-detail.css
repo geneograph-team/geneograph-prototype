@@ -973,18 +973,25 @@
     border-right: 0;
 }
 
-/* Phone tabs keep their full labels and scroll sideways when they don't fit. */
+/* Phone tabs keep their full labels in two rows, so every tab stays in view. */
 @container people-profile (max-width: 520px) {
     .profile-card-tabs {
-        display: flex;
-        overflow-x: auto;
-        scrollbar-width: none;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .profile-card-tab {
-        flex: 1 0 auto;
-        padding: 0 var(--space-3);
-        overflow: visible;
+        min-height: 44px;
+        padding-block: var(--space-1);
+        white-space: normal;
+        line-height: 1.2;
+    }
+
+    .profile-card-tab:nth-child(2n) {
+        border-right: 0;
+    }
+
+    .profile-card-tab:nth-child(-n + 2) {
+        border-bottom: 1px solid var(--border-default);
     }
 }
 
