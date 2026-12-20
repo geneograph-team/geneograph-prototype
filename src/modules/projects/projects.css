@@ -1266,6 +1266,11 @@
     vertical-align: middle;
 }
 
+/* Only phones clamp the description, so only they offer its toggle. */
+.hero-content > .project-desc-toggle {
+    display: none;
+}
+
 .project-desc {
     max-width: 780px;
     color: var(--text-secondary);

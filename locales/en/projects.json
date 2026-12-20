@@ -359,7 +359,9 @@
     "export": "Export project",
     "exportUnavailable": "Exporting projects is not available yet. Export options will come with the Publish module.",
     "importUnavailable": "Importing into an existing project is not available yet.",
-    "delete": "Delete project"
+    "delete": "Delete project",
+    "showFullDescription": "Show more",
+    "showShortDescription": "Show less"
   },
   "overview": {
     "counts": {

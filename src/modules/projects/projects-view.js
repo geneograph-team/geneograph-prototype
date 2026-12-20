@@ -489,7 +489,8 @@ function renderOpenProjectWithDiagnosticsBody()
                       <span>${escapeHtml(formatProjectModified(project, 'lastModified'))}</span>
                     </div>
                   </div>
-                  <div class="project-desc" data-user-content>${escapeHtml(projectDisplayField(project, 'desc'))}</div>
+                  <div class="project-desc" id="projectDescription" data-user-content>${escapeHtml(projectDisplayField(project, 'desc'))}</div>
+                  <button class="text-action project-desc-toggle" type="button" data-project-desc-toggle aria-controls="projectDescription" aria-expanded="false" hidden>${text('hero.showFullDescription')}</button>
                   <div
                     class="
                       stat-chips
@@ -532,9 +533,25 @@ function renderOpenProjectWithDiagnosticsBody()
     main.querySelectorAll('[data-gedcom-activity-report]').forEach(button =>
         button.addEventListener('click', () => showGedcomImportResult(gedcomImportReports.get(project.id))));
     document.getElementById('deleteProject')?.addEventListener('click', () => openDeleteProjectConfirm(project.id));
+    bindProjectDescriptionToggle();
     document.getElementById('editProjectTitle')?.addEventListener('click', event => openProjectNameOverlay(event.currentTarget, project));
     bindOpenProjectRightColumn();
     bindToasts(main);
+}
+
+// Phones clamp a long description to a few lines; the toggle shows the rest.
+function bindProjectDescriptionToggle()
+{
+    const description = main.querySelector('.project-desc');
+    const toggle = main.querySelector('[data-project-desc-toggle]');
+    if (!description || !toggle) return;
+    toggle.hidden = description.scrollHeight <= description.clientHeight + 1;
+    toggle.addEventListener('click', () =>
+    {
+        const expanded = description.classList.toggle('is-expanded');
+        toggle.setAttribute('aria-expanded', String(expanded));
+        toggle.textContent = projectsText(expanded ? 'hero.showShortDescription' : 'hero.showFullDescription');
+    });
 }
 
 function renderOpenProjectBody()

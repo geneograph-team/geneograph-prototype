@@ -580,21 +580,16 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
         width: 100%;
     }
 
-    .startup-continue {
-        grid-template-columns: 38px minmax(0, 1fr);
-    }
-
-    .startup-continue-action {
-        grid-column: 1 / -1;
-        justify-content: center;
-    }
-
     .startup-projects-heading {
         align-items: flex-start;
         flex-direction: column;
         gap: 2px;
     }
 
+}
+
+/* A tablet stacks a list card like a grid card; a phone keeps it a compact row. */
+@media (min-width: 601px) and (max-width: 900px) {
     .list-card {
         grid-template-columns: 1fr;
     }
@@ -619,12 +614,117 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
     .list-card .project-footer {
         padding: 0 var(--space-4) var(--space-4);
     }
-
 }
 
+/* Phones put the project list and what needs attention first. */
 @media (max-width: 600px) {
-    .module-shortcuts {
-        grid-template-columns: minmax(0, 1fr);
+    .startup-page .header-row p,
+    .startup-continue-eyebrow {
+        display: none;
+    }
+
+    .startup-continue {
+        grid-template-columns: 38px minmax(0, 1fr) auto;
+        padding: var(--space-3);
+    }
+
+    .startup-continue-action {
+        grid-column: auto;
+        width: auto;
+        min-height: 44px;
+    }
+
+    /* The whole row opens the project, so the list drops its Open button. */
+    .list-card {
+        grid-template-columns: 64px minmax(0, 1fr) auto;
+    }
+
+    .list-card .project-cover {
+        height: 100%;
+        min-height: 72px;
+    }
+
+    .list-card .project-footer {
+        display: none;
+    }
+
+    .list-card .project-more {
+        grid-column: 3;
+        margin-right: var(--space-2);
+    }
+
+    .project-hero-action-button {
+        width: 44px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    .project-hero-action-button span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .project-hero .stat-chips > .app-chip {
+        min-height: 36px;
+    }
+
+    .project-desc:not(.is-expanded) {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        overflow: hidden;
+    }
+
+    .project-desc:has(+ .project-desc-toggle:not([hidden])) {
+        margin-bottom: var(--space-1);
+    }
+
+    .hero-content > .project-desc-toggle:not([hidden]) {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin-bottom: var(--space-2);
+    }
+
+    /* Insights follow Recent activity; the module shortcuts, which the Menu also
+       offers, come last as compact tiles. */
+    .project-wide-hero-page > .main-column,
+    .project-wide-hero-page .overview-grid {
+        display: contents;
+    }
+
+    .project-wide-hero-page .project-hero {
+        margin-bottom: 0;
+    }
+
+    .project-wide-hero-page .module-shortcuts {
+        order: 1;
+        gap: var(--space-2);
+    }
+
+    .shortcut-card {
+        min-height: 0;
+        padding: var(--space-3);
+        flex-direction: row;
+        align-items: center;
+        gap: var(--space-2);
+    }
+
+    .shortcut-card svg {
+        flex: none;
+        margin-bottom: 0;
+    }
+
+    .shortcut-card strong {
+        margin-bottom: 0;
+    }
+
+    .shortcut-card span {
+        display: none;
     }
 }
 
