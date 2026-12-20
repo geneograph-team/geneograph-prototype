@@ -69,8 +69,6 @@
     "select": "Select",
     "selected": "Selected",
     "bulkActionsLabel": "Bulk actions for selected people",
-    "selectedCount_one": "{{count}} selected",
-    "selectedCount_other": "{{count}} selected",
     "viewProfile": "View profile",
     "savedFilters": "Saved filters",
     "noSavedFilters": "No saved filters",
@@ -611,8 +609,6 @@
     "partners": "Partners",
     "children": "Children",
     "siblings": "Siblings",
-    "selectedCount_one": "{{count}} selected",
-    "selectedCount_other": "{{count}} selected",
     "types": {
       "married": "Married",
       "partner": "Partner",

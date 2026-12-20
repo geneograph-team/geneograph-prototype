@@ -576,7 +576,8 @@
     "personNotLinked": "Этот человек не связан с профилем в разделе «Люди»."
   },
   "bulk": {
-    "actionsLabel": "Действия с выбранными"
+    "actionsLabel": "Действия с выбранными",
+    "selectedCount": "Выбрано: {{count}}"
   },
   "eventParticipants": {
     "iconLabel": "Другие участники события",

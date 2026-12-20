@@ -1308,10 +1308,8 @@ function refreshAlbumsRetainedPresentation(interaction, photoId, focusId, focusT
                     syncAlbumsCardSelection(card, checked, current);
             }
             syncAlbumsListSelectionHeader(shell, photos);
-            const copy = shell.querySelector('.albums-selection-copy');
-            if (copy) copy.textContent = albumsText('selection.count', { count: selected.size });
             syncAlbumsSelectAllButton(shell, photos);
-            fitModuleToolbar(shell.querySelector('.albums-selection-bar'));
+            syncBulkToolbarSummary(shell.querySelector('.albums-selection-bar'), selected.size);
         }
         if (interaction === 'favorite')
         {
@@ -1374,7 +1372,7 @@ function renderAlbumsSelectionBar(photos)
     const action = (id, artwork, key, destructive = false) =>
         renderBulkToolbarAction({ attribute: `id="${id}"`, artwork, label: albumsText(key), destructive });
     return `<div class="module-toolbar bulk-toolbar albums-selection-bar" role="group" aria-label="${escapeHtml(i18nT('shared:bulk.actionsLabel'))}">
-          <strong class="bulk-toolbar-summary albums-selection-copy">${escapeHtml(albumsText('selection.count', { count }))}</strong>
+          ${renderBulkToolbarSummary(count)}
           <div class="bulk-toolbar-actions albums-selection-actions">
             ${state.albumsViewMode === 'list' ? '' : renderBulkToolbarAction({ attribute: `id="albumsSelectAll"${allSelected ? ' hidden' : ''}`, artwork: icon.check, label: albumsText('selection.selectAll') })}
             ${action('albumsAddSelectedToAlbum', icon.folder, 'selection.addToAlbum')}

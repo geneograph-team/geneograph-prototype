@@ -1141,11 +1141,6 @@ function notesBulkUnavailable()
     showToast(notesText('bulk.unavailable'));
 }
 
-function notesBulkCountText(count)
-{
-    return notesText('bulk.selected', { count });
-}
-
 // Bulk actions replace the search/filter/sort row while notes are selected (#661). Every action
 // is its own button; labels fold to icons (with an accessible name) as the module toolbar's do.
 // When the icons do not fit either, all but Delete and Clear move into a More menu.
@@ -1166,8 +1161,7 @@ function renderNotesBulkBar()
     return '<div class="module-toolbar bulk-toolbar notes-bulk-bar" role="group" aria-label="' + escapeHtml(i18nT('shared:bulk.actionsLabel')) +
         '" data-notes-bulk-bar' + (notesBulkSelection.ids.size ? '' : ' hidden') +
         '><div class="notes-bulk-lead"><label class="checkbox-row notes-bulk-checkbox"><input type="checkbox" data-notes-bulk-all aria-label="' +
-        escapeHtml(notesText('bulk.selectAll')) + '"></label><strong class="bulk-toolbar-summary" data-notes-bulk-count role="status">' +
-        escapeHtml(notesBulkCountText(notesBulkSelection.ids.size)) + '</strong></div><div class="bulk-toolbar-actions">' +
+        escapeHtml(notesText('bulk.selectAll')) + '"></label>' + renderBulkToolbarSummary(notesBulkSelection.ids.size) + '</div><div class="bulk-toolbar-actions">' +
         NOTES_BULK_ACTIONS.filter(([action]) => !fixed.includes(action)).map(button).join('') + more +
         NOTES_BULK_ACTIONS.filter(([action]) => fixed.includes(action)).map(button).join('') + '</div></div>';
 }
@@ -1237,8 +1231,7 @@ function syncNotesBulkControls(root = main)
     syncNotesBulkToggleButtons(bar);
     root.querySelector('.notes-browser-pane')?.classList.toggle('has-bulk-selection', count > 0);
     bar.hidden = !count;
-    bar.querySelector('[data-notes-bulk-count]').textContent = notesBulkCountText(count);
-    if (count) fitModuleToolbar(bar);
+    syncBulkToolbarSummary(bar, count);
     const all = bar.querySelector('[data-notes-bulk-all]');
     all.checked = count > 0 && count === notesBulkSelection.order.length;
     all.indeterminate = count > 0 && !all.checked;

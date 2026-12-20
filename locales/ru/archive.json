@@ -361,22 +361,6 @@
     "deleteSource": "Удалить источник",
     "deleteSelected": "Удалить выбранное"
   },
-  "bulk": {
-    "selected": {
-      "items_one": "Выбран {{count}} элемент",
-      "items_other": "Выбрано {{count}} элемента",
-      "folders_one": "Выбрана {{count}} папка",
-      "folders_other": "Выбрано {{count}} папки",
-      "files_one": "Выбран {{count}} файл",
-      "files_other": "Выбрано {{count}} файла",
-      "items_few": "Выбрано {{count}} элемента",
-      "items_many": "Выбрано {{count}} элементов",
-      "folders_few": "Выбрано {{count}} папки",
-      "folders_many": "Выбрано {{count}} папок",
-      "files_few": "Выбрано {{count}} файла",
-      "files_many": "Выбрано {{count}} файлов"
-    }
-  },
   "connections": {
     "born": "Родился(-ась) {{date}}",
     "died": "Умер(-ла) {{date}}",

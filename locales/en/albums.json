@@ -54,7 +54,6 @@
     "listView": "List view"
   },
   "selection": {
-    "count": "{{count}} selected",
     "selectAll": "Select all",
     "selectAllVisible": "Select all visible photos",
     "addToAlbum": "Add to album",

@@ -1341,9 +1341,7 @@ function archiveSelectedBulkItems()
 function archiveBulkSelectionLabel()
 {
     const { folders, files } = archiveSelectedBulkItems();
-    const count = folders.length + files.length;
-    const kind = folders.length && files.length ? 'items' : folders.length ? 'folders' : 'files';
-    return archiveText(`bulk.selected.${kind}`, { count });
+    return selectedCountText(folders.length + files.length);
 }
 
 function renderArchiveSelectionBar(files)
@@ -1356,7 +1354,7 @@ function renderArchiveSelectionBar(files)
     // Add links is for files only and Add to canvas for images, so a folder selection can leave the More menu empty.
     const canLink = !folders.length;
     const canTransfer = geneoArchiveImageTransferItems(selectedFiles.map(file => file.id)).ids.length > 0;
-    return `<div class="module-toolbar bulk-toolbar archive-selection-bar" role="group" aria-label="${escapeHtml(i18nT('shared:bulk.actionsLabel'))}"><strong class="bulk-toolbar-summary">${escapeHtml(archiveBulkSelectionLabel())}</strong><div class="bulk-toolbar-actions archive-selection-actions">
+    return `<div class="module-toolbar bulk-toolbar archive-selection-bar" role="group" aria-label="${escapeHtml(i18nT('shared:bulk.actionsLabel'))}">${renderBulkToolbarSummary(folders.length + selectedFiles.length)}<div class="bulk-toolbar-actions archive-selection-actions">
         ${action('move', icon.movefolder, 'actions.move')}
         ${action('favorite', icon.star, allFavorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites')}
         ${canLink || canTransfer ? `<button class="button secondary archive-selection-more" type="button" data-archive-selection-more aria-label="${escapeHtml(archiveText('actions.moreActions'))}" aria-expanded="false">${icon.more}</button>` : ''}
@@ -2283,7 +2281,7 @@ function renderArchiveFilesViewWithDiagnosticsBody()
 
           ${selectionInToolbar ? '' : selectionBar}
 
-          ${presentation !== 'desktop' && (archiveMobileSelectMode || state.archiveSelectedFileIds.length || (state.archiveSelectedFolderIds || []).length) ? `<div class="archive-mobile-bulk"><strong>${escapeHtml(archiveBulkSelectionLabel())}</strong><button type="button" data-archive-mobile-bulk-actions ${state.archiveSelectedFileIds.length || (state.archiveSelectedFolderIds || []).length ? '' : 'disabled'}>${escapeHtml(archiveText('actions.actions'))}</button><button type="button" data-archive-mobile-select aria-label="${escapeHtml(i18nT('common:actions.cancel'))}">${icon.close}</button></div>` : ''}
+          ${presentation !== 'desktop' && (archiveMobileSelectMode || state.archiveSelectedFileIds.length || (state.archiveSelectedFolderIds || []).length) ? `<div class="archive-mobile-bulk"><strong role="status">${escapeHtml(archiveBulkSelectionLabel())}</strong><button type="button" data-archive-mobile-bulk-actions ${state.archiveSelectedFileIds.length || (state.archiveSelectedFolderIds || []).length ? '' : 'disabled'}>${escapeHtml(archiveText('actions.actions'))}</button><button type="button" data-archive-mobile-select aria-label="${escapeHtml(i18nT('common:actions.cancel'))}">${icon.close}</button></div>` : ''}
 
           ${
                 state.archiveFileLayout === 'images'

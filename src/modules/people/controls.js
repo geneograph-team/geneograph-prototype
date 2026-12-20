@@ -270,8 +270,7 @@ function refreshPeopleSelectionControls()
     const summary = slot?.querySelector('.bulk-toolbar-summary');
     if (selectedIds.size && summary)
     {
-        summary.textContent = peopleText('directory.selectedCount', { count: selectedIds.size });
-        fitModuleToolbar(summary.closest('.module-toolbar'));
+        syncBulkToolbarSummary(summary.closest('.bulk-toolbar'), selectedIds.size);
     }
     else if (slot && Boolean(summary) !== Boolean(selectedIds.size))
     {

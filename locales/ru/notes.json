@@ -308,7 +308,6 @@
   "duplicateTitle": "{{title}} (копия)",
   "bulk": {
     "unavailable": "Выбранные записи больше недоступны.",
-    "selected": "Выбрано: {{count}}",
     "selectAll": "Выбрать все заметки",
     "actions": {
       "favoriteAdd": "Добавить в избранное",

@@ -325,16 +325,6 @@
     "deleteSource": "Delete source",
     "deleteSelected": "Delete selected"
   },
-  "bulk": {
-    "selected": {
-      "items_one": "{{count}} item selected",
-      "items_other": "{{count}} items selected",
-      "folders_one": "{{count}} folder selected",
-      "folders_other": "{{count}} folders selected",
-      "files_one": "{{count}} file selected",
-      "files_other": "{{count}} files selected"
-    }
-  },
   "connections": {
     "born": "Born {{date}}",
     "died": "Died {{date}}",

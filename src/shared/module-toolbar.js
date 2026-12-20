@@ -94,6 +94,25 @@ function renderBulkToolbarAction({ attribute, artwork, label, destructive = fals
         ${attribute} aria-label="${text}" title="${text}">${artwork}<span class="module-toolbar-label">${text}</span></button>`;
 }
 
+// Every count of selected records, in bulk bars, pickers and panels, uses this wording (#1079).
+function selectedCountText(count)
+{
+    return i18nT('shared:bulk.selectedCount', { count });
+}
+
+function renderBulkToolbarSummary(count)
+{
+    return `<strong class="bulk-toolbar-summary" role="status">${escapeHtml(selectedCountText(count))}</strong>`;
+}
+
+// Updates the count of a bulk bar that stays on the page, then fits the bar to the new text.
+function syncBulkToolbarSummary(toolbar, count)
+{
+    if (!toolbar) return;
+    toolbar.querySelector('.bulk-toolbar-summary').textContent = selectedCountText(count);
+    if (!toolbar.hidden) fitModuleToolbar(toolbar);
+}
+
 // Phones fold a bulk bar's actions into one labelled Actions sheet. Actions
 // marked data-bulk-toolbar-keep (such as Clear selection) stay on the bar.
 function renderBulkToolbarMenuButton(label)

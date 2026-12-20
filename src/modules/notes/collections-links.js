@@ -16,7 +16,7 @@ function openNoteCollectionsModal(noteId, bulkAction = null)
     const currentNotes = () => bulk ? resolveNotesBulkAction(bulkAction) : [getNote(notes[0].id, { projectId, includeArchived: true })];
     return openResourcePicker({
         kind: 'collections', projectId, mode: 'manage',
-        subtitle: bulk ? notesBulkCountText(notes.length)
+        subtitle: bulk ? selectedCountText(notes.length)
             : notes[0].title ? localizedBuiltInSampleField('note', notes[0], 'title', { projectId }) : i18nT('shared:recordPicker.untitledNote'),
         existingIds: linked.filter(([, count]) => count === notes.length).map(([id]) => id),
         partialIds: linked.filter(([, count]) => count < notes.length).map(([id]) => id),

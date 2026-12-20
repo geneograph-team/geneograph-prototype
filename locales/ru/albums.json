@@ -54,7 +54,6 @@
     "listView": "Список"
   },
   "selection": {
-    "count": "Выбрано: {{count}}",
     "selectAll": "Выбрать все",
     "selectAllVisible": "Выбрать все видимые фотографии",
     "addToAlbum": "Добавить в альбом",

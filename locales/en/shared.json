@@ -534,7 +534,8 @@
     "personNotLinked": "This person is not linked to a People profile."
   },
   "bulk": {
-    "actionsLabel": "Actions for selected items"
+    "actionsLabel": "Actions for selected items",
+    "selectedCount": "{{count}} selected"
   },
   "eventParticipants": {
     "iconLabel": "Other people in this event",

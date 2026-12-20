@@ -39,7 +39,8 @@ const closeMenu = () => {}, positionAnchoredActionMenu = () => {}, bindMenuLifec
 const renderActionMenuGroups = groups => { menuItems = groups.flatMap(group => group.items); return ''; };
 const document = { getElementById: () => null, body: { appendChild() {} },
     createElement: () => ({ setAttribute() {}, addEventListener() {} }) };
-const fitModuleToolbar = () => toolbarFits++;
+const syncBulkToolbarSummary = (toolbar, count) => { countLabel.textContent = String(count); if (!toolbar.hidden) toolbarFits++; };
+const renderBulkToolbarSummary = count => '<strong>' + count + '</strong>';
 const markPrototypeSessionEdited = () => invalidations++;
 const renderNotesPreservingInteraction = () => renders++;
 const getProjectNoteCollections = () => [{ id: 'c' }, { id: 'other' }];
@@ -159,8 +160,7 @@ const countLabel = { textContent: '' };
 const allCheckbox = {};
 const toggleButton = () => ({ attrs: {}, setAttribute(name, value) { this.attrs[name] = value; } });
 const favoriteButton = toggleButton(), archiveButton = toggleButton();
-const bar = { hidden: true, querySelector: selector => selector === '[data-notes-bulk-count]' ? countLabel
-    : selector === '#notesBulk-favorite' ? favoriteButton : selector === '#notesBulk-archive' ? archiveButton : allCheckbox };
+const bar = { hidden: true, querySelector: selector => selector === '#notesBulk-favorite' ? favoriteButton : selector === '#notesBulk-archive' ? archiveButton : allCheckbox };
 const rowClasses = new Set();
 const row = { classList: { toggle(name, enabled) { if (enabled) rowClasses.add(name); else rowClasses.delete(name); } } };
 const rowCheckbox = { dataset: { noteBulk: 'a' }, closest: () => row };
@@ -178,6 +178,7 @@ assert.equal(rowCheckbox.checked, true);
 assert.equal(allCheckbox.indeterminate, true);
 assert.equal(bar.hidden, false);
 assert.equal(toolbarFits, 1, 'only a shown bulk bar is fitted');
+assert.equal(countLabel.textContent, '1', 'the bar shows how many notes are selected');
 // Favourite and Archive are direct toggles: add where missing, remove only when all have it.
 notes[0].favorite = true; notes[0].archived = false;
 syncNotesBulkControls(root);

@@ -334,7 +334,7 @@ function refreshAddPersonAttachmentCounts()
 
             if (element)
             {
-                element.textContent = peopleText('directory.selectedCount', { count });
+                element.textContent = selectedCountText(count);
             }
         }
     );
@@ -405,7 +405,7 @@ function renderAddPersonAttachmentSideCard()
 
             <span
               data-add-person-attachment-count="${escapeHtml(type)}">
-              ${escapeHtml(peopleText('directory.selectedCount', { count }))}
+              ${escapeHtml(selectedCountText(count))}
             </span>
           </div>
         </button>`;
