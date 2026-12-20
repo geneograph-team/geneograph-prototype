@@ -736,7 +736,10 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
         --app-bottom-nav-h: calc(60px + env(safe-area-inset-bottom));
     }
 
+    /* 100vh is the height with the browser bars hidden; with them shown the
+       page would scroll by their height behind the bottom bar. */
     .app:has(.topbar-navigation.has-project) {
+        min-height: 100dvh;
         padding-bottom: var(--app-bottom-nav-h);
     }
 

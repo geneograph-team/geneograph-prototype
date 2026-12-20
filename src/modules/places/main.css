@@ -3292,6 +3292,18 @@
 }
 
 @media (max-width: 600px) {
+    /* The map fills the screen above the bottom bar, so its controls stay in
+       view and the page itself never scrolls under a finger on the map. */
+    .places-shell,
+    .places-shell.inspector-collapsed {
+        height: calc(100dvh - var(--topbar-h) - var(--app-bottom-nav-h));
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    .places-map-panel {
+        min-height: 0;
+    }
+
     .places-coordinate-bar {
         gap: 7px;
         left: 10px;
