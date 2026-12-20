@@ -257,6 +257,8 @@ function openMobileSurface(kind)
         drawer.setAttribute('role', 'dialog');
         drawer.setAttribute('aria-modal', 'true');
         drawer.setAttribute('aria-label', i18nT('common:modules.menu'));
+        // On a phone, an open project's menu offers its settings instead of new projects.
+        const projectActions = state.projectOpen && window.innerWidth <= BREAKPOINTS.narrow;
         const icons = { 'Family Tree': icon.tree, People: icon.people, Geneograph: icon.whiteboard, Albums: icon.image, Archive: icon.archive, Notes: icon.note, Places: icon.mapPin };
         drawer.innerHTML = `<div class="mobile-drawer-heading"><strong>${escapeHtml(i18nT('common:modules.menu'))}</strong><button type="button" data-mobile-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
             <nav aria-label="${escapeHtml(i18nT('common:modules.modules'))}">
@@ -265,8 +267,10 @@ function openMobileSurface(kind)
                     ${modules.map(module => `<button type="button" data-mobile-destination="${escapeHtml(module)}" ${state.activeModule === module ? 'aria-current="page"' : ''}>${icons[module] || icon.grid}<span>${escapeHtml(appShellModuleLabel(module))}</span></button>`).join('')}` : ''}
             </nav>
             <div class="mobile-drawer-actions" role="group" aria-label="${escapeHtml(i18nT('common:modules.moreActions'))}">
-                <button type="button" data-mobile-action="create">${icon.plus}<span>${escapeHtml(i18nT('projects:library.createTree'))}</span></button>
-                <button type="button" data-mobile-action="import">${icon.import}<span>${escapeHtml(i18nT('projects:library.importGedcom'))}</span></button>
+                ${projectActions
+                    ? `<button type="button" data-mobile-action="project-settings">${icon.settings}<span>${escapeHtml(i18nT('projects:sidebar.settings'))}</span></button>`
+                    : `<button type="button" data-mobile-action="create">${icon.plus}<span>${escapeHtml(i18nT('projects:library.createTree'))}</span></button>
+                <button type="button" data-mobile-action="import">${icon.import}<span>${escapeHtml(i18nT('projects:library.importGedcom'))}</span></button>`}
                 ${state.projectOpen ? `<button type="button" data-mobile-action="notifications">${icon.bell}<span>${escapeHtml(i18nT('common:topbar.notifications'))}</span>${state.unreadNotifications
                     ? `<span class="nav-count">${escapeHtml(i18nT('common:notificationsPopover.unreadCount', { count: state.unreadNotifications }))}</span>` : ''}</button>` : ''}
                 <button type="button" data-mobile-action="help">${icon.help}<span>${escapeHtml(i18nT('common:topbar.help'))}</span></button>
@@ -279,6 +283,12 @@ function openMobileSurface(kind)
             closeMobileSurface();
             if (action === 'create') runAfterWorkspaceLeaveGuard(openCreateModal);
             else if (action === 'import') runAfterWorkspaceLeaveGuard(openImportModal);
+            else if (action === 'project-settings') runAfterWorkspaceLeaveGuard(() =>
+            {
+                activateProject(currentProjectId(), { moduleName: 'Projects', renderNow: false });
+                state.openSide = 'settings';
+                render();
+            });
             else openTopbarPopover(action, topbar.querySelector('[data-mobile-menu]'));
         }));
         drawer.querySelector('[data-mobile-close]').addEventListener('click', () => closeMobileSurface());
