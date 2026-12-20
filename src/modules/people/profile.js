@@ -818,7 +818,8 @@ function renderProfileConnectedCube(person, records)
 function renderProfileConnectedContent(person, records = profileConnectedRecords(person))
 {
     const view = profileConnectedSelection(person, records);
-    const selected = view.kind && records[view.kind][view.index];
+    // Phones open records in the viewer, so only a place keeps its inline map there.
+    const selected = view.kind && (view.kind === 'places' || innerWidth > BREAKPOINTS.narrow) && records[view.kind][view.index];
     return `<div class="profile-connected-layout${selected ? '' : ' has-no-preview'}">
         <div class="profile-connected-browser">${profileConnectedCategories.map(([key, glyph, titleKey, emptyKey, action, addKey]) =>
         {
@@ -1147,6 +1148,15 @@ function bindProfileConnectedExplorer(person)
         }
         else if (profileRecordKind)
         {
+            // Phones open the record in the viewer instead of a long inline preview.
+            if (innerWidth <= BREAKPOINTS.narrow && profileRecordKind !== 'places')
+            {
+                const index = profileConnectedRecords(person)[profileRecordKind]?.findIndex(item => item.id === profileRecordId) ?? -1;
+                if (index < 0) return;
+                Object.assign(view, { kind: profileRecordKind, id: profileRecordId, index });
+                openProfileConnectedViewer(person, explorer);
+                return;
+            }
             // Keep the selected row in place so a second click can complete a double-click.
             if (view.kind === profileRecordKind && view.id === profileRecordId) return;
             view.kind = profileRecordKind;

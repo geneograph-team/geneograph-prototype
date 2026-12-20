@@ -655,12 +655,41 @@
 }
 
 @container people-profile (max-width: 520px) {
-    /* Phone widths stack photo, name, life facts and chips, then actions. */
+    /* Phone widths put the portrait beside the name, then the life facts,
+       chips and actions across the full width, as in the Details panel. */
     .profile-command-hero {
-        padding: var(--space-3);
+        min-height: 0;
+        padding: var(--space-4);
+        gap: var(--space-4);
         grid-template-areas:
             "content"
             "actions";
+    }
+
+    .profile-command-hero .profile-hero-content,
+    .profile-command-hero .profile-hero-content--with-death {
+        grid-template-columns:
+            72px minmax(0, 1fr);
+        grid-template-areas:
+            "photo identity"
+            "life life"
+            "tags tags";
+        align-items: center;
+        column-gap: var(--space-3);
+    }
+
+    .profile-command-hero .profile-hero-photo {
+        --person-avatar-width: 72px;
+        --person-avatar-height: 72px;
+        --person-avatar-font-size: 24px;
+    }
+
+    .profile-command-hero .profile-hero-copy h1 {
+        font-size: 22px;
+    }
+
+    .profile-command-hero .profile-hero-life {
+        column-gap: var(--space-3);
     }
 
     .profile-command-hero .profile-hero-actions {
@@ -671,42 +700,17 @@
         flex: 1 1 auto;
     }
 
-    .profile-command-hero .profile-hero-content {
-        grid-template-columns:
-            76px minmax(0, 1fr);
-        column-gap: var(--space-3);
+    /* More actions reads as its own button beside Edit profile. */
+    .profile-command-hero .profile-hero-actions .albums-detail-action {
+        flex-basis: 44px;
+        width: 44px;
+        height: 44px;
+        border-color: var(--border-default);
+        background: var(--surface-card);
     }
 
-    .profile-command-hero .profile-hero-photo {
-        --person-avatar-width: 76px;
-        --person-avatar-height: 76px;
-        --person-avatar-font-size: 24px;
-    }
-
-    .profile-command-hero .profile-hero-copy h1 {
-        font-size: 22px;
-    }
-
-    /* On cramped screens keep the icon beside a stacked label and details. */
-    .profile-command-hero .profile-hero-life {
-        grid-template-columns: 20px minmax(0, 1fr);
-        column-gap: var(--space-3);
-    }
-
-    .profile-command-hero .profile-hero-life-icon {
-        grid-column: 1;
-        grid-row: 1 / span 2;
-        align-self: start;
-    }
-
-    .profile-command-hero .profile-hero-life-label {
-        grid-column: 2;
-        grid-row: 1;
-    }
-
-    .profile-command-hero .profile-hero-life-details {
-        grid-column: 2;
-        grid-row: 2;
+    .profile-command-hero::after {
+        right: -160px;
     }
 }
 
@@ -856,6 +860,14 @@
         border-color: var(--brand-green-500);
     }
 
+    /* The label is the checkbox's tap target: the row's full height. */
+    .people-mobile-select {
+        align-self: stretch;
+        display: grid;
+        align-items: center;
+        cursor: pointer;
+    }
+
     /* Tapping the person opens their profile. */
     .people-mobile-open {
         display: grid;
@@ -889,6 +901,19 @@
         white-space: normal;
     }
 
+}
+
+/* Phones widen the checkbox's tap target to a thumb. */
+@media (max-width: 600px) {
+    .people-mobile-row {
+        grid-template-columns: 44px minmax(0, 1fr) 36px;
+        gap: 4px;
+        padding-inline-start: 0;
+    }
+
+    .people-mobile-select {
+        justify-items: center;
+    }
 }
 
 .profile-readonly-grid {
@@ -946,6 +971,21 @@
 
 .profile-card-tab:last-child {
     border-right: 0;
+}
+
+/* Phone tabs keep their full labels and scroll sideways when they don't fit. */
+@container people-profile (max-width: 520px) {
+    .profile-card-tabs {
+        display: flex;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .profile-card-tab {
+        flex: 1 0 auto;
+        padding: 0 var(--space-3);
+        overflow: visible;
+    }
 }
 
 .profile-card-tab:hover,

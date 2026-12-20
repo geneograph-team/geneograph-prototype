@@ -1928,6 +1928,17 @@
     }
 }
 
+/* Phones keep the details button apart from the fix and Dismiss actions. */
+@media (max-width: 600px) {
+    .app-review-row-actions {
+        gap: var(--space-3);
+    }
+
+    .app-review-row-actions .mobile-item-details {
+        margin-inline-start: auto;
+    }
+}
+
 /* Event participant names after a small people icon (#700), shared by every event row. */
 .event-participants { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; vertical-align: bottom; }
 .event-participants-icon { display: inline-grid; flex: none; place-items: center; line-height: 0; }

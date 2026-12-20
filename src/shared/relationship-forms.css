@@ -95,6 +95,14 @@
     text-overflow: ellipsis;
 }
 
+/* Phones wrap names and relationship lines instead of cutting off dates. */
+@media (max-width: 600px) {
+    .relation-row-copy :is(strong, span) {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
 .relation-actions {
     padding-right: 8px;
     display: inline-flex;

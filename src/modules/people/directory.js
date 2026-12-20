@@ -2184,7 +2184,7 @@ function renderPeopleMobileList(rows)
             const relationText = formatKinshipLabel(person.relation);
             const livingText = peopleLivingStatusLabel(person.living, person.gender) || person.living;
             return `<article class="people-mobile-row ${person.id === state.selectedPeopleId ? 'is-previewed' : ''} ${selectedIds.has(person.id) ? 'is-selected' : ''}" data-people-row="${escapeHtml(person.id)}" ${person.id === state.selectedPeopleId ? 'aria-current="true"' : ''}>
-            <input class="people-select-checkbox" type="checkbox" data-people-select-id="${escapeHtml(person.id)}" aria-label="${escapeHtml(`${peopleText('directory.select')} ${person.name}`)}" ${selectedIds.has(person.id) ? 'checked' : ''}>
+            <label class="people-mobile-select"><input class="people-select-checkbox" type="checkbox" data-people-select-id="${escapeHtml(person.id)}" aria-label="${escapeHtml(`${peopleText('directory.select')} ${person.name}`)}" ${selectedIds.has(person.id) ? 'checked' : ''}></label>
             <button class="people-mobile-open" type="button" data-people-open-profile="${escapeHtml(person.id)}">
                 ${renderPersonAvatar(person, 'small-avatar', { element: 'span' })}
                 <span class="people-mobile-copy">
