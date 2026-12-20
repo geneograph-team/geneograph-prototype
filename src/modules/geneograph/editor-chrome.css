@@ -1,5 +1,5 @@
 .geneo-editor {
-    height: calc(100vh - var(--topbar-h));
+    height: calc(100vh - var(--topbar-h) - var(--app-bottom-nav-h));
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     min-width: 0;

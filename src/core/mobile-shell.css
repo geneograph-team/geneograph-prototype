@@ -14,6 +14,16 @@
     display: none;
 }
 
+/* Wider layouts keep the navigation buttons inline in the top bar. */
+.topbar-navigation {
+    display: contents;
+}
+
+.topbar-navigation-label,
+.topbar-mobile-title {
+    display: none;
+}
+
 .mobile-sections-trigger[hidden],
 .mobile-details-trigger[hidden] {
     display: none;
@@ -603,5 +613,97 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
 @media (max-width: 600px) {
     .module-shortcuts {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+/* Phones: the project navigation moves to a bottom bar within thumb reach,
+   and the top bar names the current module. */
+@media (max-width: 600px) {
+    body:has(.topbar-navigation.has-project) {
+        --app-bottom-nav-h: calc(60px + env(safe-area-inset-bottom));
+    }
+
+    .app:has(.topbar-navigation.has-project) {
+        padding-bottom: var(--app-bottom-nav-h);
+    }
+
+    /* The blur would make the fixed bar position against the top bar. */
+    .topbar:has(.topbar-navigation.has-project) {
+        backdrop-filter: none;
+        padding-left: var(--space-4);
+    }
+
+    .topbar-navigation.has-project {
+        position: fixed;
+        z-index: 30;
+        inset: auto 0 0;
+        display: flex;
+        align-items: stretch;
+        height: var(--app-bottom-nav-h);
+        padding: 4px max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left));
+        border-top: 1px solid var(--border-default);
+        background: var(--surface-topbar);
+    }
+
+    .topbar-navigation.has-project .app-navigation-controls {
+        flex: 2 1 0;
+        display: flex;
+        align-items: stretch;
+        gap: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .topbar-navigation.has-project .mobile-menu-trigger,
+    .topbar-navigation.has-project .mobile-sections-trigger:not([hidden]),
+    .topbar-navigation.has-project .mobile-details-trigger:not([hidden]),
+    .topbar-navigation.has-project .app-navigation-controls button {
+        flex: 1 1 0;
+        min-width: 0;
+        width: auto;
+        height: auto;
+        min-height: 52px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        padding: 0 2px;
+        color: var(--text-secondary);
+    }
+
+    .topbar-navigation.has-project .mobile-sections-trigger[aria-expanded="true"],
+    .topbar-navigation.has-project .mobile-details-trigger[aria-expanded="true"],
+    .topbar-navigation.has-project .mobile-menu-trigger[aria-expanded="true"] {
+        color: var(--brand-green-300);
+    }
+
+    .topbar-navigation.has-project .topbar-navigation-label {
+        display: block;
+        max-width: 100%;
+        overflow: hidden;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.2;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .topbar-navigation.has-project .mobile-menu-trigger .topbar-dot {
+        top: 4px;
+        right: calc(50% - 16px);
+    }
+
+    .topbar-mobile-title {
+        display: block;
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        color: var(--text-primary);
+        font-size: 16px;
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 }

@@ -2224,8 +2224,8 @@
 @media (max-width: 1180px) {
 
     .notes-shell {
-        height: calc(100dvh - var(--topbar-h));
-        max-height: calc(100dvh - var(--topbar-h));
+        height: calc(100dvh - var(--topbar-h) - var(--app-bottom-nav-h));
+        max-height: calc(100dvh - var(--topbar-h) - var(--app-bottom-nav-h));
     }
 
     .notes-shell.editor-open,

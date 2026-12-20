@@ -64,6 +64,8 @@
     --radius-lg: 18px;
     --radius-xl: 24px;
     --topbar-h: 52px;
+    /* Height of the phone bottom navigation bar; 0 wherever it is not shown. */
+    --app-bottom-nav-h: 0px;
     --sidebar-w: clamp(260px, 32vw - 117.6px, 292px);
     --right-w: clamp(300px, 20vw + 64px, 320px);
     --control-height: 42px;
@@ -2594,7 +2596,7 @@ button.app-chip:disabled,
             var(--space-4);
 
         bottom:
-            var(--space-4);
+            calc(var(--space-4) + var(--app-bottom-nav-h));
 
         left:
             var(--space-4);

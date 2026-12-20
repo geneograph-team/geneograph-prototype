@@ -952,7 +952,7 @@
     }
 
     .archive-mobile-bulk {
-        display: flex; position: fixed; z-index: 40; bottom: 0; left: 0; right: 0; align-items: center; gap: 10px; min-height: 64px; padding: 10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border-default); background: var(--surface-card); box-shadow: 0 -8px 20px color-mix(in srgb, var(--gg-scrim) 2%, transparent);
+        display: flex; position: fixed; z-index: 40; bottom: var(--app-bottom-nav-h); left: 0; right: 0; align-items: center; gap: 10px; min-height: 64px; padding: 10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border-default); background: var(--surface-card); box-shadow: 0 -8px 20px color-mix(in srgb, var(--gg-scrim) 2%, transparent);
     }
 
     .archive-mobile-bulk strong {

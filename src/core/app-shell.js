@@ -997,14 +997,17 @@ function renderTopbar()
     const signedLabel = state.userSignedIn ? 'SW' : 'IN';
     const currentModuleLabel = appShellModuleLabel(state.activeModule);
     topbar.innerHTML = `
-        <button class="mobile-menu-trigger" type="button" data-mobile-menu aria-label="${escapeHtml(i18nT('common:modules.menu'))}" title="${escapeHtml(i18nT('common:modules.menu'))}" aria-haspopup="dialog" aria-expanded="false">${icon.menu}${showModules && state.unreadNotifications ? '<span class="topbar-dot" aria-hidden="true"></span>' : ''}</button>
+        <div class="topbar-navigation${showModules ? ' has-project' : ''}">
+        <button class="mobile-menu-trigger" type="button" data-mobile-menu aria-label="${escapeHtml(i18nT('common:modules.menu'))}" title="${escapeHtml(i18nT('common:modules.menu'))}" aria-haspopup="dialog" aria-expanded="false">${icon.menu}<span class="topbar-navigation-label">${escapeHtml(i18nT('common:modules.menu'))}</span>${showModules && state.unreadNotifications ? '<span class="topbar-dot" aria-hidden="true"></span>' : ''}</button>
         ${showModules ? `<div class="app-navigation-controls" role="group" aria-label="${escapeHtml(i18nT('common:nav.appNavigation'))}">
-          <button type="button" data-app-navigation="back" aria-label="${escapeHtml(i18nT('common:nav.back'))}" title="${escapeHtml(i18nT('common:nav.back'))}" disabled>${icon.arrow}</button>
-          <button type="button" data-app-navigation="forward" aria-label="${escapeHtml(i18nT('common:nav.forward'))}" title="${escapeHtml(i18nT('common:nav.forward'))}" disabled>${icon.arrow}</button>
+          <button type="button" data-app-navigation="back" aria-label="${escapeHtml(i18nT('common:nav.back'))}" title="${escapeHtml(i18nT('common:nav.back'))}" disabled>${icon.arrow}<span class="topbar-navigation-label">${escapeHtml(i18nT('common:nav.back'))}</span></button>
+          <button type="button" data-app-navigation="forward" aria-label="${escapeHtml(i18nT('common:nav.forward'))}" title="${escapeHtml(i18nT('common:nav.forward'))}" disabled>${icon.arrow}<span class="topbar-navigation-label">${escapeHtml(i18nT('common:nav.forward'))}</span></button>
         </div>` : ''}
         <button class="home-tab ${state.activeModule === 'Projects' ? 'active' : ''}" type="button" data-home aria-label="${escapeHtml(i18nT('common:topbar.projectsHome'))}">${icon.home}</button>
-        <button class="mobile-sections-trigger" type="button" data-mobile-sections aria-label="${escapeHtml(i18nT('common:modules.sections'))}: ${escapeHtml(currentModuleLabel)}" title="${escapeHtml(i18nT('common:modules.sections'))}" aria-haspopup="dialog" aria-expanded="false" ${showSections ? '' : 'hidden'}>${icon.sidebar}</button>
-        <button class="mobile-details-trigger" type="button" data-mobile-details data-mobile-detail-module="${escapeHtml(state.activeModule)}" aria-label="${escapeHtml(i18nT('common:modules.details'))}: ${escapeHtml(currentModuleLabel)}" title="${escapeHtml(i18nT('common:modules.details'))}" aria-haspopup="dialog" aria-expanded="false" ${showDetails ? '' : 'hidden'}>${icon.inspector}</button>
+        <button class="mobile-sections-trigger" type="button" data-mobile-sections aria-label="${escapeHtml(i18nT('common:modules.sections'))}: ${escapeHtml(currentModuleLabel)}" title="${escapeHtml(i18nT('common:modules.sections'))}" aria-haspopup="dialog" aria-expanded="false" ${showSections ? '' : 'hidden'}>${icon.sidebar}<span class="topbar-navigation-label">${escapeHtml(i18nT('common:modules.sections'))}</span></button>
+        <button class="mobile-details-trigger" type="button" data-mobile-details data-mobile-detail-module="${escapeHtml(state.activeModule)}" aria-label="${escapeHtml(i18nT('common:modules.details'))}: ${escapeHtml(currentModuleLabel)}" title="${escapeHtml(i18nT('common:modules.details'))}" aria-haspopup="dialog" aria-expanded="false" ${showDetails ? '' : 'hidden'}>${icon.inspector}<span class="topbar-navigation-label">${escapeHtml(i18nT('common:modules.details'))}</span></button>
+        </div>
+        ${showModules ? `<span class="topbar-mobile-title">${escapeHtml(state.activeModule === 'Projects' ? i18nT('common:modules.projectOverview') : currentModuleLabel)}</span>` : ''}
         ${showModules ? `<nav class="topnav" aria-label="${escapeHtml(i18nT('common:topbar.projectModules'))}">
           ${modules.map(module => `
             <button

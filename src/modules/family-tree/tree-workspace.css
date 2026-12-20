@@ -8,7 +8,7 @@
     display: grid;
     background: var(--tree-canvas-surface);
     overflow: hidden;
-    height: calc(100vh - var(--topbar-h));
+    height: calc(100vh - var(--topbar-h) - var(--app-bottom-nav-h));
     grid-template-rows: minmax(0, 1fr);
     margin: 0;
     --tree-branch-1: var(--tree-palette-light-1);
@@ -570,7 +570,7 @@
 .tree-zoom {
     position: fixed;
     left: 28px;
-    bottom: 28px;
+    bottom: calc(28px + var(--app-bottom-nav-h));
     z-index: 5;
     display: flex;
     align-items: center;
@@ -1098,7 +1098,7 @@ html.tree-fullscreen .tree-shell {
 }
 
 .workspace.no-sidebar .main {
-    height: calc(100vh - var(--topbar-h));
+    height: calc(100vh - var(--topbar-h) - var(--app-bottom-nav-h));
 }
 
 .tree-shell-empty {
@@ -1379,7 +1379,7 @@ html.tree-fullscreen .tree-shell {
 
 @media (max-width: 900px) {
     .tree-shell {
-        height: calc(100vh - var(--topbar-h));
+        height: calc(100vh - var(--topbar-h) - var(--app-bottom-nav-h));
         grid-template-rows: minmax(0, 1fr);
     }
 
