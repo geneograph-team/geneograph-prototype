@@ -1544,20 +1544,13 @@ function bindNotesSplitPaneControls()
         showToast(notesText(note.favorite ? 'toasts.favoriteAdded' : 'toasts.favoriteRemoved'));
     });
 
-    main
-        .querySelector(
-            '#notesBackToBrowser'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                state.notesMobilePane =
-                    'browser';
-
-                renderNotesPreservingInteraction();
-            }
-        );
+    // The header's back arrow, and on phones the Close bar at the bottom.
+    main.querySelectorAll('#notesBackToBrowser, [data-notes-editor-close]').forEach(button =>
+        button.addEventListener('click', () =>
+        {
+            state.notesMobilePane = 'browser';
+            renderNotesPreservingInteraction();
+        }));
 
     main
         .querySelector(

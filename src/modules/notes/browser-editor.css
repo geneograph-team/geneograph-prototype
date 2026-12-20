@@ -460,6 +460,36 @@
     overscroll-behavior: contain;
 }
 
+.notes-editor-close {
+    display: none;
+}
+
+/* Phones close the note from a full-width bar at the bottom, as the details panel does. */
+@media (max-width: 600px) {
+    .notes-editor-close {
+        position: sticky;
+        z-index: 4;
+        bottom: 0;
+        width: 100%;
+        min-height: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        border: 0;
+        border-top: 1px solid var(--border-default);
+        background: var(--surface-sidebar);
+        color: var(--text-primary);
+        font: inherit;
+        font-weight: 600;
+    }
+
+    .notes-editor-close svg {
+        width: 18px;
+        height: 18px;
+    }
+}
+
 .notes-right-rail {
     height: 100%;
     min-width: 0;

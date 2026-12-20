@@ -2008,6 +2008,7 @@ function renderNoteEditorContent(
             </div>
           </div>
         </article>
+        <button class="notes-editor-close" type="button" data-notes-editor-close>${icon.close}<span>${escapeHtml(i18nT('common:actions.close'))}</span></button>
       `;
 }
 
