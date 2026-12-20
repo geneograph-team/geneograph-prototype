@@ -76,7 +76,7 @@ function renderArchiveFileSectionAction(
         return '';
     }
 
-    return renderSectionAddButton(entityType, attribute, label);
+    return renderSectionAddButton(entityType, attribute, label, true);
 }
 
 function archiveSearchText(file)

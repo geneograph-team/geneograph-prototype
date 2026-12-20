@@ -1073,7 +1073,8 @@ function renderArchiveSourceSectionAction(
     return renderSectionAddButton(
         entityType,
         `data-archive-add-connection="${escapeHtml(entityType)}" data-archive-owner-type="source" data-archive-owner-id="${escapeHtml(source.id)}"`,
-        archiveEntityText(entityType, 'add')
+        archiveEntityText(entityType, 'add'),
+        true
     );
 }
 

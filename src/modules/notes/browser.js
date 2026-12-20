@@ -2178,10 +2178,11 @@ function renderNoteChecklistSection(
           <button
             class="panel-action"
             type="button"
-            id="notesAddChecklistItem">
+            id="notesAddChecklistItem"
+            aria-label="${escapeHtml(notesText('checklist.add'))}">
             ${renderPanelButtonLabel(
                 icon.plus,
-                notesText('checklist.add')
+                i18nT('common:actions.add')
             )}
           </button>
         `,

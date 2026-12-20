@@ -237,12 +237,12 @@ function renderPanelButtonLabel(iconHtml, label)
 }
 
 // Add action in a section header. For these resources the heading already names the resource, so
-// only "Add" is visible and the full label is the accessible name (#1015). Other actions keep it.
-const SECTION_SHORT_ADD_RESOURCES = new Set(['photo', 'file', 'archiveFile', 'note', 'source', 'place']);
+// only "Add" is visible and the full label is the accessible name (#1015). Other actions, such as
+// Tag people, keep it unless the caller asks for the short form, as Sources does for Add people.
+const SECTION_SHORT_ADD_RESOURCES = new Set(['photo', 'file', 'archiveFile', 'note', 'source', 'place', 'event']);
 
-function renderSectionAddButton(resource, attributes, label)
+function renderSectionAddButton(resource, attributes, label, short = SECTION_SHORT_ADD_RESOURCES.has(resource))
 {
-    const short = SECTION_SHORT_ADD_RESOURCES.has(resource);
     return `<button class="panel-action" type="button" ${attributes}${short ? ` aria-label="${escapeHtml(label)}"` : ''}>
         ${renderPanelButtonLabel(icon.plus, short ? i18nT('common:actions.add') : label)}
       </button>`;
