@@ -1298,7 +1298,16 @@
 }
 
 .bulk-toolbar-actions .button { white-space: nowrap; }
-.bulk-toolbar-actions .button[hidden] { display: none; }
+.bulk-toolbar-actions .button[hidden],
+.bulk-toolbar-actions > .bulk-toolbar-menu-button { display: none; }
+
+@media (max-width: 600px) {
+    .bulk-toolbar-actions:has(> .bulk-toolbar-menu-button) > .button:not(.bulk-toolbar-menu-button, [data-bulk-toolbar-keep]) {
+        display: none;
+    }
+
+    .bulk-toolbar-actions > .bulk-toolbar-menu-button { display: inline-flex; }
+}
 
 /* A bar that folds like a module toolbar puts its actions under the count last. */
 .module-toolbar.bulk-toolbar.fold-wrap { gap: var(--space-2); }

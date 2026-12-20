@@ -94,6 +94,47 @@ function renderBulkToolbarAction({ attribute, artwork, label, destructive = fals
         ${attribute} aria-label="${text}" title="${text}">${artwork}<span class="module-toolbar-label">${text}</span></button>`;
 }
 
+// Phones fold a bulk bar's actions into one labelled Actions sheet. Actions
+// marked data-bulk-toolbar-keep (such as Clear selection) stay on the bar.
+function renderBulkToolbarMenuButton(label)
+{
+    return `<button class="button secondary module-toolbar-secondary bulk-toolbar-menu-button" type="button"
+        data-bulk-toolbar-menu aria-haspopup="menu" aria-expanded="false">${escapeHtml(label)}</button>`;
+}
+
+function openBulkToolbarMenu(button)
+{
+    const wasOpen = button.getAttribute('aria-expanded') === 'true' && Boolean(document.getElementById('projectMenu'));
+    closeMenu();
+    if (wasOpen) return;
+    const actions = [...button.closest('.bulk-toolbar-actions')
+        .querySelectorAll('.button:not([data-bulk-toolbar-menu], [data-bulk-toolbar-keep], [hidden])')];
+    const menu = document.createElement('div');
+    menu.id = 'projectMenu';
+    menu.className = 'menu-popover app-action-menu';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', button.closest('.bulk-toolbar').querySelector('.bulk-toolbar-summary')?.textContent.trim() || '');
+    menu.innerHTML = renderActionMenuGroups([{
+        items: actions.map((action, index) => ({
+            action: String(index),
+            icon: action.querySelector('svg')?.outerHTML || '',
+            text: action.getAttribute('aria-label'),
+            danger: action.classList.contains('danger'),
+            disabled: action.disabled
+        }))
+    }], 'data-bulk-toolbar-choice');
+    document.body.appendChild(menu);
+    positionAnchoredActionMenu(menu, button);
+    menu.addEventListener('click', event =>
+    {
+        const choice = event.target.closest('[data-bulk-toolbar-choice]')?.dataset.bulkToolbarChoice;
+        if (choice === undefined) return;
+        closeMenu();
+        actions[Number(choice)].click();
+    });
+    bindMenuLifecycle(button);
+}
+
 // The toolbar is a band like the Family Tree's: it reaches the edges of the
 // padded pane it sits in. The pane's padding differs per module and width, so
 // it is measured here instead of being repeated for every module.

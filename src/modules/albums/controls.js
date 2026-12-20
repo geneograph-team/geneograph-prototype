@@ -139,7 +139,9 @@ function bindAlbumsCardControls(root = main)
                 {
                     main.querySelector(`[data-photo-id="${CSS.escape(photoId)}"]`)
                         ?.focus({ preventScroll: true });
-                    openMobileSurface('details');
+                    // Phones open the photo itself; its details stay on the bottom bar.
+                    if (innerWidth <= BREAKPOINTS.narrow) openPhotoLightbox(photoId);
+                    else openMobileSurface('details');
                 }
             };
 
@@ -147,7 +149,10 @@ function bindAlbumsCardControls(root = main)
             {
                 if (event.target.closest('button,input,a,select')) return;
                 const photoId = card.dataset.photoId;
-                if (!event.shiftKey && !event.ctrlKey && !event.metaKey
+                // While photos are being picked, a tap on a phone adds or removes one.
+                if (innerWidth <= BREAKPOINTS.narrow && state.selectedPhotoIds?.length)
+                    albumsAction('multiSelection', () => togglePhotoSelection(photoId));
+                else if (!event.shiftKey && !event.ctrlKey && !event.metaKey
                     && albumsPhotoCardWasDoubleClick(photoId))
                     openPhotoLightbox(photoId);
                 else selectPhoto();
@@ -1015,6 +1020,9 @@ function bindAlbumsSelectionChrome(root)
             'click',
             openAddToAlbumModal
         );
+
+    root.querySelector('[data-bulk-toolbar-menu]')?.addEventListener('click', event =>
+        openBulkToolbarMenu(event.currentTarget));
 
     root.querySelector('#albumsAddSelectedToCanvas')?.addEventListener('click', () =>
         openGeneographBoardChooser(geneoPhotoTransferItems(state.selectedPhotoIds)));

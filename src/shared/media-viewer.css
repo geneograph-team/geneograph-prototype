@@ -923,6 +923,12 @@
 }
 
 @media (max-width: 600px) {
+    /* Phones give the photo most of the screen; people and description scroll below. */
+    .media-viewer-body,
+    .media-viewer.has-strip .media-viewer-body {
+        grid-template-rows: minmax(240px, 3fr) minmax(0, 2fr);
+    }
+
     .media-viewer-bar .button span {
         position: absolute;
         width: 1px;

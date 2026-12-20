@@ -1381,7 +1381,8 @@ function renderAlbumsSelectionBar(photos)
             ${action('albumsAddSelectedToCanvas', icon.whiteboard, 'selection.addToCanvas')}
             ${state.albumsView === 'album' ? action('albumsRemoveFromCurrent', icon.minus, 'selection.removeFromAlbum') : ''}
             ${action('albumsDeleteSelected', icon.trash, 'selection.delete', true)}
-            ${action('albumsCancelSelection', icon.close, 'selection.clear')}
+            ${renderBulkToolbarMenuButton(albumsText('list.actions'))}
+            ${renderBulkToolbarAction({ attribute: 'id="albumsCancelSelection" data-bulk-toolbar-keep', artwork: icon.close, label: albumsText('selection.clear') })}
           </div>
         </div>`;
 }
