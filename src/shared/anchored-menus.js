@@ -10,6 +10,13 @@ let lastInteractionWasKeyboard = false;
 // side. When no candidate fits, the first one is clamped into the viewport.
 function positionAnchoredActionMenu(menu, anchor, { point = null, align = 'end', preferAbove = false, gap = 6, viewportMargin = 12 } = {})
 {
+    // Phones show every action menu as a bottom sheet, within thumb reach.
+    if (window.innerWidth <= BREAKPOINTS.narrow && ['projectMenu', 'relativePopover'].includes(menu.id))
+    {
+        mountMobileChoiceSheet(menu, anchor, menu.getAttribute('aria-label')
+            || anchor?.getAttribute('aria-label') || anchor?.title || anchor?.textContent.trim() || '');
+        return;
+    }
     const margin = viewportMargin;
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
@@ -415,7 +422,7 @@ function closeMenu()
 
 function mountMobileChoiceSheet(popover, anchor, title)
 {
-    if (window.innerWidth > BREAKPOINTS.tablet) return;
+    if (window.innerWidth > BREAKPOINTS.tablet || popover.classList.contains('mobile-choice-sheet')) return;
 
     const backdrop = document.createElement('div');
     backdrop.id = 'mobileChoiceBackdrop';
