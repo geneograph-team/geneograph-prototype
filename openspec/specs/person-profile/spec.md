@@ -1,9 +1,23 @@
 # person-profile Specification
 
 ## Purpose
-Define how a person's profile page lays out its cards, so every recorded fact and relative stays reachable without cut-off content or empty space.
+Define how a person's profile opens from the People list and how the profile page lays out its cards, so every recorded fact and relative stays reachable without cut-off content or empty space.
 
 ## Requirements
+
+### Requirement: Double-click a People row opens the profile
+
+Double-clicking a non-interactive part of a People list row SHALL open that person's profile, whether the details panel is pinned, folded or hidden, as the row's Open profile action does, so Back returns to the list. A single click SHALL keep selecting the person for the details panel. A double-click on the row's checkbox cell, actions cell, menus, links or other controls, or with Shift, Ctrl, Cmd or Alt held, SHALL NOT open the profile, so selection gestures keep working. Keyboard and touch users keep the Open profile action in the row menu and, on phones, the row's own button.
+
+#### Scenario: Double-click a person in People
+
+- **WHEN** the user double-clicks a person's name or a column value in the People list
+- **THEN** that person's profile SHALL open, with the details panel pinned or folded
+
+#### Scenario: Double-click on a row control
+
+- **WHEN** the user double-clicks a row's checkbox or actions button, or double-clicks the row with a modifier key held
+- **THEN** the profile SHALL NOT open and the control or selection SHALL behave as before
 
 ### Requirement: Profile card sets the top row height
 

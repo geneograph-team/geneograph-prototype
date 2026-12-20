@@ -13,10 +13,6 @@ const SIDE_PANEL_STORAGE_KEYS = Object.freeze({ left: 'geneograph.leftPanel', ri
 const SIDE_PANEL_MIN_CENTER_WIDTH = 760;
 const SIDE_PANEL_OPEN_DELAY = 150;
 const SIDE_PANEL_CLOSE_DELAY = 300;
-// Rows whose double-click opens the details panel when it is a rail. Albums cards
-// and Archive files already open their viewer on double-click, and Family Tree
-// and Places keep their own canvas and map gestures.
-const SIDE_PANEL_DOUBLE_CLICK_TARGETS = '[data-people-row]';
 const SIDE_PANEL_SECTION_ICONS = Object.freeze({
     insights: 'tip',
     biography: 'profile',
@@ -427,13 +423,6 @@ function startSidePanels()
         // Picking a destination in the navigation peek closes it.
         if (sidePanelRuntime.peek === 'left' && event.target.closest('.sidebar .side-link, .sidebar [class*="-main"]'))
             setSidePanelPeek(null);
-    });
-
-    main.addEventListener('click', event =>
-    {
-        if (event.detail !== 2 || !sidePanelIsRail('right')) return;
-        if (event.target.closest('button, a, input, select, textarea, [role="menuitem"]')) return;
-        if (event.target.closest(SIDE_PANEL_DOUBLE_CLICK_TARGETS)) setSidePanelPeek('right');
     });
 
     document.addEventListener('pointerover', event =>

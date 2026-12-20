@@ -69,12 +69,12 @@ When the Notes editor is closed with a note selected, its rail SHALL use the sha
 - **THEN** the rail SHALL show the open button and, for an ordinary note, the favourite toggle with the note's pressed state
 - **AND** the open button SHALL reopen the editor, and hovering the rail SHALL NOT open it
 
-### Requirement: Double-click opens the folded panel
+### Requirement: Double-click keeps each module's own action
 
-Double-clicking a People list row SHALL open the folded details panel for that person. Albums cards and Archive files SHALL keep opening their viewer on double-click, and Family Tree and Places SHALL keep their own canvas and map gestures.
+A double-click SHALL NOT open a folded details panel; the rail, its open button and its section icons open it. Double-clicking a People list row SHALL open that person's profile (see person-profile), Albums cards and Archive files SHALL keep opening their viewer, and Family Tree and Places SHALL keep their own canvas and map gestures.
 
-#### Scenario: Double-click a People row
+#### Scenario: Double-click a People row with the panel folded
 
 - **WHEN** the details panel is folded and the user double-clicks a People list row
-- **THEN** the details panel SHALL open for that person
+- **THEN** the person's profile SHALL open and the details panel SHALL NOT open over the list
 - **AND** double-clicking an Albums card or Archive file SHALL still open its viewer

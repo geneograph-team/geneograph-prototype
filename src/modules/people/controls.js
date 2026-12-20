@@ -441,6 +441,16 @@ function bindPeopleTableNavigation(
                 }
             );
 
+            // Double-clicking the row itself opens the profile, whatever state
+            // the details panel is in (#1076). Controls in the row keep their
+            // own action, and a modified click stays a selection gesture.
+            row.addEventListener('dblclick', event =>
+            {
+                if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
+                if (event.target.closest('button, a, input, select, textarea, label, [role="menuitem"], .people-select-column, .people-actions-column')) return;
+                openPeopleProfileFromRow(row.dataset.peopleRow);
+            });
+
             row.addEventListener(
                 'keydown',
                 event =>
