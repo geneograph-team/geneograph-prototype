@@ -387,11 +387,11 @@
     },
     "wf-ida": {
       "names": {
-        "first": "Айда",
+        "first": "Ида",
         "last": "Макрельтон",
         "maiden": "Волноус"
       },
-      "fullName": "Айда Макрельтон"
+      "fullName": "Ида Макрельтон"
     },
     "wf-gilbert": {
       "names": {
@@ -1800,7 +1800,7 @@
         },
         "geneo-person-wfseed-16-3deba176e9": {
           "names": {
-            "first": "Айда",
+            "first": "Ида",
             "last": "Макрельтон",
             "maiden": "Волноус"
           }
