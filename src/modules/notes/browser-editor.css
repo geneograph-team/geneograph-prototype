@@ -2273,12 +2273,51 @@
 }
 
 @media (max-width: 600px) {
+    /* Phones keep the formatting toolbar in reach while writing instead of the
+       note's header, which would take most of the space above the keyboard. */
     .notes-editor-header {
+        position: static;
         padding: var(--space-4);
+    }
+
+    .notes-rich-editor-shell > .rich-text-toolbar.ql-toolbar.ql-snow {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background:
+            linear-gradient(color-mix(in srgb, var(--gg-text) 2.2%, transparent) 0 0),
+            var(--surface-inspector);
     }
 
     .notes-editor-body {
         padding-inline: var(--space-4);
+    }
+
+    /* Thumb-sized pick, favourite and menu targets, and nothing under 12px. */
+    .notes-row {
+        grid-template-columns: 32px minmax(0, 1fr) 40px 40px;
+        gap: 2px;
+        padding-left: 6px;
+    }
+
+    .notes-row-checkbox {
+        min-height: 40px;
+    }
+
+    .notes-row-checkbox input {
+        margin-top: 4px;
+    }
+
+    .notes-row-favorite,
+    .notes-row-menu {
+        width: 40px;
+        height: 40px;
+        margin-top: -8px;
+    }
+
+    .notes-row-collection-chip,
+    .notes-row-metadata {
+        font-size: 12px;
     }
 
     .notes-title-input {
