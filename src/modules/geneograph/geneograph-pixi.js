@@ -8,12 +8,23 @@ var GeneoPixiRenderer = (function (global)
     // Below this zoom, with semantic zoom on, lines are drawn without dashes or arrowheads.
     // A dash or gap of a usual 2-unit line is then about a pixel on screen (#1012).
     const SIMPLE_LINE_ZOOM = .15;
-    const MAX_OFFSCREEN_RICH_TEXT = 16;
+    const MAX_OFFSCREEN_RICH_TEXT = 64;
+    // Formatted notes laid out in one pass (#1078).
+    const RICH_TEXT_BATCH = 8;
+    // The slant of italic text drawn with the upright board fonts, close to Inter Italic.
+    const ITALIC_SKEW = 9 * Math.PI / 180;
 
     let colorParserCtx = null;
     let sharedState = null;
     let boardFontAssetsPromise = null;
     let decodedBoardFontAssets = null;
+
+    // The canvas is drawn at the screen's own pixel density, so the browser shows it
+    // without rescaling it, which would blur text (#1078).
+    function rendererResolution()
+    {
+        return Math.min(3, global.devicePixelRatio || 1);
+    }
 
     function getRuntime()
     {
@@ -108,7 +119,7 @@ var GeneoPixiRenderer = (function (global)
             const probe = document.createElement('canvas');
             probe.width = 1;
             probe.height = 1;
-            colorParserCtx = probe.getContext?.('2d') || null;
+            colorParserCtx = probe.getContext?.('2d', { willReadFrequently: true }) || null;
         }
         if (colorParserCtx)
         {
@@ -132,6 +143,14 @@ var GeneoPixiRenderer = (function (global)
                     color: (r << 16) | (g << 8) | b,
                     alpha: Number.isFinite(a) ? a : 1
                 };
+            }
+            // Other forms, such as the color() that color-mix() gives, are read from a painted pixel.
+            if (normalized.startsWith('color('))
+            {
+                colorParserCtx.clearRect(0, 0, 1, 1);
+                colorParserCtx.fillRect(0, 0, 1, 1);
+                const [r, g, b, a] = colorParserCtx.getImageData(0, 0, 1, 1).data;
+                return { color: (r << 16) | (g << 8) | b, alpha: a / 255 };
             }
         }
         if (typeof cssColor === 'string' && cssColor.startsWith('#') && cssColor.length >= 7)
@@ -534,7 +553,6 @@ var GeneoPixiRenderer = (function (global)
             cardViews: new Map(),
             preservedPortraits: null,
             richTextViews: new Map(),
-            richTextBytes: 0,
             edgeLabelViews: new Map(),
             panelViews: new Map(),
             activePanelKeys: new Set(),
@@ -783,7 +801,7 @@ var GeneoPixiRenderer = (function (global)
         }
         else
         {
-            tail = `${descriptor.textColor || ''}|${descriptor.titleLine || ''}|${descriptor.textContent || ''}|${descriptor.textDetail || ''}|${descriptor.placeName || ''}|${descriptor.placeLayout ? Object.values(descriptor.placeLayout).join(',') : ''}|${descriptor.fontSize || ''}|${descriptor.imageDetail || ''}|${descriptor.imageOpacity ?? ''}|${descriptor.imageFailed ? 1 : 0}|${descriptor.richText?.texture?.uid ?? ''}|${descriptor.hideContent ? 1 : 0}|${descriptor.occurrence ? descriptor.occurrence.text + ':' + descriptor.occurrence.width : ''}`;
+            tail = `${descriptor.textColor || ''}|${descriptor.titleLine || ''}|${descriptor.textContent || ''}|${descriptor.textDetail || ''}|${descriptor.placeName || ''}|${descriptor.placeLayout ? Object.values(descriptor.placeLayout).join(',') : ''}|${descriptor.fontSize || ''}|${descriptor.imageDetail || ''}|${descriptor.imageOpacity ?? ''}|${descriptor.imageFailed ? 1 : 0}|${descriptor.richText?.items ? descriptor.richText.revision : ''}|${descriptor.hideContent ? 1 : 0}|${descriptor.occurrence ? descriptor.occurrence.text + ':' + descriptor.occurrence.width : ''}`;
         }
         return [
             node.type || '',
@@ -1137,13 +1155,9 @@ var GeneoPixiRenderer = (function (global)
             name.position.y -= boardFontCapOffset(name.geneoBoardFont) * fontSize;
             container.addChild(name);
         }
-        else if (descriptor.richText?.texture)
+        else if (descriptor.richText?.items)
         {
-            const rich = descriptor.richText;
-            const sprite = new PIXI.Sprite(rich.texture);
-            sprite.position.set(rich.x, rich.y);
-            sprite.setSize(rich.width, rich.height);
-            container.addChild(sprite);
+            container.addChild(buildRichTextLayout(shared, descriptor.richText));
         }
         else if ((node.type === 'text' || node.type === 'sticky') && !descriptor.hideContent)
         {
@@ -1178,6 +1192,163 @@ var GeneoPixiRenderer = (function (global)
         }
         syncLinkIndicator(shared, view, descriptor);
         return view;
+    }
+
+    // How far the baseline of export-font text lies below the middle that exports place it at,
+    // in ems, for each weight. The layout has loaded the fonts of its weights by then.
+    const exportFontMiddles = new Map();
+    function exportFontBaselineBelowMiddle(weight)
+    {
+        if (!exportFontMiddles.has(weight))
+        {
+            const context = document.createElement('canvas').getContext('2d');
+            context.font = `${weight} 100px ${GENEO_EXPORT_FONT_STACK}`;
+            const metrics = context.measureText('H');
+            exportFontMiddles.set(weight, (metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 200);
+        }
+        return exportFontMiddles.get(weight);
+    }
+
+    // The baseline of a board font's text, below the top of its first line, in ems.
+    function boardFontBaseline(family)
+    {
+        const font = sharedState?.boardFonts?.get(Number(family.split(' ').at(-1)));
+        const glyph = font?.chars.H;
+        if (!glyph?.texture) return 0.8;
+        // The cap height of Inter, the font of the atlases.
+        const capHeight = 0.727;
+        return (font.baseLineOffset + glyph.yOffset + glyph.texture.orig.height / 2) / font.baseMeasurementFontSize + capHeight / 2;
+    }
+
+    // The board font of each weight range of the export fonts (geneoExportFontName).
+    function boardFontWeight(weight)
+    {
+        return weight < 550 ? 500 : weight < 675 ? 600 : weight < 750 ? 700 : 800;
+    }
+
+    // One drawing of board-font letters of one font and size. The letters are placed like
+    // BitmapText places them, and the whole drawing is one draw call; a BitmapText per text
+    // run would be one each.
+    function createBoardGlyphRun(shared, font, size)
+    {
+        const { PIXI } = shared;
+        const graphics = new PIXI.Graphics();
+        const shader = new PIXI.SdfShader(shared.app?.renderer?.limits?.maxBatchableTextures || 16);
+        graphics.context.customShader = shader;
+        const scale = size / font.baseMeasurementFontSize;
+        const range = font.distanceField.range * scale;
+        // The edge softness follows the zoom, as BitmapText sets it.
+        graphics.onRender = () =>
+        {
+            const { a, b, c, d } = graphics.groupTransform;
+            shader.resources.localUniforms.uniforms.uDistance = range * (Math.hypot(a, b) + Math.hypot(c, d)) / 2;
+        };
+        graphics.on('destroyed', () => shader.destroy());
+        return {
+            graphics,
+            // Adds a line of text at its baseline and returns its width.
+            add(text, x, baseline, color)
+            {
+                const top = baseline - boardFontBaseline(font.fontFamily) * size;
+                let pen = 0;
+                let previous = null;
+                for (const char of text)
+                {
+                    const glyph = font.chars[char];
+                    if (!glyph) continue;
+                    if (previous && glyph.kerning?.[previous]) pen += glyph.kerning[previous];
+                    if (glyph.texture)
+                        graphics.context.texture(glyph.texture, color, x + (pen + glyph.xOffset) * scale,
+                            top + (font.baseLineOffset + glyph.yOffset) * scale,
+                            glyph.texture.orig.width * scale, glyph.texture.orig.height * scale);
+                    pen += glyph.xAdvance;
+                    previous = char;
+                }
+                return pen * scale;
+            }
+        };
+    }
+
+    // A formatted note as board text and shapes, from its projected layout (#1078). Letters in
+    // the board fonts stay sharp at every zoom; others use the canvas text of the export font.
+    function buildRichTextLayout(shared, layout)
+    {
+        const { PIXI } = shared;
+        const holder = new PIXI.Container();
+        const shapes = new PIXI.Graphics();
+        holder.addChild(shapes);
+        const fill = (color, draw) =>
+        {
+            const ink = parseCssColor(color);
+            draw();
+            shapes.fill({ color: ink.color, alpha: ink.alpha });
+        };
+        const runs = new Map();
+        const overflow = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+        for (const item of layout.items)
+        {
+            if (item.kind === 'rect') fill(item.fill, () => shapes.rect(item.x, item.y, item.width, item.height));
+            else if (item.kind === 'circle') fill(item.fill, () => shapes.circle(item.x, item.y, item.r));
+            if (item.kind !== 'text') continue;
+            const ink = parseCssColor(item.fill);
+            const weight = boardFontWeight(item.weight);
+            const family = boardFontFamily(item.text, weight, true);
+            const baseline = item.y + exportFontBaselineBelowMiddle(item.weight) * item.size;
+            let x = item.x;
+            let width;
+            if (family && !item.italic && ink.alpha === 1 && typeof PIXI.SdfShader === 'function')
+            {
+                const font = sharedState.boardFonts.get(weight);
+                const key = weight + '|' + item.size;
+                if (!runs.has(key)) runs.set(key, createBoardGlyphRun(shared, font, item.size));
+                const run = runs.get(key);
+                if (item.anchor === 'end') x -= measureBoardText(item.text, item.size, weight, true) || 0;
+                width = run.add(item.text, x, baseline, ink.color);
+            }
+            else
+            {
+                const txt = family
+                    ? new PIXI.BitmapText({ text: item.text, style: { fontFamily: family, fontSize: item.size, fill: ink.color } })
+                    : new PIXI.Text({
+                        text: item.text,
+                        style: { fontFamily: GENEO_EXPORT_FONT_STACK, fontSize: item.size, fontWeight: String(item.weight),
+                            fontStyle: item.italic ? 'italic' : 'normal', fill: ink.color },
+                        roundPixels: true,
+                        autoGenerateMipmaps: true,
+                        resolution: Math.min(4, Math.max(3, Math.ceil((global.devicePixelRatio || 1) * 3)))
+                    });
+                txt.alpha = ink.alpha;
+                const top = family ? boardFontBaseline(family) * item.size
+                    : PIXI.CanvasTextMetrics.measureFont(`${item.italic ? 'italic ' : ''}${item.weight} ${item.size}px ${GENEO_EXPORT_FONT_STACK}`).ascent;
+                width = txt.width;
+                if (item.anchor === 'end') x -= width;
+                txt.position.set(x, baseline - top);
+                // The slant leans about the baseline, so the letters keep their places on the line.
+                if (family && item.italic)
+                {
+                    txt.skew.x = -ITALIC_SKEW;
+                    txt.position.set(x + Math.sin(ITALIC_SKEW) * top, baseline - Math.cos(ITALIC_SKEW) * top);
+                }
+                holder.addChild(txt);
+            }
+            overflow.left = Math.min(overflow.left, x);
+            overflow.right = Math.max(overflow.right, x + width);
+            overflow.top = Math.min(overflow.top, item.y - item.size / 2);
+            overflow.bottom = Math.max(overflow.bottom, item.y + item.size / 2);
+            for (const { offset, height } of geneoTextDecorations(item.decoration, item.size))
+                fill(item.fill, () => shapes.rect(x, baseline + offset, width, height));
+        }
+        for (const run of runs.values()) holder.addChild(run.graphics);
+        // Only a note whose text runs past its box is masked, since a mask breaks drawing batches.
+        const { clip } = layout;
+        if (overflow.left < clip.x - 1 || overflow.top < clip.y - 1
+            || overflow.right > clip.x + clip.width + 1 || overflow.bottom > clip.y + clip.height + 1)
+        {
+            const mask = new PIXI.Graphics().rect(clip.x, clip.y, clip.width, clip.height).fill({ color: 0xffffff, alpha: 1 });
+            holder.addChild(mask);
+            holder.mask = mask;
+        }
+        return holder;
     }
 
     function clampShortText(text)
@@ -2893,7 +3064,7 @@ var GeneoPixiRenderer = (function (global)
         const clientWidth = viewport?.clientWidth ?? scene.wrap.clientWidth;
         const clientHeight = viewport?.clientHeight ?? scene.wrap.clientHeight;
         const bounds = getRuntime()?.bounds || { left: 0, top: 0 };
-        const dpr = Math.min(2, Math.max(1.5, global.devicePixelRatio || 1));
+        const dpr = rendererResolution();
         const selectionColor = resolveSelectionColor(shared, scene);
 
         const host = scene.stage?.parentNode && scene.stage.parentNode !== scene.wrap
@@ -2966,10 +3137,6 @@ var GeneoPixiRenderer = (function (global)
         {
             entry.portrait.clear();
             entry.portrait.layer.destroy({ children: true });
-        }
-        for (const view of preserved.richTextViews?.values() || [])
-        {
-            view?.texture?.destroy(true);
         }
     }
 
@@ -3049,7 +3216,6 @@ var GeneoPixiRenderer = (function (global)
                 {
                     scene._pixi.preservedPortraits = sharedState.preservedBoardMedia.portraits;
                     scene._pixi.richTextViews = sharedState.preservedBoardMedia.richTextViews;
-                    scene._pixi.richTextBytes = sharedState.preservedBoardMedia.richTextBytes;
                     sharedState.preservedBoardMedia = null;
                 }
                 else
@@ -3091,7 +3257,7 @@ var GeneoPixiRenderer = (function (global)
             app.init({
                 width: Math.max(320, scene.wrap?.clientWidth || 800),
                 height: Math.max(200, scene.wrap?.clientHeight || 600),
-                resolution: Math.min(2, Math.max(1.5, global.devicePixelRatio || 1)),
+                resolution: rendererResolution(),
                 autoDensity: false,
                 antialias: true,
                 backgroundAlpha: 0,
@@ -3420,7 +3586,7 @@ var GeneoPixiRenderer = (function (global)
         syncEdgeLabels(st, edgeRuns, Boolean(scene.hideLabels));
         if (trace)
         {
-            let bytes = st.richTextBytes;
+            let bytes = 0;
             for (const texture of shared.portraitTextures?.values() || []) bytes += texture.bytes;
             perf.count(trace, 'pixiOwnedMediaBytes', bytes);
             perf.count(trace, 'pixiWorldRenderGroup', shared.worldRenderGroup ? 1 : 0);
@@ -3730,26 +3896,13 @@ var GeneoPixiRenderer = (function (global)
             }
             st.cardViews.clear();
             const preservedRichTextViews = new Map();
-            let preservedRichTextBytes = 0;
             for (const [key, view] of st.richTextViews)
-            {
-                if (view?.texture && !view.failed && !view.pending)
-                {
-                    preservedRichTextViews.set(key, view);
-                    preservedRichTextBytes += view.bytes || 0;
-                }
-                else
-                {
-                    view?.texture?.destroy(true);
-                }
-            }
+                if (view?.items) preservedRichTextViews.set(key, view);
             st.richTextViews.clear();
-            st.richTextBytes = 0;
             shared.preservedBoardMedia = {
                 boardId: scene.board?.id ?? scene.diagram?.id ?? null,
                 portraits,
-                richTextViews: preservedRichTextViews,
-                richTextBytes: preservedRichTextBytes
+                richTextViews: preservedRichTextViews
             };
             clearSceneResources(st);
         }
@@ -3857,77 +4010,62 @@ var GeneoPixiRenderer = (function (global)
 
     function releaseRichTextView(st, key)
     {
-        const view = st.richTextViews.get(key);
-        if (!view) return;
-        st.richTextViews.delete(key);
-        st.richTextBytes -= view.bytes + (view.pendingBytes || 0);
-        view.texture?.destroy(true);
+        if (!st.richTextViews.delete(key)) return;
         st.scene.cardPaintCache?.delete(key);
     }
 
-    async function rasterizeRichText(svg, width, height)
+    // The text, list markers, quote bars and highlights of a projected note, in its own coordinates.
+    function richTextItems(group)
     {
-        const image = new Image();
-        image.src = svg;
-        await image.decode();
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        canvas.getContext('2d').drawImage(image, 0, 0, width, height);
-        return canvas;
+        const items = [];
+        for (const element of group.children)
+        {
+            const number = name => parseFloat(element.getAttribute(name)) || 0;
+            const fill = element.getAttribute('fill');
+            if (element.localName === 'rect')
+                items.push({ kind: 'rect', x: number('x'), y: number('y'), width: number('width'), height: number('height'), fill });
+            else if (element.localName === 'circle')
+                items.push({ kind: 'circle', x: number('cx'), y: number('cy'), r: number('r'), fill });
+            else if (element.localName === 'text' && element.textContent.trim())
+                items.push({
+                    kind: 'text', text: element.textContent, x: number('x'), y: number('y'), size: number('font-size') || 15,
+                    weight: Number(element.getAttribute('font-weight')) || 400, italic: element.getAttribute('font-style') === 'italic',
+                    decoration: element.getAttribute('text-decoration') || '', anchor: element.getAttribute('text-anchor') || 'start', fill
+                });
+        }
+        return items;
     }
 
-    function prepareRichText(scene, candidates, details, nativeOnly, themeKey, admit = true, scale = 1)
+    // Formatted notes are drawn with the board fonts (#1078). Each is laid out in Inter, the font
+    // of the board atlases, by the projection that PNG, SVG and PDF exports use, so its lines wrap
+    // as in an export. The layout does not depend on zoom, so it is made once per note content.
+    function prepareRichText(scene, candidates, details, nativeOnly, themeKey, admit = true)
     {
         const st = scene._pixi;
         if (!st) return;
-        if (typeof htmlToImage === 'undefined' || typeof htmlToImage.toSvg !== 'function')
+        if (typeof geneoExportTextItems !== 'function' || typeof geneoSvgProjectRichText !== 'function')
         {
             for (const entry of candidates) nativeOnly.delete(entry.key);
             return;
         }
-        const projectedResolution = Math.max(2, Math.min(4, Math.ceil(scale * (global.devicePixelRatio || 1) * 4) / 2));
         const wanted = new Set(candidates.map(entry => entry.key));
         st.richTextTick = (st.richTextTick || 0) + 1;
-        const offscreenReady = [];
+        const offscreen = [];
         for (const [key, view] of st.richTextViews)
         {
-            if (wanted.has(key))
-            {
-                view.lastUsed = st.richTextTick;
-                continue;
-            }
-            if (view.pending) continue;
-            if (!view.texture)
-            {
-                releaseRichTextView(st, key);
-                continue;
-            }
-            offscreenReady.push([key, view.lastUsed || 0]);
+            if (wanted.has(key)) view.lastUsed = st.richTextTick;
+            else if (!view.pending) offscreen.push([key, view.lastUsed || 0]);
         }
-        if (offscreenReady.length > MAX_OFFSCREEN_RICH_TEXT)
+        if (offscreen.length > MAX_OFFSCREEN_RICH_TEXT)
         {
-            offscreenReady.sort((a, b) => a[1] - b[1]);
-            for (let i = 0; i < offscreenReady.length - MAX_OFFSCREEN_RICH_TEXT; i++)
-                releaseRichTextView(st, offscreenReady[i][0]);
+            offscreen.sort((a, b) => a[1] - b[1]);
+            for (let i = 0; i < offscreen.length - MAX_OFFSCREEN_RICH_TEXT; i++)
+                releaseRichTextView(st, offscreen[i][0]);
         }
-        const evictOffscreenForBytes = neededBytes =>
-        {
-            if (st.richTextBytes + neededBytes <= 48 * 1024 * 1024) return true;
-            const candidatesToEvict = [...st.richTextViews.entries()]
-                .filter(([key, view]) => !wanted.has(key) && !view.pending)
-                .sort((a, b) => (a[1].lastUsed || 0) - (b[1].lastUsed || 0));
-            for (const [key] of candidatesToEvict)
-            {
-                releaseRichTextView(st, key);
-                if (st.richTextBytes + neededBytes <= 48 * 1024 * 1024) return true;
-            }
-            return false;
-        };
+        const batch = [];
         for (const { key, node } of candidates)
         {
-            const detail = details.get(key);
-            if (detail === 'marker')
+            if (details.get(key) === 'marker')
             {
                 nativeOnly.delete(key);
                 continue;
@@ -3948,120 +4086,51 @@ var GeneoPixiRenderer = (function (global)
                 view = null;
             }
             if (view && view.delta !== source.textDelta) view.delta = source.textDelta;
-            if (view?.texture || view?.failed) nativeOnly.delete(key);
-            // A short note's page copy is cut to two lines, and a picture of it keeps the cut
-            // heights and stacks the rest of the text on top (#960). Until a full note has
-            // been pictured, a short one is drawn as its plain text.
-            if (!view?.svg && detail === 'short')
-            {
-                nativeOnly.delete(key);
-                continue;
-            }
-            if (!admit || view?.pending || view?.failed || (st.shared.richTextJobs || 0) >= 2) continue;
-            const copy = view?.svg ? null : scene.cards.get(key)?.querySelector('.geneo-rich-text-copy');
-            const markFailed = () =>
-            {
-                view ??= {
-                    signature, text: source.text, format: source.textFormat, delta: source.textDelta, deltaKey,
-                    bytes: 0, lastUsed: st.richTextTick
-                };
-                view.failed = true;
-                view.pending = false;
-                st.richTextViews.set(key, view);
-                nativeOnly.delete(key);
-                scene.cardPaintCache?.delete(key);
-            };
-            if (!view?.svg && !copy)
-            {
-                if (scene.cards.has(key)) markFailed();
-                continue;
-            }
-            const width = view?.width || copy.offsetWidth;
-            const height = view?.height || copy.offsetHeight;
-            if (!width || !height)
-            {
-                markFailed();
-                continue;
-            }
-            const resolution = Math.min(projectedResolution, 4096 / Math.max(width, height));
-            if (view?.resolution >= resolution || view?.failedResolution === resolution) continue;
-            const pixelWidth = Math.ceil(width * resolution), pixelHeight = Math.ceil(height * resolution);
-            const bytes = pixelWidth * pixelHeight * 4;
-            if (!evictOffscreenForBytes(bytes))
-            {
-                if (!view?.texture) markFailed();
-                continue;
-            }
-            view ??= {
+            if (view?.items || view?.failed) nativeOnly.delete(key);
+            if (view || !admit || st.richTextJob || batch.length >= RICH_TEXT_BATCH) continue;
+            view = {
                 signature, text: source.text, format: source.textFormat, delta: source.textDelta, deltaKey,
-                x: copy.offsetLeft, y: copy.offsetTop, width, height, bytes: 0, lastUsed: st.richTextTick
+                pending: true, lastUsed: st.richTextTick
             };
-            view.lastUsed = st.richTextTick;
-            view.pending = true;
-            view.pendingBytes = bytes;
-            st.richTextBytes += bytes;
             st.richTextViews.set(key, view);
-            st.shared.richTextJobs = (st.shared.richTextJobs || 0) + 1;
-            const current = () => scene._pixi === st && st.richTextViews.get(key) === view;
-            const trace = activePerfTrace();
-            if (trace)
-            {
-                const perf = typeof appPerf !== 'undefined' ? appPerf : global.appPerf;
-                if (!view.svg) perf.count(trace, 'pixiRichTextSnapshots', 1, true);
-                perf.count(trace, 'pixiRichTextRasters', 1, true);
-            }
-            const svg = view.svg ? Promise.resolve(view.svg)
-                : htmlToImage.toSvg(copy, { fontEmbedCSS: '',
-                    style: { display: node.type === 'text' ? 'flex' : 'block', webkitLineClamp: 'unset' } });
-            svg.then(source =>
-            {
-                if (!current()) return null;
-                view.svg = source;
-                return rasterizeRichText(source, pixelWidth, pixelHeight);
-            }).then(canvas =>
-            {
-                if (!canvas) return;
-                if (!current())
-                {
-                    canvas.width = canvas.height = 0;
-                    return;
-                }
-                const texture = typeof st.PIXI.ImageSource === 'function'
-                    ? new st.PIXI.Texture({
-                        source: new st.PIXI.ImageSource({ resource: canvas, autoGenerateMipmaps: true, scaleMode: 'linear' })
-                    })
-                    : st.PIXI.Texture.from(canvas, true);
-                view.texture?.destroy(true);
-                st.richTextBytes -= view.bytes;
-                view.bytes = bytes;
-                view.pendingBytes = 0;
-                view.texture = texture;
-                view.resolution = resolution;
-                scene.cardPaintCache?.delete(key);
-            }).catch(() =>
-            {
-                if (current())
-                {
-                    st.richTextBytes -= view.pendingBytes;
-                    view.pendingBytes = 0;
-                    view.failedResolution = resolution;
-                    if (!view.texture)
-                    {
-                        view.failed = true;
-                        scene.cardPaintCache?.delete(key);
-                    }
-                }
-            }).finally(() =>
-            {
-                view.pending = false;
-                st.shared.richTextJobs--;
-                const liveScene = st.shared.activeScene;
-                if (liveScene?._pixi?.shared !== st.shared) return;
-                liveScene.lastPublishedSig = null;
-                liveScene.lastCardsPlanKey = null;
-                liveScene.frame.request();
-            });
+            batch.push({ key, node, view });
         }
+        if (!batch.length) return;
+        const current = entry => scene._pixi === st && st.richTextViews.get(entry.key) === entry.view;
+        const trace = activePerfTrace();
+        if (trace) (typeof appPerf !== 'undefined' ? appPerf : global.appPerf).count(trace, 'pixiRichTextLayouts', batch.length, true);
+        st.richTextJob = geneoExportTextItems(batch.map(entry => entry.node), elements =>
+        {
+            for (const entry of batch)
+            {
+                const element = elements.get(entry.node.id);
+                const copy = element?.querySelector('.geneo-rich-text-copy:not(.is-plain)');
+                if (!copy || !current(entry)) continue;
+                const box = element.getBoundingClientRect();
+                const origin = { left: box.left, top: box.top };
+                const rect = copy.getBoundingClientRect();
+                const group = geneoSvgElement('g');
+                geneoSvgProjectRichText(group, copy, origin);
+                entry.view.items = richTextItems(group);
+                entry.view.clip = { x: rect.left - origin.left, y: rect.top - origin.top, width: rect.width, height: rect.height };
+                entry.view.revision = st.richTextTick + ':' + entry.key;
+            }
+        }).catch(() => null).finally(() =>
+        {
+            st.richTextJob = null;
+            for (const entry of batch)
+            {
+                if (!current(entry)) continue;
+                entry.view.pending = false;
+                if (!entry.view.items) entry.view.failed = true;
+                scene.cardPaintCache?.delete(entry.key);
+            }
+            const liveScene = st.shared.activeScene;
+            if (liveScene?._pixi?.shared !== st.shared) return;
+            liveScene.lastPublishedSig = null;
+            liveScene.lastCardsPlanKey = null;
+            liveScene.frame.request();
+        });
     }
 
     function getStatus(scene)

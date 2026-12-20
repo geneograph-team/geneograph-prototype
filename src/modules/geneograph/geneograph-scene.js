@@ -2893,7 +2893,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
 
         // Newly admitted rich content already has the styles the texture must preserve.
         if (richCandidates && !zooming)
-            GeneoPixiRenderer.prepareRichText(scene, richCandidates, scene.detailByNode, new Set(), themeKey, true, canvas.k);
+            GeneoPixiRenderer.prepareRichText(scene, richCandidates, scene.detailByNode, new Set(), themeKey, true);
         if (pixiPass && typeof GeneoPixiRenderer.presentPanels === 'function')
             GeneoPixiRenderer.presentPanels(scene, canvas, visiblePanels.filter(entry => !scene.canvasCards.has(entry.key)));
         const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');

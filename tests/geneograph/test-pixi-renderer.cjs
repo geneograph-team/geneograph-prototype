@@ -126,6 +126,12 @@ class FakeGraphics extends FakeContainer
         return this;
     }
 
+    circle(cx, cy, r)
+    {
+        this.ops.push(['circle', cx, cy, r]);
+        return this;
+    }
+
     poly(pts)
     {
         this.ops.push(['poly', pts]);
@@ -353,6 +359,7 @@ const ctx = vm.createContext({
                 fillStyle: '#000',
                 isPointInStroke: () => true,
                 drawImage() {},
+                measureText: () => ({ fontBoundingBoxAscent: 97, fontBoundingBoxDescent: 24 }),
                 isContextLost: () => false,
                 resetTransform() {},
                 clearRect() {},
@@ -792,55 +799,96 @@ setImmediate(async () =>
     const noteEntry = { key: note.id, node: note };
     const nativeNote = new Set([note.id]);
     const noteDetails = new Map([[note.id, 'full']]);
-    let finishSnapshot;
-    scene2.cards.set(note.id, { querySelector: () => ({ offsetLeft: 8, offsetTop: 7, offsetWidth: 204, offsetHeight: 76 }) });
-    let snapshotCount = 0;
-    ctx.Image = class { async decode() {} };
-    ctx.htmlToImage = { toSvg: () =>
+    // Formatted notes are laid out once by the export projection and drawn as board text (#1078).
+    const projectedText = (text, attributes = {}) => ({ localName: 'text', textContent: text,
+        getAttribute: name => ({ x: '20', y: '30', 'font-size': '15', 'font-weight': '700', fill: '#123456', ...attributes })[name] ?? null });
+    const noteElement = projected => ({
+        getBoundingClientRect: () => ({ left: 100, top: 50 }),
+        querySelector: () => ({ getBoundingClientRect: () => ({ left: 120, top: 70, width: 180, height: 50 }), projected })
+    });
+    let finishLayout;
+    let layoutCount = 0;
+    let layoutResult = new Map([[note.id, noteElement([projectedText('Styled note')])]]);
+    ctx.geneoSvgElement = () => ({ children: [] });
+    ctx.GENEO_EXPORT_FONT_STACK = '"Geneograph Export", sans-serif';
+    ctx.PIXI.CanvasTextMetrics = { measureFont: () => ({ ascent: 14 }) };
+    ctx.geneoTextDecorations = decoration => decoration === 'underline' ? [{ offset: 2, height: 1 }] : [];
+    ctx.geneoSvgProjectRichText = (group, copy, origin) =>
     {
-        snapshotCount++;
-        return new Promise(resolve => { finishSnapshot = resolve; });
-    } };
+        assert.deepEqual({ ...origin }, { left: 100, top: 50 }, 'a note is projected in its own coordinates');
+        group.children.push(...copy.projected);
+    };
+    ctx.geneoExportTextItems = (nodes, project) =>
+    {
+        layoutCount++;
+        return new Promise(resolve => { finishLayout = () => { project(layoutResult); resolve(); }; });
+    };
+    ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light', false);
+    assert.equal(layoutCount, 0, 'a note is laid out only in the admitting pass');
     ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
-    assert.equal(nativeNote.has(note.id), true, 'rich content stays native while its texture is pending');
-    finishSnapshot('data:image/svg+xml,fixture');
+    assert.equal(nativeNote.has(note.id), true, 'rich content stays native while its layout is pending');
+    ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
+    assert.equal(layoutCount, 1, 'a pending layout is not started twice');
+    finishLayout();
     await new Promise(resolve => setImmediate(resolve));
     ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
-    assert.equal(nativeNote.has(note.id), false, 'a completed rich texture takes ownership atomically');
-    const originalTexture = scene2._pixi.richTextViews.get(note.id).texture;
+    assert.equal(nativeNote.has(note.id), false, 'a completed rich layout takes ownership atomically');
+    const noteView = scene2._pixi.richTextViews.get(note.id);
+    assert.deepEqual(JSON.parse(JSON.stringify(noteView.items)), [{ kind: 'text', text: 'Styled note', x: 20, y: 30, size: 15,
+        weight: 700, italic: false, decoration: '', anchor: 'start', fill: '#123456' }]);
+    assert.deepEqual(JSON.parse(JSON.stringify(noteView.clip)), { x: 20, y: 20, width: 180, height: 50 });
     scene2.board = { ...scene2.board, modifiedAt: 'unrelated-move' };
     ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
-    assert.equal(scene2._pixi.richTextViews.get(note.id).texture, originalTexture, 'an unrelated edit keeps the snapshot');
+    assert.equal(scene2._pixi.richTextViews.get(note.id), noteView, 'an unrelated edit keeps the layout');
     noteDetails.set(note.id, 'short');
     ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
-    assert.equal(scene2._pixi.richTextViews.get(note.id).texture, originalTexture, 'zoom within the same tier reuses the rich texture');
-    ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light', true, 2);
-    assert.equal(scene2._pixi.richTextViews.get(note.id).texture, originalTexture, 'a sharper texture stays behind the ready one');
-    await new Promise(resolve => setImmediate(resolve));
-    assert.notEqual(scene2._pixi.richTextViews.get(note.id).texture, originalTexture);
-    assert.equal(snapshotCount, 1, 'a sharper raster reuses the original styled SVG');
-    assert.equal(scene2._pixi.richTextViews.get(note.id).texture.source?.opts?.autoGenerateMipmaps, true, 'rich-text raster enables mipmaps for downscale sampling');
+    assert.equal(scene2._pixi.richTextViews.get(note.id), noteView, 'a zoom change keeps the layout');
+    assert.equal(layoutCount, 1, 'a note is not laid out again for another zoom');
     ctx.GeneoPixiRenderer.prepareRichText(scene2, [], noteDetails, nativeNote, 'light');
-    assert.equal(scene2._pixi.richTextViews.has(note.id), true, 'offscreen rich texture is retained in bounded LRU cache');
-    const noteOffscreenTexture = scene2._pixi.richTextViews.get(note.id).texture;
+    assert.equal(scene2._pixi.richTextViews.has(note.id), true, 'offscreen rich layout is retained in bounded LRU cache');
     nativeNote.add(note.id);
     ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
-    assert.equal(scene2._pixi.richTextViews.get(note.id).texture, noteOffscreenTexture, 'panning back reuses cached rich texture');
-    assert.equal(nativeNote.has(note.id), false, 'reused offscreen rich texture immediately clears nativeOnly without re-snapshot');
-    assert.equal(snapshotCount, 1);
+    assert.equal(scene2._pixi.richTextViews.get(note.id), noteView, 'panning back reuses the cached layout');
+    assert.equal(nativeNote.has(note.id), false, 'a reused layout immediately clears nativeOnly');
+    assert.equal(layoutCount, 1);
+    note.textDelta = { ops: [{ insert: 'Styled note', attributes: { italic: true } }] };
+    ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
+    assert.equal(layoutCount, 2, 'changed content is laid out again');
+    finishLayout();
+    await new Promise(resolve => setImmediate(resolve));
 
-    // Rich-text raster failure releases passive HTML ownership and falls back to Pixi plain text instead of permanent HTML.
+    // A ready layout draws board text, decorations and markers inside the card.
+    scene2.cardOrder.set(note.id, 101);
+    layoutResult = new Map([[note.id, noteElement([
+        projectedText('Styled note', { 'text-decoration': 'underline', 'font-style': 'italic' }),
+        { localName: 'circle', textContent: '', getAttribute: name => ({ cx: '10', cy: '30', r: '2', fill: '#123456' })[name] ?? null },
+        projectedText(' ')
+    ])]]);
+    note.textDelta = { ops: [{ insert: 'Styled note', attributes: { underline: true } }] };
+    ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
+    finishLayout();
+    await new Promise(resolve => setImmediate(resolve));
+    ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
+    assert.equal(scene2._pixi.richTextViews.get(note.id).items.length, 2, 'blank projected text is skipped');
+    scene2.cardPaintCache.delete(note.id);
+    assert.equal(ctx.geneoPresentObjectCanvases(scene2, { x: 0, y: 0, k: 1 }, [noteEntry], new Set()), true);
+    const richHolder = scene2._pixi.cardViews.get(note.id).container.children.find(child => child.children?.some(
+        grandchild => grandchild instanceof FakeBitmapText && grandchild.text === 'Styled note'));
+    assert.ok(richHolder, 'a ready rich layout is drawn as board text');
+    const richText = richHolder.children.find(child => child instanceof FakeBitmapText);
+    assert.equal(richText.style.fontStyle, 'italic', 'text outside the board fonts keeps its italic style');
+
+    // A layout failure releases passive HTML ownership and falls back to Pixi plain text instead of permanent HTML.
     const badNote = { id: 'bad-note', type: 'sticky', x: 10, y: 120, width: 200, height: 90,
         text: 'Fallback body', textFormat: 'quill-delta-v1', textDelta: { ops: [{ insert: 'Fallback body', attributes: { bold: true } }] } };
-    scene2.cards.set(badNote.id, { querySelector: () => ({ offsetLeft: 8, offsetTop: 7, offsetWidth: 184, offsetHeight: 76 }) });
-    const prevHtmlToImage = ctx.htmlToImage;
-    ctx.htmlToImage = { toSvg: () => Promise.reject(new Error('svg failed')) };
+    const workingLayout = ctx.geneoExportTextItems;
+    ctx.geneoExportTextItems = () => Promise.reject(new Error('layout failed'));
     const nativeBad = new Set([badNote.id]);
     ctx.GeneoPixiRenderer.prepareRichText(scene2, [{ key: badNote.id, node: badNote }], new Map([[badNote.id, 'full']]), nativeBad, 'light');
     await new Promise(resolve => setImmediate(resolve));
-    assert.equal(scene2._pixi.richTextViews.get(badNote.id)?.failed, true, 'failed rich raster records failed state');
+    assert.equal(scene2._pixi.richTextViews.get(badNote.id)?.failed, true, 'failed rich layout records failed state');
     ctx.GeneoPixiRenderer.prepareRichText(scene2, [{ key: badNote.id, node: badNote }], new Map([[badNote.id, 'full']]), nativeBad, 'light');
-    assert.equal(nativeBad.has(badNote.id), false, 'failed rich raster clears nativeOnly so passive HTML does not stay mounted');
+    assert.equal(nativeBad.has(badNote.id), false, 'failed rich layout clears nativeOnly so passive HTML does not stay mounted');
     scene2.cardOrder.set(badNote.id, 102);
     scene2.cardPaintCache.set(badNote.id, {
         ...cardDescriptor, personInfo: null, textContent: badNote.text, textDetail: 'full',
@@ -850,30 +898,24 @@ setImmediate(async () =>
     const badNoteView = scene2._pixi.cardViews.get(badNote.id);
     assert.ok(badNoteView.container.children.some(child => child instanceof FakeBitmapText && child.text === 'Fallback body'),
         'failed rich text renders plain text fallback inside Pixi');
-    // Unavailable htmlToImage clears nativeOnly cleanly without waiting.
-    ctx.htmlToImage = undefined;
+    // An unavailable projection clears nativeOnly cleanly without waiting.
+    ctx.geneoExportTextItems = undefined;
     const nativeUnavailable = new Set([badNote.id]);
     ctx.GeneoPixiRenderer.prepareRichText(scene2, [{ key: badNote.id, node: badNote }], new Map([[badNote.id, 'full']]), nativeUnavailable, 'light');
-    assert.equal(nativeUnavailable.has(badNote.id), false, 'missing htmlToImage releases rich-text nativeOnly immediately');
-    ctx.htmlToImage = prevHtmlToImage;
+    assert.equal(nativeUnavailable.has(badNote.id), false, 'missing projection releases rich-text nativeOnly immediately');
+    ctx.geneoExportTextItems = workingLayout;
 
-    // Overflowing MAX_OFFSCREEN_RICH_TEXT (16) evicts the oldest offscreen entry.
-    for (let i = 0; i < 17; i++)
-    {
-        const k = 'extra-note-' + i;
-        scene2._pixi.richTextViews.set(k, {
-            signature: 'sig', text: k, x: 0, y: 0, width: 100, height: 60, bytes: 1024, lastUsed: i + 1,
-            texture: new ctx.PIXI.Texture()
-        });
-    }
+    // Overflowing MAX_OFFSCREEN_RICH_TEXT (64) evicts the oldest offscreen entry.
+    for (let i = 0; i < 65; i++)
+        scene2._pixi.richTextViews.set('extra-note-' + i, { signature: 'sig', text: 'extra', items: [], lastUsed: i + 1 });
     ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
     assert.equal(scene2._pixi.richTextViews.has('extra-note-0'), false, 'LRU offscreen eviction trims excess offscreen rich-text entries');
-    assert.equal(scene2._pixi.richTextViews.has('extra-note-16'), true);
-    assert.equal(destroyedPortraitTextures, releasedImages + 2);
+    assert.equal(scene2._pixi.richTextViews.has('extra-note-64'), true);
+    assert.equal(destroyedPortraitTextures, releasedImages, 'rich layouts own no textures');
 
     ctx.GeneoPixiRenderer.destroyAll();
     assert.equal(destroyedApps, 1);
-    assert.equal(destroyedPortraitTextures, releasedImages + 20, 'disposing the scene releases all retained portrait and rich textures');
+    assert.equal(destroyedPortraitTextures, releasedImages + 1, 'disposing the scene releases the retained portrait texture; rich layouts own none');
 
     runRealAppearancePixiRegressionTests();
     await runImageLifecyclePixiRegressionTests();
@@ -2344,14 +2386,25 @@ async function runUndoRedoRetentionRegressionTests()
                         querySelectorAll: () => [] } };
                 } }
                 : { width: 1, height: 1, style: {}, hidden: false, setAttribute() {}, addEventListener() {}, remove() {},
-                    getContext: () => ({ fillStyle: '#000', drawImage() {}, isPointInStroke: () => false, isContextLost: () => false }) }
+                    getContext: () => ({ fillStyle: '#000', drawImage() {}, isPointInStroke: () => false, isContextLost: () => false,
+                        measureText: () => ({ fontBoundingBoxAscent: 97, fontBoundingBoxDescent: 24 }) }) }
         },
         getComputedStyle: () => ({ getPropertyValue: () => '#2b7a58' }),
         state: { theme: 'light', geneoZoom: 100, selectedGeneoNodeIds: [], selectedGeneoConnectionIds: [] },
         geneoCanvasRuntime: runtime,
         geneoPointerState: null,
         geneoImageCropRuntime: null,
-        htmlToImage: { toSvg: () => { richSnapshots++; return Promise.resolve('data:image/svg+xml,ret'); } },
+        geneoExportTextItems: (nodes, project) =>
+        {
+            richSnapshots++;
+            const rect = { left: 0, top: 0, width: 160, height: 60 };
+            project(new Map(nodes.map(node => [node.id, { getBoundingClientRect: () => rect, querySelector: () => ({ getBoundingClientRect: () => rect }) }])));
+            return Promise.resolve();
+        },
+        geneoSvgProjectRichText: group => group.children.push({ localName: 'text', textContent: 'Rich', getAttribute: () => null }),
+        geneoSvgElement: () => ({ children: [] }),
+        geneoTextDecorations: () => [],
+        GENEO_EXPORT_FONT_STACK: 'sans-serif',
         PIXI: {
             Application: RetApp,
             Container: FakeContainer,
@@ -2360,6 +2413,7 @@ async function runUndoRedoRetentionRegressionTests()
             BitmapText: FakeBitmapText,
             Text: FakeBitmapText,
             Sprite: FakeSprite,
+            CanvasTextMetrics: { measureFont: () => ({ ascent: 14 }) },
             ImageSource: class { constructor(opts) { this.opts = opts; } },
             Texture: class
             {
@@ -2479,14 +2533,14 @@ async function runUndoRedoRetentionRegressionTests()
     assert.equal(scene1._pixi.cardViews.get('img-keep').portrait.hasReadyTexture(), true, 'img-keep GPU texture ready');
     assert.equal(scene1._pixi.cardViews.get('person-keep').portrait.hasReadyTexture(), true, 'person-keep GPU texture ready');
     assert.equal(scene1._pixi.cardViews.get('img-drop').portrait.hasReadyTexture(), true, 'img-drop GPU texture ready');
-    assert.ok(scene1._pixi.richTextViews.get('rich-keep')?.texture, 'rich-keep texture ready');
+    assert.ok(scene1._pixi.richTextViews.get('rich-keep')?.items?.length, 'rich-keep layout ready');
 
     const subscribesBeforeUndo = cacheSubscribes;
     const destroyedBeforeUndo = texturesDestroyed;
     const snapshotsBeforeUndo = richSnapshots;
     const imgKeepTexBefore = scene1._pixi.cardViews.get('img-keep').portrait.textureKey();
     const personKeepTexBefore = scene1._pixi.cardViews.get('person-keep').portrait.textureKey();
-    const richTexBefore = scene1._pixi.richTextViews.get('rich-keep').texture;
+    const richTexBefore = scene1._pixi.richTextViews.get('rich-keep');
 
     // Simulate Undo/Redo full DOM re-render on the SAME board with cloned node objects & removed img-drop:
     // call geneoMountSceneVisibility synchronously -> run immediate frame flush!
@@ -2501,12 +2555,12 @@ async function runUndoRedoRetentionRegressionTests()
 
     assert.equal(cacheDisposes, 0, 'same-board Undo/Redo remount does NOT dispose portraitCache');
     assert.equal(cacheSubscribes, subscribesBeforeUndo, 'unchanged media does NOT re-subscribe or reload across Undo/Redo');
-    assert.equal(richSnapshots, snapshotsBeforeUndo, 'ready rich-text texture reuses existing snapshot across Undo/Redo');
+    assert.equal(richSnapshots, snapshotsBeforeUndo, 'ready rich-text layout is reused across Undo/Redo');
     assert.equal(scene2._pixi.cardViews.get('img-keep').portrait.hasReadyTexture(), true, 'img-keep texture stays ready immediately on Undo/Redo');
     assert.equal(scene2._pixi.cardViews.get('img-keep').portrait.textureKey(), imgKeepTexBefore);
     assert.equal(scene2._pixi.cardViews.get('person-keep').portrait.hasReadyTexture(), true, 'person-keep portrait stays ready immediately on Undo/Redo');
     assert.equal(scene2._pixi.cardViews.get('person-keep').portrait.textureKey(), personKeepTexBefore);
-    assert.equal(scene2._pixi.richTextViews.get('rich-keep').texture, richTexBefore, 'rich-keep preserves exact GPU texture');
+    assert.equal(scene2._pixi.richTextViews.get('rich-keep'), richTexBefore, 'rich-keep preserves its layout');
     assert.ok(texturesDestroyed > destroyedBeforeUndo, 'unclaimed deleted img-drop releases its unused GPU texture cleanly');
 
     // Repeated Redo back to same unchanged media still performs 0 extra subscribes and 0 rich snapshots
