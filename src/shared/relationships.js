@@ -380,6 +380,38 @@ function kinshipSiblingKind(graph, referenceId, personId)
         : { half: 'full', halfVia: '' };
 }
 
+// What one directly linked relative is to a person, as a descriptor worded like the People
+// Relationship labels, but taken from the link itself so a Relationships list keeps each
+// row's role: a parent or child by its parentage type (Adoptive father, Stepdaughter), a
+// partner by the couple's status in that family, and a sibling by the parents the two
+// share (Half-brother, Adoptive sister, Stepsister when they share no blood parent).
+function kinshipLinkDescriptor(graph, personId, relation, relatedId, { family = null, lookupPerson = getPerson } = {})
+{
+    const node = graph.get(personId);
+    if (!node || !graph.has(relatedId)) return null;
+    const genderOf = id => kinshipGender(lookupPerson(id)?.gender);
+    const describe = fields => kinshipDescriptor({ gender: genderOf(relatedId), referenceGender: genderOf(personId), ...fields });
+    if (relation === 'partner')
+        return describe({ kind: 'partner', partnerStatus: family ? kinshipPartnerStatus(family)
+            : node.partners.find(link => link.id === relatedId)?.status || 'partner' });
+    if (relation === 'parent' || relation === 'child')
+    {
+        const link = (relation === 'parent' ? node.parents : node.children).find(entry => entry.id === relatedId);
+        if (!link) return null;
+        if (!(link.lineage in KINSHIP_LINEAGE_RANK))
+            return describe({ kind: 'step', role: link.lineage === 'step' ? relation : relation === 'parent' ? 'guardian' : 'ward' });
+        return describe({ kind: 'blood', up: relation === 'parent' ? 1 : 0, down: relation === 'child' ? 1 : 0,
+            side: '', lineage: link.lineage });
+    }
+    const bloodParents = id => new Map(kinshipBloodLinks(graph.get(id).parents).map(link => [link.id, link.lineage]));
+    const theirs = bloodParents(relatedId);
+    const ranks = [...bloodParents(personId)].filter(([id]) => theirs.has(id))
+        .map(([id, lineage]) => Math.max(KINSHIP_LINEAGE_RANK[lineage], KINSHIP_LINEAGE_RANK[theirs.get(id)]));
+    if (!ranks.length) return describe({ kind: 'step', role: 'sibling' });
+    return describe({ kind: 'blood', up: 1, down: 1, side: '', lineage: KINSHIP_LINEAGES[Math.min(...ranks)],
+        ...kinshipSiblingKind(graph, personId, relatedId) });
+}
+
 // Who everyone connected to the reference person is to them. Partners come first, then
 // blood at any distance (closest route), named in-laws, step relations, and relatives by
 // marriage with their link count and chain; people with no connection are absent.

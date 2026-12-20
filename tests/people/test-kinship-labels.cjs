@@ -193,6 +193,28 @@ assert.deepEqual(knot('w', 2, 3), ['Spouse', 'First cousin']);
 assert.deepEqual(knot('x', 1, 5), ['Aunt', 'Mother-in-law']);
 assert.deepEqual(knot('x', 1, 1), ['Aunt'], 'longer lines through links are left out');
 
+// A Relationships list labels each relative from their own link, like the People labels,
+// with Step and Adoptive in the label and no separate parentage type.
+const linkPeople = new Map(['k', 'mo', 'fa', 'af', 'am', 'sd', 'ss', 'as', 'hs', 'ch', 'wd'].map(id =>
+    [id, { id, gender: ['mo', 'am', 'ss', 'as'].includes(id) ? 'female' : 'male' }]));
+const linkLookup = id => linkPeople.get(id);
+const linkFamilies = [
+    { id: 'birth', partnerAId: 'fa', partnerBId: 'mo', childIds: ['k', 'hs'], relationshipType: 'Married' },
+    { id: 'adoption', partnerAId: 'af', partnerBId: 'am', childIds: ['k', 'as'], relationshipType: 'Married',
+        parentChildTypes: { 'af|k': 'Adoptive', 'am|k': 'Adoptive' } },
+    { id: 'step', partnerAId: 'sd', childIds: ['k', 'ss'], parentChildTypes: { 'sd|k': 'Step' } },
+    { id: 'own', partnerAId: 'k', partnerBId: 'mo', childIds: ['ch', 'wd'], relationshipType: 'Divorced',
+        parentChildTypes: { 'k|wd': 'Guardian' } }
+];
+const linkGraph = context.buildPersonRelationshipGraph('', [...linkPeople.values()], linkFamilies, linkLookup);
+const linkLabel = (relation, id, language = 'en', family = null) => context.formatKinshipLabel(
+    context.kinshipLinkDescriptor(linkGraph, 'k', relation, id, { family, lookupPerson: linkLookup }), { lng: language });
+assert.deepEqual(['fa', 'af', 'sd'].map(id => linkLabel('parent', id)), ['Father', 'Adoptive father', 'Stepfather']);
+assert.deepEqual(['fa', 'af', 'sd'].map(id => linkLabel('parent', id, 'ru')), ['Отец', 'Приёмный отец', 'Отчим']);
+assert.deepEqual(['hs', 'as', 'ss'].map(id => linkLabel('sibling', id, 'ru')), ['Брат', 'Приёмная сестра', 'Сводная сестра']);
+assert.deepEqual(['ch', 'wd'].map(id => linkLabel('child', id)), ['Son', 'Ward']);
+assert.equal(linkLabel('partner', 'mo', 'ru', linkFamilies[3]), 'Бывшая партнёрша');
+
 // Cousin pairs across a relationship diagram's arch (#1008), worded as a pair.
 assert.deepEqual([1, 2, 3, 21].map(cousin => context.formatKinshipCousinPair(cousin, { lng: 'en' })),
     ['First cousins', 'Second cousins', 'Third cousins', '21st cousins']);

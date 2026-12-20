@@ -91,46 +91,11 @@ function removeParentChildRelationshipType(
     family.parentChildTypes = next;
 }
 
-function relationGender(person)
+// A relative's label and birth date: the label is worded like the People Relationship
+// labels (formatKinshipLabel) from the relative's own link to the person.
+function relationMeta(descriptor, person)
 {
-    return String(person?.gender || '').toLowerCase();
-}
-
-function parentRelationLabel(person)
-{
-    const role = { male: 'father', female: 'mother' }[relationGender(person)] || 'parent';
-    return peopleText(`relationships.relationLabels.${role}`);
-}
-
-function siblingRelationLabel(person)
-{
-    const role = { male: 'brother', female: 'sister' }[relationGender(person)] || 'sibling';
-    return peopleText(`relationships.relationLabels.${role}`);
-}
-
-function childRelationLabel(person)
-{
-    const role = { male: 'son', female: 'daughter' }[relationGender(person)] || 'child';
-    return peopleText(`relationships.relationLabels.${role}`);
-}
-
-function relationMeta(
-    label,
-    person,
-    qualifier = ''
-)
-{
-    const relationshipLabel = [
-        label,
-        qualifier
-    ].filter(Boolean).join(' · ');
-
-    const birth = formatGenealogyDateLabel(person?.birth);
-
-    return [
-        relationshipLabel,
-        birth
-    ].filter(Boolean).join(' · ');
+    return [formatKinshipLabel(descriptor), formatGenealogyDateLabel(person?.birth)].filter(Boolean).join(' · ');
 }
 
 function partnerRelationshipDateSummary(family)
@@ -157,12 +122,9 @@ function partnerRelationshipDateSummary(family)
     };
 }
 
-function partnerRelationshipMeta(family)
+function partnerRelationshipMeta(descriptor, family)
 {
-    const type = familyRelationshipType(family);
-    const displayType = type === 'Unknown relationship' ? peopleText('relationships.partner') : partnerRelationshipTypeLabel(type);
-    const date = partnerRelationshipDateSummary(family).rangeLabel;
-    return [displayType, date].filter(Boolean).join(' · ');
+    return [formatKinshipLabel(descriptor), partnerRelationshipDateSummary(family).rangeLabel].filter(Boolean).join(' · ');
 }
 
 function getRelationshipGroups(personId, index)
@@ -174,6 +136,10 @@ function getRelationshipGroups(personId, index)
     const findParentFamily = (parentId, childId) => unlinkFindCentralFamilyForParentChild(
         parentId, childId, '', index?.parentFamilies(childId)
     );
+    const lookupPerson = index?.lookupPerson || getPerson;
+    const graph = projectRelationshipGraph(acquireProjectReadModel(lookupPerson(personId)?.projectId));
+    const describe = (relation, relatedId, family) =>
+        kinshipLinkDescriptor(graph, personId, relation, relatedId, { family, lookupPerson });
 
     return [
         {
@@ -187,23 +153,13 @@ function getRelationshipGroups(personId, index)
                         personId
                     );
 
-                const type = parentChildRelationshipType(
-                    family,
-                    parent.id,
-                    personId
-                );
-
                 return {
                     kind: 'parent',
                     person: parent,
                     personId,
                     relatedPersonId: parent.id,
                     familyId: family?.id || '',
-                    meta: relationMeta(
-                        parentRelationLabel(parent),
-                        parent,
-                        type === 'Biological' ? '' : peopleParentChildTypeLabel(type)
-                    ),
+                    meta: relationMeta(describe('parent', parent.id), parent),
                     canEdit: true,
                     canUnlink: true
                 };
@@ -218,10 +174,7 @@ function getRelationshipGroups(personId, index)
                 personId,
                 relatedPersonId: sibling.id,
                 familyId: '',
-                meta: relationMeta(
-                    siblingRelationLabel(sibling),
-                    sibling
-                ),
+                meta: relationMeta(describe('sibling', sibling.id), sibling),
                 canEdit: false,
                 canUnlink: false
             }))
@@ -232,7 +185,7 @@ function getRelationshipGroups(personId, index)
             items: partnerRelationships
                 .map(relationship =>
                 {
-                    const partner = (index?.lookupPerson || getPerson)(getRelationshipPartnerId(relationship, personId));
+                    const partner = lookupPerson(getRelationshipPartnerId(relationship, personId));
 
                     if (!partner) return null;
 
@@ -242,7 +195,7 @@ function getRelationshipGroups(personId, index)
                         personId,
                         relatedPersonId: partner.id,
                         familyId: relationship.id || '',
-                        meta: partnerRelationshipMeta(relationship),
+                        meta: partnerRelationshipMeta(describe('partner', partner.id, relationship), relationship),
                         canEdit: true,
                         canUnlink: true
                     };
@@ -260,23 +213,13 @@ function getRelationshipGroups(personId, index)
                         child.id
                     );
 
-                const type = parentChildRelationshipType(
-                    family,
-                    personId,
-                    child.id
-                );
-
                 return {
                     kind: 'child',
                     person: child,
                     personId,
                     relatedPersonId: child.id,
                     familyId: family?.id || '',
-                    meta: relationMeta(
-                        childRelationLabel(child),
-                        child,
-                        type === 'Biological' ? '' : peopleParentChildTypeLabel(type)
-                    ),
+                    meta: relationMeta(describe('child', child.id), child),
                     canEdit: true,
                     canUnlink: true
                 };

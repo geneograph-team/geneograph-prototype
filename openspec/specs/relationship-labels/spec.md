@@ -67,7 +67,7 @@ People SHALL offer a Relationship sort that orders self, partners, blood relativ
 
 ### Requirement: Relationship on the person card
 
-The People and Family Tree sidebar person cards and the People profile header SHALL show the relationship label to the default person under the name as the shared text link; clicking it SHALL open the relationship diagram from the default person in a modal. The default person SHALL show a star with "Default person" («Основной человек»); an unconnected person SHALL show no line. The line SHALL follow default person and family link changes. Relatives lists SHALL keep their structural roles.
+The People and Family Tree sidebar person cards and the People profile header SHALL show the relationship label to the default person under the name as the shared text link; clicking it SHALL open the relationship diagram from the default person in a modal. The default person SHALL show a star with "Default person" («Основной человек»); an unconnected person SHALL show no line. The line SHALL follow default person and family link changes. Relatives lists SHALL keep their structural roles, and each row of the sidebar Relationships section and the profile Family card SHALL word that relative's own link to the person the same way as these labels, with Step, Adoptive, Foster, half-sibling and partner status inside the single label and no separate parentage-type label ("Adoptive father", «Сводная сестра»).
 
 #### Scenario: Relative opened in the tree
 - **WHEN** the default person's paternal grandfather is selected in the Family Tree
@@ -76,6 +76,10 @@ The People and Family Tree sidebar person cards and the People profile header SH
 #### Scenario: Default person changed
 - **WHEN** another person is made the default person from People or the tree settings
 - **THEN** the open card updates, and the new default person shows the star with "Default person"
+
+#### Scenario: Relationships rows name step and adoptive links
+- **WHEN** a person with adoptive parents and a stepsister is opened in Russian
+- **THEN** the Relationships rows read «Приёмный отец · 14 мая 1966» and «Сводная сестра · 2 августа 1995», matching the People labels for the same links
 
 #### Scenario: Unconnected person
 - **WHEN** a person with no family connection to the default person is opened
