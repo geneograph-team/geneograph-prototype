@@ -145,11 +145,15 @@ The Create, Edit and Canvas settings dialogs SHALL edit only a canvas's name and
 
 ### Requirement: Linked records first in shared pickers
 
-Every shared linking picker SHALL open with the records already linked, partly linked or already added in a section at the top, then any suggestions, then all records. A record SHALL move to the linked section as soon as it is ticked and SHALL move back to the list when it is unticked, so each record is listed once. Linked records filed in another folder or category SHALL still appear in the top-level linked section.
+Every shared linking picker SHALL open with the records already linked, partly linked or already added in a section at the top, then any suggestions, then all records. A record SHALL move to the linked section as soon as it is ticked and SHALL move back to the list when it is unticked, so each record is listed once. Linked records filed in another folder or category SHALL still appear in the top-level linked section. In album and collection pickers the section heading SHALL follow the number of records it lists, singular for one and plural for several, in each interface language; membership behaviour does not change with it.
 
 #### Scenario: Open a picker in a large project
 - **WHEN** a user opens Manage people for a record linked to eight people in a project of thousands
 - **THEN** the eight people are listed first under "Linked people" without scrolling or searching
+
+#### Scenario: One linked collection
+- **WHEN** a user opens the collections picker for a note that belongs to one collection, in Russian
+- **THEN** the linked section is headed «Уже в коллекции», and «Уже в коллекциях» when the note belongs to several
 
 #### Scenario: Fold the linked section
 - **WHEN** a user clicks the "Linked people" heading

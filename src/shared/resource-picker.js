@@ -593,7 +593,12 @@ function openResourcePicker(adapter, options = {})
             const grid = adapter.kind === 'photos' ? 'rp-photo-grid' : '';
             const section = (heading, list, extra = '') => `<section class="rp-group ${extra}" aria-label="${esc(heading)}"><h3 class="rp-view-heading">${esc(heading)}</h3><div class="rp-results ${grid}">${list.map(rowHtml).join('')}</div></section>`;
             // The linked section folds away with its heading button; it stays folded until the dialog closes.
-            const linkedLabel = i18nT(`shared:picker.linkedHeading.${choose ? 'choice' : adapter.kind}`);
+            // A single album or collection takes the singular heading, as «Уже в коллекции» (#1077).
+            const single = pinned.length === 1;
+            const linkedLabel = choose ? i18nT('shared:picker.linkedHeading.choice')
+                : single && adapter.kind === 'albums' ? i18nT('shared:picker.linkedHeading.album')
+                    : single && adapter.kind === 'collections' ? i18nT('shared:picker.linkedHeading.collection')
+                        : i18nT(`shared:picker.linkedHeading.${adapter.kind}`);
             const pinnedHtml = pinned.length ? `<section class="rp-group rp-linked-group" aria-label="${esc(linkedLabel)}">
               <h3 class="rp-view-heading"><button type="button" class="rp-group-toggle" data-rp-action="toggle-linked" aria-expanded="${session.linkedCollapsed ? 'false' : 'true'}">${icon.chevron}<span>${esc(linkedLabel)}</span></button></h3>
               <div class="rp-results ${grid}"${session.linkedCollapsed ? ' hidden' : ''}>${pinned.map(rowHtml).join('')}</div></section>` : '';
