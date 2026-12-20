@@ -164,6 +164,20 @@ Shared rich-text color and highlight formatting SHALL commit only on Apply to th
 
     The shared rich-text editor SHALL preserve its existing text and highlight palettes and default/removal choices while requiring Apply to format the captured current text selection. Cancel, Escape, outside dismissal, changed content or an obsolete editor discard the color draft. Apply is one Quill user-format operation, isolated from adjacent history changes where History supports it. The shared behavior also applies to Geneograph rich-text editors.
 
+### Requirement: Set line spacing
+
+The shared rich-text toolbar SHALL offer line spacing of Default, 1, 1.15, 1.5 and 2 for the current or selected paragraphs, in Notes, biographies and Geneograph text. Text without a chosen spacing SHALL look as before.
+
+#### Scenario: Space paragraphs
+
+- **WHEN** a user chooses a line spacing
+- **THEN** it applies to every selected paragraph, headings and list items included, can be undone, and stays after saving, in read mode, on the canvas and when a sticky and its note are synced
+
+#### Scenario: Return to the default
+
+- **WHEN** a user chooses Default or clears formatting
+- **THEN** the paragraph stores no line spacing
+
 ### Requirement: Link web addresses in notes
 
 Web addresses in text pasted into a Note SHALL become links, by the same rule as biographies, without changing the text. Typed addresses stay as typed.

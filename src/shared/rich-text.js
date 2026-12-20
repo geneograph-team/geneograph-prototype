@@ -99,6 +99,14 @@ function normalizeCentralNoteIdArray(
     ];
 }
 
+// Line spacing as a paragraph format of every Quill editor and reader.
+if (typeof window !== 'undefined' && typeof window.Quill === 'function')
+{
+    const { ClassAttributor, Scope } = window.Quill.import('parchment');
+    window.Quill.register('formats/lineHeight', new ClassAttributor('lineHeight', 'ql-line-height',
+        { scope: Scope.BLOCK, whitelist: richTextLineHeights() }));
+}
+
 function renderRichTextToolbar({
     id,
     className = '',
@@ -254,6 +262,14 @@ function renderRichTextToolbar({
               class="ql-align"
               aria-label="${richTextLabel('alignment')}"
               title="${richTextLabel('alignment')}">
+            </select>
+
+            <select
+              class="ql-lineHeight"
+              aria-label="${richTextLabel('lineSpacing')}"
+              title="${richTextLabel('lineSpacing')}">
+              <option value="" selected>${richTextLabel('lineSpacingDefault')}</option>
+              ${richTextLineHeights().map(value => `<option value="${value}">${escapeHtml(i18nFormatNumber(value))}</option>`).join('')}
             </select>
           </span>
 
@@ -537,6 +553,18 @@ function richTextBlockClassNames(
         );
     }
 
+    const lineHeight =
+        normalizeRichTextLineHeight(
+            attributes.lineHeight
+        );
+
+    if (lineHeight)
+    {
+        classes.push(
+            `rich-text-line-height-${lineHeight}`
+        );
+    }
+
     return classes;
 }
 
@@ -622,7 +650,10 @@ function renderRichTextDeltaHtml(
                     attributes.align,
 
                             indent:
-                    attributes.indent
+                    attributes.indent,
+
+                            lineHeight:
+                    attributes.lineHeight
                         }
                     });
 
@@ -823,6 +854,17 @@ function normalizeRichTextAlignment(
         : '';
 }
 
+// Line spacing choices; a paragraph without one keeps the spacing of the view it is shown in.
+function richTextLineHeights()
+{
+    return ['1', '1.15', '1.5', '2'];
+}
+
+function normalizeRichTextLineHeight(value)
+{
+    return richTextLineHeights().includes(value) ? value : '';
+}
+
 function normalizeRichTextIndent(
     value
 )
@@ -1012,6 +1054,17 @@ function normalizeRichTextDelta(
                 {
                     attributes.indent =
                         indent;
+                }
+
+                const lineHeight =
+                    normalizeRichTextLineHeight(
+                        sourceAttributes.lineHeight
+                    );
+
+                if (lineHeight)
+                {
+                    attributes.lineHeight =
+                        lineHeight;
                 }
 
                 if (

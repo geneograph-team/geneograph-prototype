@@ -355,7 +355,7 @@
 .rp-note-preview>h3,.rp-source-preview h3 { margin:0 0 20px; font-size:18px; line-height:1.4; }
 .rp-note-prose { font-size:14px; line-height:1.65; overflow-wrap:anywhere; }
 .rp-note-prose p { margin:0 0 12px; }
-.rp-note-prose h1,.rp-note-prose h2,.rp-note-prose h3 { margin:24px 0 8px; line-height:1.4; }
+.rp-note-prose h1,.rp-note-prose h2,.rp-note-prose h3 { margin:24px 0 8px; line-height:var(--rich-text-line-height, 1.4); }
 .rp-note-prose h1 { font-size:20px; }
 .rp-note-prose h2 { font-size:18px; }
 .rp-note-prose h3 { font-size:16px; }

@@ -819,6 +819,27 @@
     margin-inline-start: 24em;
 }
 
+/* Headings set their own line height, so they read the variable instead. */
+:is(.ql-line-height-1, .rich-text-line-height-1) {
+    --rich-text-line-height: 1;
+}
+
+:is(.ql-line-height-1\.15, .rich-text-line-height-1\.15) {
+    --rich-text-line-height: 1.15;
+}
+
+:is(.ql-line-height-1\.5, .rich-text-line-height-1\.5) {
+    --rich-text-line-height: 1.5;
+}
+
+:is(.ql-line-height-2, .rich-text-line-height-2) {
+    --rich-text-line-height: 2;
+}
+
+:is([class*="ql-line-height-"], [class*="rich-text-line-height-"]) {
+    line-height: var(--rich-text-line-height);
+}
+
 .rich-text-toolbar.ql-toolbar.ql-snow {
     min-width: 0;
     min-height: 46px;
@@ -935,7 +956,7 @@
     cursor: not-allowed;
 }
 
-/* Quill draws color, highlight and alignment as pickers, not buttons. */
+/* Quill draws color, highlight, alignment and line spacing as pickers, not buttons. */
 .rich-text-toolbar.ql-toolbar.ql-snow :is(button, .ql-color-picker .ql-picker-label, .ql-icon-picker) svg {
     width: 17px;
     height: 17px;
@@ -983,7 +1004,8 @@
 }
 
 .rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-options,
-.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-size .ql-picker-options {
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-size .ql-picker-options,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-lineHeight .ql-picker-options {
     min-width: 140px;
 
     padding:
@@ -1006,7 +1028,8 @@
 }
 
 .rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-item,
-.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-size .ql-picker-item {
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-size .ql-picker-item,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-lineHeight .ql-picker-item {
     min-height: 34px;
 
     padding:
@@ -1024,7 +1047,9 @@
 .rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-item:hover,
 .rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-item.ql-selected,
 .rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-size .ql-picker-item:hover,
-.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-size .ql-picker-item.ql-selected {
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-size .ql-picker-item.ql-selected,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-lineHeight .ql-picker-item:hover,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-lineHeight .ql-picker-item.ql-selected {
     background:
         var(--surface-card-hover);
 
@@ -1032,13 +1057,25 @@
         var(--brand-green-300);
 }
 
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-lineHeight .ql-picker-item {
+    width: auto;
+    height: auto;
+}
+
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-lineHeight .ql-picker-item::before {
+    content: attr(data-label);
+    line-height: 1.2;
+}
+
 .rich-text-toolbar.ql-toolbar.ql-snow .ql-color-picker,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-lineHeight,
 .rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-align {
     width: 32px;
     height: 32px;
 }
 
 .rich-text-toolbar.ql-toolbar.ql-snow .ql-color-picker .ql-picker-label,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-lineHeight .ql-picker-label,
 .rich-text-toolbar.ql-toolbar.ql-snow .ql-picker.ql-align .ql-picker-label {
     width: 32px;
     height: 32px;
@@ -1215,7 +1252,7 @@
         880;
 
     line-height:
-        1.3;
+        var(--rich-text-line-height, 1.3);
 
     letter-spacing:
         -.018em;
@@ -1235,7 +1272,7 @@
         850;
 
     line-height:
-        1.35;
+        var(--rich-text-line-height, 1.35);
 }
 
 .notes-rich-editor-shell .ql-editor h2:first-child,

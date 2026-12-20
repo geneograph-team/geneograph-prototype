@@ -1034,6 +1034,7 @@ function validateProjectRichText(delta, format, path, errors)
         list: value => ['bullet', 'ordered'].includes(value),
         align: value => ['center', 'right', 'justify'].includes(value),
         indent: value => Number.isInteger(value) && value >= 1 && value <= 8,
+        lineHeight: value => ['1', '1.15', '1.5', '2'].includes(value),
         link: value => typeof value === 'string' && Boolean(value.trim())
     }));
     for (const [index, operation] of delta.ops.entries())

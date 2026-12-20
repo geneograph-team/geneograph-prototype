@@ -451,14 +451,27 @@ for (const diagnostic of ['.linkedPlaceIds is required', '.tags must be an array
     assert.ok(noteShapeErrors.some(error => error.includes('notes/' + invalidNote.id + diagnostic)), diagnostic);
 const malformedRichText = JSON.parse(before);
 Object.assign(malformedRichText.notes[0], { bodyFormat: 'quill-delta-v1', bodyDelta: { ops: [
-    { retain: 2 }, { insert: 'Text', attributes: { header: '3', background: 'red' } }
+    { retain: 2 }, { insert: 'Text', attributes: { header: '3', background: 'red', lineHeight: 1.5 } },
+    { insert: '\n', attributes: { lineHeight: '3' } }
 ] } });
 const richTextNode = malformedRichText.boards[0].diagram.nodes.find(node => node.textDelta?.ops.length);
 richTextNode.textDelta.ops.push({ insert: { image: 'data' } });
 const richTextErrors = context.prepareProjectDraft(project, malformedRichText).errors;
 for (const field of ['.ops[0].retain', '.ops[1].attributes.header', '.ops[1].attributes.background',
+    '.ops[1].attributes.lineHeight', '.ops[2].attributes.lineHeight',
     richTextNode.id + '.textDelta.ops['])
     assert.ok(richTextErrors.some(error => error.includes(field)), field);
+// Line spacing (#1075) is accepted, kept and shown; unknown values are dropped from edited text.
+const spacedDelta = { ops: ['1', '1.15', '1.5', '2'].flatMap(lineHeight =>
+    [{ insert: 'Line' }, { insert: '\n', attributes: { lineHeight } }]) };
+const spacedRichText = JSON.parse(before);
+Object.assign(spacedRichText.notes[0], { body: 'Line\nLine\nLine\nLine', bodyFormat: 'quill-delta-v1', bodyDelta: spacedDelta });
+assert.deepEqual(Array.from(context.prepareProjectDraft(project, spacedRichText).errors), []);
+assert.equal(JSON.stringify(context.normalizeRichTextDelta(spacedDelta)), JSON.stringify(spacedDelta));
+assert.equal(JSON.stringify(context.normalizeRichTextDelta({ ops: [{ insert: '\n', attributes: { lineHeight: '3' } }] })),
+    JSON.stringify({ ops: [{ insert: '\n' }] }));
+assert.equal(context.renderRichTextDeltaHtml(spacedDelta), ['1', '1.15', '1.5', '2']
+    .map(lineHeight => '<p class="rich-text-line-height-' + lineHeight + '">Line</p>').join(''));
 const invalidArchiveShape = JSON.parse(before);
 const wrongArchive = invalidArchiveShape.archiveFiles[0];
 Object.assign(wrongArchive, { kind: 'folder', favorite: 1, previewUrl: null, anotherSize: '1 KB' });

@@ -279,6 +279,9 @@ function testSyncReviewComparison()
     assert.equal(context.geneoNoteSyncParagraphHtml(rows[1].left, left, 0), '<p>Born in <strong>Pawford</strong> in <mark>1949.</mark></p>',
         'Formatting is kept and only the differing word is marked');
     assert.equal(context.geneoNoteSyncParagraphHtml(rows[0].left, context.geneoNoteSyncTokens(rows[0].left), 0), '<h3>Heading</h3>');
+    const spaced = context.geneoNoteSyncParagraphs('', { ops: [{ insert: 'Same line' }, { insert: '\n', attributes: { lineHeight: '1.5' } }] });
+    assert.equal(context.geneoNoteSyncRows(spaced, paragraphs('Same line'))[0].changed, true, 'A line spacing change is a difference');
+    assert.equal(context.geneoNoteSyncParagraphHtml(spaced[0], context.geneoNoteSyncTokens(spaced[0]), 0), '<p class="rich-text-line-height-1.5">Same line</p>');
     const phrase = context.geneoNoteSyncMarkedTokens(paragraphs('a b c d')[0], paragraphs('a x y d')[0])[1];
     assert.equal(context.geneoNoteSyncParagraphHtml(paragraphs('a x y d')[0], phrase, 0), '<p>a <mark>x y</mark> d</p>', 'A changed phrase is one highlight');
     const bolded = context.geneoNoteSyncMarkedTokens(paragraphs('Pawford')[0], { runs: [{ text: 'Pawford', attributes: { bold: true } }], block: {} });

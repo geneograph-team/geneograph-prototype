@@ -1866,6 +1866,7 @@ function createRichTextQuill({
                     'list',
                     'align',
                     'indent',
+                    'lineHeight',
 
                     'link'
                 ],
@@ -1898,8 +1899,22 @@ function createRichTextQuill({
         instance
     );
     bindRichTextColorPickers(instance, toolbar);
+    prepareRichTextLineSpacingPicker(toolbar);
 
     return instance;
+}
+
+// Quill builds line spacing as a text picker. Its button shows an icon, like alignment.
+function prepareRichTextLineSpacingPicker(toolbar)
+{
+    const picker = toolbar.querySelector('.ql-picker.ql-lineHeight');
+    const opener = picker?.querySelector('.ql-picker-label');
+    if (!opener) return;
+    picker.classList.add('ql-icon-picker');
+    opener.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><line class="ql-stroke" x1="10" x2="15" y1="4" y2="4"/><line class="ql-stroke" x1="10" x2="15" y1="9" y2="9"/><line class="ql-stroke" x1="10" x2="15" y1="14" y2="14"/><line class="ql-stroke" x1="5" x2="5" y1="4" y2="14"/><polyline class="ql-stroke" points="3 6 5 4 7 6"/><polyline class="ql-stroke" points="3 12 5 14 7 12"/></svg>';
+    opener.setAttribute('aria-label', i18nT('shared:richText.lineSpacing'));
+    opener.setAttribute('title', i18nT('shared:richText.lineSpacing'));
+    picker.querySelectorAll('.ql-picker-item').forEach(item => item.setAttribute('aria-label', item.dataset.label));
 }
 
 function prepareRichTextAccessibility(

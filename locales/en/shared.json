@@ -442,6 +442,8 @@
     "decreaseIndent": "Decrease indent",
     "increaseIndent": "Increase indent",
     "alignment": "Alignment",
+    "lineSpacing": "Line spacing",
+    "lineSpacingDefault": "Default",
     "blockQuote": "Block quote",
     "link": "Link",
     "clearFormatting": "Clear formatting",

@@ -166,6 +166,15 @@ Computed consistency findings and scan state SHALL remain session-derived and bo
 - **THEN** the ID-independent `evidenceFingerprint` preserves the dismissal
 - **AND** changing the finding’s underlying dates or biological parentage reactivates it
 
+### Requirement: Valid rich-text line spacing
+
+Project validation SHALL accept line spacing on rich text in notes, biographies and canvas text only as `lineHeight` with the text value `1`, `1.15`, `1.5` or `2`.
+
+#### Scenario: Unsupported spacing
+
+- **WHEN** a draft paragraph has another `lineHeight` value, or a number instead of text
+- **THEN** validation reports that attribute and prepares no records
+
 ### Requirement: Valid person biography
 
 Project validation SHALL accept a missing or null biography, or a record holding nonempty plain text, matching supported rich text and a valid timestamp. Other shapes SHALL be rejected.

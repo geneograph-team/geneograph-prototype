@@ -94,6 +94,7 @@ function rpCreateNoteForm(session, projectId)
             host.hidden = false;
             editor = new window.Quill(host, { theme: 'snow', placeholder: i18nT('shared:recordPicker.noteBodyPlaceholder'), modules: { toolbar: root.querySelector('#rpNoteToolbar') } });
             editor.root.setAttribute('aria-label', i18nT('shared:recordPicker.noteBody'));
+            prepareRichTextLineSpacingPicker(root.querySelector('#rpNoteToolbar'));
             body.hidden = true;
         }
         let saved = false;

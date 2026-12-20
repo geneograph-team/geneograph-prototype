@@ -194,7 +194,7 @@ function geneoNoteSyncSignature({ node, note })
 // panes, the sticky on the left and the note on the right, with arrows between
 // them. Paragraphs that differ are tinted and their differing words marked.
 const GENEO_NOTE_SYNC_COMPARE_LIMIT = 250000;
-const GENEO_NOTE_SYNC_BLOCK_KEYS = ['header', 'list', 'blockquote', 'align', 'indent'];
+const GENEO_NOTE_SYNC_BLOCK_KEYS = ['header', 'list', 'blockquote', 'align', 'indent', 'lineHeight'];
 
 // Rich text, or plain text without a delta, as paragraphs of formatted runs.
 function geneoNoteSyncParagraphs(text, delta)

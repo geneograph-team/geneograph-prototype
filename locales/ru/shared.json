@@ -482,6 +482,8 @@
     "decreaseIndent": "Уменьшить отступ",
     "increaseIndent": "Увеличить отступ",
     "alignment": "Выравнивание",
+    "lineSpacing": "Межстрочный интервал",
+    "lineSpacingDefault": "По умолчанию",
     "blockQuote": "Блочная цитата",
     "link": "Ссылка",
     "clearFormatting": "Очистить форматирование",
