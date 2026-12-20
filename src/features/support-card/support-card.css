@@ -1,0 +1,194 @@
+/* The Support us card (#1066), revealed by support-card.js. It matches the
+   website's support card, sits above the phone bottom bar and below menus,
+   dialogs and drawers, and never covers the app with an overlay. */
+.geneo-support-card {
+    /* The website's envelope artwork keeps its green ground and colors in both themes. */
+    --geneo-support-ground: #143B2E;
+    --geneo-support-glow: #4A4A2E;
+    --geneo-support-ivory: #F3E9D7;
+    --geneo-support-heart: #FF0043;
+
+    position: fixed;
+    z-index: 40;
+    right: 24px;
+    bottom: max(24px, env(safe-area-inset-bottom));
+    box-sizing: border-box;
+    width: min(390px, calc(100% - 48px));
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-soft);
+}
+
+.geneo-support-card[hidden] {
+    display: none;
+}
+
+.geneo-support-art {
+    display: block;
+    width: 100%;
+    height: 124px;
+    background: radial-gradient(ellipse at 50% 115%, var(--geneo-support-glow), var(--geneo-support-ground) 70%);
+}
+
+.geneo-support-lines,
+.geneo-support-sparks {
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+}
+
+.geneo-support-lines { stroke: #78B99A; }
+.geneo-support-sparks { stroke: #F0C574; }
+.geneo-support-envelope-back { fill: #247A59; }
+.geneo-support-envelope-sides { fill: #3DA67C; }
+.geneo-support-envelope-front { fill: #58C398; }
+.geneo-support-letter rect { fill: var(--geneo-support-ivory); }
+.geneo-support-letter path { fill: var(--geneo-support-heart); }
+
+.geneo-support-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--geneo-support-ivory);
+    cursor: pointer;
+}
+
+.geneo-support-close:hover {
+    background: color-mix(in srgb, var(--gg-scrim) 27%, transparent);
+}
+
+.geneo-support-close:focus-visible {
+    outline-color: var(--geneo-support-ivory);
+    outline-offset: -3px;
+}
+
+.geneo-support-close svg {
+    width: 20px;
+    height: 20px;
+}
+
+.geneo-support-body {
+    padding: 20px 24px 24px;
+}
+
+.geneo-support-body h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -.02em;
+    text-wrap: balance;
+}
+
+.geneo-support-body p {
+    margin: 10px 0 0;
+    color: var(--text-secondary);
+    line-height: 1.55;
+}
+
+.geneo-support-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.geneo-support-actions .button {
+    flex: 1 1 auto;
+    gap: 7px;
+    text-align: center;
+    text-decoration: none;
+}
+
+.geneo-support-heart {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    color: var(--geneo-support-heart);
+}
+
+@media (max-width: 600px) {
+    .geneo-support-card {
+        right: 12px;
+        bottom: max(calc(12px + var(--app-bottom-nav-h)), env(safe-area-inset-bottom));
+        left: 12px;
+        width: auto;
+        max-height: calc(100dvh - 24px - var(--app-bottom-nav-h));
+    }
+
+    .geneo-support-art {
+        height: 104px;
+    }
+
+    .geneo-support-body {
+        padding: 16px 18px 18px;
+    }
+
+    .geneo-support-body h2 {
+        font-size: 22px;
+    }
+
+    .geneo-support-actions {
+        margin-top: 14px;
+    }
+}
+
+/* Short windows drop the artwork so the close button stays visible. */
+@media (max-height: 520px) {
+    .geneo-support-art {
+        display: none;
+    }
+
+    .geneo-support-close {
+        color: var(--text-secondary);
+    }
+
+    .geneo-support-close:hover {
+        background: var(--surface-card-hover);
+        color: var(--text-primary);
+    }
+
+    .geneo-support-close:focus-visible {
+        outline-color: var(--brand-green-500);
+    }
+
+    .geneo-support-body h2 {
+        padding-right: 36px;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .geneo-support-card {
+        animation: geneo-support-in .3s ease;
+    }
+
+    .geneo-support-letter {
+        animation: geneo-support-letter .7s .15s ease-out backwards;
+    }
+
+    @keyframes geneo-support-letter {
+        from { transform: translateY(26px); }
+    }
+
+    @keyframes geneo-support-in {
+        from { opacity: 0; transform: translateY(12px); }
+    }
+}
+
+@media print {
+    .geneo-support-card {
+        display: none;
+    }
+}

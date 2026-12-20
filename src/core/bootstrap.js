@@ -143,3 +143,4 @@ startModuleToolbarFitting();
 startSidePanels();
 render();
 maybeOpenGeneoWelcome();
+startGeneoSupportCard();

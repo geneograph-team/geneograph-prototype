@@ -34,6 +34,10 @@ overlay and the Quick overview (a list of existing step ids with its own copy),
 and `welcome-card.js` owns the first-run card, its storage keys and the choice of
 tour. See [Product tour](../openspec/specs/product-tour/spec.md).
 
+The Support us card lives in `features/support-card/`: `support-card.js` owns its
+timing, storage keys and links, and `support-card.css` its corner layout and the
+website's envelope artwork. See [Support card](../openspec/specs/support-card/spec.md).
+
 Notes bulk selection is transient in `modules/notes/editor.js`, reconciled against the filtered browser results. The existing collection picker owns membership decisions, and `notes-model.js` owns Notes-only Quill history bindings and teardown. Single and bulk deletion share project-scoped cleanup in `search-and-dialogs.js`.
 
 ## Owners

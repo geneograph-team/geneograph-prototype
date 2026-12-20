@@ -98,7 +98,7 @@ Use IDs and project scoping when resolving records. Derive display labels, count
 | Geneograph board and board-person records | Selected project | Multiple cards may refer to one board person. Nodes, connection routing, and board assets belong to the board. |
 | Canvas/card/connection defaults | Geneograph board | Inherited appearance can change when a default changes. An explicit node or line override should not. |
 | Active tool, selection, viewport, and open popovers | UI session | These are interaction state, not genealogy facts. Creation-strip choices are board-scoped and temporary. |
-| Language and continuation preferences | Browser storage | Remembered UI preferences do not imply durable project data. |
+| Language, continuation, Welcome card and Support card preferences | Browser storage | Remembered UI preferences do not imply durable project data. |
 
 When removing or replacing a record, inspect all references to its ID and the effect on both structured views and board views. When changing a board default, test inherited and customized objects separately. When editing a person photo, distinguish the project portrait, Geneograph board-person override, and an individual card's Photo visibility.
 

@@ -152,5 +152,11 @@
     "pinDetails": "Pin details panel",
     "unpinDetails": "Unpin details panel",
     "showDetails": "Show details panel"
+  },
+  "support": {
+    "title": "Help GeneoGraph grow",
+    "text": "Enjoying the look around? Join early access to help shape what comes next, or support the work with a donation.",
+    "earlyAccess": "Join early access",
+    "donate": "Support GeneoGraph"
   }
 }
