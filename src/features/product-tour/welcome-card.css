@@ -249,12 +249,19 @@
 
     /* The portraits sit lower, clear of the language picker and the close button. */
     .geneo-welcome-hero {
-        height: 140px;
+        height: 112px;
     }
 
     .geneo-welcome-art {
-        top: 10px;
-        transform: translateX(-50%) scale(.8);
+        top: 4px;
+        transform: translateX(-50%) scale(.68);
+    }
+
+    /* Phones keep the card to one screen: the intro stays as the dialog's
+       description for screen readers, and the guides stay on the landing site. */
+    #geneoWelcomeIntro,
+    .geneo-welcome-guides {
+        display: none;
     }
 
     .geneo-welcome-body {
