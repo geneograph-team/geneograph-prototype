@@ -12,6 +12,14 @@ function treeSettingsPersonPreview(person, fallback = '')
         person ? treeSettingsPersonName(person) : fallback || treeSettingsText('unknownPerson'));
 }
 
+// A search result: the photo or initials, the name and the years, as in the People Relatives filter.
+function treeSettingsPersonOption({ person, label })
+{
+    if (!person) return escapeHtml(label);
+    const years = [timelineYearFromValue(person.birth), timelineYearFromValue(person.death)].filter(Boolean);
+    return sharedFilterPersonIdentity(person, treeSettingsPersonName(person), years.join(' – '));
+}
+
 function treePaletteRowsMarkup(palette, preset, origins, originIds, peopleById)
 {
     const row = (key, label, path = '', originId = '') =>
@@ -78,6 +86,7 @@ function openTreeSettingsModal()
         key, label, helpText, control: 'combobox', layout: 'full', searchOnly: true, personSearch: true,
         placeholder: treeSettingsText('searchPeople'), defaultValue: '',
         getOptions: personOptions,
+        renderOptionIdentity: treeSettingsPersonOption,
         renderSelectedIdentity: (id, label) => treeSettingsPersonPreview(getPerson(id), label)
     });
     const defaultPicker = { schema: [personField('defaultPerson', treeSettingsText('defaultPerson'))],

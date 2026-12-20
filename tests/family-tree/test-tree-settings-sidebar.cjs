@@ -27,7 +27,7 @@ const form = make();
 form.querySelector = get;
 form.querySelectorAll = key => key === '[data-tree-settings-section]' ? buttons : panels;
 let picked = null, touches = 0, toast = '', pickerFocus = 0;
-const pickerChanges = {};
+const pickerChanges = {}, pickerFields = {};
 let saves = 0, renders = 0, repaints = 0, closes = 0, html = '', currentProject = 'p1';
 const setup = () =>
 {
@@ -54,6 +54,7 @@ const dependencies = {
     modalBackdrop: { querySelector: () => form },
     renderSharedFilterFields: options => options.schema.map(field => {
         assert.equal(field.searchOnly, true);
+        pickerFields[options.prefix] = field;
         return field.label + ' ' + (field.helpText || '') + ' ' + (options.values[field.key] === 'a' ? 'Person A' : '');
     }).join(' '),
     bindSharedFilterFields: (_form, options) => { pickerChanges[options.prefix] = options.onChange; return { focusFirst() { pickerFocus++; } }; },
@@ -63,7 +64,10 @@ const dependencies = {
     closeModal: () => { closes++; }, localStorage: { setItem() { saves++; } },
     state: {}, treeRenderRuntime: {}, treePerf: { begin: () => null },
     renderFamilyTree: () => { renders++; }, refreshTreeColors: () => { repaints++; },
-    TREE_BRANCH_PRESETS: [2, 4, 8, 16]
+    TREE_BRANCH_PRESETS: [2, 4, 8, 16],
+    peopleDisplayPersonName: person => 'Shown ' + person.name,
+    timelineYearFromValue: value => value ? value.slice(-4) : '',
+    sharedFilterPersonIdentity: (person, name, note = '') => person ? `[avatar ${person.id}] ${name}${note ? ' / ' + note : ''}` : name
 };
 const run = new Function(...Object.keys(dependencies), settingsSource + '\nreturn { openTreeSettingsModal };')(...Object.values(dependencies));
 run.openTreeSettingsModal();
@@ -90,6 +94,20 @@ assert.equal(html.includes('Focus B'), false);
 assert.equal(html.includes('data-tree-palette-reference'), false);
 assert.ok(html.includes('Branch colors follow the ancestors of this person.'));
 assert.ok(typeof pickerChanges['tree-default-person'] === 'function');
+// #1084: both person pickers draw search results with the shared person identity (photo or
+// initials), the displayed name and the life years, like the selected person.
+for (const prefix of ['tree-default-person', 'tree-branch-person'])
+{
+    const field = pickerFields[prefix];
+    assert.equal(field.personSearch, true);
+    const [first, second] = field.getOptions();
+    assert.deepEqual([first.value, first.label], ['a', 'Person A']);
+    assert.equal(field.renderOptionIdentity(first), '[avatar a] Shown Person A');
+    assert.equal(field.renderOptionIdentity({ ...second, person: { ...second.person, birth: '12 MAR 1890', death: '1961' } }),
+        '[avatar b] Shown Focus B / 1890 – 1961');
+    assert.equal(field.renderOptionIdentity({ value: 'x', label: 'Plain' }), 'Plain');
+    assert.equal(field.renderSelectedIdentity('a', 'Person A'), '[avatar a] Shown Person A');
+}
 const swatches = ['light', 'dark'].flatMap(theme => ['16', 'male'].map(key => ({
     dataset: { treePaletteColor: key, treePaletteTheme: theme, treePaletteLabel: key + ' · ' + theme },
     style: { setProperty(name, value) { this[name] = value; } }
