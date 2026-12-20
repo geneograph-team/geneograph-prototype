@@ -935,7 +935,8 @@
     cursor: not-allowed;
 }
 
-.rich-text-toolbar.ql-toolbar.ql-snow button svg {
+/* Quill draws color, highlight and alignment as pickers, not buttons. */
+.rich-text-toolbar.ql-toolbar.ql-snow :is(button, .ql-color-picker .ql-picker-label, .ql-icon-picker) svg {
     width: 17px;
     height: 17px;
 
@@ -1111,7 +1112,10 @@
     height: 32px;
     min-height: 0;
 
-    padding: 7px;
+    padding: 0;
+
+    display: grid;
+    place-items: center;
 
     border-radius: 6px;
 
