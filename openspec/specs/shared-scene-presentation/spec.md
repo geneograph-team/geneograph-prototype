@@ -111,12 +111,12 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 
 ### Requirement: Geneograph retains compatible board media across remounts
 
-Compatible retained GPU media textures, portrait leases/thumbnail caches, and ready rich-text textures SHALL survive same-board scene remounts (such as Undo/Redo) while releasing cleanly on board switch or disposal.
+Compatible retained GPU media textures, portrait leases/thumbnail caches, and ready rich-text layouts SHALL survive same-board scene remounts (such as Undo/Redo) while releasing cleanly on board switch or disposal.
 
 #### Scenario: Media changes or a same-board scene is remounted
 
 - **WHEN** a portrait, board image or rich-text resource changes or Undo/Redo remounts the same board
-- **THEN** compatible ready textures, derivative leases and rich-text snapshots SHALL remain available without unnecessary re-preparation
+- **THEN** compatible ready textures, derivative leases and rich-text layouts SHALL remain available without unnecessary re-preparation
 - **AND** image and portrait compatibility SHALL include resolved source identity, source revision, intrinsic dimensions, complete normalized crop or resolved region geometry, and relevant aspect/tier; removed sources SHALL clear obsolete textures and failed images SHALL present an in-canvas unavailable state
 - **AND** pending work SHALL publish readiness and request frames only through its compatible live scene owner; replacement, deletion, board switch and disposal SHALL invalidate obsolete work and release unclaimed resources
 
@@ -326,7 +326,7 @@ Every canvas export entry point SHALL open one Export canvas dialog that offers 
 
 ### Requirement: A canvas exports to a vector PDF
 
-PDF export SHALL draw the whole visible canvas, including formatted notes, as vector shapes and selectable text with embedded fonts and photos, and links in notes SHALL stay clickable. It SHALL offer Canvas size, Fit to one page and Split into pages, with A4, A3, A2, A1, A0, Letter, Legal and Tabloid in automatic, portrait or landscape orientation for the last two. The PDF libraries SHALL load only when a PDF is prepared, and the export fonts only when a PNG, SVG or PDF is.
+PDF export SHALL draw the whole visible canvas, including formatted notes, as vector shapes and selectable text with embedded fonts and photos, and links in notes SHALL stay clickable. It SHALL offer Canvas size, Fit to one page and Split into pages, with A4, A3, A2, A1, A0, Letter, Legal and Tabloid in automatic, portrait or landscape orientation for the last two. The PDF libraries SHALL load only when a PDF is prepared.
 
 #### Scenario: A user splits a canvas into pages
 
@@ -687,3 +687,24 @@ The canvas toolbar SHALL show history, modes (Select, Pan, Draw, Connect) as ico
 #### Scenario: A user adds a note
 - **WHEN** a user chooses Note
 - **THEN** a sticky note placement SHALL start, and the Note menu SHALL offer Sticky note and Existing note…
+
+### Requirement: Formatted notes are drawn as canvas text
+
+Formatted stickies and text items on the canvas SHALL be drawn as text in the board fonts, laid out like their PNG, SVG and PDF export, with headings, lists, quotes, inline formatting, colors and links kept. The canvas SHALL be drawn at the screen's pixel density, up to three times a standard screen. It SHALL draw exactly the screen pixels its box covers, and glyph edges SHALL be one screen pixel wide at any screen scale.
+
+#### Scenario: Zoom a formatted note
+
+- **WHEN** a user zooms or pans across a board with formatted notes, including notes linked from Notes
+- **THEN** their text SHALL stay as sharp as text written on the canvas, without a new layout for each zoom
+- **AND** semantic zoom SHALL still hide note content at marker size and restore it on zoom-in
+- **AND** the export fonts SHALL load only when a formatted note is drawn or a PNG, SVG or PDF is prepared
+
+#### Scenario: Fractional screen scale
+
+- **WHEN** the board is shown at a screen scale such as 125%
+- **THEN** the browser SHALL show the canvas without rescaling it, so card and note text is not softened
+
+#### Scenario: Change a formatted note
+
+- **WHEN** the note's content, size, theme or language changes
+- **THEN** the note SHALL be laid out again, and it SHALL show its page copy until the new layout is ready
