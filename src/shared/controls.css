@@ -470,6 +470,10 @@
     box-sizing: border-box;
     min-width: 0;
     width: max-content;
+}
+
+/* A menu shown as a touch sheet takes the sheet's width instead. */
+.menu-popover.app-action-menu:not(.mobile-choice-sheet) {
     max-width: calc(100vw - 24px);
 }
 

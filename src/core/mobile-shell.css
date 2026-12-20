@@ -736,6 +736,16 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
         --app-bottom-nav-h: calc(60px + env(safe-area-inset-bottom));
     }
 
+    /* A sheet keeps its last choice clear of the phone's gesture bar, and its
+       choices thumb-sized. */
+    body .mobile-choice-sheet .mobile-choice-body {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .mobile-choice-sheet.app-action-menu :is(.mobile-choice-body, .app-action-menu-group) > button {
+        min-height: 44px;
+    }
+
     /* 100vh is the height with the browser bars hidden; with them shown the
        page would scroll by their height behind the bottom bar. */
     .app:has(.topbar-navigation.has-project) {
