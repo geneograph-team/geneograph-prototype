@@ -707,3 +707,21 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
         white-space: nowrap;
     }
 }
+
+/* Phones: the details panel closes from a full-width bar at its bottom. */
+@media (max-width: 600px) {
+    #mobileDetailsClose {
+        top: auto;
+        right: 0;
+        bottom: 0;
+        width: min(500px, 100vw);
+        min-height: calc(56px + env(safe-area-inset-bottom));
+        justify-content: center;
+        padding: 6px 12px env(safe-area-inset-bottom);
+        border-width: 1px 0 0;
+        border-radius: 0;
+        background: var(--surface-sidebar);
+        font: inherit;
+        font-weight: 600;
+    }
+}

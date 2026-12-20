@@ -36,7 +36,8 @@ function appShellModuleHint(moduleName)
 
 function mountPlacesMobileDetailsClose()
 {
-    if (mobileSurface !== 'details' || innerWidth > BREAKPOINTS.tablet)
+    // Phones keep the close button in its bottom bar.
+    if (mobileSurface !== 'details' || innerWidth <= BREAKPOINTS.narrow || innerWidth > BREAKPOINTS.tablet)
     {
         return;
     }

@@ -53,3 +53,17 @@
         padding-top: 56px;
     }
 }
+
+/* Phones close the details panel from a bar at the bottom, within thumb reach. */
+@media (max-width: 600px) {
+    body.mobile-details-open .tree-inspector,
+    body.mobile-details-open .people-person-sidebar,
+    body.mobile-details-open .albums-detail,
+    body.mobile-details-open .archive-inspector,
+    body.mobile-details-open .places-inspector,
+    body.mobile-details-open .geneo-inspector,
+    body.mobile-details-open .app-review-inspector {
+        padding-top: 0;
+        padding-bottom: calc(64px + env(safe-area-inset-bottom));
+    }
+}

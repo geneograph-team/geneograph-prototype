@@ -715,7 +715,10 @@
     body.mobile-details-open .geneo-editor-main .geneo-inspector {
         padding-top: 0;
     }
+}
 
+/* Tablets dock the close button in the header; phones keep it at the bottom. */
+@media (min-width: 601px) and (max-width: 900px) {
     body.mobile-details-open .geneo-inspector-header {
         padding-right: 72px;
     }

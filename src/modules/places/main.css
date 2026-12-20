@@ -3506,7 +3506,10 @@ body.mobile-surface-open:has(.places-shell) .menu-popover {
         align-items: center;
         gap: 8px;
     }
+}
 
+/* Tablets dock the close button in the toolbar; phones keep it at the bottom. */
+@media (min-width: 601px) and (max-width: 900px) {
     body.mobile-details-open:has(.places-inspector) #mobileDetailsClose {
         position: static;
         z-index: auto;

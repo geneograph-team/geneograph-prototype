@@ -714,8 +714,14 @@
     }
 
     body.mobile-details-open .archive-inspector-toolbar {
-        padding-right: 68px;
         flex-wrap: wrap;
+    }
+}
+
+/* Tablets dock the close button in the toolbar; phones keep it at the bottom. */
+@media (min-width: 601px) and (max-width: 900px) {
+    body.mobile-details-open .archive-inspector-toolbar {
+        padding-right: 68px;
     }
 
     body.mobile-details-open:has(.archive-inspector) #mobileDetailsClose {
