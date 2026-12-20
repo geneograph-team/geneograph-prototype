@@ -253,6 +253,14 @@ function geneographPlacePickerPrimaryLabel(
         : geneoText('placePicker.addPlace');
 }
 
+// The names are in brackets because the Russian count already has a colon.
+function geneographPlacePickerSelectionText(names)
+{
+    if (!names.length) return geneoText('pickers.noPlaceSelected');
+    return names.length === 1 ? `${geneoText('pickers.selectedPlace')}: ${names[0]}`
+        : `${selectedCountText(names.length)} (${names.join(', ')})`;
+}
+
 function renderGeneographPlacePickerModal({
     editing,
     linked,
@@ -611,9 +619,7 @@ function createGeneographPlacePickerChoices(placeModal)
         }).filter(Boolean);
         if (selectionSummary)
         {
-            selectionSummary.textContent = !names.length ? geneoText('pickers.noPlaceSelected')
-                : names.length === 1 ? `${geneoText('pickers.selectedPlace')}: ${names[0]}`
-                    : `${selectedCountText(names.length)}: ${names.join(', ')}`;
+            selectionSummary.textContent = geneographPlacePickerSelectionText(names);
             selectionSummary.title = names.join(', ');
         }
     };

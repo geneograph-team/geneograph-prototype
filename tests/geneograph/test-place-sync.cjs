@@ -260,7 +260,23 @@ function testAddSeveralPlaces()
     assert.equal(context.geneoPlaceChoiceKey({ type: 'board', name: 'Tabby Hollow' }), context.geneoPlaceChoiceKey({ type: 'board', name: 'tabby hollow' }));
 }
 
+// The picker footer lists several picked places in brackets after the shared count (#1079).
+function testPickerSelectionText()
+{
+    const { context } = createContext();
+    vm.runInContext(section(read('modules/geneograph/geneograph-place-picker.js'), 'geneographPlacePickerSelectionText', 'renderGeneographPlacePickerModal'), context);
+    vm.runInContext(section(read('shared/module-toolbar.js'), 'selectedCountText', 'renderBulkToolbarSummary'), context);
+    const text = context.geneographPlacePickerSelectionText;
+    assert.equal(text([]), 'pickers.noPlaceSelected');
+    assert.equal(text(['Pawford']), 'pickers.selectedPlace: Pawford');
+    assert.equal(text(['Pawford', 'Mewbridge']), '2 selected (Pawford, Mewbridge)');
+    context.trackUsageEvent = () => {};
+    context.setLanguage('ru', false);
+    assert.equal(text(['Поуфорд', 'Мяубридж']), 'Выбрано: 2 (Поуфорд, Мяубридж)');
+}
+
 testLocalEditsStayLocal();
+testPickerSelectionText();
 testAddSeveralPlaces();
 testReadForm();
 testSyncPatches();
