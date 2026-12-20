@@ -529,14 +529,10 @@
     "item": "Элемент"
   },
   "linkDialogs": {
-    "selectedFiles_one": "{{count}} выбранный файл",
-    "selectedFiles_other": "{{count}} выбранного файла",
     "addLinksIntro_one": "Свяжите выбранный файл с генеалогическими записями.",
     "addLinksIntro_other": "Свяжите выбранные файлы с генеалогическими записями.",
     "connectSourcesTo": "Свяжите существующие источники с {{name}}.",
     "photosToSource": "Выбранные и загруженные фото будут связаны с {{name}}.",
-    "selectedFiles_few": "{{count}} выбранных файла",
-    "selectedFiles_many": "{{count}} выбранных файлов",
     "addLinksIntro_few": "Свяжите выбранные файлы с генеалогическими записями.",
     "addLinksIntro_many": "Свяжите выбранные файлы с генеалогическими записями."
   },

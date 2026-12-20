@@ -323,7 +323,7 @@ function renderGeneographAddImageModal({ focusSelector = '' } = {})
                 </section>` : ''}`}
       </div>
       <footer class="modal-footer">
-        <div class="rp-footer-left">${avatarMode && (boardPerson?.photoId || boardPerson?.photoAssetId) ? `<button type="button" class="button secondary" data-geneo-avatar-remove>${escapeHtml(geneoText('pickers.removeCurrentPhoto'))}</button>` : `<button type="button" class="rp-selected" data-geneo-image-selected ${count ? '' : 'disabled'}>${escapeHtml(i18nT('people:directory.selected'))} (${count}) ${icon.chevron}</button>`}</div>
+        <div class="rp-footer-left">${avatarMode && (boardPerson?.photoId || boardPerson?.photoAssetId) ? `<button type="button" class="button secondary" data-geneo-avatar-remove>${escapeHtml(geneoText('pickers.removeCurrentPhoto'))}</button>` : `<button type="button" class="rp-selected" data-geneo-image-selected ${count ? '' : 'disabled'}>${escapeHtml(selectedCountText(count))} ${icon.chevron}</button>`}</div>
         <div class="rp-footer-actions"><button type="button" class="button secondary" ${avatarMode ? 'data-geneo-avatar-cancel' : 'data-close'}>${escapeHtml(i18nT('common:actions.cancel'))}</button>
           <button type="button" class="button primary" data-geneo-image-confirm ${count && !picker.uploadBusy && albumReady ? '' : 'disabled'}>${escapeHtml(geneoImagePickerActionLabel(count))}</button></div>
       </footer>
@@ -402,7 +402,7 @@ function refreshGeneographImagePickerSelectionUi()
     const selectedButton = modal.querySelector('[data-geneo-image-selected]');
     if (selectedButton)
     {
-        selectedButton.innerHTML = `${escapeHtml(i18nT('people:directory.selected'))} (${count}) ${icon.chevron}`;
+        selectedButton.innerHTML = `${escapeHtml(selectedCountText(count))} ${icon.chevron}`;
         selectedButton.disabled = count === 0;
     }
 

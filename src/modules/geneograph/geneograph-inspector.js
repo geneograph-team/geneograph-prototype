@@ -1499,7 +1499,7 @@ function renderGeneographMultiSelectionInspector(
         <aside class="geneo-inspector side-panel">
           <div class="geneo-inspector-body">
             ${renderGeneographInspectorHeader(
-                geneoText('inspector.countItemsSelected', { count: selectedCount }),
+                selectedCountText(selectedCount),
                 geneoText('inspector.multipleSelection'),
                 icon.cursorSelect,
                 null,

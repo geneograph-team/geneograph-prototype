@@ -218,15 +218,11 @@
     "add_many": "Добавить фотографии"
   },
   "picker": {
-    "selectedPhotos_one": "Выбрана {{count}} фотография",
-    "selectedPhotos_other": "Выбрано {{count}} фотографии",
     "photoCount_one": "{{count}} фотография",
     "photoCount_other": "{{count}} фотографии",
     "createTitle": "Создать новый альбом",
     "createBody": "Новый альбом будет выбран автоматически.",
     "createAndSelect": "Создать и выбрать",
-    "selectedPhotos_few": "Выбрано {{count}} фотографии",
-    "selectedPhotos_many": "Выбрано {{count}} фотографий",
     "photoCount_few": "{{count}} фотографии",
     "photoCount_many": "{{count}} фотографий"
   },

@@ -613,7 +613,7 @@ function createGeneographPlacePickerChoices(placeModal)
         {
             selectionSummary.textContent = !names.length ? geneoText('pickers.noPlaceSelected')
                 : names.length === 1 ? `${geneoText('pickers.selectedPlace')}: ${names[0]}`
-                    : `${i18nT('shared:picker.selectedButton', { count: names.length })}: ${names.join(', ')}`;
+                    : `${selectedCountText(names.length)}: ${names.join(', ')}`;
             selectionSummary.title = names.join(', ');
         }
     };

@@ -80,7 +80,7 @@ function archiveBulkLinkSubtitle(
           || archiveText('files.untitled');
     }
 
-    return archiveText('linkDialogs.selectedFiles', { count: files.length });
+    return selectedCountText(files.length);
 }
 
 function finishArchiveBulkLinkAction(

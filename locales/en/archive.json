@@ -485,8 +485,6 @@
     "item": "Item"
   },
   "linkDialogs": {
-    "selectedFiles_one": "{{count}} selected file",
-    "selectedFiles_other": "{{count}} selected files",
     "addLinksIntro_one": "Connect the selected file to genealogy records.",
     "addLinksIntro_other": "Connect the selected files to genealogy records.",
     "connectSourcesTo": "Connect existing sources to {{name}}.",

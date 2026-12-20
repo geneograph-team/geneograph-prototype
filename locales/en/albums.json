@@ -200,8 +200,6 @@
     "destinationInvalid": "The photos or import destination are no longer valid."
   },
   "picker": {
-    "selectedPhotos_one": "{{count}} selected photo",
-    "selectedPhotos_other": "{{count}} selected photos",
     "photoCount_one": "{{count}} photo",
     "photoCount_other": "{{count}} photos",
     "createTitle": "Create a new album",

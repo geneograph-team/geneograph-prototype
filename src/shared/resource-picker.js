@@ -60,7 +60,7 @@ function rpOpenArchiveResourcePicker({ ownerType, ownerIds, entityType, suggeste
     };
     const afterSave = () => ownerType === 'file' ? finishArchiveBulkLinkAction(ids) : renderArchivePreservingSourceInspectorScroll();
     const subtitle = ids.length === 1 ? rpRecordPickerLabel(ownerType, archiveConnectionRecord(ownerType, ids[0]))
-        : i18nT('shared:picker.selectedRecords', { count: ids.length });
+        : selectedCountText(ids.length);
     const base = { projectId, subtitle, description: subtitle, onSave: save, afterSave, validate: ownersValid, partialIds };
     if (entityType === 'person') return rpOpenPeoplePicker({ ...base, existingIds: existing, suggestedIds });
     if (entityType === 'source') return rpOpenSourcePicker({ ...base, draftSourceIds: existing, onDraftSave: save });
@@ -362,7 +362,7 @@ function openResourcePicker(adapter, options = {})
         session.render();
         const field = [...root.querySelectorAll('[data-rp-check]')].find(check => check.dataset.rpCheck === id);
         field?.focus({ preventScroll: true });
-        root.querySelector('[data-rp-live]').textContent = i18nT('shared:picker.selectedLive', { count: session.selectedIds.size });
+        root.querySelector('[data-rp-live]').textContent = selectedCountText(session.selectedIds.size);
     };
     const rowHtml = record =>
     {
@@ -620,7 +620,7 @@ function openResourcePicker(adapter, options = {})
         const changes = session.getChanges();
         const summary = root.querySelector('.rp-selection-summary');
         summary.hidden = choose || ['preview', 'browse'].includes(session.view);
-        root.querySelector('.rp-selected').innerHTML = `${esc(i18nT('shared:picker.selectedButton', { count: session.selectedIds.size }))} ${icon.chevron}`;
+        root.querySelector('.rp-selected').innerHTML = `${esc(selectedCountText(session.selectedIds.size))} ${icon.chevron}`;
         root.querySelector('.rp-selected').disabled = !session.selectedIds.size && !changes.decisions.length && !session.partialIds.size;
         root.querySelector('[data-rp-changes]').textContent = !changes.decisions.length || adapter.addOnly ? ''
             : ['albums', 'collections'].includes(adapter.kind) ? rpMembershipChangeSummary(new Map(changes.decisions.map(choice => [choice.id, choice.linked])), adapter.kind)

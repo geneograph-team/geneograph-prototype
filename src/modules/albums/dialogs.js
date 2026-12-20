@@ -787,7 +787,7 @@ function openAddToAlbumModal()
     const name = album => albumDisplayField(album, 'name') || i18nT('shared:mediaPicker.untitledAlbum');
     return openResourcePicker({
         kind: 'albums', projectId, mode: 'manage',
-        subtitle: albumsText('picker.selectedPhotos', { count: photoIds.length }),
+        subtitle: selectedCountText(photoIds.length),
         existingIds: albums().filter(album => membership(album).complete).map(album => album.id),
         partialIds: albums().filter(album => !membership(album).complete && membership(album).existingCount).map(album => album.id),
         records: albums, name,

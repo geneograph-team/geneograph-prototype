@@ -159,7 +159,7 @@ function geneoReviewRailParts(draft, plan, options = {})
         `<button type="button" data-gr-type="${type}" aria-pressed="${draft.type === type}">${escapeHtml(geneoText(`sync.types.${type}`))}</button>`).join('')}</div>`;
     const reviewable = visible.filter(entry => geneoReviewObjectGroup(entry) === 'review');
     const metaHtml = draft.focus ? '' : selecting
-        ? `<div class="gr-rail-meta"><span>${escapeHtml(geneoText('sync.selected', { count: draft.ticked.size }))}</span>
+        ? `<div class="gr-rail-meta"><span>${escapeHtml(selectedCountText(draft.ticked.size))}</span>
             ${reviewable.length ? `<button type="button" class="gr-text" data-gr-select-all>${escapeHtml(geneoText('sync.selectAll'))}</button>` : ''}
             <button type="button" class="gr-text" data-gr-select-done>${escapeHtml(geneoText('sync.selectDone'))}</button></div>`
         : `<div class="gr-rail-meta"><span>${escapeHtml(geneoText('sync.records', { count: visible.length }))}</span>
@@ -662,7 +662,7 @@ function geneoReviewBulkDetail(draft, plan)
         : only === 'note' ? ['sync.updateNotes', icon.note] : ['sync.updateProject', icon.folder];
     return `<div class="gr-detail gr-bulk">${geneoReviewQuickBar({ side: draft.bulkSide, attribute: 'data-gr-bulk',
         updateLabel: geneoText(updateKey), projectIcon, canvasEnabled, projectEnabled })}
-        <header class="gr-head"><div class="gr-head-name"><h3>${escapeHtml(geneoText('sync.selectedTitle', { count: draft.ticked.size }))}</h3>
+        <header class="gr-head"><div class="gr-head-name"><h3>${escapeHtml(selectedCountText(draft.ticked.size))}</h3>
         <p>${escapeHtml(geneoText('sync.bulkHint'))}</p></div></header>${blocks}</div>`;
 }
 
@@ -911,7 +911,7 @@ function geneoTreeImportRenderBody(reusePlan, region = 'all')
     else next.removeAttribute('aria-describedby');
     const selected = modal.querySelector('[data-gr-selected]');
     selected.hidden = draft.ticked.size < 2;
-    selected.textContent = geneoText('sync.selected', { count: draft.ticked.size });
+    selected.textContent = selectedCountText(draft.ticked.size);
     for (const container of localized) geneoStampReviewFocus(container);
     if (mounted) geneoStampReviewFocus(modal.querySelector('.gr-footer'));
     for (const [selector, scroll] of scrolls) if (modal.querySelector(selector)) modal.querySelector(selector).scrollTop = scroll;

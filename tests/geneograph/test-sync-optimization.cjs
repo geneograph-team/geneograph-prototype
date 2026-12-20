@@ -340,7 +340,8 @@ assert.equal(serialize([
         icon: new Proxy({}, { get: () => '<span></span>' }),
         escapeHtml: value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])),
         renderPersonAvatar: () => '<span class="gr-avatar-content"></span>',
-        geneoPersonAvatarModel: person => person
+        geneoPersonAvatarModel: person => person,
+        selectedCountText: count => `${count} selected`
     });
     vm.runInContext(`
 class MiniClassList
