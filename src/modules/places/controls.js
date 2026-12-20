@@ -6,6 +6,8 @@ function bindPlaceListRows(root, { showOnMapOnDoubleClick = false } = {})
         {
             if (event.target.closest('button,input,select,a')) return;
             selectPlace(row.dataset.placeId, { focusMap: false });
+            // Phones open the place's details, as a tap opens a photo or a file.
+            if (innerWidth <= BREAKPOINTS.narrow) openMobileSurface('details');
         });
         row.addEventListener('keydown', event =>
         {
