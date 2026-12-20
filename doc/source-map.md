@@ -16,7 +16,7 @@ and deployment limits.
 
 `src/core/analytics.js` owns hosted-demo analytics: Cloudflare Web Analytics
 page-load counting and the PostHog usage-event list (`trackUsageEvent()`,
-`trackUsageView()`) with heatmaps, on `https://demo.geneograph.com` only.
+`trackUsageView()`), on `https://demo.geneograph.com` only.
 PostHog is the pinned `posthog-js` no-external build, a vendor chunk loaded
 through `loadPostHog()` from `build/vendor-globals.js`. The module loads early
 so modules can call it; it starts the services on `DOMContentLoaded`, after

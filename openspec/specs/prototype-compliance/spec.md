@@ -50,20 +50,19 @@ The hosted demo SHALL count page loads with Cloudflare Web Analytics on `https:/
 - **WHEN** the demo runs on another origin, such as a GitHub Pages default URL or a local server, or its address or referrer still carries a query string or fragment
 - **THEN** neither the Cloudflare beacon nor PostHog is loaded and no usage event is sent.
 
-### Requirement: Cookieless usage events and heatmaps on the hosted demo
+### Requirement: Cookieless usage events on the hosted demo
 
-On the same origin and address rules as visit counting, the hosted demo SHALL send to PostHog EU Cloud, without cookies or browser storage, only these usage events: `demo_opened`, `sample_project_opened`, `view_switched` (`view`), `file_imported` (`format`), `board_exported` (`format`), `language_changed` (`language`) and `error_shown` (`code`), each property limited to a fixed list of values, plus heatmap batches of pointer coordinates.
+On the same origin and address rules as visit counting, the hosted demo SHALL send to PostHog EU Cloud, without cookies or browser storage, only these usage events: `demo_opened`, `sample_project_opened`, `view_switched` (`view`), `file_imported` (`format`), `board_exported` (`format`), `language_changed` (`language`) and `error_shown` (`code`), each property limited to a fixed list of values.
 
 #### Scenario: Use the sample project on the hosted demo
 
 - **WHEN** a user opens the sample project, switches views, imports or exports a board or GEDCOM file, changes the language or sees an import or export failure
 - **THEN** the matching listed event is sent with its fixed property value only
-- **AND** heatmap batches carry only coordinates, a fixed-position flag and a point type under parameter-free URLs
 - **AND** no cookie or PostHog storage entry is created.
 
 ### Requirement: Usage events carry no entered data
 
-The hosted demo SHALL reject any usage event, property or value outside the listed ones, SHALL NOT send names, notes, places, file contents, search text, entered values, element text or attributes, and SHALL strip query strings and fragments from every URL it sends. Autocapture, page views, session recording, surveys, exception capture and feature flags SHALL be off.
+The hosted demo SHALL reject any usage event, property or value outside the listed ones, SHALL NOT send names, notes, places, file contents, search text, entered values, element text or attributes, and SHALL strip query strings and fragments from every URL it sends. Autocapture, heatmaps, page views, session recording, surveys, exception capture and feature flags SHALL be off.
 
 #### Scenario: Unlisted data
 

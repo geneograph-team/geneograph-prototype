@@ -1,7 +1,7 @@
 'use strict';
 
 // Hosted-demo analytics: Cloudflare page-load counting and PostHog usage
-// events with heatmaps load on https://demo.geneograph.com only, after startup,
+// events load on https://demo.geneograph.com only, after startup,
 // never when the address or referrer carries a query string or fragment. Only
 // listed events with listed property values are sent, without cookies or
 // browser storage, and every URL PostHog sends is stripped of parameters.
@@ -165,7 +165,7 @@ for (const { href, referrer } of blocked)
         autocapture: false,
         capture_pageview: false,
         capture_pageleave: false,
-        enable_heatmaps: true,
+        enable_heatmaps: false,
         capture_dead_clicks: false,
         capture_exceptions: false,
         capture_performance: false,
@@ -284,9 +284,9 @@ for (const { href, referrer } of blocked)
     const page = load('https://demo.geneograph.com/');
     const sanitize = page.context.sanitizePostHogEvent;
 
-    // PostHog's own events other than heatmaps are dropped.
+    // PostHog's own events, heatmaps included, are dropped.
     for (const event of ['$pageview', '$pageleave', '$autocapture', '$rageclick', '$dead_click', '$exception',
-        '$web_vitals', '$snapshot', '$identify', '$set', '$opt_in', '$$client_ingestion_warning', 'survey shown'])
+        '$web_vitals', '$$heatmap', '$snapshot', '$identify', '$set', '$opt_in', '$$client_ingestion_warning', 'survey shown'])
     {
         assert.equal(sanitize({ event, properties: { $current_url: 'https://demo.geneograph.com/' } }), null, event);
     }
@@ -326,36 +326,6 @@ for (const { href, referrer } of blocked)
             $timezone: 'Europe/Berlin'
         }
     });
-
-    // Heatmap points keep coordinates, the fixed-position flag and the type only,
-    // under parameter-free URLs.
-    const heatmap = sanitize({
-        event: '$$heatmap',
-        properties: {
-            $current_url: 'https://demo.geneograph.com/#tree',
-            $heatmap_data: {
-                'https://demo.geneograph.com/?q=Luna': [
-                    { x: 10, y: 20, target_fixed: false, type: 'click', text: 'Silver Whiskerfield', value: 'typed', attr__href: '/x' }
-                ],
-                'https://demo.geneograph.com/#person-silver': [
-                    { x: 5, y: 6, target_fixed: true, type: 'mousemove' },
-                    { x: 'Luna', y: 1, type: 'click' },
-                    { x: 1, y: 2, type: 'keypress' }
-                ],
-                'file:///C:/notes.html': [{ x: 1, y: 1, type: 'click' }]
-            }
-        }
-    });
-    assert.deepEqual(plain(heatmap.properties), {
-        $current_url: 'https://demo.geneograph.com/',
-        $heatmap_data: {
-            'https://demo.geneograph.com/': [
-                { x: 10, y: 20, target_fixed: false, type: 'click' },
-                { x: 5, y: 6, target_fixed: true, type: 'mousemove' }
-            ]
-        }
-    });
-    assert.equal(sanitize({ event: '$$heatmap', properties: { $heatmap_data: { 'file:///x': [{ x: 1, y: 1, type: 'click' }] } } }), null);
 }
 
 /* ------------------------------------------------------------- call sites */

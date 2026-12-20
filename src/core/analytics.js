@@ -2,10 +2,10 @@
 // origins, local servers and test builds send nothing.
 //
 // Cloudflare Web Analytics counts page loads. PostHog (EU Cloud) receives the
-// short list of named usage events in USAGE_EVENTS and heatmap points
-// (pointer positions only). Both run without cookies or browser storage, and
-// no name, note, place, file content, search text or other entered value is
-// ever sent: every event property comes from a fixed list of values.
+// short list of named usage events in USAGE_EVENTS and nothing else. Both run
+// without cookies or browser storage, and no name, note, place, file content,
+// search text or other entered value is ever sent: every event property comes
+// from a fixed list of values.
 //
 // Both start on DOMContentLoaded, after initialLanguage() has removed ?lang=
 // from the address. A page that still has a query string or fragment, or a
@@ -42,10 +42,6 @@ const USAGE_EVENTS = Object.freeze({
     language_changed: { language: ['en', 'ru', 'uk'] },
     error_shown: { code: ['gedcom_import_failed', 'board_import_failed', 'board_export_failed', 'image_export_failed'] }
 });
-
-// PostHog's own events that may be sent: heatmap batches only.
-const POSTHOG_SYSTEM_EVENTS = Object.freeze(['$$heatmap']);
-const HEATMAP_POINT_TYPES = Object.freeze(['click', 'rageclick', 'mousemove', 'deadclick']);
 
 const usageAnalytics = { status: 'pending', queue: [], client: null, projectId: null, view: null };
 
@@ -128,25 +124,16 @@ function analyticsUrlWithoutParameters(value)
     return url.href;
 }
 
-function heatmapPoint(point)
-{
-    if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y) || !HEATMAP_POINT_TYPES.includes(point.type))
-        return null;
-    return { x: point.x, y: point.y, target_fixed: point.target_fixed === true, type: point.type };
-}
-
-// PostHog before_send: drops every event outside the two lists, removes
-// person properties, strips query strings and fragments from every URL value
-// and keeps only coordinates and type in heatmap points.
+// PostHog before_send: drops every event outside USAGE_EVENTS, removes person
+// properties and strips query strings and fragments from every URL value.
 function sanitizePostHogEvent(event)
 {
     const name = event?.event;
-    if (!Object.hasOwn(USAGE_EVENTS, name) && !POSTHOG_SYSTEM_EVENTS.includes(name)) return null;
+    if (!Object.hasOwn(USAGE_EVENTS, name)) return null;
 
     const properties = {};
     for (const [key, value] of Object.entries(event.properties || {}))
     {
-        if (key === '$heatmap_data') continue;
         if (typeof value === 'string' && /^[a-z][a-z0-9+.-]*:\/\//i.test(value))
         {
             const url = analyticsUrlWithoutParameters(value);
@@ -154,19 +141,6 @@ function sanitizePostHogEvent(event)
             continue;
         }
         properties[key] = value;
-    }
-
-    if (name === '$$heatmap')
-    {
-        const heatmap = {};
-        for (const [address, points] of Object.entries(event.properties?.$heatmap_data || {}))
-        {
-            const url = analyticsUrlWithoutParameters(address);
-            const kept = url && Array.isArray(points) ? points.map(heatmapPoint).filter(Boolean) : [];
-            if (kept.length) heatmap[url] = (heatmap[url] || []).concat(kept);
-        }
-        if (!Object.keys(heatmap).length) return null;
-        properties.$heatmap_data = heatmap;
     }
 
     const sanitized = { ...event, properties };
@@ -197,7 +171,7 @@ function postHogUsageConfig()
         autocapture: false,
         capture_pageview: false,
         capture_pageleave: false,
-        enable_heatmaps: true,
+        enable_heatmaps: false,
         capture_dead_clicks: false,
         capture_exceptions: false,
         capture_performance: false,
