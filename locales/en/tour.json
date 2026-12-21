@@ -124,9 +124,9 @@
       "title": "Explore another branch",
       "body": "Focus on a different person to see their branch of the tree."
     },
-    "tree-navigation": {
-      "title": "Find a person",
-      "body": "Open the person picker to revisit recent people or search everyone in this project."
+    "tree-toolbar": {
+      "title": "Use the tree toolbar",
+      "body": "Find anyone in this project, switch between a vertical and a horizontal tree, and change how the tree looks in its display settings."
     },
     "tree-sidebar": {
       "title": "More about this person",

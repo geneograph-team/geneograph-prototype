@@ -12,7 +12,7 @@ const geneoTourSteps = [
     { id: 'tree-welcome', module: 'Family Tree', presentation: 'centered' },
     { id: 'tree-person-card', module: 'Family Tree' },
     { id: 'tree-focus-switch', module: 'Family Tree' },
-    { id: 'tree-navigation', module: 'Family Tree' },
+    { id: 'tree-toolbar', module: 'Family Tree' },
     { id: 'tree-sidebar', module: 'Family Tree' },
     { id: 'tree-quick-edit-button', module: 'Family Tree' },
     { id: 'tree-quick-edit-modal', module: 'Family Tree' },
@@ -875,7 +875,7 @@ function geneoTourTarget(index)
         'projects-tabs': '.topnav',
         'tree-person-card': '.tree-person-card[data-person-id="wf-silver"]',
         'tree-focus-switch': '[data-tree-card-focus="wf-luna"]',
-        'tree-navigation': '[data-tree-person-picker]',
+        'tree-toolbar': '[data-tree-person-picker]',
         'tree-sidebar': '.tree-inspector',
         'tree-quick-edit-button': '.tree-inspector #quickEdit',
         'tree-quick-edit-modal': '#modalBackdrop .add-person-modal',
@@ -2062,7 +2062,7 @@ function geneoTourPosition()
         return;
     }
     const rect = geneoTourTargetRect(target);
-    const padding = stepId === 'projects-tabs' ? 0
+    const padding = stepId === 'projects-tabs' ? 0 : stepId === 'tree-toolbar' ? 4
         : stepId === 'places-add-modal' ? 2 : ['people-columns', 'people-filters', 'albums-filters', 'archive-filters',
         'notes-filters', 'places-filters', 'places-routes', 'places-actions',
         'places-add-coordinates'].includes(stepId) ? 2 : 8;
@@ -2148,6 +2148,8 @@ function geneoTourPosition()
     if (['geneograph-sockets-intro', 'geneograph-sockets-children', 'geneograph-sockets-context'].includes(stepId) && innerWidth > BREAKPOINTS.narrow)
         preferred.push([Math.min(...holes.map(hole => hole.left)) - width - 12,
             Math.max(12, Math.min(y, innerHeight - height - 12))]);
+    // The toolbar can start closer to the screen edge than a card may.
+    if (stepId === 'tree-toolbar') preferred.push([Math.max(12, x), bottom + 12]);
     if (stepId === 'notes-rich-text' && innerWidth > BREAKPOINTS.narrow && innerWidth <= BREAKPOINTS.laptop)
         preferred.push([right + 12, Math.max(12, Math.min(y, innerHeight - height - 12))]);
     if (stepId === 'notes-add-actions' && innerWidth > BREAKPOINTS.narrow)
@@ -2462,6 +2464,15 @@ function geneoTourTargetRect(target)
         const visibleTop = Math.max(72, rect.top);
         return { left: rect.left, right: rect.right, top: visibleTop,
             bottom: Math.min(rect.bottom, innerHeight - 8, Math.max(visibleTop + 80, innerHeight * .58)) };
+    }
+    if (stepId === 'tree-toolbar')
+    {
+        // The whole toolbar, from the person search through the display settings.
+        const settings = main.querySelector('.tree-toolbar [data-tree-settings]')?.getBoundingClientRect();
+        const toolbar = target.closest('.tree-toolbar')?.getBoundingClientRect();
+        if (settings?.width && toolbar)
+            return { left: rect.left, right: Math.min(settings.right, toolbar.right),
+                top: Math.min(rect.top, settings.top), bottom: Math.max(rect.bottom, settings.bottom) };
     }
     if (stepId === 'tree-add-relative' && innerWidth <= BREAKPOINTS.narrow)
         return { ...rect.toJSON(), bottom: Math.max(rect.top + 40, Math.min(rect.bottom, innerHeight * .66)) };
