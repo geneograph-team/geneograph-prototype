@@ -1,7 +1,7 @@
 {
   "welcome": {
     "title": "Welcome to GeneoGraph",
-    "intro": "GeneoGraph brings your family tree, photos and research together. Trace relationships across generations, link records to people and use the canvas to explore possible connections.",
+    "intro": "GeneoGraph brings your family tree, photos, and research together. Trace relationships across generations, link records to people, and use the canvas to explore possible connections.",
     "overview": "Quick overview",
     "detailedTitle": "Detailed tour",
     "detailedDescription": "Follow the full tour or choose where to start.",
@@ -14,36 +14,36 @@
   "overview": {
     "steps": {
       "projects-tabs": {
-        "title": "One project, all your research",
-        "body": "Each family history lives in a project. The tabs along the top open its modules, and they all share the same people, photos and records."
+        "title": "Your family history in one project",
+        "body": "Your tree, photos, documents, and notes are all kept here. Use the tabs at the top to open each module."
       },
       "tree-welcome": {
-        "title": "See how everyone is related",
-        "body": "Follow generations and branches, and add or edit relatives right from the tree. This is the family record the other modules build on."
+        "title": "Build your family tree",
+        "body": "Add relatives right in the tree. Put anyone at the center to see their ancestors and descendants."
       },
       "people-welcome": {
-        "title": "Everyone in one list",
-        "body": "Search, sort and filter everyone in the project, then open a profile for the full story."
+        "title": "Find the person you need",
+        "body": "Search by name or dates and open their profile. Not sure how two people are related? Check Relationships."
       },
       "geneograph-editor-welcome": {
-        "title": "A canvas for your ideas",
-        "body": "Unlike Family Tree, a canvas is a free workspace. Arrange people, photos and notes, draw connections and test theories."
+        "title": "Bring your ideas to a canvas",
+        "body": "Arrange people, photos, and notes any way you like and connect them with lines. Your family tree stays as it is until you choose to update it."
       },
       "albums-welcome": {
-        "title": "Photos with stories",
-        "body": "Keep photographs here, tag the people in them and group them into albums."
+        "title": "Sort your photos into albums",
+        "body": "Note who is in a photo, and where and when it was taken. It will also appear in those people’s profiles."
       },
       "archive-welcome": {
-        "title": "Documents and sources",
-        "body": "Unlike Albums, Archive is for records: certificates, letters and sources, in your own folders and linked to the people they mention."
+        "title": "Keep your documents at hand",
+        "body": "Put certificates, letters, and other files in folders and link them to people. Add a source to remember where a fact came from."
       },
       "notes-welcome": {
-        "title": "Notes and to-dos",
-        "body": "Record findings, questions and checklists, and link them to people, places and events."
+        "title": "Write down what you learn",
+        "body": "This is the place for findings, questions, and to-do lists. Link a note to a person or event so it’s easy to find again."
       },
       "places-welcome": {
-        "title": "Where the story happened",
-        "body": "See every place on a map and how it connects to people and events. Explore on your own now, or continue with the detailed tour."
+        "title": "See where your family lived",
+        "body": "Select a place on the map to see who is connected to it and what happened there. That’s the end of the overview: look around on your own or take the detailed tour."
       }
     }
   },
@@ -85,11 +85,11 @@
     },
     "tour-navigation-intro": {
       "title": "Navigate the tour",
-      "body": "Spotlights show app controls you can try after leaving the tour. Use Back and Next to move through the tour, or choose Browse modules to jump to a section. If you close the tour, open Help and choose Take the tour to start again."
+      "body": "Highlighted controls are for trying after the tour. Use Back and Next, or Browse modules to jump ahead. To start again later, open Help and choose Take the tour."
     },
     "projects-welcome": {
       "title": "Welcome to Projects",
-      "body": "Projects bring your family tree, photographs, records, and notes into one workspace. This is where each family-history research begins."
+      "body": "Projects bring your family tree, photos, records, and notes into one workspace. This is where your family history research begins."
     },
     "projects-actions": {
       "title": "Create or open a project",
@@ -131,7 +131,7 @@
     },
     "tree-sidebar": {
       "title": "More about this person",
-      "body": "This panel follows the card you select. It shows the person’s key details and how they are related to the default person. View profile opens the full profile. The buttons edit the person or add and connect relatives, and the sections below hold everything linked to them."
+      "body": "Select a card to see that person’s key details here, and how they are related to the default person. Edit them, add relatives, or choose View profile for the full story. Everything linked to them is below."
     },
     "tree-quick-edit-button": {
       "title": "Quick edit",
@@ -167,7 +167,7 @@
     },
     "people-filters": {
       "title": "Filter the directory",
-      "body": "Combine names, gender, status, and dates, or find relatives, such as an ancestor’s descendants. Press Show to update the list."
+      "body": "Combine names, gender, status, and dates, or find relatives, such as an ancestor’s descendants. Choose Show to update the list."
     },
     "people-save-filter": {
       "title": "Save and reopen filters",
@@ -195,11 +195,11 @@
     },
     "geneograph-welcome": {
       "title": "Welcome to Geneograph",
-      "body": "Use canvases to explore family relationships, connect evidence, and work through research ideas."
+      "body": "A canvas is a free workspace, separate from Family Tree. Arrange people, photos, and notes, draw connections, and test theories. Family Tree changes only when you apply changes in Sync."
     },
     "geneograph-navigation": {
       "title": "Canvas navigation",
-      "body": "Use the navigation menu to view all canvases, favorites, canvases not in collection, or archived canvases. Collections group related canvases without changing what is on them."
+      "body": "Use the navigation menu to view all canvases, favorites, canvases that are not in a collection, or archived canvases. Collections group related canvases without changing what is on them."
     },
     "geneograph-create-actions": {
       "title": "Create a canvas",
@@ -222,7 +222,7 @@
       "body": "This panel lists every object and connection on the canvas. Search or filter the list, then locate the item you need on the canvas."
     },
     "geneograph-objects": {
-      "title": "See items on the canvas",
+      "title": "Group items with panels",
       "body": "This panel groups a place, a note, and two people from a possible family branch. Use panels to keep related items together."
     },
     "geneograph-topbar": {
@@ -238,12 +238,12 @@
       "body": "Create a person on this canvas. If someone similar is already in Family Tree, you can add them instead. The arrow beside the button lets you choose the gender first."
     },
     "geneograph-other-objects": {
-      "title": "Add visual context",
+      "title": "Add places, photos, and notes",
       "body": "Add places, images, notes, text, panels, and shapes to keep evidence and ideas next to the people they concern."
     },
     "geneograph-sockets-intro": {
       "title": "Understand connections",
-      "body": "Every object has four sockets, one on each side. They appear when you point at an object, or on all objects when you choose Connect in the toolbar. Click a socket to start a line, then click a socket on another object to finish it. Press Esc to cancel. Partners share one more socket on the line between them."
+      "body": "Point at an object to see its four sockets, or choose Connect to show them all. Click a socket, then a socket on another object, to draw a line. Press Esc to cancel. Partners share one more socket on the line between them."
     },
     "geneograph-sockets-partners": {
       "title": "Connect partners",
@@ -254,8 +254,8 @@
       "body": "Connect a parent’s bottom socket to a child’s top socket. The person whose bottom socket you use becomes the parent. To add a child to both partners, start from the socket between them. Connecting two top sockets makes people siblings."
     },
     "geneograph-sockets-context": {
-      "title": "Connect research context",
-      "body": "Connect images, notes, and other objects to each other or to people, using any socket. The arrow beside Connect sets the connection type. Automatic records a family relationship between people and keeps all other lines visual. Visual only never records a relationship, even between people."
+      "title": "Connect photos, notes, and places",
+      "body": "Connect any objects using any socket. The arrow beside Connect sets the type: Automatic records family relationships between people, and Visual only just draws a line."
     },
     "geneograph-inspector": {
       "title": "Adjust the canvas and objects",
@@ -274,11 +274,11 @@
       "body": "Explore project photos, organize them into albums, and add the details that make each image meaningful."
     },
     "albums-photos": {
-      "title": "Inspect photos",
+      "title": "Find and add photos",
       "body": "Use the toolbar to search, filter, and sort photos, or add new ones. The path below shows which album you are in. Select a photo to see its details."
     },
     "albums-navigation": {
-      "title": "Browse your photos",
+      "title": "Album navigation",
       "body": "Use the navigation panel to switch between all photos, favorites, and photos not yet added to an album. Open an album from the list below, or create a new one with the plus button."
     },
     "albums-summary": {
@@ -299,7 +299,7 @@
     },
     "archive-welcome": {
       "title": "Welcome to Archive",
-      "body": "Organize your research files in one place and connect each file to the people it belongs to."
+      "body": "Organize your research files in one place and connect each file to the people it mentions."
     },
     "archive-navigation": {
       "title": "Browse Archive",
@@ -383,7 +383,7 @@
     },
     "places-add-modal": {
       "title": "Find or enter a place",
-      "body": "Start typing a place name to search existing locations. Select a match, or enter your own place name if needed."
+      "body": "Start typing a name to find places in this project and on the map. Select a match, or use the name you entered."
     },
     "places-add-coordinates": {
       "title": "Set the map location",
