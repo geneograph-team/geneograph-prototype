@@ -480,7 +480,7 @@
     "noSources": "С этим файлом не связаны источники."
   },
   "folderInspector": {
-    "newSubfolder": "Новая вложенная папка",
+    "newSubfolder": "Новая папка",
     "addFile": "Добавить файлы",
     "details": "Сведения о папке",
     "location": "Расположение",
