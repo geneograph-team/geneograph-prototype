@@ -99,9 +99,10 @@ const geneoTourModuleIconNames = {
 const geneoTourLibrarySteps = new Set([
     'geneograph-welcome', 'geneograph-navigation', 'geneograph-create-actions', 'geneograph-card'
 ]);
-// Steps about the module tabs and the part of the navigation menu each one shows
-// where the top bar has no tabs.
+// Steps about moving around the app and the part of the navigation menu each one shows
+// where the top bar has no tabs and the sidebar is hidden.
 const geneoTourMenuSelectors = {
+    'projects-back': '#mobileModuleDrawer [data-mobile-destination="library"]',
     'projects-tabs': '#mobileModuleDrawer nav',
     'tree-to-people': '#mobileModuleDrawer [data-mobile-destination="People"]',
     'people-to-geneograph': '#mobileModuleDrawer [data-mobile-destination="Geneograph"]',
@@ -150,7 +151,8 @@ const geneoTourSecondarySelectors = {
 };
 const geneoTourTertiarySelectors = {
     'archive-folder-actions': '.archive-folder-inspector-actions [data-archive-create-folder]',
-    'geneograph-sockets-children': geneoTourMarkerSelector('couple')
+    'geneograph-sockets-children': geneoTourMarkerSelector('couple'),
+    'geneograph-sockets-context': '[data-geneo-toolbar-item="connect"]'
 };
 const geneoTourQuaternarySelectors = {};
 // Steps framing a left panel from its navigation through this section below it.
@@ -852,6 +854,11 @@ function geneoTourApplyTreeReveal(step)
         document.body.classList.add('geneo-tour-tree-sidebar');
 }
 
+function geneoTourStepUsesCardFocus(stepId)
+{
+    return stepId === 'tree-focus-switch' && innerWidth <= BREAKPOINTS.narrow;
+}
+
 function geneoTourStepUsesMenu(step)
 {
     return innerWidth <= BREAKPOINTS.tablet && Boolean(geneoTourMenuSelectors[step?.id])
@@ -954,8 +961,11 @@ function geneoTourTarget(index)
     }[id];
     const mobileArchiveTarget = innerWidth <= BREAKPOINTS.tablet && id === 'archive-table'
         && '.archive-mobile-items';
+    // The project library repeats its sidebar actions on a tile, and a phone tap on a card offers its focus.
+    const mobileTarget = innerWidth <= BREAKPOINTS.tablet && id === 'projects-actions' ? '[data-project-create-tile]'
+        : geneoTourStepUsesCardFocus(id) && '.tree-person-card[data-person-id="wf-luna"]';
     const menuTarget = geneoTourStepUsesMenu(geneoTourSteps[index]) && geneoTourMenuSelectors[id];
-    const target = document.querySelector(menuTarget || mobileGeneographTarget || mobileArchiveTarget || selectors[id]);
+    const target = document.querySelector(menuTarget || mobileGeneographTarget || mobileArchiveTarget || mobileTarget || selectors[id]);
     if (id === 'places-add-map')
         return target || modalBackdrop.querySelector('[data-place-coordinate-details]')
             || main.querySelector('[data-places-map-status]:not([hidden])');
@@ -1331,6 +1341,7 @@ function geneoTourCardCopy()
     const title = tourText(copyKey + '.title');
     let body = tourText(copyKey + '.body');
     if (step?.id === 'projects-tabs' && geneoTourStepUsesMenu(step)) body = tourText('steps.projects-tabs.menuBody');
+    if (geneoTourStepUsesCardFocus(step?.id)) body = tourText('steps.tree-focus-switch.cardBody');
     if (step?.id === 'places-add-map' && placesMapRuntime.mode !== 'add')
         body = tourText(!placesMapAdapter.supportedProtocol() || placesMapRuntime.status === 'unavailable'
             ? 'places.mapUnavailable' : 'places.mapLoading');
@@ -1641,7 +1652,7 @@ function geneoTourRenderOverlay(target = null, { modulesExpanded = false } = {})
     const actions = geneoTourCardActions();
     const arrow = '<span class="geneo-tour-arrow" aria-hidden="true">' + icon.arrow + '</span>';
     const root = document.createElement('div');
-    root.className = `geneo-tour${centered ? ' is-centered' : ''}${index < 0 ? ' is-welcome' : ''}${index >= geneoTourSteps.length ? ' is-finish' : ''}${projectIntro ? ' is-project-intro' : ''}${overview ? ' is-overview' : ''}${geneoTourSteps[index]?.id === 'tour-navigation-intro' ? ' is-navigation-intro' : ''}${geneoTourSteps[index]?.id === 'places-add-map' ? ' is-places-add-map' : ''}${geneoTourSteps[index]?.id === 'places-add-modal' ? ' is-places-add-modal' : ''}${['tree-quick-edit-modal', 'albums-tag-person-modal', 'places-add-modal', 'places-add-coordinates'].includes(geneoTourSteps[index]?.id) ? ' is-modal-stop' : ''}`;
+    root.className = `geneo-tour${centered ? ' is-centered' : ''}${index < 0 ? ' is-welcome' : ''}${index >= geneoTourSteps.length ? ' is-finish' : ''}${projectIntro ? ' is-project-intro' : ''}${overview ? ' is-overview' : ''}${geneoTourSteps[index]?.id === 'tour-navigation-intro' ? ' is-navigation-intro' : ''}${geneoTourSteps[index]?.id === 'places-add-map' ? ' is-places-add-map' : ''}${['people-filters', 'places-add-modal'].includes(geneoTourSteps[index]?.id) ? ' is-wide-window' : ''}${geneoTourSteps[index]?.id === 'tree-add-relative' ? ' is-tree-add-relative' : ''}${['tree-quick-edit-modal', 'people-filters', 'albums-tag-person-modal', 'places-add-modal', 'places-add-coordinates'].includes(geneoTourSteps[index]?.id) ? ' is-modal-stop' : ''}`;
     root.dataset.geneoTour = '';
     root.innerHTML = `
         <div class="geneo-tour-scrim" data-geneo-tour-scrim></div>
@@ -1684,7 +1695,7 @@ function geneoTourRenderOverlay(target = null, { modulesExpanded = false } = {})
     const secondarySelector = geneoTourSteps[index]?.id === 'tree-to-people' && innerWidth <= BREAKPOINTS.narrow
         ? null : geneoTourSecondarySelectors[geneoTourSteps[index]?.id];
     geneoTourRuntime.secondaryTarget = secondarySelector ? document.querySelector(secondarySelector) : null;
-    const tertiarySelector = innerWidth > BREAKPOINTS.laptop || ['people-connected', 'archive-folder-actions'].includes(geneoTourSteps[index]?.id)
+    const tertiarySelector = innerWidth > BREAKPOINTS.laptop || ['people-connected', 'archive-folder-actions', 'geneograph-sockets-context'].includes(geneoTourSteps[index]?.id)
         ? geneoTourTertiarySelectors[geneoTourSteps[index]?.id] : null;
     geneoTourRuntime.tertiaryTarget = tertiarySelector ? document.querySelector(tertiarySelector) : null;
     const quaternarySelector = geneoTourQuaternarySelectors[geneoTourSteps[index]?.id];
@@ -1939,9 +1950,11 @@ function geneoTourPosition()
         bottom: Math.max(9, Math.min(innerHeight - 8, bounds.bottom + space))
     });
     // The frame around the top bar's tabs already has its own space inside the bar.
-    const primary = toHole(rect, geneoTourMenuSelectors[stepId] && !inMenu ? 0 : padding);
+    const primary = toHole(rect, target.closest('.topbar') && geneoTourMenuSelectors[stepId] ? 0 : padding);
     const secondaryTarget = geneoTourRuntime.secondaryTarget;
-    const secondaryRect = secondaryTarget?.isConnected
+    // The New relative sheet covers the button that opened it.
+    const secondaryCovered = stepId === 'tree-add-relative' && innerWidth <= BREAKPOINTS.tablet;
+    const secondaryRect = secondaryTarget?.isConnected && !secondaryCovered
         ? geneoTourSecondaryRect(secondaryTarget, stepId) : null;
     const compactConnected = geneoTourSteps[geneoTourRuntime.index]?.id === 'people-connected'
         && innerWidth <= BREAKPOINTS.laptop;
@@ -2010,6 +2023,8 @@ function geneoTourPosition()
     if (stepId === 'tree-add-relative' && innerWidth > BREAKPOINTS.laptop)
         preferred.push([Math.min(...holes.map(hole => hole.left)) - width - 12,
             Math.max(12, Math.min(y, innerHeight - height - 12))]);
+    if (stepId === 'tree-add-relative' && innerWidth > BREAKPOINTS.tablet && innerWidth <= BREAKPOINTS.laptop && secondary)
+        preferred.push([innerWidth - width - 12, secondary.bottom + 12]);
     if (stepId === 'places-add-coordinates' && innerWidth > BREAKPOINTS.narrow)
     {
         preferred.push([Math.max(right, secondary?.right || 0) + 8,
@@ -2018,6 +2033,9 @@ function geneoTourPosition()
     }
     if (stepId === 'places-add-map' && innerWidth > BREAKPOINTS.narrow)
         preferred.push([Math.min(x, innerWidth - width - 12), y - height - 8]);
+    // Above the framed objects, the card may also start left of them, clear of the toolbar button.
+    if (stepId === 'geneograph-sockets-context')
+        preferred.push([12, y - height - 12]);
     // A frame can start closer to the screen edge than a card may.
     const alignedLeft = Math.max(12, Math.min(x, innerWidth - width - 12));
     const candidates = [...preferred,
@@ -2067,13 +2085,13 @@ function geneoTourPosition()
             card.style.top = `${Math.max(12, Math.min(innerHeight - height - 12, y + (bottom - y - height) / 2))}px`;
             return;
         }
-        if (stepId === 'places-add-modal')
+        if (['people-filters', 'places-add-modal'].includes(stepId))
         {
             // No room beside the window: a low, wide card covers the end of its header,
-            // never the Place field or, where the screen is high enough, its label and hint.
+            // never the first field or, where the screen is high enough, its label and hint.
             root.classList.add('is-over-window');
-            const field = target.querySelector('#placeNameInput')?.getBoundingClientRect();
-            const body = target.querySelector('.place-editor-body')?.getBoundingClientRect();
+            const field = target.querySelector('.modal-body input:not([type="hidden"])')?.getBoundingClientRect();
+            const body = target.querySelector('.modal-body')?.getBoundingClientRect();
             const top = Math.max(8, Math.min(y, body?.top - card.offsetHeight + 12));
             if (field && top + card.offsetHeight <= field.top - 8)
             {
@@ -2219,11 +2237,13 @@ function geneoTourTargetRect(target)
     }
     if (stepId === 'archive-inspector')
     {
-        // The panel from its toolbar through the file details; on a phone it ends above the card.
+        // The panel from its toolbar through the file details. Where it leaves no room beside it,
+        // the frame ends above the card.
         const details = main.querySelector('#archive-file-section-details')?.getBoundingClientRect();
         const scroll = main.querySelector('.archive-inspector-scroll')?.getBoundingClientRect();
-        const sheetHeight = innerWidth <= BREAKPOINTS.narrow
-            ? geneoTourRuntime.root?.querySelector('.geneo-tour-card')?.offsetHeight || 0 : 0;
+        const cardHeight = geneoTourRuntime.root?.querySelector('.geneo-tour-card')?.offsetHeight || 0;
+        const sheetHeight = innerWidth > BREAKPOINTS.tablet ? 0
+            : innerWidth > BREAKPOINTS.narrow ? cardHeight + 24 : cardHeight;
         if (details && scroll)
             return { left: rect.left + 8, right: rect.right - 8, top: rect.top + 8,
                 bottom: Math.min(details.bottom, scroll.bottom, innerHeight - sheetHeight - 16) };
@@ -2243,8 +2263,10 @@ function geneoTourTargetRect(target)
         if (inspector && endRect)
         {
             const top = Math.max(rect.top, inspector.top);
-            const visibleBottom = innerWidth <= BREAKPOINTS.narrow
-                ? Math.min(inspector.bottom, innerHeight * .66)
+            // Where the panel leaves no room beside it, the frame ends above the card.
+            const cardHeight = geneoTourRuntime.root?.querySelector('.geneo-tour-card')?.offsetHeight || 0;
+            const visibleBottom = innerWidth <= BREAKPOINTS.tablet
+                ? Math.min(inspector.bottom, innerHeight - cardHeight - (innerWidth <= BREAKPOINTS.narrow ? 16 : 40))
                 : Math.min(inspector.bottom, innerHeight - 8);
             return { left: inspector.left, right: inspector.right, top,
                 bottom: Math.max(top + 40, Math.min(endRect.bottom, visibleBottom)) };
@@ -2295,8 +2317,14 @@ function geneoTourTargetRect(target)
             return { left: rect.left, right: Math.min(settings.right, toolbar.right),
                 top: Math.min(rect.top, settings.top), bottom: Math.max(rect.bottom, settings.bottom) };
     }
-    if (stepId === 'tree-add-relative' && innerWidth <= BREAKPOINTS.narrow)
-        return { ...rect.toJSON(), bottom: Math.max(rect.top + 40, Math.min(rect.bottom, innerHeight * .66)) };
+    if (stepId === 'tree-add-relative' && innerWidth <= BREAKPOINTS.tablet
+        || stepId === 'tree-sidebar' && innerWidth <= BREAKPOINTS.narrow)
+    {
+        // As a sheet it fills the screen, so the frame ends above the card.
+        const cardHeight = geneoTourRuntime.root?.querySelector('.geneo-tour-card')?.offsetHeight || 0;
+        return { ...rect.toJSON(), bottom: Math.max(rect.top + 40, Math.min(rect.bottom, innerHeight - cardHeight
+            - (innerWidth <= BREAKPOINTS.narrow ? 16 : 40))) };
+    }
     if (stepId === 'tree-sections-overview')
     {
         const sections = [...main.querySelectorAll('.tree-inspector .panel-section')];
@@ -2569,6 +2597,10 @@ async function geneoTourMoveTo(index)
                     x: (Math.min(image.x, note.x) + Math.max(image.x + image.width, note.x + note.width)) / 2,
                     y: (Math.min(image.y, note.y) + Math.max(image.y + image.height, note.y + note.height)) / 2
                 });
+                // Without room beside the objects, they move down to leave room for the card above them.
+                const wrap = main.querySelector('[data-geneo-canvas-wrap]');
+                if (wrap && innerWidth > BREAKPOINTS.narrow && innerWidth <= BREAKPOINTS.laptop)
+                    wrap.scrollTop -= Math.max(0, innerHeight - 76 - target.getBoundingClientRect().bottom);
             }
         }
         else if (geneoTourSteps[index].id === 'geneograph-objects' || !target.getBoundingClientRect().width)

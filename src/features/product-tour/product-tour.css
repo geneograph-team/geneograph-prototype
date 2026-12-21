@@ -74,8 +74,15 @@
     padding: var(--space-4);
 }
 
-/* This window leaves less room beside it, so the card narrows with the screen. */
-.geneo-tour.is-modal-stop.is-places-add-modal .geneo-tour-card {
+/* Beside the New relative menu only the narrow right panel is free. */
+@media (min-width: 901px) and (max-width: 1180px) {
+    .geneo-tour.is-tree-add-relative .geneo-tour-card {
+        width: 320px;
+    }
+}
+
+/* These windows leave less room beside them, so the card narrows with the screen. */
+.geneo-tour.is-modal-stop.is-wide-window .geneo-tour-card {
     width: min(clamp(248px, 50vw - 392px, 280px), calc(100vw - 24px));
 }
 

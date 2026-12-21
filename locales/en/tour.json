@@ -122,7 +122,8 @@
     },
     "tree-focus-switch": {
       "title": "Explore another branch",
-      "body": "Focus on a different person to see their branch of the tree."
+      "body": "Focus on a different person to see their branch of the tree.",
+      "cardBody": "Every person in the tree can be the focus. Tap a card and choose Focus person to rebuild the tree around that person and see their ancestors and descendants."
     },
     "tree-toolbar": {
       "title": "Use the tree toolbar",

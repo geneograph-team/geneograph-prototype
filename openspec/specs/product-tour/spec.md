@@ -93,10 +93,29 @@ A detailed tour step about the module tabs SHALL open the navigation menu where 
 #### Scenario: Show the tabs in the menu
 
 - **WHEN** the tour reaches a step about the module tabs at a width where the top bar hides them
-- **THEN** the navigation menu opens and the step highlights the next module in it, or the menu's module list on Move between modules
+- **THEN** the navigation menu opens and the step highlights the next module in it, the menu's module list on Move between modules, or All projects on the step about returning to the project library
 - **AND** the menu closes when the person moves to another step or leaves the tour
 - **AND** the menu and the tabs replace each other when the window is resized across that width
 - **AND** the Quick overview, which highlights nothing, does not open the menu
+
+### Requirement: Highlights match the step text
+
+A detailed tour step SHALL highlight the control or area its text describes at every supported width, and its card SHALL leave that area usable to look at.
+
+#### Scenario: Filter people window
+
+- **WHEN** the tour reaches Filter the directory
+- **THEN** the whole Filter people window is highlighted, with the card beside it, over the end of its header where there is no room beside it, or as the bottom sheet on a phone
+
+#### Scenario: Connection types
+
+- **WHEN** the tour reaches Connect research context
+- **THEN** the image, the note, and the Connect tool with its connection type arrow are highlighted, and the card covers none of them
+
+#### Scenario: Focus on a phone
+
+- **WHEN** the tour reaches Explore another branch at a phone width, where cards have no Focus button
+- **THEN** a person card is highlighted and the text explains choosing Focus person from the card's menu
 
 ### Requirement: Return to the starting screen
 
