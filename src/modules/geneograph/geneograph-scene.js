@@ -1721,6 +1721,11 @@ function geneoUpdateSceneGeometry(nodes = [], { moved = false } = {})
     scene.frame.request();
 }
 
+function geneoObjectReachedAt(node, bounds, point, rect)
+{
+    return node.type === 'drawing' ? geneoDrawingIntersectsRect(node, rect) : geneoPointInsideRect(point, bounds);
+}
+
 function geneoPickCanvasCard(scene, point, above, order = -Infinity)
 {
     const gap = 6 / Math.max(.03, state.geneoZoom / 100);
@@ -1731,8 +1736,7 @@ function geneoPickCanvasCard(scene, point, above, order = -Infinity)
     {
         const { node, key, bounds } = entry;
         if (!scene.canvasCards?.has(key) && scene.pointerCard !== key) continue;
-        if (node.type === 'drawing' ? !geneoDrawingIntersectsRect(node, rect) : !geneoPointInsideRect(point, bounds))
-            continue;
+        if (!geneoObjectReachedAt(node, bounds, point, rect)) continue;
         const rank = geneoObjectPaintOrder(node);
         const candidateOrder = scene.cardOrder.get(key);
         if (rank < z || (rank === z && candidateOrder <= order)) continue;
@@ -1743,7 +1747,61 @@ function geneoPickCanvasCard(scene, point, above, order = -Infinity)
     return hit;
 }
 
-function geneoPickCanvasEdge(scene, point, zoom, above)
+// Every object that is painted above the lines at this point.
+function geneoObjectsOverLines(scene, point)
+{
+    const gap = 6 / Math.max(.03, state.geneoZoom / 100);
+    const rect = sceneRect(point.x - gap, point.y - gap, gap * 2, gap * 2);
+    return scene.nodes.query(rect)
+        .filter(({ node, bounds }) => geneoObjectPaintOrder(node) >= 15 && geneoNodeEffectiveVisible(node)
+            && geneoObjectReachedAt(node, bounds, point, rect))
+        .map(entry => entry.node);
+}
+
+// Whether what lies under this object can be seen at this point: beside the outline of
+// a shape, or through a fill that is off or not fully opaque.
+function geneoObjectSeeThroughAt(node, point)
+{
+    if (!['shape', 'text', 'sticky', 'image'].includes(node.type)
+        || state.geneoInlineEditNodeId === node.id || geneoImageCropRuntime?.nodeId === node.id) return false;
+    if (node.type === 'shape')
+    {
+        const across = Math.abs((point.x - node.x) / node.width * 2 - 1);
+        const down = (point.y - node.y) / node.height;
+        const fromMiddle = Math.abs(down * 2 - 1);
+        const inside = {
+            ellipse: across ** 2 + fromMiddle ** 2 <= 1,
+            diamond: across + fromMiddle <= 1,
+            hexagon: across + fromMiddle / 2 <= 1,
+            triangle: across <= down
+        }[normalizeGeneographShapeKind(node.shapeKind)] ?? true;
+        if (!inside) return true;
+    }
+    if (node.type === 'image' && geneoNumber(node.appearance?.imageOpacity, 100, 0, 100) === 100) return false;
+    const fill = node.appearance?.fill;
+    return !fill?.enabled || geneoNumber(fill.opacity, 100, 0, 100) < 100;
+}
+
+// A line has the layer of the card it is listed under in Board items. A shared family
+// line has the lowest layer of its branches.
+function geneoLineLayerOrder(scene, entry)
+{
+    const orders = (entry.busIds || [entry.key]).map(id => scene.edgeEntries.get(id)?.connection)
+        .map(connection => connection && scene.nodeById.get(geneoSidebarConnectionOwner(connection, scene.diagram))?.order)
+        .filter(Number.isFinite);
+    return orders.length ? Math.min(...orders) : -Infinity;
+}
+
+// Objects are painted above all lines, so a line takes the pointer from an object only
+// where the line shows through and the object is on a lower layer (#1090).
+function geneoLineReachable(scene, entry, objects, point)
+{
+    if (!objects.length) return true;
+    const layer = geneoLineLayerOrder(scene, entry);
+    return objects.every(node => node.order < layer && geneoObjectSeeThroughAt(node, point));
+}
+
+function geneoPickCanvasEdge(scene, point, zoom, above, objects = [])
 {
     const context = scene.edgeHitContext;
     if (!context?.isPointInStroke || typeof Path2D !== 'function') return null;
@@ -1751,7 +1809,8 @@ function geneoPickCanvasEdge(scene, point, zoom, above)
     const rect = sceneRect(point.x - radius, point.y - radius, radius * 2, radius * 2);
     const selected = geneoSelectedConnectionIdSet();
     const candidates = scene.edges.query(rect)
-        .filter(entry => scene.canvasEdges.has(entry.key) || scene.pointerEdge === entry.key)
+        .filter(entry => scene.canvasEdges.has(entry.key) || scene.pointerEdge === entry.key
+            || objects.length && scene.paths.has(entry.key))
         .map(entry => scene.edgeEntries.get(entry.key))
         .filter(entry => !above || geneoCompareConnectorEntries(scene, entry, above, selected) > 0)
         .sort((a, b) => geneoCompareConnectorEntries(scene, b, a, selected));
@@ -1766,6 +1825,7 @@ function geneoPickCanvasEdge(scene, point, zoom, above)
             const stroke = entry.stroke;
             if (!stroke || !context.isPointInStroke(stroke.canvasPath ??= new Path2D(stroke.path), point.x, point.y))
                 continue;
+            if (!geneoLineReachable(scene, entry, objects, point)) continue;
             const rail = entry.railPath && context.isPointInStroke(new Path2D(entry.railPath), point.x, point.y);
             return { entry, rail };
         }
@@ -1798,18 +1858,22 @@ function geneoCanvasEdgeInputActive(scene, event)
         && scene.stage.contains(event.target) && ['select', 'pan', 'connect'].includes(geneoEffectiveCanvasTool());
 }
 
-// The painted line that a press at this point reaches, when no native line or card is above it.
+// The line that a press at this point reaches, when no native line and no object on a higher layer is above it.
 function geneoCanvasEdgeAt(scene, event)
 {
     const native = event.target.closest('article[data-geneo-node], .geneo-connections');
     const node = scene.nodeById.get(native?.dataset.geneoNode);
     const nativeGroup = event.target.closest('[data-geneo-connection-group], [data-geneo-family-bus-group]');
     const above = nativeGroup && scene.edgeEntries.get(geneoConnectorGroupKey(nativeGroup));
+    const overLines = node && geneoObjectPaintOrder(node) >= 15;
+    if (native && !above && !node
+        || event.target.closest('[data-geneo-waypoint], [data-geneo-segment], [data-geneo-family-junction]')
+        || overLines && event.target.closest('button, a, input, textarea, select, [contenteditable="true"]')) return null;
     const point = geneoPointerToCanvas(event);
-    return (!native || above || node && geneoObjectPaintOrder(node) < 15)
-        && !event.target.closest('[data-geneo-waypoint], [data-geneo-segment], [data-geneo-family-junction]')
-        && !geneoPickCanvasCard(scene, point, 15)
-        && geneoPickCanvasEdge(scene, point, state.geneoZoom / 100, above) || null;
+    const objects = geneoObjectsOverLines(scene, point);
+    if (overLines && !objects.includes(node)) objects.push(node);
+    if (!objects.every(object => geneoObjectSeeThroughAt(object, point))) return null;
+    return geneoPickCanvasEdge(scene, point, state.geneoZoom / 100, above, objects);
 }
 
 // Whether painted cards show their sockets: all of them with the Connect tool or
@@ -1981,6 +2045,8 @@ function geneoHandleCanvasEdgeInput(scene, event)
     if (event.type === 'dblclick') return false;
     const { entry, rail } = hit;
     scene.pointerEdge = entry.key;
+    // An object used before must not stay over the controls of this line.
+    if (event.type === 'pointerdown') scene.pointerCard = null;
     scene.frame.flush();
     const path = scene.paths.get(entry.key)?.querySelector(entry.busIds
         ? (rail ? '[data-geneo-family-bus-rail]' : '[data-geneo-family-bus]') : '.geneo-connection-hit');
@@ -2011,7 +2077,11 @@ function geneoHandleCanvasCardInput(scene, event)
     const nativeNode = scene.nodeById.get(nativeCard?.dataset.geneoNode);
     const nativePath = event.target.closest('.geneo-connections');
     const above = nativeNode ? geneoObjectPaintOrder(nativeNode) : nativePath ? 15 : -Infinity;
-    const hit = geneoPickCanvasCard(scene, geneoPointerToCanvas(event), above, scene.cardOrder.get(nativeNode?.id));
+    const point = geneoPointerToCanvas(event);
+    const nativeGroup = nativePath && event.target.closest('[data-geneo-connection-group], [data-geneo-family-bus-group]');
+    const line = nativeGroup && scene.edgeEntries.get(geneoConnectorGroupKey(nativeGroup));
+    const hit = line && geneoLineReachable(scene, line, geneoObjectsOverLines(scene, point), point)
+        ? null : geneoPickCanvasCard(scene, point, above, scene.cardOrder.get(nativeNode?.id));
     if (!hit || hit.key === nativeNode?.id)
     {
         if (event.type === 'pointerdown' && scene.pointerCard && nativeNode?.id !== scene.pointerCard)
