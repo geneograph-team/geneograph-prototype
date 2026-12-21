@@ -1,6 +1,6 @@
 # Localization Architecture (`#555`)
 
-GeneoGraph uses **i18next** with GitHub-versioned JSON catalogs (`locales/<code>/*.json`: complete `en` and `ru`, partial `uk`) and **Fink** for human translation review.
+GeneoGraph uses **i18next** with GitHub-versioned JSON catalogs (`locales/<code>/*.json`: complete `en`, `ru` and `uk`) and **Fink** for human translation review.
 
 ## 1. Runtime & Build Pipeline
 

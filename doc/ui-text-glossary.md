@@ -1,6 +1,6 @@
 # Interface text glossary
 
-Approved wording for the interface in English, Russian and Ukrainian. The Ukrainian catalogs are complete, but all Ukrainian still needs a native speaker's check, so the language stays marked as partial.
+Approved wording for the interface in English, Russian and Ukrainian. The Ukrainian catalogs are complete, but all Ukrainian still needs a native speaker's check.
 
 It covers interface text in `locales/`. It does not cover people's own records or the Whiskerfield sample.
 

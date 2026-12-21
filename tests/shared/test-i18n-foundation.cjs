@@ -89,7 +89,7 @@ assert.equal(sandbox.window.location.href, 'https://example.test/?keep=1#anchor'
 assert.equal(initializeLanguage('https://example.test/', 'ru', 'en'), 'ru');
 assert.equal(initializeLanguage('https://example.test/?lang=xx', 'ru', 'en'), 'ru');
 assert.equal(sandbox.window.location.href, 'https://example.test/?lang=xx');
-for (const [browser, expected] of [['en-US', 'en'], ['ru-RU', 'ru'], ['ru', 'ru'], ['uk-UA', 'en'], ['de-DE', 'en']])
+for (const [browser, expected] of [['en-US', 'en'], ['ru-RU', 'ru'], ['ru', 'ru'], ['uk-UA', 'uk'], ['de-DE', 'en']])
 {
     sandbox.navigator.language = browser;
     assert.equal(initializeLanguage('https://example.test/', null, 'ru'), expected, `First visit in a ${browser} browser`);
