@@ -1,6 +1,202 @@
 {
+  "entities": {
+    "person": {
+      "contextLabel": "Людина",
+      "title": "Люди",
+      "add": "Позначити людей",
+      "empty": "Із цією нотаткою не пов’язано людей.",
+      "record": "Запис людини",
+      "removeLink": "Видалити зв’язок із людиною",
+      "count_one": "{{count}} людина",
+      "count_few": "{{count}} людини",
+      "count_many": "{{count}} людей",
+      "count_other": "{{count}} людей"
+    },
+    "place": {
+      "contextLabel": "Місце",
+      "title": "Місця",
+      "add": "Додати місця",
+      "empty": "Із цією нотаткою не пов’язано місць.",
+      "unnamed": "Місце без назви",
+      "record": "Запис місця",
+      "removeLink": "Видалити зв’язок із місцем",
+      "count_one": "{{count}} місце",
+      "count_few": "{{count}} місця",
+      "count_many": "{{count}} місць",
+      "count_other": "{{count}} місць"
+    },
+    "event": {
+      "contextLabel": "Подія",
+      "title": "Події",
+      "add": "Додати події",
+      "empty": "Із цією нотаткою не пов’язано подій.",
+      "unnamed": "Подія без назви",
+      "record": "Запис події",
+      "removeLink": "Видалити зв’язок із подією",
+      "count_one": "{{count}} подія",
+      "count_few": "{{count}} події",
+      "count_many": "{{count}} подій",
+      "count_other": "{{count}} подій"
+    },
+    "photo": {
+      "contextLabel": "Фото",
+      "title": "Фотографії",
+      "add": "Додати фотографії",
+      "empty": "Із цією нотаткою не пов’язано фотографій.",
+      "unnamed": "Фотографія без назви",
+      "record": "Фото",
+      "removeLink": "Видалити зв’язок із фото",
+      "count_one": "{{count}} фотографія",
+      "count_few": "{{count}} фотографії",
+      "count_many": "{{count}} фотографій",
+      "count_other": "{{count}} фотографій"
+    },
+    "source": {
+      "contextLabel": "Джерело",
+      "title": "Джерела",
+      "add": "Додати джерела",
+      "empty": "Із цією нотаткою не пов’язано джерел.",
+      "unnamed": "Джерело без назви",
+      "record": "Запис джерела",
+      "removeLink": "Видалити зв’язок із джерелом",
+      "count_one": "{{count}} джерело",
+      "count_few": "{{count}} джерела",
+      "count_many": "{{count}} джерел",
+      "count_other": "{{count}} джерел"
+    },
+    "archiveFile": {
+      "contextLabel": "Файл",
+      "title": "Архів",
+      "add": "Додати файли",
+      "empty": "Із цією нотаткою не пов’язано файлів.",
+      "unnamed": "Файл без назви",
+      "record": "Файл архіву",
+      "removeLink": "Видалити зв’язок із файлом",
+      "count_one": "{{count}} файл",
+      "count_few": "{{count}} файли",
+      "count_many": "{{count}} файлів",
+      "count_other": "{{count}} файлів"
+    },
+    "related": {
+      "count_one": "{{count}} нотатка",
+      "count_few": "{{count}} нотатки",
+      "count_many": "{{count}} нотаток",
+      "count_other": "{{count}} нотаток"
+    }
+  },
+  "untitledNote": "Нотатка без назви",
+  "collections": {
+    "untitled": "Колекція без назви",
+    "create": "Створити колекцію",
+    "none": "Колекцій немає",
+    "noneAssigned": "Не додано до колекції",
+    "noCollection": "Без колекції",
+    "removeNamed": "Прибрати з колекції: {{name}}",
+    "remove": "Прибрати з колекції",
+    "emptyNote": "Цієї нотатки немає в колекціях.",
+    "addTo": "Додати до колекції",
+    "count_one": "{{count}} колекція",
+    "count_few": "{{count}} колекції",
+    "count_many": "{{count}} колекцій",
+    "count_other": "{{count}} колекцій",
+    "edit": "Змінити колекцію",
+    "delete": "Видалити колекцію",
+    "nameLabel": "Назва колекції",
+    "namePlaceholder": "напр. Запитання до архіву Пофорда",
+    "descriptionLabel": "Опис",
+    "descriptionPlaceholder": "напр. Що ще невідомо про пофордські записи й кого про це запитати.",
+    "editIntro": "Змініть назву й опис колекції. Нотатки в ній залишаться.",
+    "saveChanges": "Зберегти зміни",
+    "nameRequired": "Введіть назву колекції.",
+    "deleteTitle": "Видалити колекцію?",
+    "deleteBody": "Колекцію буде видалено. Нотатки залишаться, зокрема в інших колекціях.",
+    "createIntro": "У колекціях зручно тримати разом нотатки на одну тему.",
+    "deleteKeeps_one": "{{count}} нотатка залишиться в інших своїх колекціях.",
+    "deleteKeeps_few": "{{count}} нотатки залишаться в інших своїх колекціях.",
+    "deleteKeeps_many": "{{count}} нотаток залишаться в інших своїх колекціях.",
+    "deleteKeeps_other": "{{count}} нотаток залишаться в інших своїх колекціях.",
+    "picker": {
+      "new": "Нова колекція",
+      "createTitle": "Створити нову колекцію",
+      "createBody": "Нову колекцію буде вибрано автоматично.",
+      "createAndSelect": "Створити й вибрати"
+    },
+    "duplicateName": "Колекція з такою назвою вже є."
+  },
+  "toasts": {
+    "eventNoOwner": "Невідомо, до якої людини належить ця подія.",
+    "noteNotFound": "Нотатку не знайдено.",
+    "noLongerLinked": "Цю нотатку більше не пов’язано із записом.",
+    "linkedRecordNotFound": "Пов’язаний запис не знайдено.",
+    "unlinkFailed": "Не вдалося видалити зв’язок із нотаткою.",
+    "favoriteAdded": "Додано до вибраного.",
+    "favoriteRemoved": "Прибрано з вибраного.",
+    "removedFromCollection": "Прибрано з колекції.",
+    "linkRemoved": "Зв’язок видалено.",
+    "relatedRemoved": "Зв’язок видалено з обох нотаток.",
+    "noteDeleted": "Нотатку видалено.",
+    "archived": "Перенесено до архіву.",
+    "unarchived": "Повернуто з архіву.",
+    "duplicated": "Нотатку дубльовано.",
+    "collectionUpdated": "Колекцію оновлено.",
+    "collectionDeleted": "Колекцію видалено. Нотатки залишилися.",
+    "collectionCreated": "Колекцію створено.",
+    "openProjectFirst": "Щоб створювати записи, спочатку відкрийте проєкт.",
+    "created": "Нотатку створено.",
+    "plainTextFallback": "Форматування недоступне. Нотатку відкрито як звичайний текст."
+  },
+  "nav": {
+    "label": "Навігація нотаток",
+    "navigation": "Навігація",
+    "collections": "Колекції",
+    "noCollections": "Колекцій ще немає",
+    "collectionActions": "Дії з колекцією «{{name}}»"
+  },
   "views": {
-    "biographies": "Біографії"
+    "all": "Усі нотатки",
+    "favorites": "Вибране",
+    "biographies": "Біографії",
+    "archived": "Архів"
+  },
+  "tip": {
+    "body": "Додавайте до нотатки список справ, щоб планувати наступні кроки дослідження та позначати виконане."
+  },
+  "filters": {
+    "activeContext": "Застосований фільтр нотаток",
+    "contextLabel": "{{label}}:",
+    "removeContext": "Прибрати фільтр {{label}}: {{name}}",
+    "remove": "Прибрати фільтр",
+    "button": "Фільтрувати нотатки",
+    "buttonActive": "Фільтрувати нотатки, застосовано: {{count}}",
+    "fields": {
+      "sourceId": "Джерело",
+      "hasNotes": "Пов’язані нотатки",
+      "hasPhotos": "Пов’язані фотографії",
+      "hasFiles": "Пов’язані файли",
+      "hasEvents": "Пов’язані події",
+      "noCollections": "Колекцій немає",
+      "searchPeople": "Пошук людей",
+      "searchPlaces": "Пошук місць",
+      "searchSources": "Пошук джерел…",
+      "personIds": "Люди",
+      "placeIds": "Місця",
+      "collectionIds": "У колекції",
+      "searchCollections": "Пошук колекцій",
+      "connections": "Зв’язки",
+      "sectionLinked": "Пов’язані записи",
+      "sectionOrganisation": "Упорядкування"
+    },
+    "active": "Застосовані фільтри нотаток",
+    "removeNamed": "Прибрати фільтр: {{label}}",
+    "popoverHint": "Залиште в списку лише потрібні нотатки."
+  },
+  "browser": {
+    "label": "Список нотаток",
+    "search": "Пошук нотаток",
+    "searchPlaceholder": "Пошук нотаток…",
+    "sort": "Сортувати нотатки",
+    "selectNote": "Вибрати нотатку: {{title}}",
+    "resize": "Змінити ширину списку нотаток"
   },
   "biographies": {
     "search": "Пошук біографій",
@@ -9,22 +205,144 @@
     "filter": "Фільтрувати біографії",
     "filterActive": "Фільтрувати біографії, активно: {{count}}"
   },
+  "actions": {
+    "addNote": "Додати нотатку",
+    "addShort": "Додати",
+    "favorite": "Додати до вибраного",
+    "unfavorite": "Прибрати з вибраного",
+    "favoriteNamed": "Додати «{{title}}» до вибраного",
+    "unfavoriteNamed": "Прибрати «{{title}}» з вибраного",
+    "moreFor": "Інші дії: {{title}}",
+    "duplicate": "Дублювати",
+    "archive": "Перенести до архіву",
+    "unarchive": "Повернути з архіву",
+    "delete": "Видалити нотатку",
+    "addToCanvas": "Додати на полотно"
+  },
+  "dates": {
+    "updatedUnknown": "Дата оновлення невідома",
+    "updatedToday": "Оновлено сьогодні",
+    "updatedYesterday": "Оновлено вчора",
+    "updatedOn": "Оновлено {{date}}",
+    "unknown": "Невідомо",
+    "unknownDate": "Дата невідома"
+  },
   "empty": {
+    "noResults": "Нічого не знайдено",
+    "noResultsBody": "Змініть запит або очистьте пошук.",
+    "clearSearch": "Очистити пошук",
+    "noArchived": "В архіві немає нотаток",
+    "noArchivedBody": "Тут будуть нотатки, які ви перенесете до архіву.",
+    "noNotes": "Тут немає нотаток",
+    "noNotesBody": "Створіть нотатку, щоб записувати думки про дослідження.",
     "noBiographies": "Біографій немає",
     "noBiographiesBody": "Напишіть біографію у профілі людини, і вона з’явиться тут."
   },
-  "actions": {
-    "addToCanvas": "Додати на полотно"
+  "noContent": "Нотатка порожня",
+  "connected": {
+    "empty": "Пов’язаних нотаток немає.",
+    "thisItem": "цей запис",
+    "notDeleted": "Саму нотатку не буде видалено.",
+    "unlinkBody": "Буде видалено лише зв’язок між «{{note}}» і «{{record}}». Нотатка залишиться в розділі «Нотатки» й збереже всі інші зв’язки.",
+    "relatedNotDeleted": "Самі нотатки не буде видалено.",
+    "relatedUnlinkBody": "Буде видалено лише зв’язок між «{{note}}» і «{{related}}». Обидві нотатки залишаться в розділі «Нотатки» й збережуть усі інші зв’язки.",
+    "viewAll_one": "Показати всі {{count}} нотатку",
+    "viewAll_other": "Показати всі {{count}} нотаток",
+    "viewAll_few": "Показати всі {{count}} нотатки",
+    "viewAll_many": "Показати всі {{count}} нотаток"
   },
+  "editor": {
+    "collapsedLabel": "Згорнутий редактор нотатки",
+    "show": "Показати редактор нотатки",
+    "label": "Редактор нотатки",
+    "connections": "Зв’язки нотатки",
+    "showSection": "Показати: {{label}}",
+    "back": "Назад до нотаток",
+    "collapse": "Згорнути редактор нотатки",
+    "moreActions": "Інші дії з нотаткою",
+    "title": "Назва нотатки",
+    "body": "Текст нотатки",
+    "formatting": "Форматування нотатки",
+    "bodyPlaceholder": "Почніть писати…"
+  },
+  "editDialog": {
+    "title": "Змінити нотатку",
+    "save": "Зберегти зміни",
+    "saved": "Нотатку оновлено.",
+    "discardBody": "Незбережені зміни в цій нотатці буде втрачено."
+  },
+  "checklist": {
+    "complete": "Виконати: {{text}}",
+    "item": "Пункт списку справ",
+    "delete": "Видалити пункт",
+    "empty": "У списку справ нічого немає.",
+    "title": "Список справ",
+    "progress": "Виконано {{completed}} із {{count}}",
+    "noItems": "Пунктів немає",
+    "add": "Додати пункт",
+    "newItem": "Новий пункт списку справ"
+  },
+  "events": {
+    "dateUnknown": "Дата невідома",
+    "openFor": "Відкрити «{{title}}»: {{name}}"
+  },
+  "linked": {
+    "openProfile": "Відкрити профіль: {{name}}",
+    "openPlace": "Відкрити місце: {{name}}",
+    "noBroaderPlace": "Більше місце, до якого воно належить, не вказано",
+    "previewPhoto": "Переглянути: {{name}}"
+  },
+  "related": {
+    "archivedBadge": "В архіві",
+    "open": "Відкрити «{{title}}»",
+    "empty": "Нотаток на цю тему немає.",
+    "title": "Нотатки на цю тему"
+  },
+  "info": {
+    "title": "Відомості про нотатку",
+    "created": "Створено",
+    "updated": "Оновлено",
+    "words": "Слова",
+    "characters": "Символи"
+  },
+  "saveStatus": {
+    "saving": "Збереження",
+    "saved": "Збережено",
+    "error": "Помилка"
+  },
+  "duplicateTitle": "{{title}} (копія)",
   "bulk": {
+    "unavailable": "Вибрані записи більше не доступні.",
+    "selectAll": "Вибрати всі нотатки",
     "actions": {
+      "favoriteAdd": "Додати до вибраного",
+      "favoriteRemove": "Прибрати з вибраного",
+      "collection": "Колекції",
+      "archiveAdd": "Перенести до архіву",
+      "archiveRemove": "Повернути з архіву",
+      "duplicate": "Дублювати",
+      "delete": "Видалити вибрані",
+      "clear": "Скасувати вибір",
+      "more": "Інші дії",
       "canvas": "Додати на полотно"
-    }
+    },
+    "affected": "Змінено нотаток: {{count}}",
+    "deleteBody": "Зв’язки із цими нотатками теж буде видалено.",
+    "deleted": "Видалено нотаток: {{count}}",
+    "deleteTitle_one": "Видалити {{count}} нотатку?",
+    "deleteTitle_other": "Видалити {{count}} нотаток?",
+    "deleteTitle_few": "Видалити {{count}} нотатки?",
+    "deleteTitle_many": "Видалити {{count}} нотаток?"
   },
   "delete": {
+    "title": "Видалити нотатку?",
+    "links": "Зв’язки із цією нотаткою теж буде видалено.",
     "boardCopies_one": "Полотна, на яких залишиться копія у вигляді стікера: {{count}}",
     "boardCopies_few": "Полотна, на яких залишиться копія у вигляді стікера: {{count}}",
     "boardCopies_many": "Полотна, на яких залишиться копія у вигляді стікера: {{count}}",
     "boardCopies_other": "Полотна, на яких залишиться копія у вигляді стікера: {{count}}"
+  },
+  "preview": {
+    "openNote": "Відкрити нотатку"
   }
 }
