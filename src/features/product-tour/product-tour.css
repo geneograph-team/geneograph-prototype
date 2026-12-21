@@ -177,13 +177,13 @@
 }
 
 /* Without a description the row is as tall as a module button. */
-.geneo-tour.is-welcome .geneo-tour-modules-badge {
+.geneo-tour:is(.is-welcome, .is-finish) .geneo-tour-modules-badge {
     flex-basis: 32px;
     height: 32px;
     border-radius: var(--radius-sm);
 }
 
-.geneo-tour.is-welcome .geneo-tour-modules-badge svg {
+.geneo-tour:is(.is-welcome, .is-finish) .geneo-tour-modules-badge svg {
     width: 18px;
     height: 18px;
 }

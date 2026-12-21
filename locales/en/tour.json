@@ -81,7 +81,7 @@
     },
     "finish": {
       "title": "Tour complete",
-      "body": "You’ve seen every module. Try these features yourself, or take the tour again."
+      "body": "You’ve seen every module. Try these features yourself, start again, or choose a module to revisit. To come back to the tour later, open Help and choose Take the tour."
     },
     "tour-navigation-intro": {
       "title": "Navigate the tour",
@@ -395,10 +395,6 @@
     "places-inspector": {
       "title": "Place details",
       "body": "Use the right panel to review the place information and make changes when needed."
-    },
-    "places-outro": {
-      "title": "Take the tour again",
-      "body": "Open Help and choose Take the tour to restart the tour or jump directly to any module you want to revisit."
     }
   }
 }

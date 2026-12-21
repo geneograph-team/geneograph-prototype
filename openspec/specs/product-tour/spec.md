@@ -73,6 +73,19 @@ The detailed tour SHALL open from Help with its own intro card, which starts the
 - **AND** Back on that first step returns to the intro card
 - **AND** Explore on my own closes the tour without starting it
 
+### Requirement: End card
+
+The full detailed tour SHALL end with one card that says how to take the tour again and offers every module.
+
+#### Scenario: Reach the end of the full tour
+
+- **WHEN** the person moves past the last step of Places
+- **THEN** the card says the tour is complete and can be taken again from Help
+- **AND** Help is open with Take the tour highlighted while the card leaves it visible
+- **AND** Choose a module is the same collapsed row as on the intro card, and a module button begins at that module's chapter
+- **AND** Back on that first step returns to the end card
+- **AND** Start again opens the intro card, and Explore closes the tour as completed
+
 ### Requirement: Module tab steps on narrow screens
 
 A detailed tour step about the module tabs SHALL open the navigation menu where the top bar has no tabs.

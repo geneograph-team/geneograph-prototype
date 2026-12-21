@@ -79,8 +79,7 @@ const geneoTourSteps = [
     { id: 'places-add-modal', module: 'Places' },
     { id: 'places-add-coordinates', module: 'Places' },
     { id: 'places-add-map', module: 'Places' },
-    { id: 'places-inspector', module: 'Places' },
-    { id: 'places-outro', module: 'Places' }
+    { id: 'places-inspector', module: 'Places' }
 ];
 // The Quick overview (#907) plays one existing step per module, in top-bar order,
 // as centred cards with their own copy under tour:overview.steps.<step id>.
@@ -135,7 +134,6 @@ const GENEO_TOUR_SOCKET_SIZE = 18;
 const geneoTourMarkerSelector = key => `[data-geneo-tour-marker="${key}"]`;
 
 const geneoTourSecondarySelectors = {
-    'tour-navigation-intro': '[data-topbar-help]',
     'tree-to-people': '.tree-person-hero-profile',
     'tree-add-relative': '.tree-inspector #addRelative',
     'archive-folder-actions': '.archive-sidebar [data-archive-create-folder]',
@@ -144,7 +142,6 @@ const geneoTourSecondarySelectors = {
     'places-list': '.places-view-switch',
     'places-add-coordinates': '#modalBackdrop [data-place-coordinate-details]',
     'places-add-map': '[data-places-coordinate-bar]:not([hidden]) #placesConfirmMapEdit',
-    'places-outro': '[data-topbar-help]',
     'geneograph-sockets-intro': geneoTourMarkerSelector('couple'),
     'geneograph-sockets-partners': geneoTourMarkerSelector('silver-right'),
     'geneograph-sockets-children': geneoTourMarkerSelector('silver-bottom'),
@@ -870,8 +867,15 @@ function geneoTourOpenModuleMenu(step)
     geneoTourRuntime.ownedPreview = 'module-menu';
 }
 
+// The first card of the full tour and its end card point at Take the tour in Help.
+function geneoTourShowsHelp(index)
+{
+    return geneoTourSteps[index]?.id === 'tour-navigation-intro' || index >= geneoTourSteps.length;
+}
+
 function geneoTourTarget(index)
 {
+    if (geneoTourShowsHelp(index)) return document.querySelector('#topbarPopover [data-help-tour]');
     const id = geneoTourSteps[index]?.id;
     const selectors = {
         'projects-actions': '.button-stack',
@@ -924,8 +928,6 @@ function geneoTourTarget(index)
         'places-add-coordinates': '#modalBackdrop [data-place-choose-map]',
         'places-add-map': '.places-map-marker-icon.draft',
         'places-inspector': '[data-places-inspector]',
-        'tour-navigation-intro': '#topbarPopover [data-help-tour]',
-        'places-outro': '#topbarPopover [data-help-tour]',
         'places-map': '.places-map-panel',
         'geneograph-navigation': '[data-geneo-tour-target="library-navigation"]',
         'geneograph-create-actions': '.geneo-home-page .module-toolbar-actions',
@@ -1033,6 +1035,20 @@ function geneoTourClosePreview()
     geneoTourRuntime.ownedPreview = null;
 }
 
+function geneoTourOpenHelp()
+{
+    const anchor = document.querySelector('[data-topbar-help]');
+    if (!anchor) return;
+    openTopbarPopover('help', anchor);
+    const popover = document.getElementById('topbarPopover');
+    if (popover)
+    {
+        geneoTourRuntime.ownedPreview = 'tour-help';
+        popover.inert = true;
+        abortPopoverDismissLifecycle(popover);
+    }
+}
+
 function geneoTourOpenPreview(step)
 {
     if (innerWidth <= BREAKPOINTS.tablet && ['geneograph-person', 'geneograph-other-objects'].includes(step.id))
@@ -1123,19 +1139,7 @@ function geneoTourOpenPreview(step)
             geneoTourRuntime.openingPreview = false;
         }
     }
-    if (step.id === 'tour-navigation-intro' || step.id === 'places-outro')
-    {
-        const anchor = document.querySelector('[data-topbar-help]');
-        if (!anchor) return;
-        openTopbarPopover('help', anchor);
-        const popover = document.getElementById('topbarPopover');
-        if (popover)
-        {
-            geneoTourRuntime.ownedPreview = 'tour-help';
-            popover.inert = true;
-            abortPopoverDismissLifecycle(popover);
-        }
-    }
+    if (step.id === 'tour-navigation-intro') geneoTourOpenHelp();
     if (step.id === 'albums-tag-person-modal')
     {
         geneoTourRuntime.openingPreview = true;
@@ -1659,7 +1663,7 @@ function geneoTourRenderOverlay(target = null, { modulesExpanded = false } = {})
                 ${index < 0 ? `<div class="geneo-tour-welcome"><div class="geneo-tour-brand">${icon.logo}<strong>GeneoGraph</strong>${geneoTourLanguageMarkup()}</div><div class="geneo-tour-cover" aria-hidden="true">${GENEO_TOUR_COVER_SVG}</div></div>` : ''}
                 <h2 id="geneoTourTitle" data-geneo-tour-title></h2>
                 <p id="geneoTourBody" data-geneo-tour-body></p>
-                ${index < 0 ? geneoTourModulesSectionMarkup({ title: tourText('chooseModule'), rowIcon: icon.grid, expanded: modulesExpanded }) : ''}
+                ${outerScreen ? geneoTourModulesSectionMarkup({ title: tourText('chooseModule'), rowIcon: icon.grid, expanded: modulesExpanded }) : ''}
                 <p class="geneo-tour-fallback" data-geneo-tour-fallback hidden>${escapeHtml(tourText('fallback'))}</p>
                 <div class="geneo-tour-actions">${actions.map(([action, label]) => `<button class="geneo-tour-action${['next', 'start', 'finish'].includes(action) ? ' is-primary' : ''}" type="button" data-geneo-tour-action="${action}" data-geneo-tour-label="${escapeHtml(label)}"${action === 'back' && backDisabled ? ' disabled' : ''}>${action === 'back' ? arrow : ''}<span data-geneo-tour-action-text></span>${label === 'next' ? arrow : ''}</button>`).join('')}</div>
             </div>
@@ -1836,12 +1840,12 @@ function geneoTourPosition()
     const tertiaryBlock = root.querySelector('[data-geneo-tour-block-tertiary]');
     const quaternaryBlock = root.querySelector('[data-geneo-tour-block-quaternary]');
     const card = root.querySelector('.geneo-tour-card');
-    if ((!root.classList.contains('is-centered') || stepId === 'tour-navigation-intro')
+    if ((!root.classList.contains('is-centered') || geneoTourShowsHelp(geneoTourRuntime.index))
         && !geneoTourRuntime.target?.isConnected)
     {
         geneoTourRuntime.target = geneoTourTarget(geneoTourRuntime.index);
         if (geneoTourRuntime.target) geneoTourRuntime.resizeObserver?.observe(geneoTourRuntime.target);
-        else if (!geneoTourRuntime.optionalFallback)
+        else if (geneoTourSteps[geneoTourRuntime.index] && !geneoTourRuntime.optionalFallback)
         {
             geneoTourRuntime.fallback = true;
             root.querySelector('[data-geneo-tour-fallback]').hidden = false;
@@ -1889,9 +1893,12 @@ function geneoTourPosition()
     if (centered)
     {
         if (!root.classList.contains('is-centered')) root.classList.add('is-unanchored');
-        const introFocus = stepId === 'tour-navigation-intro'
-            && !root.classList.contains('is-module-map') && target?.isConnected;
-        if (introFocus)
+        const helpButton = document.querySelector('[data-topbar-help]');
+        const cardRect = card.getBoundingClientRect();
+        const helpRect = geneoTourShowsHelp(geneoTourRuntime.index)
+            && !root.classList.contains('is-module-map') && target?.isConnected && target.getBoundingClientRect();
+        // The end card can open its module list over Help.
+        if (helpRect && (helpRect.left - 8 > cardRect.right || helpRect.bottom + 8 < cardRect.top))
         {
             const focusRect = element =>
             {
@@ -1901,8 +1908,7 @@ function geneoTourPosition()
                     bottom: Math.min(innerHeight - 8, rect.bottom + 8) };
             };
             const primary = focusRect(target);
-            const secondary = geneoTourRuntime.secondaryTarget?.isConnected
-                ? focusRect(geneoTourRuntime.secondaryTarget) : null;
+            const secondary = helpButton?.getBoundingClientRect().width ? focusRect(helpButton) : null;
             geneoTourPaintScrims(root, [primary, ...(secondary ? [secondary] : [])]);
             block.hidden = false;
             block.style.cssText = `left:${primary.left}px;top:${primary.top}px;width:${primary.right - primary.left}px;height:${primary.bottom - primary.top}px`;
@@ -2435,6 +2441,7 @@ async function geneoTourMoveTo(index)
     geneoTourRuntime.mobileScrollAdjusted = false;
     if (index < 0 || index >= geneoTourSteps.length)
     {
+        if (geneoTourShowsHelp(index)) geneoTourOpenHelp();
         geneoTourRenderOverlay();
         geneoTourRuntime.transitioning = false;
         return;
@@ -2573,7 +2580,8 @@ function geneoProductTourOnRender()
     if (!geneoTourRuntime.active || geneoTourRuntime.transitioning) return;
     const step = geneoTourSteps[geneoTourRuntime.index];
     geneoTourApplySockets(step);
-    const expectedModule = step?.module || (geneoTourRuntime.index < 0 ? 'Projects' : 'Geneograph');
+    // The end card stays over whatever screen the last step leaves.
+    const expectedModule = step?.module || (geneoTourRuntime.index < 0 ? 'Projects' : '');
     if (expectedModule && state.activeModule !== expectedModule)
     {
         geneoTourClose({ restore: false });
