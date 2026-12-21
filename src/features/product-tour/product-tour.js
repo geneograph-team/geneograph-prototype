@@ -2079,7 +2079,8 @@ function geneoTourPosition()
         return;
     }
     const rect = geneoTourTargetRect(target);
-    const padding = stepId === 'places-add-modal' ? 2 : ['people-columns', 'people-filters', 'albums-filters', 'archive-filters',
+    const padding = stepId === 'projects-tabs' ? 0
+        : stepId === 'places-add-modal' ? 2 : ['people-columns', 'people-filters', 'albums-filters', 'archive-filters',
         'notes-filters', 'places-filters', 'places-routes', 'places-actions',
         'places-add-coordinates'].includes(stepId) ? 2 : 8;
     const toHole = bounds => ({
@@ -2344,6 +2345,17 @@ function geneoTourTargetRect(target)
 {
     const rect = target.getBoundingClientRect();
     const stepId = geneoTourSteps[geneoTourRuntime.index]?.id;
+    if (stepId === 'projects-tabs')
+    {
+        // Frame the Projects home icon through the last module tab, inside the bar's height,
+        // instead of the whole stretched tab strip.
+        const bar = target.closest('.topbar')?.getBoundingClientRect();
+        const home = document.querySelector('.topbar .home-tab')?.getBoundingClientRect();
+        const last = target.querySelector('.tab:last-child')?.getBoundingClientRect();
+        if (bar && home?.width && last?.width)
+            return { left: home.left, right: Math.min(last.right, rect.right),
+                top: bar.top + 8, bottom: bar.bottom - 8 };
+    }
     if (stepId === 'places-add-coordinates')
     {
         const body = modalBackdrop.querySelector('.place-editor-body')?.getBoundingClientRect();
