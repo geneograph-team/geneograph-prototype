@@ -321,6 +321,14 @@
       "title": "File details",
       "body": "Select a file to view its details in the right panel."
     },
+    "archive-sources-navigation": {
+      "title": "Open your sources",
+      "body": "Choose Sources in the left navigation to see where the facts in your family history come from."
+    },
+    "archive-sources": {
+      "title": "Keep track of sources",
+      "body": "A source is where information comes from: an archive, a website, a book, or a relative’s story. Sources are grouped by type, and each row shows how many connections it has. Use the toolbar to search, filter, sort, or add a source."
+    },
     "archive-to-notes": {
       "title": "Continue to Notes",
       "body": "Next, see how you can record thoughts and questions as your research develops."

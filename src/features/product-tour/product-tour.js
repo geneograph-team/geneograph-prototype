@@ -61,6 +61,8 @@ const geneoTourSteps = [
     { id: 'archive-location', module: 'Archive' },
     { id: 'archive-folder-actions', module: 'Archive' },
     { id: 'archive-inspector', module: 'Archive' },
+    { id: 'archive-sources-navigation', module: 'Archive' },
+    { id: 'archive-sources', module: 'Archive' },
     { id: 'archive-to-notes', module: 'Archive' },
     { id: 'notes-welcome', module: 'Notes', presentation: 'centered' },
     { id: 'notes-navigation', module: 'Notes' },
@@ -176,7 +178,8 @@ const geneoTourSidebarEnds = {
 const geneoTourToolbarEnds = {
     'people-table': '.people-table-wrap',
     'albums-photos': '.albums-content [data-photo-id]',
-    'archive-location': '.archive-location-row'
+    'archive-location': '.archive-location-row',
+    'archive-sources': '.archive-source-groups'
 };
 
 const geneoTourRuntime = {
@@ -538,9 +541,9 @@ function geneoTourPrepare(index)
     }
     if (step.module === 'Archive')
     {
-        state.archiveView = 'files';
+        state.archiveView = ['archive-sources', 'archive-to-notes'].includes(step.id) ? 'sources' : 'files';
         state.archiveFileLayout = 'details';
-        const fileStop = ['archive-inspector', 'archive-to-notes'].includes(step.id);
+        const fileStop = ['archive-inspector', 'archive-sources-navigation'].includes(step.id);
         const folderStop = ['archive-table', 'archive-navigation', 'archive-location',
             'archive-folder-actions'].includes(step.id);
         state.archiveSelectedFolderId = fileStop ? 'wf-folder-registers' : folderStop ? 'wf-folder-pawford' : null;
@@ -548,6 +551,10 @@ function geneoTourPrepare(index)
         state.archiveSelectedFileId = fileStop ? 'wf-file-register-2004' : null;
         state.archiveSelectedFileIds = [];
         state.archiveSelectedSourceId = null;
+        state.archiveSourceCategoryFilter = 'all';
+        state.archiveSourceConnectionFilter = 'all';
+        state.archiveSourceFavouriteOnly = false;
+        state.archiveSourceTargetFilter = null;
         state.archiveSearch = '';
         state.archiveFileFilters = archiveFileFiltersWithDefaults({});
         state.archiveFilterPresentation = 'flat';
@@ -816,7 +823,7 @@ function geneoTourApplyTreeReveal(step)
     }
     if (step.module === 'Archive')
     {
-        if (step.id === 'archive-navigation'
+        if (['archive-navigation', 'archive-sources-navigation'].includes(step.id)
             || step.id === 'archive-folder-actions' && innerWidth > BREAKPOINTS.laptop)
             document.body.classList.add('geneo-tour-archive-sidebar');
         if (step.id === 'archive-inspector'
@@ -911,6 +918,8 @@ function geneoTourTarget(index)
         'archive-table': '.archive-table-wrap',
         'archive-folder-actions': '.archive-files-toolbar [data-archive-create-folder]',
         'archive-inspector': '.archive-inspector-toolbar',
+        'archive-sources-navigation': '.archive-sidebar [data-archive-view="sources"]',
+        'archive-sources': '.archive-toolbar',
         'archive-to-notes': '.topnav [data-module="Notes"]',
         'notes-navigation': '[data-notes-tour-target="navigation"]',
         'notes-collections': '[data-notes-tour-target="collections"]',
