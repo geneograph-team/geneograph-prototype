@@ -319,7 +319,7 @@ function renderNotesSidebar()
             </div>
           </div>
 
-          <div class="notes-sidebar-tip">
+          <div class="sidebar-tip">
             ${renderModuleTipCard({ module: 'Notes', body: notesText('tip.body') })}
           </div>
         </nav>

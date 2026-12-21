@@ -95,11 +95,7 @@ function renderGeneographHomeWithDiagnosticsBody()
             </div>
           </div>
 
-          <div
-            class="
-              geneo-sidebar-tip
-            ">
-
+          <div class="sidebar-tip">
             ${renderModuleTipCard({ module: 'Geneograph', body: geneoText('library.tipBody') })}
           </div>
         </nav>

@@ -1772,19 +1772,6 @@
     line-height: 1.55;
 }
 
-.notes-sidebar-tip {
-    margin-top: auto;
-}
-
-.notes-sidebar-tip .tip-card {
-    padding: var(--space-3);
-}
-
-.notes-sidebar-tip .tip-card p {
-    margin-bottom: var(--space-3);
-    line-height: 1.5;
-}
-
 /* Related Note rows inside the Note editor */
 
 .notes-related-list {

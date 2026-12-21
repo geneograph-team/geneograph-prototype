@@ -499,29 +499,18 @@ button.albums-inspector-row-main:focus-visible {
         border-box;
 }
 
-.notes-sidebar {
-    padding-bottom: var(--space-4);
+.albums-sidebar>div,
+.geneo-sidebar>div {
+    flex:
+        0 0 auto;
 }
 
+/* These grow with their content, so a long list keeps the tip off the bottom edge. */
 .albums-sidebar,
-.geneo-sidebar {
-    padding-bottom:
-        0;
-}
-
-.albums-sidebar>div:not(.albums-sidebar-tip),
-.geneo-sidebar>div:not(.geneo-sidebar-tip) {
-    flex:
-        0 0 auto;
-}
-
-.albums-sidebar-tip,
-.geneo-sidebar-tip {
-    flex:
-        0 0 auto;
-
-    margin-top:
-        auto;
+.notes-sidebar,
+.geneo-sidebar:not(.geneo-board-panel) {
+    flex: 1 0 auto;
+    height: auto;
 }
 
 .sidebar-entity-row {

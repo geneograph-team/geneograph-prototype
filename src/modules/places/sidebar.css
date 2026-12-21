@@ -10,9 +10,6 @@
 .places-sidebar {
     flex: 1 0 auto;
 
-    padding-bottom:
-        var(--space-4);
-
     display: flex;
     flex-direction: column;
 

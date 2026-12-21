@@ -1182,7 +1182,7 @@ function renderAlbumsSidebar()
             </div>
           </div>
 
-          <div class="albums-sidebar-tip">
+          <div class="sidebar-tip">
             ${renderModuleTipCard({ module: 'Albums', body: albumsText('nav.tipBody') })}
           </div>
         </nav>`;
