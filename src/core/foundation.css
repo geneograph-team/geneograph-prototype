@@ -667,12 +667,12 @@ button {
 }
 
 .tip-card .tip-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
     line-height: 20px;
+    text-align: left;
     text-decoration: none;
-    vertical-align: middle;
     color: var(--gg-tip-link);
 }
 
@@ -686,20 +686,18 @@ button {
     text-underline-offset: 3px;
 }
 
+/* As wide as the title's icon, so the link text lines up with the title. When the
+   text wraps, the icon stays beside its first line. */
 .tip-link-icon {
-    width: 14px;
     height: 20px;
-    display: inline-grid;
+    display: grid;
     place-items: center;
-    flex: 0 0 14px;
-    color: currentColor;
+    flex: 0 0 22px;
 }
 
 .tip-card .tip-link-icon svg {
-    width: 14px;
-    height: 14px;
-    display: block;
-    flex: 0 0 14px;
+    width: 18px;
+    height: 18px;
 }
 
 /* Canonical module page title */

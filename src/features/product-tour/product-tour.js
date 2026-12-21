@@ -370,8 +370,8 @@ function renderModuleTipCard({ module, body })
 {
     const link = validProjectById(GENEO_TOUR_PROJECT_ID) ? `
         <button class="text-action tip-link" type="button" data-module-tour="${escapeHtml(module)}">
-          <span class="tip-link-text">${escapeHtml(tourText('tipLink', { module: appShellModuleLabel(module) }))}</span>
           <span class="tip-link-icon" aria-hidden="true">${icon.compass}</span>
+          <span class="tip-link-text">${escapeHtml(tourText('tipLink', { module: appShellModuleLabel(module) }))}</span>
         </button>` : '';
     return `<div class="tip-card">
         <div class="tip-title">${icon.tip}<span>${escapeHtml(tourText('tipTitle'))}</span></div>
