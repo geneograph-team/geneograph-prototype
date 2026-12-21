@@ -2148,6 +2148,9 @@ function geneoTourPosition()
     if (['geneograph-sockets-intro', 'geneograph-sockets-children', 'geneograph-sockets-context'].includes(stepId) && innerWidth > BREAKPOINTS.narrow)
         preferred.push([Math.min(...holes.map(hole => hole.left)) - width - 12,
             Math.max(12, Math.min(y, innerHeight - height - 12))]);
+    if (stepId === 'tree-add-relative' && innerWidth > BREAKPOINTS.laptop)
+        preferred.push([Math.min(...holes.map(hole => hole.left)) - width - 12,
+            Math.max(12, Math.min(y, innerHeight - height - 12))]);
     // The toolbar can start closer to the screen edge than a card may.
     if (stepId === 'tree-toolbar') preferred.push([Math.max(12, x), bottom + 12]);
     if (stepId === 'notes-rich-text' && innerWidth > BREAKPOINTS.narrow && innerWidth <= BREAKPOINTS.laptop)
