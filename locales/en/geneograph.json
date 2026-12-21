@@ -880,6 +880,8 @@
     "description": "Description",
     "descriptionPlaceholder": "Research question or intended output",
     "cancel": "Cancel",
+    "discardCreateBody": "The new canvas has not been created.",
+    "discardEditBody": "Unsaved changes to this canvas will be lost.",
     "enterName": "Enter a canvas name.",
     "updated": "Canvas updated.",
     "created": "Canvas created.",

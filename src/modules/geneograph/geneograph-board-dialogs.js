@@ -1,5 +1,6 @@
 // Geneograph canvas dialogs: create, edit and settings (title and description only), and
-// collection membership through the shared picker (#972).
+// collection membership through the shared picker (#972). Closing a changed draft asks
+// through the shared unsaved changes confirmation.
 
 function openGeneographBoardDetailsModal({ boardId = null, inEditor = false } = {})
 {
@@ -65,6 +66,22 @@ function openGeneographBoardDetailsModal({ boardId = null, inEditor = false } = 
     const nameInput = modal.querySelector('#geneoBoardDetailsName');
     const descriptionInput = modal.querySelector('#geneoBoardDetailsDescription');
 
+    // Closing with a changed title or description asks first (#1086); save trims, so
+    // whitespace alone and a draft typed back to what it was are unchanged.
+    const initialTitle = nameInput?.value.trim() || '';
+    const initialDescription = descriptionInput?.value.trim() || '';
+    modalBackdrop.beforeClose = () =>
+    {
+        if (!modal.isConnected) return true;
+        if ((nameInput?.value.trim() || '') === initialTitle
+            && (descriptionInput?.value.trim() || '') === initialDescription) return true;
+        openDiscardChangesConfirm({
+            message: geneoText(editing ? 'boardDetails.discardEditBody' : 'boardDetails.discardCreateBody'),
+            onDiscard: () => closeModal({ force: true })
+        });
+        return false;
+    };
+
     form?.addEventListener('submit', event =>
     {
         event.preventDefault();
@@ -102,7 +119,7 @@ function openGeneographBoardDetailsModal({ boardId = null, inEditor = false } = 
                 });
             }
             touchGeneographBoard(board, null, { recordActivity: previousDescription !== board.description });
-            closeModal();
+            closeModal({ force: true });
             if (inEditor) renderGeneographEditorPreserveScroll();
             else renderGeneographHome();
             geneoToast(inEditor ? 'boardDetails.settingsUpdated' : 'boardDetails.updated');
@@ -144,7 +161,7 @@ function openGeneographBoardDetailsModal({ boardId = null, inEditor = false } = 
             state.geneoLibraryView = 'all';
             state.geneoActiveCollectionId = null;
         }
-        closeModal();
+        closeModal({ force: true });
         renderGeneographHome();
         geneoToast('boardDetails.created');
     });
