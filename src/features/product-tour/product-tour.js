@@ -5,10 +5,8 @@ const geneoTourSteps = [
     { id: 'tour-navigation-intro', module: 'Projects', projectView: 'library', presentation: 'centered' },
     { id: 'projects-welcome', module: 'Projects', projectView: 'library', presentation: 'centered' },
     { id: 'projects-actions', module: 'Projects', projectView: 'library' },
-    { id: 'projects-continue', module: 'Projects', projectView: 'library' },
     { id: 'projects-card', module: 'Projects', projectView: 'library' },
     { id: 'projects-hero', module: 'Projects', projectView: 'overview' },
-    { id: 'projects-tags', module: 'Projects', projectView: 'overview' },
     { id: 'projects-back', module: 'Projects', projectView: 'overview' },
     { id: 'projects-tabs', module: 'Projects', projectView: 'overview' },
     { id: 'tree-welcome', module: 'Family Tree', presentation: 'centered' },
@@ -133,7 +131,7 @@ const geneoTourLibrarySteps = new Set([
     'geneograph-welcome', 'geneograph-navigation', 'geneograph-collections',
     'geneograph-create-actions', 'geneograph-create-modal', 'geneograph-card'
 ]);
-const geneoTourOptionalTargets = new Set(['projects-actions', 'projects-continue', 'projects-back', 'projects-tabs']);
+const geneoTourOptionalTargets = new Set(['projects-actions', 'projects-back', 'projects-tabs']);
 const geneoTourSeedTargets = (() =>
 {
     const diagram = getGeneographBoard('wf-board-tree', { projectId: GENEO_TOUR_PROJECT_ID })?.diagram;
@@ -883,10 +881,8 @@ function geneoTourTarget(index)
     const id = geneoTourSteps[index]?.id;
     const selectors = {
         'projects-actions': '.button-stack',
-        'projects-continue': '.startup-continue',
         'projects-card': '[data-project-id="whiskerfield"]',
         'projects-hero': '.project-hero',
-        'projects-tags': '.project-hero .stat-chips',
         'projects-back': '#backToProjects',
         'projects-tabs': '.topnav',
         'tree-person-card': '.tree-person-card[data-person-id="wf-silver"]',

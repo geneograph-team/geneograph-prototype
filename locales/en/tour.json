@@ -96,10 +96,6 @@
       "title": "Create or open a project",
       "body": "Create family tree starts a blank project. Import GEDCOM previews a local file and creates a separate project."
     },
-    "projects-continue": {
-      "title": "Continue your work",
-      "body": "Return to the last project and section you opened."
-    },
     "projects-card": {
       "title": "Open the sample project",
       "body": "The Whiskerfield Family Tree card introduces the sample project. Open it to explore the research inside."
@@ -107,10 +103,6 @@
     "projects-hero": {
       "title": "Your project at a glance",
       "body": "The project overview shows its name, description, status, dates, and main actions."
-    },
-    "projects-tags": {
-      "title": "Research in numbers",
-      "body": "These counts show the people, photos, files, and notes in the project."
     },
     "projects-back": {
       "title": "All projects",
