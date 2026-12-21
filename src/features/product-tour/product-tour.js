@@ -2140,8 +2140,6 @@ function geneoTourPosition()
     if (stepId === 'tree-add-relative' && innerWidth > BREAKPOINTS.laptop)
         preferred.push([Math.min(...holes.map(hole => hole.left)) - width - 12,
             Math.max(12, Math.min(y, innerHeight - height - 12))]);
-    // The toolbar can start closer to the screen edge than a card may.
-    if (stepId === 'tree-toolbar' || stepId === 'people-table') preferred.push([Math.max(12, x), bottom + 12]);
     if (stepId === 'notes-rich-text' && innerWidth > BREAKPOINTS.narrow && innerWidth <= BREAKPOINTS.laptop)
         preferred.push([right + 12, Math.max(12, Math.min(y, innerHeight - height - 12))]);
     if (stepId === 'notes-add-actions' && innerWidth > BREAKPOINTS.narrow)
@@ -2158,9 +2156,11 @@ function geneoTourPosition()
     }
     if (stepId === 'places-add-map' && innerWidth > BREAKPOINTS.narrow)
         preferred.push([Math.min(x, innerWidth - width - 12), y - height - 8]);
+    // A frame can start closer to the screen edge than a card may.
+    const alignedLeft = Math.max(12, Math.min(x, innerWidth - width - 12));
     const candidates = [...preferred,
-        [Math.min(x, innerWidth - width - 12), bottom + 12],
-        [Math.min(x, innerWidth - width - 12), y - height - 12],
+        [alignedLeft, bottom + 12],
+        [alignedLeft, y - height - 12],
         [right + 12, Math.min(y, innerHeight - height - 12)],
         [x - width - 12, Math.min(y, innerHeight - height - 12)]
     ];
@@ -2524,7 +2524,7 @@ function geneoTourTargetRect(target)
         if (viewport)
         {
             const top = Math.max(rect.top, viewport.top);
-            const focusHeight = Math.max(80, Math.min(230, innerHeight - top - cardHeight - 40));
+            const focusHeight = Math.max(80, innerHeight - top - cardHeight - 32);
             return { left: Math.max(rect.left, viewport.left), top,
                 right: Math.min(rect.right, viewport.right),
                 bottom: Math.min(rect.bottom, viewport.bottom, top + focusHeight) };
@@ -2591,7 +2591,8 @@ function geneoTourFocusBoard(stepId)
     if (stepId.startsWith('geneograph-sockets-'))
         geneoTourRuntime.geneoSocketsOrigin ||= geneoCurrentViewportCenter();
     const zoom = stepId === 'geneograph-sockets-context' && innerWidth <= BREAKPOINTS.narrow ? 33 : 78;
-    setGeneographZoom(zoom, { center });
+    // The new zoom has to be laid out before the canvas scrolls to its center.
+    if (setGeneographZoom(zoom, { center })) settleGeneographZoomCamera(geneoCanvasRuntime);
     restoreGeneographViewportCenter(center);
     geneoTourSyncCanvasMarkers();
 }
