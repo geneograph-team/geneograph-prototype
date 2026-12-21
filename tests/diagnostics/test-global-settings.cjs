@@ -56,6 +56,7 @@ vm.runInContext(i18n + settings + '\n' + [
     "assert.match(about, /https:\\/\\/www.geoapify.com\\//);",
     "assert.doesNotMatch(about, /Product tour|Help center|Contact us/);",
     "assert.equal((renderGlobalSettingsNav().match(/data-global-settings-section=/g) || []).length, 4);",
+    "assert.match(renderGlobalSettingsNav(), /data-settings-nav-toggle aria-expanded=\"false\"[^]*?nav-label\">General</);",
     "assert.match(renderGlobalSettingsPanel('storage'), /not available/);",
     "assert.match(renderGlobalSettingsPanel('diagnostics'), /Diagnostics/);",
     "selectGlobalSettingsSection('about');",

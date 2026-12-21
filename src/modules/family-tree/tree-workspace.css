@@ -958,7 +958,9 @@
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto minmax(0, 1fr);
     }
+}
 
+@media (min-width: 601px) and (max-width: 900px) {
     .tree-settings-nav.global-settings-nav {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }

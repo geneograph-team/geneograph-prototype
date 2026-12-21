@@ -1325,7 +1325,63 @@ function openGlobalSettingsModal(section = state.globalSettingsSection)
     openModal(`<div class="modal global-settings-modal" role="dialog" aria-modal="true" aria-labelledby="globalSettingsTitle"><div class="modal-header"><div><h2 id="globalSettingsTitle">${escapeHtml(i18nT('settings:modal.title'))}</h2><p>${escapeHtml(i18nT('settings:modal.subtitle'))}</p></div><button class="close-button" type="button" data-close aria-label="${closeLabel}">${icon.close}</button></div><div class="modal-body"><div class="global-settings-layout"><nav class="global-settings-nav" aria-label="${escapeHtml(i18nT('settings:modal.navAriaLabel'))}">${renderGlobalSettingsNav()}</nav><section class="global-settings-panel" aria-labelledby="globalSettingsPanelTitle" tabindex="0">${renderGlobalSettingsPanel(state.globalSettingsSection)}</section></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${closeLabel}</button></div></div>`);
     modalBackdrop.querySelectorAll('[data-global-settings-section]').forEach(button =>
         button.addEventListener('click', () => selectGlobalSettingsSection(button.dataset.globalSettingsSection)));
+    bindSettingsNavMenu(modalBackdrop.querySelector('.global-settings-nav'));
     bindGlobalSettingsPanel(modalBackdrop);
+}
+
+// Phones fold the sections of a settings dialog into one button that names the
+// open section; wider screens hide it and always show the sections.
+function settingsNavToggleMarkup(glyph, label)
+{
+    return `<button class="global-settings-nav-toggle" type="button" data-settings-nav-toggle aria-expanded="false">
+        <span class="global-settings-nav-icon" aria-hidden="true">${glyph}</span>
+        <span class="global-settings-nav-label">${escapeHtml(label)}</span>
+        <span class="global-settings-nav-chevron" aria-hidden="true">${icon.chevron}</span>
+      </button>`;
+}
+
+function syncSettingsNavToggle(nav)
+{
+    const active = nav?.querySelector('.global-settings-nav-button.active');
+    if (!active) return;
+    const toggle = nav.querySelector('[data-settings-nav-toggle]');
+    for (const part of ['.global-settings-nav-icon', '.global-settings-nav-label'])
+        toggle.querySelector(part).innerHTML = active.querySelector(part).innerHTML;
+}
+
+function bindSettingsNavMenu(nav)
+{
+    const toggle = nav.querySelector('[data-settings-nav-toggle]');
+    const setOpen = open =>
+    {
+        nav.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+    };
+    const close = () =>
+    {
+        setOpen(false);
+        toggle.focus({ preventScroll: true });
+    };
+    // The dialog leaves Escape to an open popup inside it.
+    nav.dataset.modalPopup = '';
+    nav.addEventListener('click', event =>
+    {
+        if (event.target.closest('[data-settings-nav-toggle]')) setOpen(!nav.classList.contains('is-open'));
+        else if (nav.classList.contains('is-open') && event.target.closest('.global-settings-nav-button')) close();
+    });
+    nav.addEventListener('keydown', event =>
+    {
+        if (event.key !== 'Escape' || !nav.classList.contains('is-open')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+    });
+    const initial = nav.querySelector('[data-modal-initial-focus]');
+    if (initial && toggle.offsetParent)
+    {
+        initial.removeAttribute('data-modal-initial-focus');
+        toggle.setAttribute('data-modal-initial-focus', '');
+    }
 }
 
 function selectGlobalSettingsSection(section, refresh = false)
@@ -1344,6 +1400,7 @@ function selectGlobalSettingsSection(section, refresh = false)
         if (active) button.setAttribute('aria-current', 'true');
         else button.removeAttribute('aria-current');
     });
+    syncSettingsNavToggle(modalBackdrop.querySelector('.global-settings-nav'));
     panel.innerHTML = renderGlobalSettingsPanel(next);
     bindGlobalSettingsPanel(modalBackdrop);
     panel.scrollTop = scrollTop;
@@ -1400,7 +1457,8 @@ function renderGlobalSettingsNav()
         ['about', i18nT('settings:nav.about'), icon.info]
     ];
 
-    return sections.map(([id, label, glyph]) => `<button class="global-settings-nav-button ${state.globalSettingsSection === id ? 'active' : ''}" type="button" data-global-settings-section="${id}" ${state.globalSettingsSection === id ? 'aria-current="true"' : ''}>
+    const [, activeLabel, activeGlyph] = sections.find(([id]) => id === state.globalSettingsSection);
+    return settingsNavToggleMarkup(activeGlyph, activeLabel) + sections.map(([id, label, glyph]) => `<button class="global-settings-nav-button ${state.globalSettingsSection === id ? 'active' : ''}" type="button" data-global-settings-section="${id}" ${state.globalSettingsSection === id ? 'aria-current="true"' : ''}>
         <span class="global-settings-nav-icon" aria-hidden="true">${glyph}</span>
         <span class="global-settings-nav-label">${escapeHtml(label)}</span>
       </button>`).join('');

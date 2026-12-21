@@ -281,6 +281,10 @@
     line-height: 1;
 }
 
+.global-settings-nav-toggle {
+    display: none;
+}
+
 .global-settings-nav-label {
     min-width: 0;
     line-height: 20px;
@@ -578,14 +582,55 @@
 
 
 @media (max-width: 600px) {
-    /* Phones show the sections as one row of tabs that scrolls sideways. */
-    .global-settings-modal .global-settings-nav {
+    /* Phones fold the sections into one button that opens them as a list. */
+    .global-settings-nav {
         padding: var(--space-2) var(--space-3);
-        grid-template-columns: none;
-        grid-auto-flow: column;
-        grid-auto-columns: max-content;
-        overflow-x: auto;
-        scrollbar-width: none;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+    }
+
+    .global-settings-nav-toggle {
+        width: 100%;
+        min-height: 44px;
+        border: 1px solid var(--border-default);
+        background: var(--surface-card);
+        color: var(--text-primary);
+        border-radius: var(--radius-sm);
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding: 0 var(--space-3);
+        text-align: left;
+        font-weight: 600;
+    }
+
+    .global-settings-nav-chevron {
+        width: 18px;
+        height: 18px;
+        margin-left: auto;
+        display: inline-grid;
+        place-items: center;
+        flex: 0 0 18px;
+        color: var(--text-secondary);
+        transform: rotate(90deg);
+        transition: transform var(--ease);
+    }
+
+    .global-settings-nav-chevron svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .global-settings-nav.is-open .global-settings-nav-chevron {
+        transform: rotate(-90deg);
+    }
+
+    .global-settings-nav-button {
+        min-height: 44px;
+    }
+
+    .global-settings-nav:not(.is-open) .global-settings-nav-button {
+        display: none;
     }
 
     /* A topbar popover dims the page under it, as a sheet would. */

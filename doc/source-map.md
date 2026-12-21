@@ -25,7 +25,8 @@ so modules can call it; it starts the services on `DOMContentLoaded`, after
 
 Global settings are owned by `core/app-shell.js` (section navigation and panel
 bindings) and `core/global-settings.css` (bounded modal, independent content
-scrolling and short-viewport fallback). The Product tour entry in General
+scrolling and short-viewport fallback). On phones the sections fold into one menu
+button (`bindSettingsNavMenu`), which Tree Settings shares. The Product tour entry in General
 opens the Welcome card; Help opens the detailed tour. Section changes replace only
 the panel contents, retaining the dialog frame.
 

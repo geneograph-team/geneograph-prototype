@@ -114,6 +114,7 @@ function openTreeSettingsModal()
         <form id="treeSettingsForm">
           <div class="modal-body tree-settings-body global-settings-layout">
             <nav class="global-settings-nav tree-settings-nav" aria-label="${escapeHtml(treeSettingsText('sections'))}">
+              ${settingsNavToggleMarkup(sectionIcons.visibility, treeSettingsText('visibility'))}
               ${sections.map((key, index) => `<button class="global-settings-nav-button ${index === 0 ? 'active' : ''}" type="button" data-tree-settings-section="${key}" ${index === 0 ? 'aria-current="true" data-modal-initial-focus' : ''} aria-controls="tree-settings-${key}"><span class="global-settings-nav-icon" aria-hidden="true">${sectionIcons[key]}</span><span class="global-settings-nav-label">${escapeHtml(treeSettingsText(key))}</span></button>`).join('')}
             </nav>
             <div class="global-settings-panel tree-settings-panel">
@@ -204,6 +205,8 @@ function openTreeSettingsModal()
     };
     const defaultBinding = bindSharedFilterFields(form, { ...defaultPicker, onChange: next => { defaultPersonId = next.defaultPerson; } });
     bindSharedFilterFields(form, { ...referencePicker, onChange: next => { reference = next.reference; } });
+    const nav = form.querySelector('.tree-settings-nav');
+    bindSettingsNavMenu(nav);
     const navButtons = [...form.querySelectorAll('[data-tree-settings-section]')];
     const panels = [...form.querySelectorAll('[data-tree-settings-panel]')];
     const panel = form.querySelector('.tree-settings-panel');
@@ -220,6 +223,7 @@ function openTreeSettingsModal()
             if (active) candidate.setAttribute('aria-current', 'true');
             else candidate.removeAttribute('aria-current');
         }
+        syncSettingsNavToggle(nav);
         for (const candidate of panels) candidate.hidden = candidate.dataset.treeSettingsPanel !== section;
         panel.scrollTop = 0;
     };

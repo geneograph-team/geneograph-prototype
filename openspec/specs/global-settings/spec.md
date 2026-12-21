@@ -75,7 +75,12 @@ Global Settings SHALL retain stable dimensions and reachable controls with appro
     At ordinary desktop and narrow viewport sizes the settings dialog SHALL
     retain stable dimensions across section changes, with header, navigation
     and footer stationary and only the selected content panel scrolling as
-    needed. Narrow layouts stack navigation above the panel. At exceptionally
+    needed. Narrow layouts stack navigation above the panel. At phone widths
+    (600 CSS px or less) the sections of Global Settings and Tree Settings SHALL
+    fold into one button that names the open section and opens them as a
+    vertical list; choosing a section or pressing Escape folds the list and
+    returns focus to the button, and Escape SHALL NOT close the dialog while
+    the list is open. At exceptionally
     short viewports (360 CSS px or less, or 480 CSS px or less with stacked
     navigation), a single outer scroll owner preserves reachability.
     Section changes replace the panel contents, retain navigation focus and

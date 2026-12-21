@@ -26,6 +26,7 @@ const get = key => { if (!controls.has(key)) controls.set(key, make()); return c
 const form = make();
 form.querySelector = get;
 form.querySelectorAll = key => key === '[data-tree-settings-section]' ? buttons : panels;
+let navBindings = 0, navSyncs = 0;
 let picked = null, touches = 0, toast = '', pickerFocus = 0;
 const pickerChanges = {}, pickerFields = {};
 let saves = 0, renders = 0, repaints = 0, closes = 0, html = '', currentProject = 'p1';
@@ -49,6 +50,8 @@ const dependencies = {
     document: { documentElement: { dataset: { theme: 'light' } } },
     formatPersonFullName: p => p?.name || '', treePersonHasSampleNames: () => false,
     i18nT: (key, options) => i18nContext.i18nT(key, options), escapeHtml: x => String(x), icon: {}, renderPersonAvatar: () => '<span>avatar</span>',
+    settingsNavToggleMarkup: (_glyph, label) => `<toggle>${label}</toggle>`,
+    bindSettingsNavMenu: () => { navBindings++; }, syncSettingsNavToggle: () => { navSyncs++; },
     closeGeneoDraftColorPicker: () => {}, openGeneoDraftColorPicker: options => { picked = options; },
     openModal: markup => { html = markup; setup(); },
     modalBackdrop: { querySelector: () => form },
@@ -72,6 +75,11 @@ const dependencies = {
 const run = new Function(...Object.keys(dependencies), settingsSource + '\nreturn { openTreeSettingsModal };')(...Object.values(dependencies));
 run.openTreeSettingsModal();
 assert.ok(html.includes('data-modal-initial-focus'));
+assert.ok(html.includes('<toggle>Visibility</toggle>'));
+assert.equal(navBindings, 1);
+buttons[1].events.click();
+assert.equal(navSyncs, 1);
+buttons[0].events.click();
 assert.ok(html.indexOf('data-tree-settings-section="visibility"') < html.indexOf('data-tree-settings-section="coloring"'));
 assert.ok(html.includes('Show extended family'));
 assert.ok(html.includes('<h3>Default person</h3>'));
