@@ -10,7 +10,7 @@ Each task is drafted as a paste-ready GitHub issue. This document records findin
 | Agent | Local workspace agent |
 | Base | `054697f` on `default` |
 | Method | Static measurement of `src/` and `tests/`, the findings register, the roadmap, the OpenSpec state and the build output. Disposable scripts in `tests/temp/` measured top-level functions with brace matching, counted references to every top-level function and CSS class across `src/`, and listed `!important` declarations. |
-| Out of scope | Removing the 6,481-person stress fixture is deferred by the founder until user testing is near (see [removal guide](../../family-tree-stress-test.md)). Product behavior changes. |
+| Out of scope | Removing the 6,481-person stress fixture is deferred by the founder until user testing is near (removed on 21 December 2026). Product behavior changes. |
 
 ## Measurements
 

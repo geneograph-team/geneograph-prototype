@@ -5,7 +5,7 @@ Reusable regression checks are tracked in this directory, grouped by the domain 
 | Directory | Purpose |
 | --- | --- |
 | `shared/` | Cross-module scene visibility, camera, scheduling, layer handoff and ELK transport/parity |
-| `family-tree/` | Layout, occurrences, routing, viewport, display settings, cache, recorder and internal stress-project checks |
+| `family-tree/` | Layout, occurrences, routing, viewport, display settings, cache and recorder checks |
 | `geneograph/` | Board editing, history, geometry, presentation, Pixi lifecycle, export and Sync |
 | `projects/` | GEDCOM import and canonical project-data contract |
 | `people/` | Person identity matching, search, directory preparation, read-model ownership and typed invalidation |
@@ -51,7 +51,7 @@ Follow the risk-based verification policy in [AGENTS.md](../AGENTS.md#6-verifica
 
 Extend an existing suitable suite before creating another executable. Preserve distinct scenarios and fresh process isolation; extract only genuinely shared setup into small domain-local helpers. Do not consolidate merely to reduce file count. Assert outcomes and stable invariants rather than incidental implementation details, exact private markup or palette-token names. Structural checks may protect meaningful responsive layout, focus, accessibility or ownership contracts; they do not prove actual browser layout, input or paint.
 
-When rationalizing checks, explain what changed, why, and how the protected behavior is still covered. Review unique material coverage reductions with the founder before proceeding. Verify changed helpers' failure paths and do not weaken tests just to make a run pass. Keep the existing localization checks and the internal stress-project check in the maintained suite while their corresponding behavior and fixture exist. Remove the internal stress-project check with its temporary application fixture before open user testing; see the [removal guide](../doc/family-tree-stress-test.md).
+When rationalizing checks, explain what changed, why, and how the protected behavior is still covered. Review unique material coverage reductions with the founder before proceeding. Verify changed helpers' failure paths and do not weaken tests just to make a run pass. Keep the existing localization checks in the maintained suite while their corresponding behavior exists.
 
 Run targeted suites for focused changes and the full maintained suite for broad cross-module changes, test-suite maintenance and integrated closeout. Report the exact commands, tested revision and working changes, Node version/environment, pass/fail counts, timeouts and unperformed checks. When comparing suite duration, use the same process execution method and environment; do not infer performance gains from ordinary timing variation. No coverage target, permanent test per issue or additional framework is required.
 
@@ -94,7 +94,7 @@ geocoder config, local HTTP(S) serving and EN/RU About copy/focus behavior.
 
 ## Performance verification
 
-Assert structural counts in Node fixtures: builds per compatible revision, collection or membership passes, query versus detail work, and release on switch, rollback or invalidation. Compare cold and warm browser paths on the same revision pairing, browser, viewport, theme, locale, data and operations. Include the sample, the internal stress fixture when available, and synthetic linked evidence. Record counts beside timings, specify the timing boundary, and agree budgets from measured results. Do not use hardware-dependent time assertions.
+Assert structural counts in Node fixtures: builds per compatible revision, collection or membership passes, query versus detail work, and release on switch, rollback or invalidation. Compare cold and warm browser paths on the same revision pairing, browser, viewport, theme, locale, data and operations. Include the sample, a large project (a local GEDCOM or generated records) and synthetic linked evidence. Record counts beside timings, specify the timing boundary, and agree budgets from measured results. Do not use hardware-dependent time assertions.
 
 Use the existing Diagnostics recorder where available and disposable instrumentation for focused investigations. Record allowlisted aggregate metrics only. Keep private genealogy, record identifiers and unredacted traces out of the repository and shared diagnostics.
 
@@ -109,7 +109,7 @@ Run `node tests/archive/test-archive-keyboard.cjs` and `node tests/albums/test-u
 ### Performance Diagnostics recording checklist
 
 1. Use the same build, browser/version, device, viewport, locale, theme, protocol and dataset for compared runs. Record these separately using synthetic workload labels and counts.
-2. Use Whiskerfield, the internal 6,481-person / 1,950-family workload when available, and synthetic evidence/place/media-heavy projects for relevant modules. Keep private projects local. Never commit project data or exported traces.
+2. Use Whiskerfield, a local large GEDCOM of several thousand people when available, and synthetic evidence/place/media-heavy projects for relevant modules. Keep private projects local. Never commit project data or exported traces.
 3. Clear before each recording. Use Basic for short operation sequences and Detailed for selected-module render attribution and page-wide browser aggregates in either scope. Run a clean entry followed by warm repeats. Repeat several times with the same sequence. Export after each run.
 4. Check capacity and dropped count. Shorten the sequence or narrow scope if samples roll out of the 4,096-entry operation buffer (256 in older builds). Compare the same operation and workload counts before using timings from #452 or a newer baseline.
 5. Read synchronous, asynchronous and Tree durations according to their boundaries. Compare cache builds/hits and matched/prepared/rendered counts. Parent and child timings, and inclusive stages, can overlap. Investigate unexplained time in DevTools. Avoid inferring exact paint, decode or wait time from a timing difference.

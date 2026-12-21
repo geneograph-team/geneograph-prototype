@@ -185,7 +185,7 @@ The module descriptions in Waves 1-4 retain historical baseline leads. Their sug
 - **Faster:** board open/render phases, picker candidate queries, z-order and hit-testing on large boards.
 - **Easier:** three 200 KB files with shared mutable state are the main barrier; propose ownership cuts along scene/editor/layout lines, not file size alone.
 - **Checks:** `tests/geneograph` (20 checks); diagnostics for board phases; founder QA for canvas interaction.
-- **Exit:** one decomposition finding per unit; measured board open on the seeded board and the stress board.
+- **Exit:** one decomposition finding per unit; measured board open on the seeded board and a large board.
 - **Sessions:** 3.
 
 ### People (`src/modules/people/`)
@@ -243,8 +243,8 @@ The module descriptions in Waves 1-4 retain historical baseline leads. Their sug
 - **Shorter:** `mapGedcomImportWithDiagnosticsBody` should become staged mappers with explicit intermediate shapes.
 - **Faster:** 6,481-person import is the stress path; verify indexing and avoid repeated array scans per record.
 - **Easier:** the file is the hardest to navigate in the repo; propose a parser/mapper/commit split in its own OpenSpec change.
-- **Checks:** `tests/projects` (6); stress fixture import.
-- **Exit:** mapping decomposition finding; import timing captured on the stress fixture.
+- **Checks:** `tests/projects` (6); large GEDCOM import.
+- **Exit:** mapping decomposition finding; import timing captured on a large GEDCOM file.
 - **Sessions:** 2.
 
 ### Product tour (`src/features/product-tour/`)
@@ -258,7 +258,7 @@ The module descriptions in Waves 1-4 retain historical baseline leads. Their sug
 ### Publish (`src/modules/publish/`) and Seed (`src/seed/`)
 
 - **Scope:** Publish is an empty placeholder stub (23 lines, one script), disabled; Seed 2,016 code lines plus fixture data.
-- **Review focus:** Publish must stay a clearly disabled placeholder; Seed must stay fictional, stable, and free of the temporary stress fixture at release.
+- **Review focus:** Publish must stay a clearly disabled placeholder; Seed must stay fictional and stable.
 - **Exit:** confirm boundaries only; no refactor while disabled.
 - **Sessions:** 0.5.
 
@@ -330,7 +330,7 @@ Historical scope estimates are planning aids, not commitments. Track implementat
 - **Scope creep.** A module review that starts refactoring is no longer a review. Decomposition proposals need their own approved change.
 - **Measurement fashion.** Do not invent performance budgets. Numbers need a method, a workload and cold/warm separation.
 - **Disabled code.** Publish is reviewed for boundary correctness only while disabled.
-- **Temporary fixture.** The #446 stress project remains internal QA; its removal stays a release gate, not a refactor task.
+- **Temporary fixture.** The #446 stress project was removed on 21 December 2026.
 - **Maintenance trigger.** Consider a targeted re-review when churn, fixed Major findings or material spec changes invalidate earlier evidence; avoid automatic repeat campaigns.
 
 ## Next actions
@@ -340,4 +340,4 @@ Historical scope estimates are planning aids, not commitments. Track implementat
 3. #692 data-loss investigation done (9 December 2026): CR-055 person dialog no-op saves, CR-056 export revisions and CR-057 tour leave guards fixed; Archive delete scope, person form rollback, match cache and board file relinking not reproducible. #693 HTML escaping review done (9 December 2026): one confirmed path, imported board identifiers, fixed as CR-058. #694 full-collection scans removed with before/after measurements (9 December 2026, [record](reviews/2026-12-09-collection-scans.md)). #695 GEDCOM import split done (9 December 2026): nine files, a staged mapper and a split dialog binder with byte-identical import output (CR-013, CR-015). #696 Geneograph editor split done (9 December 2026): `geneograph-editor-core.js`, `geneograph-pickers.js` and `geneograph-controls.js` became 20 owner files in the same load order, with byte-identical code. `bindGeneographEditor` and `bindGeneographPersonCardControls` were moved whole, as the Stage 3 review advised. #697 done (9 December 2026): `shared/parentage-rules.js` owns the parentage rules for both the editor and `validation.js`, and the relationship editor is split into eight files (53,744 random-graph parity results identical). #698 `foundation.css` cleanup done (9 December 2026): `!important` reduced from 41 to 36 (32 accepted drawer rules, 4 documented guards), 21 unused selector groups removed, Notes form rules moved to their owner. Computed styles were unchanged in 36 scenes per theme at three widths. Founder visual QA passed in both themes (CR-008 verified in #703).
 4. Final EN/RU QA pass (#689) accepted by the founder on 9 December 2026, and #309 closed. The `localization-foundations` change is archived following founder acceptance of #555/#679; the additional live round-trip and test PR checks were waived, not performed. #703 verified all 49 fixed findings on 9 December 2026 ([report](reviews/2026-12-09-fix-verification.md)) and recorded CR-059 to CR-061. The founder accepted CR-044 as a known risk (`wontfix`).
 5. Further Stage 4 work (GEDCOM mapper internals beyond the split, Tree layout algorithms, renderer scheduling, async lifecycles) gets its own sub-issue only with concrete evidence. New tooling, dependencies and CI changes need separate authorization.
-6. The post-#309 structure review (9 December 2026, [record](reviews/2026-12-09-post-309-structure-review.md)) was filed as #701 with sub-issues #702–#713. #712 (module-boundary design) and the size-only part of #709 were closed by founder decision, and the `shared-actions.js` owner split moved to #708. The workflow review added four sub-issues: deploy on catalog changes (#714), read-only PR validation (#715), stronger load-order and catalog guards (#716) and Git policy alignment (#717). The stress fixture stays until the founder decides to remove it. #701 is closed; all authorized implementation slices are pushed. The founder reported final QA, 90 maintained checks, catalog validation and strict OpenSpec validation passing. The Pages workflow for `ab55722` completed successfully; an actual catalog-only deployment and first PR validation run still need their own evidence. Branch protection remains a founder-owned decision (#717). CR-059 to CR-061 remain fixed-pending-verification; use the register for their exact evidence and residual checks. Further refactoring requires concrete evidence, not file or function size alone.
+6. The post-#309 structure review (9 December 2026, [record](reviews/2026-12-09-post-309-structure-review.md)) was filed as #701 with sub-issues #702–#713. #712 (module-boundary design) and the size-only part of #709 were closed by founder decision, and the `shared-actions.js` owner split moved to #708. The workflow review added four sub-issues: deploy on catalog changes (#714), read-only PR validation (#715), stronger load-order and catalog guards (#716) and Git policy alignment (#717). The stress fixture stayed until the founder decided to remove it (21 December 2026). #701 is closed; all authorized implementation slices are pushed. The founder reported final QA, 90 maintained checks, catalog validation and strict OpenSpec validation passing. The Pages workflow for `ab55722` completed successfully; an actual catalog-only deployment and first PR validation run still need their own evidence. Branch protection remains a founder-owned decision (#717). CR-059 to CR-061 remain fixed-pending-verification; use the register for their exact evidence and residual checks. Further refactoring requires concrete evidence, not file or function size alone.

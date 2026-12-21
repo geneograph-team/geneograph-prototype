@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define data-only sample startup, stable evidence references and isolation and removal of the temporary stress fixture.
+Define data-only sample startup, stable evidence references and localization of unchanged sample values.
 
 ## Requirements
 
@@ -46,42 +46,6 @@ record ID in it SHALL start with `wf-`.
 
 - **WHEN** Review Center scans the unedited sample
 - **THEN** it reports five prepared cases: a death before birth, a marriage outside a lifespan, an occupation outside a lifespan, a possible duplicate person and a parent older than 50
-
-### Requirement: Temporary large-scale technical fixture remains isolated and lazy
-
-The temporary large-scale Tree fixture SHALL remain isolated, lazy and removable before open user testing.
-
-#### Scenario: Activate or retire the stress fixture
-
-- **WHEN** the internal fixture is listed, activated, reopened or prepared for removal before open user testing
-- **THEN** the following rules apply:
-
-    While internal Family Tree stress testing is in progress, the **temporary**
-    second sample project (issue #446, replacing #381) SHALL expose lightweight
-    project metadata and a data-only pseudonymized GEDCOM asset at startup.
-    It SHALL use the existing GEDCOM parser and mapper to validate and derive
-    canonical records on first activation, preserving 6,481 people and 1,950
-    nonempty families. Generic names and shifted dates SHALL remain intact.
-    The first exported individual SHALL be the default focus. The fixture SHALL
-    NOT modify Whiskerfield, duplicate records on reopening, overwrite in-session
-    edits or install any partial invalid draft. The data asset, fixture and its
-    references **MUST be removed before open user testing**. This requirement
-    is temporary and must be deleted with the fixture.
-
-#### Scenario: Startup and first activation
-- **WHEN** the app starts before the internal test project is opened
-- **THEN** Whiskerfield records are present but no stress-test people or families exist
-- **AND** its project card advertises 6,481 people
-- **WHEN** the tester opens the technical project
-- **THEN** 6,481 people, 1,950 families and derived timeline events are available atomically
-- **AND** the temporary Canvas QA boards and isolated illustrative media records are published in the same validated activation, without changing Whiskerfield
-- **AND** a second opening does not regenerate or discard edits
-- **AND** startup and first activation require no remote network fetch beyond serving the local artifact
-
-#### Scenario: Complex genealogy
-- **WHEN** the tester navigates the technical project's genealogy
-- **THEN** incomplete ancestry, multiple partnerships, siblings and repeated visual contexts use the canonical family memberships
-- **AND** Tree and People views reference the same canonical identities
 
 ### Requirement: Sample localization follows seed provenance
 

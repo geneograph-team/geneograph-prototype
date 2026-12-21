@@ -106,7 +106,7 @@ IDs are permanent and never reused. A reopened finding keeps its ID and gains a 
 6. Update the finding to `fixed-pending-verification` and record: what changed, files, commands run with results, and any check not run. Do not claim browser QA that did not happen.
 7. Leave verification to the reviewer. Do not set `verified`.
 
-Constraints: no CI, Pages, deployment, secret or workflow edits without separate founder approval; no new runtime dependency or permanent tooling without demonstrated need and approval; preserve supported HTTP(S) operation; preserve the Whiskerfield sample and the temporary status of the #446 stress fixture; update documentation and OpenSpec in the same change when behavior changes.
+Constraints: no CI, Pages, deployment, secret or workflow edits without separate founder approval; no new runtime dependency or permanent tooling without demonstrated need and approval; preserve supported HTTP(S) operation; preserve the Whiskerfield sample; update documentation and OpenSpec in the same change when behavior changes.
 
 ## Running a review
 

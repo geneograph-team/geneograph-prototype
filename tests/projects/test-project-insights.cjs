@@ -517,7 +517,43 @@ function makePerson(id, overrides = {}, context = null)
     assert.ok(badRef.errors.length > 0, 'Must reject dangling personId in reviewDismissals');
 }
 
-// ---------- 4. Whiskerfield Seed Sanity & Cancellation / Async Parity + 6,481-person Benchmark ----------
+// Deterministic GEDCOM of about 6,500 people in three-generation blocks: a couple,
+// their two children, the elder child's spouse and two grandchildren. A few blocks carry
+// one prepared case each: a father over 50, a very young marriage, a duplicate person or a death before birth.
+function largeProjectGedcom(blocks = 926)
+{
+    const people = [];
+    const families = [];
+    const person = (id, surname, sex, birth, death, links) => people.push(
+        `0 @${id}@ INDI`, `1 NAME Person /${surname}/`, `1 SEX ${sex}`,
+        '1 BIRT', `2 DATE 4 APR ${birth}`, '1 DEAT', `2 DATE 5 MAY ${death}`, ...links);
+    for (let i = 0; i < blocks; i += 1)
+    {
+        const year = 1700 + i * 7 % 220;
+        const prepared = i % 100;
+        const id = n => `I${i}_${n}`;
+        // Steps of 11 keep any two surnames at least two digits apart, so they are never near matches.
+        const surname = n => String(10000 + (i * 7 + n) * 11);
+        const [first, second] = [`F${i}_1`, `F${i}_2`];
+        const fatherBirth = prepared === 1 ? year - 30 : year;
+        person(id(0), surname(0), 'M', fatherBirth, year + 40, [`1 FAMS @${first}@`]);
+        person(id(1), surname(1), 'F', year + 2, year + 72, [`1 FAMS @${first}@`]);
+        person(id(2), surname(2), 'M', year + 25, year + 90, [`1 FAMC @${first}@`, `1 FAMS @${second}@`]);
+        person(id(3), surname(3), 'F', year + 27, year + (prepared === 4 ? 20 : 95), [`1 FAMC @${first}@`]);
+        person(id(4), surname(4), 'F', year + 26, year + 96, [`1 FAMS @${second}@`]);
+        person(id(5), surname(5), 'M', year + 50, year + 110, [`1 FAMC @${second}@`]);
+        // The younger grandchild repeats the elder one's name and birth date.
+        person(id(6), surname(prepared === 3 ? 5 : 6), 'M', year + (prepared === 3 ? 50 : 52), year + 110, [`1 FAMC @${second}@`]);
+        families.push(
+            `0 @${first}@ FAM`, `1 HUSB @${id(0)}@`, `1 WIFE @${id(1)}@`, `1 CHIL @${id(2)}@`, `1 CHIL @${id(3)}@`,
+            '1 MARR', `2 DATE 6 JUN ${year + (prepared === 2 ? 12 : 24)}`,
+            `0 @${second}@ FAM`, `1 HUSB @${id(2)}@`, `1 WIFE @${id(4)}@`, `1 CHIL @${id(5)}@`, `1 CHIL @${id(6)}@`,
+            '1 MARR', `2 DATE 6 JUN ${year + 48}`);
+    }
+    return ['0 HEAD', '1 GEDC', '2 VERS 5.5.1', '1 CHAR UTF-8', ...people, ...families, '0 TRLR'].join('\n');
+}
+
+// ---------- 4. Whiskerfield Seed Sanity & Cancellation / Async Parity + Large-project Benchmark ----------
 (async () =>
 {
     const { context, load } = createInsightsContext();
@@ -539,7 +575,7 @@ function makePerson(id, overrides = {}, context = null)
     context.disposeProjectReadModel(); // switches generation / cancels immediately
     assert.equal(context.getProjectInsightsSnapshot('whiskerfield', { scheduleIfMissing: false }), null, 'disposeProjectReadModel must cancel active scan');
 
-    // Stress Test 6,481-person performance benchmark
+    // Large-project performance benchmark
     load('modules/people/person-form-fields.js');
     load('modules/people/person-editor.js');
     relationshipFiles.files('relationship-editor').forEach(file => load(file + '.js'));
@@ -547,30 +583,29 @@ function makePerson(id, overrides = {}, context = null)
     load('shared/file-formats.js');
     load('modules/archive/archive-documents.js');
     require('./gedcom-files.cjs').files.forEach(file => load(file + '.js'));
-    load('seed/family-tree-stress-data.js');
-    const gedcomText = vm.runInContext('FAMILY_TREE_STRESS_TEST_GEDCOM', context);
-    const stressProject = context.sampleData.projects.find(p => p.id === 'p-family-tree-stress');
-    const mapped = context.mapGedcomImport(context.parseGedcomImport(gedcomText), stressProject);
-    assert.ok(mapped && mapped.records, `Stress GEDCOM import errors: ${JSON.stringify(mapped && mapped.errors)}`);
+    const largeProject = { id: 'p-large', name: 'Large', createdAt: '2026-01-01T00:00:00Z', modifiedAt: '2026-01-01T00:00:00Z', status: 'Local project', cover: 'tree', desc: '' };
+    context.sampleData.projects.push(largeProject);
+    const mapped = context.mapGedcomImport(context.parseGedcomImport(largeProjectGedcom()), largeProject);
+    assert.ok(mapped && mapped.records, `Large GEDCOM import errors: ${JSON.stringify(mapped && mapped.errors)}`);
     context.sampleData.people.push(...mapped.records.people);
     context.sampleData.families.push(...mapped.records.families);
     context.sampleData.places.push(...mapped.records.places);
-    context.state.currentProjectId = 'p-family-tree-stress';
-    context.setProjectReadModelActive('p-family-tree-stress');
-    context.invalidateProjectReadModel('p-family-tree-stress', ['people', 'families', 'places']);
+    context.state.currentProjectId = 'p-large';
+    context.setProjectReadModelActive('p-large');
+    context.invalidateProjectReadModel('p-large', ['people', 'families', 'places']);
 
-    const stressSnap = context.runProjectInsightsScanSync('p-family-tree-stress');
-    assert.equal(stressSnap.status, 'current');
-    assert.ok(stressSnap.metrics.personCount === 6481, `Expected 6481 people, got ${stressSnap.metrics.personCount}`);
+    const largeSnap = context.runProjectInsightsScanSync('p-large');
+    assert.equal(largeSnap.status, 'current');
+    assert.ok(largeSnap.metrics.personCount === 6482, `Expected 6482 people, got ${largeSnap.metrics.personCount}`);
     console.log(
-        `test-project-insights: stress benchmark (${stressSnap.metrics.personCount} people, ${stressSnap.metrics.familyCount} families, `
-        + `${stressSnap.metrics.duplicatePairsEvaluated} dup pairs) finished in ${stressSnap.metrics.durationMs.toFixed(1)} ms `
-        + `[contradictions=${stressSnap.counts.contradictions}, warnings=${stressSnap.counts.warnings}]`
+        `test-project-insights: large-project benchmark (${largeSnap.metrics.personCount} people, ${largeSnap.metrics.familyCount} families, `
+        + `${largeSnap.metrics.duplicatePairsEvaluated} dup pairs) finished in ${largeSnap.metrics.durationMs.toFixed(1)} ms `
+        + `[contradictions=${largeSnap.counts.contradictions}, warnings=${largeSnap.counts.warnings}]`
     );
-    assert.ok(stressSnap.metrics.durationMs < 2000, `Expected stress scan under 2000ms, got ${stressSnap.metrics.durationMs}ms`);
+    assert.ok(largeSnap.metrics.durationMs < 2000, `Expected large-project scan under 2000ms, got ${largeSnap.metrics.durationMs}ms`);
 
     // 5-phase cooperative sliced setup + evaluation metrics check
-    const slicedJob = context.createInsightsJobState('p-family-tree-stress', vm.runInContext('projectReadGeneration', context));
+    const slicedJob = context.createInsightsJobState('p-large', vm.runInContext('projectReadGeneration', context));
     let slicedDone = false;
     while (!slicedDone) slicedDone = context.stepInsightsJob(slicedJob, 1);
     assert.ok(slicedJob.sliceCount > 1, `Expected multi-slice execution under 1ms budget, got ${slicedJob.sliceCount}`);
@@ -617,7 +652,7 @@ function makePerson(id, overrides = {}, context = null)
     assert.match(context.main.innerHTML, /data-review-open-profile/);
     const legacy = context.getProjectDisabledWarningRules({ reviewSettings: { disabledWarningRules: ['unusual-biological-parent-age'] } });
     assert.deepEqual([...legacy], ['biological-parent-under-14', 'biological-parent-over-50']);
-    const age = stressSnap.activeFindings.find(f => f.ruleId === 'biological-parent-over-50');
+    const age = largeSnap.activeFindings.find(f => f.ruleId === 'biological-parent-over-50');
     assert.ok(age);
     const oldDismissals = context.sampleData.reviewDismissals;
     context.sampleData.reviewDismissals = [{ projectId: age.projectId, ruleId: 'unusual-biological-parent-age',
@@ -625,7 +660,7 @@ function makePerson(id, overrides = {}, context = null)
     assert.equal(context.buildProjectedSnapshot(age.projectId, 1, [age], 'current').dismissedFindings.length, 1);
     context.sampleData.reviewDismissals = oldDismissals;
 
-    const duplicate = stressSnap.activeFindings.find(f => f.duplicateComparison);
+    const duplicate = largeSnap.activeFindings.find(f => f.duplicateComparison);
     let dialog = '';
     context.openModal = html => { dialog = html; };
     context.modalBackdrop = { querySelectorAll: () => [], querySelector: () => null };
@@ -684,7 +719,7 @@ function makePerson(id, overrides = {}, context = null)
     context.openReviewComparison(age.projectId, age);
     assert.match(dialog, /data-save-review-dates/);
     assert.equal((dialog.match(/<input id="reviewDate/g) || []).length, 2);
-    const youngMarriage = stressSnap.activeFindings.find(f => f.ruleId === 'unusually-young-marriage-age');
+    const youngMarriage = largeSnap.activeFindings.find(f => f.ruleId === 'unusually-young-marriage-age');
     assert.equal(context.reviewPrimaryActionForFinding(youngMarriage).kind, 'dates');
     const targets = context.reviewDateTargets(youngMarriage.projectId, youngMarriage);
     assert.equal(targets[0].record.id, youngMarriage.primaryPersonId);
@@ -695,7 +730,7 @@ function makePerson(id, overrides = {}, context = null)
     assert.doesNotMatch(dialog, /data-review-manage-rel/);
     assert.doesNotMatch(dialog, /data-distinct/);
 
-    // Exercise both edits as one save, without mutating the stress fixture.
+    // Exercise both edits as one save, without mutating the large project.
     {
         const { context: edit, load: loadEditor } = createInsightsContext();
         loadEditor('modules/people/review-center.js');
@@ -795,7 +830,7 @@ function makePerson(id, overrides = {}, context = null)
     }
 
     // Presentation-time EN/RU localization & bilingual search
-    const ruFinding = stressSnap.activeFindings.find(f => f.summaryTemplate);
+    const ruFinding = largeSnap.activeFindings.find(f => f.summaryTemplate);
     assert.ok(ruFinding, 'Findings must carry structured summaryTemplate');
     context.state.language = 'ru';
     const sampleDeathBeforeBirth = context.makeInsightFinding({
@@ -832,18 +867,18 @@ function makePerson(id, overrides = {}, context = null)
     assert.equal(badgeMock.textContent, '…');
     assert.equal(badgeMock.hidden, false);
 
-    // Incremental targeted-edit parity & coarse fallback on 6,481-person project
-    context.state.currentProjectId = 'p-family-tree-stress';
-    context.setProjectReadModelActive('p-family-tree-stress');
-    context.runProjectInsightsScanSync('p-family-tree-stress');
-    const targetPerson = context.sampleData.people.find(p => p.projectId === 'p-family-tree-stress' && p.birth);
+    // Incremental targeted-edit parity & coarse fallback on the large project
+    context.state.currentProjectId = 'p-large';
+    context.setProjectReadModelActive('p-large');
+    context.runProjectInsightsScanSync('p-large');
+    const targetPerson = context.sampleData.people.find(p => p.projectId === 'p-large' && p.birth);
     targetPerson.death = {
         dateType: 'Exact date', calendar: 'Gregorian', state: 'date',
         first: { year: 1500, month: 1, day: 1 }, second: null, dateLabel: '1 Jan 1500'
     };
-    context.notifyProjectInsightsDirty('p-family-tree-stress', { personIds: [targetPerson.id] });
-    context.invalidateProjectReadModel('p-family-tree-stress', ['people']);
-    const staleWhileWaiting = context.getProjectInsightsSnapshot('p-family-tree-stress', { scheduleIfMissing: false });
+    context.notifyProjectInsightsDirty('p-large', { personIds: [targetPerson.id] });
+    context.invalidateProjectReadModel('p-large', ['people']);
+    const staleWhileWaiting = context.getProjectInsightsSnapshot('p-large', { scheduleIfMissing: false });
     assert.equal(staleWhileWaiting.status, 'stale');
     assert.equal(staleWhileWaiting.hasCompletedScan, true);
     const waitForCurrent = async (pid, maxWaitMs = 2500) =>
@@ -857,10 +892,10 @@ function makePerson(id, overrides = {}, context = null)
         }
         return context.getProjectInsightsSnapshot(pid, { scheduleIfMissing: false });
     };
-    const incSnap = await waitForCurrent('p-family-tree-stress');
+    const incSnap = await waitForCurrent('p-large');
     assert.equal(incSnap.status, 'current', `Incremental scan error: ${incSnap.error}`);
     assert.equal(incSnap.metrics.mode, 'incremental', 'Targeted person edit must run incremental closure');
-    const fullCheckSnap = context.runProjectInsightsScanSync('p-family-tree-stress');
+    const fullCheckSnap = context.runProjectInsightsScanSync('p-large');
     assert.deepEqual(
         incSnap.activeFindings.map(f => f.id),
         fullCheckSnap.activeFindings.map(f => f.id),
@@ -868,15 +903,15 @@ function makePerson(id, overrides = {}, context = null)
     );
 
     // Coarse invalidation without notifyProjectInsightsDirty must fall back to full scan
-    context.invalidateProjectReadModel('p-family-tree-stress', null);
-    const coarseSnap = await waitForCurrent('p-family-tree-stress');
+    context.invalidateProjectReadModel('p-large', null);
+    const coarseSnap = await waitForCurrent('p-large');
     assert.equal(coarseSnap.status, 'current');
     assert.equal(coarseSnap.metrics.mode, 'full', 'Coarse invalidation must fall back to full scan');
 
     // Review Center inspector & shared Person Insights markup checks
     context.renderPersonAvatar = () => '<span class="avatar-stub"></span>';
     context.timelineYearFromValue = d => d?.first?.year ? String(d.first.year) : '';
-    const insMarkup = context.renderPeopleReviewInspector(coarseSnap.activeFindings[0], 'p-family-tree-stress');
+    const insMarkup = context.renderPeopleReviewInspector(coarseSnap.activeFindings[0], 'p-large');
     assert.match(insMarkup, /data-review-person-menu=/, 'Inspector person card must use anchored menu button');
     assert.doesNotMatch(insMarkup, /<details class="people-review-person-actions"/, 'Inspector must not use expanding inline <details>');
     assert.match(insMarkup, /app-review-inspector-toolbar has-severity/, 'Inspector toolbar must carry restrained severity indicator');

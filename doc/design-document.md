@@ -152,7 +152,7 @@ Names include given, middle, surname, and where recorded a maiden surname. Livin
 
 The directory keeps one project-scoped query context keyed by input revisions, reference person, language and source links. Search and filters still evaluate the full population before pagination. Only the visible page is prepared for display. Profile resolves the selected canonical person directly and shares connected records and timeline events between the hero and its panels.
 
-**Performance check (#452).** Headless Edge on Windows, with 25 rows per page. These are synchronous entry and render measurements, excluding later paints and image decoding. The stress baseline used the issue's default revision for the changed files on the same local static server. Cold stress entry includes first activation of the fixture.
+**Performance check (#452).** Headless Edge on Windows, with 25 rows per page. These are synchronous entry and render measurements, excluding later paints and image decoding. The stress baseline used the issue's default revision for the changed files on the same local static server. Cold stress entry includes first activation of the fixture, which was removed on 21 December 2026.
 
 | Workflow | Whiskerfield before → after | Imported 6,481-person project before → after | 6,481-person stress fixture before → after |
 | --- | ---: | ---: | ---: |

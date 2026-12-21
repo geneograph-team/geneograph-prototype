@@ -1,10 +1,5 @@
 const sampleData = {
-    projects: [
-        { id: 'p-family-tree-stress', name: 'Stress Test',
-            defaultPersonId: 'p-family-tree-stress-person-1', createdAt: '2026-11-23T00:00:00Z',
-            modifiedAt: '2026-11-23T00:00:00Z', status: 'Local project', cover: 'tree',
-            desc: '6,481 people, 1,950 families. Remove before open user testing.' }
-    ],
+    projects: [],
     projectContinuation: {
         projectId: 'whiskerfield',
         module: 'Albums',
@@ -45,12 +40,6 @@ function getProjectPeopleCount(
     {
         return 0;
     }
-
-    // The technical fixture exposes its intended count in Projects without
-    // constructing its canonical people until first project activation.
-    if (projectId === FAMILY_TREE_STRESS_TEST_PROJECT_ID
-        && !familyTreeStressTestIsLoaded(projectId))
-        return FAMILY_TREE_STRESS_TEST_PERSON_COUNT;
 
     return getPeople(
         projectId
