@@ -139,9 +139,20 @@ function ensureGeneographKeyboardBinding()
             refreshGeneographToolChrome();
             return;
         }
-        if (event.key === 'Escape' && state.geneoConnectionDraft)
+        // One Escape leaves the Connect tool, with or without a started line (#1089).
+        if (event.key === 'Escape' && state.geneoTool === 'connect' && !event.defaultPrevented && !escapeClosesMenu
+            && (!geneoPointerState || geneoPointerState.kind === 'pan'))
         {
-            event.preventDefault(); cancelGeneographConnectionDraft(); refreshGeneographToolChrome(); return;
+            event.preventDefault();
+            exitGeneographConnectionTool();
+            // A key press makes the focused point count as keyboard focus, so it would stay highlighted.
+            if (document.activeElement?.matches?.('[data-geneo-port-node], [data-geneo-family-junction]'))
+            {
+                const connect = main.querySelector('[data-geneo-connection-main]');
+                connect?.focus({ preventScroll: true });
+                suppressSplitFocusAfterEscape(connect);
+            }
+            return;
         }
         if (event.key === 'Escape' && geneoCanvasRuntime.connectionClick)
         {
