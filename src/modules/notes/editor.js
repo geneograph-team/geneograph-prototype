@@ -143,18 +143,6 @@ function bindNotesSidebarControls(
                 }
             );
         });
-
-    root
-        .querySelector(
-            '[data-notes-tip]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-                showToast(
-                    notesText('tip.toast')
-                )
-        );
 }
 
 function touchNote(

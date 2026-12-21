@@ -25,10 +25,7 @@
     "albumActions": "Actions for {{name}}",
     "noAlbums": "No albums yet",
     "path": "Album path",
-    "tipTitle": "Tip of the day",
-    "tipBody": "Add people, dates, and places as you identify them. Even partial details make photos easier to find later.",
-    "learnMore": "Learn more",
-    "learnMoreUnavailable": "More photo organisation guidance will be added later."
+    "tipBody": "Tag people as you recognise them. Each tagged photo also appears on that person’s profile."
   },
   "browser": {
     "newAlbum": "New album",

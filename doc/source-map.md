@@ -31,7 +31,8 @@ opens the Welcome card; Help opens the detailed tour. Section changes replace on
 the panel contents, retaining the dialog frame.
 
 The tour lives in `features/product-tour/`: `product-tour.js` owns the steps, the
-overlay and the Quick overview (a list of existing step ids with its own copy),
+overlay, the Quick overview (a list of existing step ids with its own copy) and the
+Tip of the day card shared by the module sidebars (`renderModuleTipCard`),
 and `welcome-card.js` owns the first-run card, its storage keys and the choice of
 tour. See [Product tour](../openspec/specs/product-tour/spec.md).
 

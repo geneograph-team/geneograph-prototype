@@ -73,6 +73,38 @@ The detailed tour SHALL open from Help with its own intro card, which starts the
 - **AND** Back on that first step returns to the intro card
 - **AND** Explore on my own closes the tour and restores the screen it was opened from, keeping a language picked on the card
 
+### Requirement: Chapter-only tour
+
+A tour started from a module's Tip of the day SHALL play that module's chapter and offer to finish at its end.
+
+#### Scenario: End of the chapter
+
+- **WHEN** a chapter-only tour reaches a step whose next step belongs to another module
+- **THEN** the card offers Back, Finish tour as the primary action and Continue to the next module
+- **AND** Finish tour closes the tour as completed, and Continue goes on as the normal tour
+- **AND** Places, the last chapter, offers Back and Finish tour only
+
+#### Scenario: First step and resuming
+
+- **WHEN** a chapter-only tour is on the step it started from
+- **THEN** Back is disabled, since no card came before it
+- **WHEN** the person closes it early and chooses Resume tour
+- **THEN** it continues at the same step and still ends with its chapter
+
+### Requirement: Tip of the day
+
+The sidebars of the Projects library, People, the Geneograph library, Albums, Archive, Notes and Places SHALL end with one shared Tip of the day card. Family Tree, an open project's overview, the canvas editor and Publish SHALL NOT show it.
+
+#### Scenario: Take the module's tour
+
+- **WHEN** the person chooses Take the tour on a tip, which names the module
+- **THEN** the chapter-only tour starts at that module's first step without the Welcome card
+
+#### Scenario: Sample project deleted
+
+- **WHEN** the sample project is no longer available
+- **THEN** the tip keeps its text and shows no tour button
+
 ### Requirement: Quick overview
 
 The Quick overview SHALL present eight stops, one per module in top-bar order, over the modules' real screens. It SHALL reuse existing tour steps and SHALL NOT define its own.

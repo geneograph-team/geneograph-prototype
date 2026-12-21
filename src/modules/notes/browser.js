@@ -320,30 +320,7 @@ function renderNotesSidebar()
           </div>
 
           <div class="notes-sidebar-tip">
-            <div class="tip-card">
-              <div class="tip-title">
-                ${icon.tip}
-                <span>${escapeHtml(notesText('tip.title'))}</span>
-              </div>
-
-              <p>
-                ${escapeHtml(notesText('tip.body'))}
-              </p>
-
-              <button
-                class="text-action tip-link"
-                type="button"
-                data-notes-tip>
-                <span class="tip-link-text">
-                  ${escapeHtml(notesText('tip.learnMore'))}
-                </span>
-                <span
-                  class="tip-link-icon"
-                  aria-hidden="true">
-                  ${icon.openlink}
-                </span>
-              </button>
-            </div>
+            ${renderModuleTipCard({ module: 'Notes', body: notesText('tip.body') })}
           </div>
         </nav>
       `;

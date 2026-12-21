@@ -59,6 +59,8 @@
     "startExploring": "Начать исследование",
     "continueDetailed": "Перейти к подробной экскурсии"
   },
+  "tipTitle": "Совет дня",
+  "tipLink": "Экскурсия по разделу «{{module}}»",
   "chooseModule": "Выберите раздел",
   "browseModules": "Обзор разделов",
   "browseModulesCurrent": "Обзор разделов: {{module}}",

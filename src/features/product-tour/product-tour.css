@@ -738,7 +738,8 @@ body.geneo-tour-tree-relationship-actions .tree-inspector
     min-width: 0;
 }
 
-.geneo-tour.is-overview [data-geneo-tour-action="continue-detailed"] {
+.geneo-tour.is-overview [data-geneo-tour-action="continue-detailed"],
+.geneo-tour [data-geneo-tour-action="continue-chapter"] {
     grid-column: 1 / -1;
 }
 

@@ -141,10 +141,7 @@
     "archived": "Archived"
   },
   "tip": {
-    "title": "Tip of the day",
-    "body": "Link notes to people, places, sources and files to keep your research connected.",
-    "learnMore": "Learn more",
-    "toast": "Notes can link directly to people, places, events, photos, sources and files."
+    "body": "Add to-do items to a note to plan your next research steps, and tick them off as you go."
   },
   "filters": {
     "activeContext": "Active Notes filter",

@@ -100,42 +100,7 @@ function renderGeneographHomeWithDiagnosticsBody()
               geneo-sidebar-tip
             ">
 
-            <div class="tip-card">
-              <div class="tip-title">
-                ${icon.tip}
-                ${escapeHtml(geneoText('library.tipTitle'))}
-              </div>
-
-              <p>
-                ${escapeHtml(geneoText('library.tipBody'))}
-              </p>
-
-              <button
-                class="
-                  text-action
-                  tip-link
-                "
-                type="button"
-                ${unavailableActionAttributes(geneoText('library.learningCenterLater'))}>
-
-                <span
-                  class="
-                    tip-link-text
-                  ">
-
-                  ${escapeHtml(geneoText('library.learnMore'))}
-                </span>
-
-                <span
-                  class="
-                    tip-link-icon
-                  "
-                  aria-hidden="true">
-
-                  ${icon.openlink}
-                </span>
-              </button>
-            </div>
+            ${renderModuleTipCard({ module: 'Geneograph', body: geneoText('library.tipBody') })}
           </div>
         </nav>
       `;

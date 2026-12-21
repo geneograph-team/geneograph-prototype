@@ -630,6 +630,12 @@ button {
     min-height: var(--space-6);
 }
 
+/* Keeps Tip of the day at the bottom of a module sidebar. */
+.sidebar-tip {
+    flex: 0 0 auto;
+    margin-top: auto;
+}
+
 /* Fills the sidebar so its spacer keeps Tip of the day at the bottom, as in
    the module sidebars. */
 .projects-startup-sidebar {

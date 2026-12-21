@@ -182,6 +182,7 @@ const geneoTourQuaternarySelectors = {};
 const geneoTourRuntime = {
     active: false,
     overview: false,
+    chapterOnly: false,
     transitioning: false,
     index: -1,
     token: 0,
@@ -288,26 +289,36 @@ function geneoTourStepCentered(step)
     return Boolean(step) && (geneoTourRuntime.overview || step.presentation === 'centered');
 }
 
+// A chapter-only tour ends with its module: true on the last step of a chapter.
+function geneoTourChapterEnd()
+{
+    const step = geneoTourSteps[geneoTourRuntime.index];
+    return geneoTourRuntime.chapterOnly && Boolean(step)
+        && geneoTourSteps[geneoTourRuntime.index + 1]?.module !== step.module;
+}
+
 // The tour leaves the current workspace, so unsaved Projects settings, Archive
 // file and Albums photo edits go through the same leave guards as navigation.
 // overview plays the Quick overview, a module name starts at that module's first
-// step, and welcome: false starts the full tour after its own welcome card.
-function startGeneoProductTour({ module = '', overview = false, welcome = true } = {})
+// step, chapterOnly offers to finish at the end of that module, and welcome: false
+// starts the full tour after its own welcome card.
+function startGeneoProductTour({ module = '', overview = false, welcome = true, chapterOnly = false } = {})
 {
     if (geneoTourRuntime.active || modalBackdrop.classList.contains('open')) return false;
     if (!validProjectById(GENEO_TOUR_PROJECT_ID)) return false;
     let started = false;
-    runAfterWorkspaceLeaveGuard(() => { started = startGeneoProductTourCommit({ module, overview, welcome }); });
+    runAfterWorkspaceLeaveGuard(() => { started = startGeneoProductTourCommit({ module, overview, welcome, chapterOnly }); });
     return started;
 }
 
-function startGeneoProductTourCommit({ module, overview, welcome })
+function startGeneoProductTourCommit({ module, overview, welcome, chapterOnly })
 {
     if (geneoTourRuntime.active || modalBackdrop.classList.contains('open')) return false;
     geneoTourRuntime.origin = geneoTourCaptureOrigin();
     geneoTourRuntime.returnFocus = document.querySelector('[data-topbar-help]');
     geneoTourRuntime.active = true;
     geneoTourRuntime.overview = overview;
+    geneoTourRuntime.chapterOnly = chapterOnly;
     geneoTourRuntime.history = [];
     document.addEventListener('keydown', geneoTourOnKeydown, true);
     closeMenu();
@@ -328,7 +339,28 @@ function startGeneoProductTourCommit({ module, overview, welcome })
     return true;
 }
 
-function geneoTourResume({ index, history, origin, overview, token })
+// The Tip of the day at the bottom of a module's sidebar. Its button plays that module's
+// chapter of the tour, so without the sample project only the tip remains.
+function renderModuleTipCard({ module, body })
+{
+    const link = validProjectById(GENEO_TOUR_PROJECT_ID) ? `
+        <button class="text-action tip-link" type="button" data-module-tour="${escapeHtml(module)}">
+          <span class="tip-link-text">${escapeHtml(tourText('tipLink', { module: appShellModuleLabel(module) }))}</span>
+          <span class="tip-link-icon" aria-hidden="true">${icon.compass}</span>
+        </button>` : '';
+    return `<div class="tip-card">
+        <div class="tip-title">${icon.tip}<span>${escapeHtml(tourText('tipTitle'))}</span></div>
+        <p>${escapeHtml(body)}</p>${link}
+      </div>`;
+}
+
+document.addEventListener('click', event =>
+{
+    const button = event.target.closest?.('[data-module-tour]');
+    if (button) startGeneoProductTour({ module: button.dataset.moduleTour, chapterOnly: true });
+});
+
+function geneoTourResume({ index, history, origin, overview, chapterOnly, token })
 {
     if (geneoTourRuntime.active || geneoTourRuntime.token !== token
         || modalBackdrop.classList.contains('open') || !validProjectById(GENEO_TOUR_PROJECT_ID)) return false;
@@ -336,6 +368,7 @@ function geneoTourResume({ index, history, origin, overview, token })
     geneoTourRuntime.returnFocus = document.querySelector('[data-topbar-help]');
     geneoTourRuntime.history = [...history];
     geneoTourRuntime.overview = overview;
+    geneoTourRuntime.chapterOnly = chapterOnly;
     geneoTourRuntime.index = -1;
     geneoTourRuntime.active = true;
     document.addEventListener('keydown', geneoTourOnKeydown, true);
@@ -1300,8 +1333,9 @@ function geneoTourClose({ completed = false, offerRestore = true } = {})
     const index = geneoTourRuntime.index;
     const origin = geneoTourRuntime.origin;
     const history = [...geneoTourRuntime.history];
-    const overview = geneoTourRuntime.overview;
+    const { overview, chapterOnly } = geneoTourRuntime;
     geneoTourRuntime.active = false;
+    geneoTourRuntime.chapterOnly = false;
     geneoTourRuntime.token += 1;
     geneoTourRuntime.transitioning = false;
     geneoTourClosePreview();
@@ -1328,7 +1362,7 @@ function geneoTourClose({ completed = false, offerRestore = true } = {})
         showActionToast({
             message: tourText('closed'),
             actions: [{ label: tourText('resume'),
-                onClick: () => geneoTourResume({ index, history, origin, overview, token }) }],
+                onClick: () => geneoTourResume({ index, history, origin, overview, chapterOnly, token }) }],
             duration: 9000
         });
     }
@@ -1352,6 +1386,14 @@ function geneoTourContinueDetailed()
     geneoTourRuntime.overview = false;
     geneoTourRuntime.history = [];
     geneoTourMoveTo(0);
+}
+
+// The end of a chapter-only tour goes on to the next module as the normal tour.
+function geneoTourContinueChapter()
+{
+    if (geneoTourRuntime.transitioning) return;
+    geneoTourRuntime.chapterOnly = false;
+    geneoTourNavigate(geneoTourNextIndex());
 }
 
 function geneoTourOnKeydown(event)
@@ -1495,7 +1537,9 @@ function geneoTourRefreshCopy()
         const currentModule = geneoTourSteps[geneoTourRuntime.index]?.module;
         const crossesModule = button.dataset.geneoTourAction === 'next'
             && nextModule && nextModule !== currentModule;
-        button.querySelector('[data-geneo-tour-action-text]').textContent = tourText(`actions.${button.dataset.geneoTourLabel}`);
+        button.querySelector('[data-geneo-tour-action-text]').textContent = button.dataset.geneoTourLabel === 'continueTo'
+            ? tourText('continueTo', { module: appShellModuleLabel(nextModule) })
+            : tourText(`actions.${button.dataset.geneoTourLabel}`);
         if (crossesModule)
         {
             const destination = tourText('continueTo', { module: appShellModuleLabel(nextModule) });
@@ -1692,22 +1736,32 @@ function bindGeneoTourModulesSection(card)
     });
 }
 
+// The buttons of the current card as [action, label] pairs.
+function geneoTourCardActions()
+{
+    const index = geneoTourRuntime.index;
+    if (index < 0) return [['dismiss', 'exploreOnMyOwn'], ['start', 'start']];
+    if (index >= geneoTourSteps.length) return [['restart', 'restart'], ['finish', 'exploreDemo']];
+    if (geneoTourRuntime.overview && geneoTourOverviewPosition() === geneoTourOverviewStepIds.length - 1)
+        return [['back', 'back'], ['finish', 'startExploring'], ['continue-detailed', 'continueDetailed']];
+    const lastStep = index === geneoTourSteps.length - 1;
+    if (geneoTourChapterEnd())
+        return [['back', 'back'], ['finish', 'finish'], ...(lastStep ? [] : [['continue-chapter', 'continueTo']])];
+    return [['back', 'back'], ['next', lastStep ? 'finish' : 'next']];
+}
+
 function geneoTourRenderOverlay(target = null, { modulesExpanded = false } = {})
 {
     geneoTourDestroyOverlay({ keepInert: true });
     const index = geneoTourRuntime.index;
     const outerScreen = index < 0 || index >= geneoTourSteps.length;
     const overview = geneoTourRuntime.overview;
-    const overviewPosition = overview ? geneoTourOverviewPosition() : -1;
-    const overviewEnd = overviewPosition === geneoTourOverviewStepIds.length - 1;
+    // Back has nowhere to go on the first overview stop and at the start of a chapter-only tour.
+    const backDisabled = overview ? geneoTourOverviewPosition() === 0
+        : geneoTourRuntime.chapterOnly && !geneoTourRuntime.history.length;
     const projectIntro = geneoTourStepCentered(geneoTourSteps[index]);
     const centered = outerScreen || projectIntro;
-    const actions = outerScreen
-        ? index < 0
-            ? [['dismiss', 'exploreOnMyOwn'], ['start', 'start']]
-            : [['restart', 'restart'], ['finish', 'exploreDemo']]
-        : overviewEnd ? [['back', 'back'], ['finish', 'startExploring'], ['continue-detailed', 'continueDetailed']]
-        : [['back', 'back'], ['next', index === geneoTourSteps.length - 1 ? 'finish' : 'next']];
+    const actions = geneoTourCardActions();
     const arrow = '<span class="geneo-tour-arrow" aria-hidden="true">' + icon.arrow + '</span>';
     const root = document.createElement('div');
     root.className = `geneo-tour${centered ? ' is-centered' : ''}${index < 0 ? ' is-welcome' : ''}${index >= geneoTourSteps.length ? ' is-finish' : ''}${projectIntro ? ' is-project-intro' : ''}${overview ? ' is-overview' : ''}${geneoTourSteps[index]?.id === 'tour-navigation-intro' ? ' is-navigation-intro' : ''}${geneoTourSteps[index]?.id === 'places-routes' ? ' is-places-routes' : ''}${geneoTourSteps[index]?.id === 'places-filters' ? ' is-places-filters' : ''}${geneoTourSteps[index]?.id === 'places-add-map' ? ' is-places-add-map' : ''}${geneoTourSteps[index]?.id === 'places-add-modal' ? ' is-places-add-modal' : ''}${['tree-quick-edit-modal', 'geneograph-create-modal', 'albums-tag-person-modal', 'albums-add-to-album', 'archive-folder-modal', 'notes-add-events', 'places-add-modal', 'places-add-coordinates', 'places-add-create'].includes(geneoTourSteps[index]?.id) ? ' is-modal-stop' : ''}`;
@@ -1734,7 +1788,7 @@ function geneoTourRenderOverlay(target = null, { modulesExpanded = false } = {})
                 <p id="geneoTourBody" data-geneo-tour-body></p>
                 ${index < 0 ? geneoTourModulesSectionMarkup({ title: tourText('chooseModule'), rowIcon: icon.grid, expanded: modulesExpanded }) : ''}
                 <p class="geneo-tour-fallback" data-geneo-tour-fallback hidden>${escapeHtml(tourText('fallback'))}</p>
-                <div class="geneo-tour-actions">${actions.map(([action, label]) => `<button class="geneo-tour-action${['next', 'start', 'finish'].includes(action) ? ' is-primary' : ''}" type="button" data-geneo-tour-action="${action}" data-geneo-tour-label="${escapeHtml(label)}"${action === 'back' && overviewPosition === 0 ? ' disabled' : ''}>${action === 'back' ? arrow : ''}<span data-geneo-tour-action-text></span>${label === 'next' ? arrow : ''}</button>`).join('')}</div>
+                <div class="geneo-tour-actions">${actions.map(([action, label]) => `<button class="geneo-tour-action${['next', 'start', 'finish'].includes(action) ? ' is-primary' : ''}" type="button" data-geneo-tour-action="${action}" data-geneo-tour-label="${escapeHtml(label)}"${action === 'back' && backDisabled ? ' disabled' : ''}>${action === 'back' ? arrow : ''}<span data-geneo-tour-action-text></span>${label === 'next' ? arrow : ''}</button>`).join('')}</div>
             </div>
             ${outerScreen || overview ? '' : `<div class="geneo-tour-map" data-geneo-tour-map-view hidden><div class="geneo-tour-map-list">${geneoTourModules.map(module => `<button type="button" data-geneo-tour-module="${escapeHtml(module)}"><span class="geneo-tour-map-icon" aria-hidden="true">${icon[geneoTourModuleIconNames[module]]}</span><span class="geneo-tour-map-name"></span><span class="geneo-tour-map-current" aria-hidden="true">${icon.check}</span></button>`).join('')}</div><button class="geneo-tour-map-return" type="button" data-geneo-tour-action="return-to-tour" data-geneo-tour-map-return></button></div>`}
         </section>`;
@@ -1779,6 +1833,7 @@ function geneoTourRenderOverlay(target = null, { modulesExpanded = false } = {})
         else if (action === 'back') geneoTourReturnToWelcome();
         else if (action === 'next') geneoTourNavigate(geneoTourNextIndex());
         else if (action === 'continue-detailed') geneoTourContinueDetailed();
+        else if (action === 'continue-chapter') geneoTourContinueChapter();
         else if (action === 'browse-modules') geneoTourOpenModuleMap();
         else if (action === 'return-to-tour') geneoTourCloseModuleMap();
     }));

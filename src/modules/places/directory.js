@@ -203,6 +203,10 @@ function renderPlacesSidebar(list, owners)
                 }
             </div>
           </div>`}
+
+          <div class="sidebar-tip">
+            ${renderModuleTipCard({ module: 'Places', body: placesText('sidebar.tipBody') })}
+          </div>
         </nav>
       `;
 

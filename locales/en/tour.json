@@ -59,6 +59,8 @@
     "startExploring": "Start exploring",
     "continueDetailed": "Continue with the detailed tour"
   },
+  "tipTitle": "Tip of the day",
+  "tipLink": "Take the {{module}} tour",
   "chooseModule": "Choose a module",
   "browseModules": "Browse modules",
   "browseModulesCurrent": "Browse modules: {{module}}",

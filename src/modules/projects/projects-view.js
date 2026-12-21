@@ -67,14 +67,7 @@ function renderStartupWithDiagnosticsBody()
           <button class="button secondary full" type="button" ${unavailableActionAttributes(projectsText('library.fileImportUnavailable'))}>${icon.folder} ${text('library.openProject')}</button>
         </div>
         <div class="sidebar-spacer"></div>
-        <div class="tip-card">
-          <div class="tip-title">${icon.tip} ${text('library.tipTitle')}</div>
-          <p>${text('library.tip')}</p>
-          <button class="text-action tip-link" type="button" ${unavailableActionAttributes(projectsText('library.learningCenterUnavailable'))}>
-            <span class="tip-link-text">${text('library.learnMore')}</span>
-            <span class="tip-link-icon" aria-hidden="true">${icon.openlink}</span>
-          </button>
-        </div>
+        ${renderModuleTipCard({ module: 'Projects', body: projectsText('library.tip') })}
         </div>
       `;
     sidebar.querySelector('#createProject').addEventListener('click', openCreateModal);

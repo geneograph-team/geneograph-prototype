@@ -291,7 +291,8 @@
     "sources": "Sources",
     "folders": "Folders",
     "folderTree": "Archive folder tree",
-    "noFolders": "No folders yet"
+    "noFolders": "No folders yet",
+    "tipBody": "Link each file to the people, places and sources it mentions, so it turns up wherever you research them."
   },
   "actions": {
     "createFolder": "Create folder",

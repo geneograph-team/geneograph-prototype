@@ -141,7 +141,8 @@
     "clearSearch": "Clear search",
     "resetFilters": "Reset filters",
     "clearSearchAndFilters": "Clear search and filters",
-    "deletePersonTitle": "Delete person?"
+    "deletePersonTitle": "Delete person?",
+    "tipBody": "Save a filter, such as everyone descended from one ancestor, to reopen that group in one click."
   },
   "filters": {
     "columnsTitle": "Columns",

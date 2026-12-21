@@ -445,7 +445,8 @@
     "savedFilters": "Saved filters",
     "createSavedFilter": "Create saved filter",
     "noSavedFilters": "No saved filters",
-    "noPlaces": "No places"
+    "noPlaces": "No places",
+    "tipBody": "Open Needs review to find places with no map position, possible duplicates, or no linked records."
   },
   "list": {
     "emptyTitle": "No places found",

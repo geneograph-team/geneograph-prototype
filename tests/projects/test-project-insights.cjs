@@ -594,6 +594,7 @@ function makePerson(id, overrides = {}, context = null)
     context.appNavigationMarkIntent = () => {};
     context.replaceSharedSearchMarkup = (root, html) => { root.innerHTML = html; };
     context.bindPeopleSidebar = () => {};
+    context.renderModuleTipCard = () => '';
     context.bindToasts = () => {};
     context.appPerf = { enabled: () => true, currentDetailed: () => null, run: (_m, _k, fn) => fn(), count() {}, span() {}, now: () => 0, recordLifecycle() {}, recordDomain() {}, recordProvider() {} };
     load('shared/filter-fields.js');

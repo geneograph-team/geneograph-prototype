@@ -438,6 +438,10 @@ function renderArchiveSidebar()
               </div>
             </section>
             `}
+
+            <div class="sidebar-tip">
+              ${renderModuleTipCard({ module: 'Archive', body: archiveText('nav.tipBody') })}
+            </div>
           </nav>
         `;
 

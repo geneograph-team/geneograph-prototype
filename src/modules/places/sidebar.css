@@ -8,8 +8,7 @@
 */
 
 .places-sidebar {
-    height: 100%;
-    min-height: 0;
+    flex: 1 0 auto;
 
     padding-bottom:
         var(--space-4);

@@ -2025,6 +2025,10 @@ function renderPeopleSidebarInner(profileAvailable = peopleProjectHasPeople())
           <div class="side-nav">
             ${savedViewsMarkup || `<p class="places-sidebar-empty">${escapeHtml(peopleText('directory.noSavedFilters'))}</p>`}
           </div>
+        </div>
+
+        <div class="sidebar-tip">
+          ${renderModuleTipCard({ module: 'People', body: peopleText('directory.tipBody') })}
         </div>`;
 }
 

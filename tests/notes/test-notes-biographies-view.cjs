@@ -59,7 +59,7 @@ for (const file of ['core/project-read-model.js', 'shared/project-read-providers
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8'), context, { filename: file });
 const run = code => vm.runInContext(code, context);
 context.setProjectReadModelActive('p1');
-run('bindNotesSidebarControls = () => {}; renderNotesBulkBar = () => ""; personBiographyDisplayText = person => person.profile.biography.body;'
+run('bindNotesSidebarControls = () => {}; renderModuleTipCard = () => ""; renderNotesBulkBar = () => ""; personBiographyDisplayText = person => person.profile.biography.body;'
     + 'renderNotesListView = list => list.map(entry => entry.id).join();');
 
 const before = JSON.stringify(sampleData);

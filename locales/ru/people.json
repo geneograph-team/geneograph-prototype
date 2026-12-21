@@ -155,7 +155,8 @@
     "clearSearch": "Очистить поиск",
     "resetFilters": "Сбросить фильтры",
     "clearSearchAndFilters": "Очистить поиск и фильтры",
-    "deletePersonTitle": "Удалить человека?"
+    "deletePersonTitle": "Удалить человека?",
+    "tipBody": "Сохраните фильтр, например всех потомков одного предка, чтобы открывать эту подборку одним щелчком."
   },
   "filters": {
     "columnsTitle": "Столбцы",

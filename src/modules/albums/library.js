@@ -1182,13 +1182,8 @@ function renderAlbumsSidebar()
             </div>
           </div>
 
-          <div class="tip-card albums-sidebar-tip">
-            <div class="tip-title">${icon.tip}<span>${escapeHtml(albumsText('nav.tipTitle'))}</span></div>
-            <p>${escapeHtml(albumsText('nav.tipBody'))}</p>
-            <button class="text-action tip-link" type="button" ${unavailableActionAttributes(albumsText('nav.learnMoreUnavailable'))}>
-              <span class="tip-link-text">${escapeHtml(albumsText('nav.learnMore'))}</span>
-              <span class="tip-link-icon" aria-hidden="true">${icon.openlink}</span>
-            </button>
+          <div class="albums-sidebar-tip">
+            ${renderModuleTipCard({ module: 'Albums', body: albumsText('nav.tipBody') })}
           </div>
         </nav>`;
 }
