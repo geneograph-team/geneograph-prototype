@@ -314,6 +314,7 @@ function openMobileSurface(kind)
                     focusDestination();
                 });
             }
+            else if (destination === state.activeModule && returnActiveModuleToList()) focusDestination();
             else
             {
                 const moduleName = destination === 'overview' ? 'Projects' : destination;
@@ -996,6 +997,28 @@ function replaceSharedSearchMarkup(root, markup)
     root.innerHTML = markup;
 }
 
+// Home opens the project overview, and from the overview the projects library.
+function openProjectsHome()
+{
+    if (state.projectOpen && state.activeModule === 'Projects' && state.openSide === 'overview') closeOpenProject();
+    else if (state.projectOpen) navigateToProjectModule(currentProjectId(), 'Projects');
+    else
+    {
+        state.activeModule = 'Projects'; render();
+    }
+}
+
+// Choosing the open module again leaves an open canvas, album or profile for its
+// list; Back returns to it. Returns whether the module had one open.
+function returnActiveModuleToList()
+{
+    if (state.activeModule === 'Geneograph' && state.geneoView === 'board') openGeneographLibrary();
+    else if (state.activeModule === 'Albums' && state.albumsView === 'album') navigateAlbumsView('albums');
+    else if (state.activeModule === 'People' && state.peopleView === 'profile') closePeopleProfile();
+    else return false;
+    return true;
+}
+
 function renderTopbar()
 {
     const showModules = state.projectOpen;
@@ -1045,11 +1068,7 @@ function renderTopbar()
     topbar.querySelector('[data-home]')?.addEventListener('click', () =>
     {
         closeTopbarPopover();
-        if (state.projectOpen) navigateToProjectModule(currentProjectId(), 'Projects');
-        else
-        {
-            state.activeModule = 'Projects'; render();
-        }
+        openProjectsHome();
     });
     topbar.querySelectorAll('[data-app-navigation]').forEach(button => button.addEventListener('click', () => appNavigationGo(button.dataset.appNavigation)));
     appNavigationUpdateControls();
@@ -1062,6 +1081,7 @@ function renderTopbar()
         if (state.projectOpen && state.activeModule === button.dataset.module)
         {
             if (button.dataset.module === 'Archive') archiveKeyboardReady(true);
+            else returnActiveModuleToList();
             return;
         }
         navigateToProjectModule(currentProjectId(), button.dataset.module);

@@ -374,6 +374,16 @@ function renderProjectOverviewCount(count, noun)
     return projectsText(`overview.counts.${noun}`, { count });
 }
 
+// Closes the open project for the projects library, after any unsaved project
+// settings are saved or discarded.
+function closeOpenProject()
+{
+    runAfterProjectSettingsGuard(() =>
+    {
+        state.projectOpen = false; state.currentProjectId = null; state.activeModule = 'Projects'; render();
+    });
+}
+
 function renderOpenProject(...args)
 {
     if (typeof appPerf === 'undefined' || !appPerf.enabled('Projects')) return renderOpenProjectWithDiagnosticsBody(...args);
@@ -436,13 +446,7 @@ function renderOpenProjectWithDiagnosticsBody()
         <div class="sidebar-spacer"></div>
         </div>
       `;
-    sidebar.querySelector('#backToProjects').addEventListener('click', () =>
-    {
-        runAfterProjectSettingsGuard(() =>
-        {
-            state.projectOpen = false; state.currentProjectId = null; state.activeModule = 'Projects'; render();
-        });
-    });
+    sidebar.querySelector('#backToProjects').addEventListener('click', closeOpenProject);
     sidebar.querySelectorAll('[data-open-side]').forEach(button => button.addEventListener('click', () =>
     {
         if (button.dataset.openSide === state.openSide) return;

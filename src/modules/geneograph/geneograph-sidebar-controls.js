@@ -2,6 +2,19 @@
 
 let geneoLayerSearchTimer = null;
 
+// Leaves the open canvas for the canvas library, in the collection it was opened
+// from. The canvas keeps its view, and Back returns to it.
+function openGeneographLibrary()
+{
+    if (typeof appPerf !== 'undefined') appPerf.geneoGestureEnd?.('canceled');
+    appNavigationMarkIntent();
+    captureGeneographViewport();
+    cancelGeneographConnectionDraft();
+    state.geneoView = 'home';
+    selectGeneographCanvas();
+    render();
+}
+
 function bindGeneographSidebarControls({ listOnly = false } = {})
 {
     geneoCancelLayerDrag();
@@ -100,11 +113,7 @@ function bindGeneographSidebarControls({ listOnly = false } = {})
     if (!listOnly)
     {
         sidebar.querySelector('[data-geneo-skip-to-tools]')?.addEventListener('click', focusGeneographToolbar);
-        sidebar.querySelector('[data-geneo-all-boards]')?.addEventListener('click', () =>
-        {
-            if (typeof appPerf !== 'undefined') appPerf.geneoGestureEnd?.('canceled');
-            captureGeneographViewport(); cancelGeneographConnectionDraft(); state.geneoView = 'home'; selectGeneographCanvas(); renderGeneographHome();
-        });
+        sidebar.querySelector('[data-geneo-all-boards]')?.addEventListener('click', openGeneographLibrary);
         sidebar.querySelector('[data-geneo-item-filter-trigger]')?.addEventListener('click', event =>
         {
             state.geneoItemFilterOpen = !state.geneoItemFilterOpen;

@@ -201,6 +201,17 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
         ? peopleText('directory.personDeleted')
         : peopleText('directory.peopleDeleted', { count: validIds.length }));
 }
+// Leaves the profile for the list it was opened from, with its search and
+// filters kept. Back returns to the profile.
+function closePeopleProfile()
+{
+    appNavigationMarkIntent();
+    state.peopleView = 'directory';
+    if (!['review', 'relationships'].includes(state.peopleSide)) state.peopleSide = 'people';
+    renderPeople();
+    renderTopbar();
+}
+
 function bindPeopleToolbarControls(root = main)
 {
     bindSearchInput(root, '#peopleSearch', 'peopleSearch', () =>
