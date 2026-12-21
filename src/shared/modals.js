@@ -253,6 +253,12 @@ function handleModalKeydown(
 )
 {
     if (event.target.closest?.('dialog[open]')) return;
+    // An open list of a styled select keeps its keys, so Escape closes only the list.
+    if (event.target.closest?.('select')?.matches(':open'))
+    {
+        event.stopImmediatePropagation();
+        return;
+    }
     if (
         !modalBackdrop.classList
             .contains('open')

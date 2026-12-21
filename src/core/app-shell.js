@@ -1455,7 +1455,7 @@ function bindGlobalSettingsPanel(root)
         setLanguage(event.target.value, false);
         render();
         openGlobalSettingsModal(state.globalSettingsSection);
-        modalBackdrop.querySelector('#globalLanguageSelect')?.focus({ preventScroll: true });
+        modalBackdrop.querySelector('#globalLanguageSelect')?.setAttribute('data-modal-initial-focus', '');
         showToast(i18nT('settings:general.regional.languageUpdatedToast'));
     });
     root.querySelector('[data-global-settings-tour]')?.addEventListener('click', () =>

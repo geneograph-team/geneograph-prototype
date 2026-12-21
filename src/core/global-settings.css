@@ -558,8 +558,87 @@
 }
 
 .global-settings-group .global-settings-select-shell {
-    width: 160px;
+    width: max-content;
+    min-width: 180px;
     max-width: 100%;
+}
+
+.global-settings-select-shell .common-select {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The open list looks like the app's menus (.app-sort-popover). Browsers without
+   customizable selects keep their own list. */
+@supports (appearance: base-select) {
+    .global-settings-select-shell .common-select,
+    .global-settings-select-shell .common-select::picker(select) {
+        appearance: base-select;
+    }
+
+    .global-settings-select-shell .common-select {
+        display: flex;
+        align-items: center;
+    }
+
+    .global-settings-select-shell .common-select::picker-icon {
+        display: none;
+    }
+
+    .global-settings-select-shell .common-select::picker(select) {
+        box-sizing: border-box;
+        min-width: anchor-size(self-inline);
+        margin-block: 6px;
+        padding: var(--space-2);
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-sm);
+        background: var(--surface-card);
+        box-shadow: var(--shadow-soft);
+    }
+
+    .global-settings-select-shell .common-select option {
+        min-height: 38px;
+        box-sizing: border-box;
+        display: grid;
+        grid-template-columns: 18px minmax(0, 1fr);
+        align-items: center;
+        gap: var(--space-2);
+        padding: 8px 10px;
+        border-radius: var(--radius-xs);
+        background: transparent;
+        color: var(--text-secondary);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .global-settings-select-shell .common-select option + option {
+        margin-top: 2px;
+    }
+
+    .global-settings-select-shell .common-select option:hover {
+        background: var(--surface-card-hover);
+        color: var(--text-primary);
+    }
+
+    .global-settings-select-shell .common-select option:checked {
+        background: color-mix(in srgb, var(--gg-primary) 10%, transparent);
+        color: var(--brand-green-300);
+    }
+
+    .global-settings-select-shell .common-select option:focus-visible {
+        outline: var(--control-focus-width) solid var(--control-focus-color);
+        outline-offset: -2px;
+    }
+
+    .global-settings-select-shell .common-select option::checkmark {
+        content: '';
+        width: 16px;
+        height: 16px;
+        background: currentColor;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 4.2 4.2L19 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
 }
 
 @media (max-width: 900px) {

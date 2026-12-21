@@ -80,7 +80,7 @@ console.log('Global settings markup, section navigation and scroll ownership che
 assert.match(css, /\.global-settings-nav-button\s*\{[^}]*font-weight:\s*600;/s);
 assert.match(css, /\.global-settings-group > h4\s*\{[^}]*font-size:\s*14px;/s);
 assert.match(css, /\.global-settings-section\s*\{[^}]*border-radius:\s*var\(--radius-[\w-]+\);[^}]*background:\s*var\(--surface-[\w-]+\);/s);
-assert.match(css, /\.global-settings-group \.global-settings-select-shell\s*\{[^}]*width:\s*160px;/s);
+assert.match(css, /\.global-settings-group \.global-settings-select-shell\s*\{[^}]*width:\s*max-content;/s);
 assert.match(css, /\.global-settings-group \.global-settings-select-shell\s*\{[^}]*width:\s*100%;/s);
 assert.match(css, /\.global-settings-row > div:only-child\s*\{\s*grid-column:\s*1 \/ -1;/s);
 assert.match(css, /\.global-settings-modal > \.modal-header\s*\{\s*padding:\s*var\(--space-4\) var\(--space-6\);/s);
