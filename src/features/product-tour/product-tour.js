@@ -2095,17 +2095,18 @@ function geneoTourPosition()
     }
     const rect = geneoTourTargetRect(target);
     const inMenu = geneoTourStepUsesMenu(geneoTourSteps[geneoTourRuntime.index]);
-    const padding = inMenu ? 2 : stepId === 'projects-tabs' ? 0 : stepId === 'tree-toolbar' ? 4
+    const padding = inMenu ? 2 : stepId === 'tree-toolbar' ? 4
         : stepId === 'places-add-modal' ? 2 : ['people-columns', 'people-filters', 'albums-filters', 'archive-filters',
         'notes-filters', 'places-filters', 'places-routes', 'places-actions',
         'places-add-coordinates'].includes(stepId) ? 2 : 8;
-    const toHole = bounds => ({
-        left: Math.max(8, Math.min(innerWidth - 8, bounds.left - padding)),
-        top: Math.max(8, Math.min(innerHeight - 8, bounds.top - padding)),
-        right: Math.max(9, Math.min(innerWidth - 8, bounds.right + padding)),
-        bottom: Math.max(9, Math.min(innerHeight - 8, bounds.bottom + padding))
+    const toHole = (bounds, space = padding) => ({
+        left: Math.max(8, Math.min(innerWidth - 8, bounds.left - space)),
+        top: Math.max(8, Math.min(innerHeight - 8, bounds.top - space)),
+        right: Math.max(9, Math.min(innerWidth - 8, bounds.right + space)),
+        bottom: Math.max(9, Math.min(innerHeight - 8, bounds.bottom + space))
     });
-    const primary = toHole(rect);
+    // The frame around the top bar's tabs already has its own space inside the bar.
+    const primary = toHole(rect, geneoTourMenuSelectors[stepId] && !inMenu ? 0 : padding);
     if (stepId === 'archive-inspector' && innerWidth > BREAKPOINTS.laptop && !geneoTourRuntime.secondaryTarget)
     {
         geneoTourRuntime.secondaryTarget = document.querySelector(geneoTourSecondarySelectors[stepId]);
@@ -2374,15 +2375,18 @@ function geneoTourTargetRect(target)
         return { left: rect.left, right: rect.right, top: rect.top,
             bottom: Math.min(rect.bottom, innerHeight - cardHeight - 12) };
     }
-    if (stepId === 'projects-tabs')
+    if (geneoTourMenuSelectors[stepId] && !geneoTourStepUsesMenu(geneoTourSteps[geneoTourRuntime.index]))
     {
-        // Frame the Projects home icon through the last module tab, inside the bar's height,
-        // instead of the whole stretched tab strip.
+        // Frame one tab, or the Projects home icon through the last tab, inside the bar's
+        // height instead of the whole stretched tab strip.
         const bar = target.closest('.topbar')?.getBoundingClientRect();
-        const home = document.querySelector('.topbar .home-tab')?.getBoundingClientRect();
-        const last = target.querySelector('.tab:last-child')?.getBoundingClientRect();
-        if (bar && home?.width && last?.width)
-            return { left: home.left, right: Math.min(last.right, rect.right),
+        const tabs = target.closest('.topnav')?.getBoundingClientRect();
+        const all = stepId === 'projects-tabs';
+        const home = all && document.querySelector('.topbar .home-tab')?.getBoundingClientRect();
+        const last = all && target.querySelector('.tab:last-child')?.getBoundingClientRect();
+        if (bar && tabs && (!all || home?.width && last?.width))
+            return { left: all ? home.left : rect.left - 8,
+                right: Math.min(all ? last.right : rect.right + 8, tabs.right),
                 top: bar.top + 8, bottom: bar.bottom - 8 };
     }
     if (stepId === 'places-add-coordinates')
