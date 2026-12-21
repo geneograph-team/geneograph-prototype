@@ -1,1 +1,175 @@
-{}
+{
+  "actions": {
+    "add": "Додати",
+    "close": "Закрити",
+    "copy": "Копіювати",
+    "cancel": "Скасувати",
+    "save": "Зберегти"
+  },
+  "theme": {
+    "system": "Як у системі",
+    "dark": "Темна",
+    "light": "Світла"
+  },
+  "counts": {
+    "item_one": "{{count}} елемент",
+    "item_few": "{{count}} елементи",
+    "item_many": "{{count}} елементів",
+    "item_other": "{{count}} елементів"
+  },
+  "modules": {
+    "projects": "Проєкти",
+    "familyTree": "Родинне дерево",
+    "people": "Люди",
+    "geneograph": "Генеограф",
+    "albums": "Альбоми",
+    "archive": "Архів",
+    "notes": "Нотатки",
+    "places": "Місця",
+    "allProjects": "Усі проєкти",
+    "projectOverview": "Огляд проєкту",
+    "modules": "Розділи",
+    "menu": "Меню",
+    "moreActions": "Проєкти та довідка",
+    "navigation": "Навігація",
+    "sections": "Секції",
+    "details": "Відомості",
+    "closeDetails": "Закрити відомості"
+  },
+  "moduleHints": {
+    "familyTree": "Родичі за поколіннями та гілками",
+    "people": "Усі люди проєкту в одному списку",
+    "geneograph": "Вільне полотно для ідей і припущень",
+    "albums": "Фотографії та інші зображення",
+    "archive": "Документи й джерела",
+    "notes": "Знахідки, запитання та справи",
+    "places": "Місця й події на карті"
+  },
+  "nav": {
+    "appNavigation": "Навігація застосунком",
+    "back": "Назад",
+    "forward": "Вперед",
+    "backTo": "Назад: {{target}}",
+    "forwardTo": "Вперед: {{target}}",
+    "noPreviousDestination": "Назад переходити нікуди",
+    "noNextDestination": "Вперед переходити нікуди",
+    "profile": "Профіль",
+    "reviewCenter": "Центр перевірки",
+    "relationships": "Спорідненість",
+    "board": "Полотно",
+    "sources": "Джерела",
+    "album": "Альбом"
+  },
+  "topbar": {
+    "projectsHome": "Головна сторінка проєктів",
+    "projectModules": "Розділи проєкту",
+    "help": "Довідка",
+    "notifications": "Сповіщення",
+    "settings": "Налаштування",
+    "userProfile": "Профіль користувача",
+    "stopRecordingDiagnostics": "Зупинити запис і відкрити діагностику"
+  },
+  "helpPopover": {
+    "ariaLabel": "Довідковий центр",
+    "heading": "Довідковий центр",
+    "description": "Тут є посібники та допомога щодо GeneoGraph.",
+    "takeTour": "Пройти ознайомлення",
+    "tourDescription": "Перегляньте розділи GeneoGraph на прикладі проєкту.",
+    "helpCenterTitle": "Довідковий центр",
+    "helpCenterDescription": "Посібники та відповіді на сайті GeneoGraph.",
+    "contactSupport": "Написати в підтримку"
+  },
+  "notificationsPopover": {
+    "ariaLabel": "Сповіщення",
+    "heading": "Сповіщення",
+    "unreadCount_one": "{{count}} елемент потребує уваги",
+    "unreadCount_few": "{{count}} елементи потребують уваги",
+    "unreadCount_many": "{{count}} елементів потребують уваги",
+    "unreadCount_other": "{{count}} елементів потребують уваги",
+    "noUnread": "Немає непрочитаних сповіщень",
+    "markAllRead": "Позначити все прочитаним",
+    "viewAll": "Усі сповіщення",
+    "markedReadToast": "Сповіщення позначено як прочитані.",
+    "centerUnavailable": "Центр сповіщень ще не готовий.",
+    "items": {
+      "unsortedPhotos": {
+        "title_one": "{{count}} фотографію не додано до альбому",
+        "title_few": "{{count}} фотографії не додано до альбому",
+        "title_many": "{{count}} фотографій не додано до альбому",
+        "title_other": "{{count}} фотографій не додано до альбому",
+        "meta": "Альбоми · Без альбому"
+      },
+      "placesReview": {
+        "title_one": "{{count}} місце потребує перевірки",
+        "title_few": "{{count}} місця потребують перевірки",
+        "title_many": "{{count}} місць потребують перевірки",
+        "title_other": "{{count}} місць потребують перевірки",
+        "meta": "Місця · Потрібна перевірка"
+      },
+      "noteNextStep": {
+        "title": "Наступний крок: {{task}}",
+        "meta": "Нотатки · {{note}}"
+      },
+      "newSource": {
+        "title": "Нове джерело: {{source}}",
+        "meta": "Архів · Джерела"
+      }
+    }
+  },
+  "profilePopover": {
+    "ariaLabel": "Меню профілю",
+    "accountTitle": "Обліковий запис GeneoGraph",
+    "notSignedIn": "Ви не ввійшли в обліковий запис.",
+    "signIn": "Увійти",
+    "connectAccount": "Підключіть обліковий запис GeneoGraph.",
+    "createAccount": "Створити обліковий запис",
+    "createVisualOnly": "У прототипі обліковий запис створюється лише для вигляду.",
+    "signedInStatus": "Демонстраційний обліковий запис",
+    "myAccount": "Мій обліковий запис",
+    "myAccountDescription": "Профіль, підписка та дані облікового запису.",
+    "accountSettings": "Налаштування облікового запису",
+    "accountSettingsDescription": "Керування параметрами облікового запису.",
+    "signOut": "Вийти",
+    "visualActionOnly": "У прототипі ця дія нічого не змінює.",
+    "signedOutToast": "У прототипі показано вихід з облікового запису.",
+    "signedInToast": "У прототипі показано вхід в обліковий запис.",
+    "myAccountUnavailable": "Мій обліковий запис ще не готовий.",
+    "createAccountUnavailable": "Створити обліковий запис поки що не можна.",
+    "sampleUserName": "Сільвер Віскерфілд"
+  },
+  "publish": {
+    "placeholderTitle": "Публікація",
+    "placeholderBody": "Згодом тут можна буде створювати звіти, схеми та книги."
+  },
+  "toolbar": {
+    "filters": "Фільтри",
+    "closeSearch": "Закрити пошук"
+  },
+  "delete": {
+    "cannotUndo": "Цю дію не можна скасувати.",
+    "confirm": "Видалити"
+  },
+  "discard": {
+    "title": "Відкинути зміни?",
+    "continueEditing": "Продовжити редагування",
+    "confirm": "Відкинути зміни"
+  },
+  "links": {
+    "remove": "Видалити зв’язок",
+    "removeNamed": "Видалити зв’язок: {{name}}",
+    "removeTitle": "Видалити зв’язок?"
+  },
+  "sidePanels": {
+    "pinNavigation": "Закріпити навігацію",
+    "unpinNavigation": "Відкріпити навігацію",
+    "pinDetails": "Закріпити панель відомостей",
+    "unpinDetails": "Відкріпити панель відомостей",
+    "showDetails": "Показати панель відомостей"
+  },
+  "support": {
+    "title": "Допоможіть GeneoGraph рости",
+    "text": "Подобається? Приєднуйтеся до раннього доступу, щоб впливати на майбутнє GeneoGraph, або підтримайте розробку внеском.",
+    "earlyAccess": "Отримати ранній доступ",
+    "donate": "Підтримати GeneoGraph"
+  }
+}
