@@ -303,11 +303,7 @@
     },
     "archive-navigation": {
       "title": "Browse Archive",
-      "body": "Use the left navigation to open all files, favourites, or sources."
-    },
-    "archive-folders": {
-      "title": "Organize with folders",
-      "body": "Build your own folder structure and use the folder tree to move through it."
+      "body": "Use the left navigation to open all files, favourites, or sources. Below it, build your own folder structure and use the folder tree to move through it."
     },
     "archive-location": {
       "title": "Move between folders",
@@ -317,25 +313,13 @@
       "title": "Explore folder contents",
       "body": "The main area shows folders and files in your current location. Open folders and select files to explore your archive."
     },
-    "archive-filters": {
-      "title": "Filter your files",
-      "body": "Narrow files by type, people, places, sources and document date, including files with no known date. Apply to see the result."
-    },
     "archive-folder-actions": {
       "title": "Create a folder",
       "body": "Choose New folder in the toolbar or sidebar. In the folder inspector, choose New subfolder to create a folder inside the selected one."
     },
-    "archive-folder-modal": {
-      "title": "Choose a name and location",
-      "body": "Enter a name and choose the parent folder. The folder appears after you confirm."
-    },
     "archive-inspector": {
       "title": "File details",
       "body": "Select a file to view its details in the right panel."
-    },
-    "archive-file-actions": {
-      "title": "Connected items",
-      "body": "Below Details, review or update the people, notes, sources, and places linked to this file."
     },
     "archive-to-notes": {
       "title": "Continue to Notes",
