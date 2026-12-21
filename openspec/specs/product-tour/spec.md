@@ -79,7 +79,7 @@ Every tour SHALL end where it was started, whichever tour it was, wherever it wa
 
 #### Scenario: Leave a tour
 
-- **WHEN** the person finishes, skips or closes the full tour, a module's tour or the Quick overview, or chooses Return to where I was on its last card
+- **WHEN** the person finishes, skips or closes the full tour, a module's tour or the Quick overview, or chooses Explore on its last card
 - **THEN** the app shows the project, module, view, selection, filters and scroll position the tour was started from
 - **AND** Undo steps on a canvas, the Back and Forward history and Continue where you left off are as they were before the tour
 - **AND** a language picked during the tour stays

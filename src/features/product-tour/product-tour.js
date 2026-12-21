@@ -1777,7 +1777,7 @@ function geneoTourCardActions()
 {
     const index = geneoTourRuntime.index;
     if (index < 0) return [['dismiss', 'exploreOnMyOwn'], ['start', 'start']];
-    if (index >= geneoTourSteps.length) return [['restart', 'restart'], ['finish', 'returnToStart']];
+    if (index >= geneoTourSteps.length) return [['restart', 'restart'], ['finish', 'explore']];
     if (geneoTourRuntime.overview && geneoTourOverviewPosition() === geneoTourOverviewStepIds.length - 1)
         return [['back', 'back'], ['finish', 'startExploring'], ['continue-detailed', 'continueDetailed']];
     const lastStep = index === geneoTourSteps.length - 1;

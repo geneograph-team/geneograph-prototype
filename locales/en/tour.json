@@ -52,7 +52,6 @@
     "explore": "Explore",
     "start": "Start tour",
     "restart": "Start again",
-    "returnToStart": "Return to where I was",
     "back": "Back",
     "next": "Next",
     "finish": "Finish tour",
@@ -83,7 +82,7 @@
     },
     "finish": {
       "title": "Tour complete",
-      "body": "You’ve seen every module. Return to where you started and try these features yourself, or take the tour again."
+      "body": "You’ve seen every module. Try these features yourself, or take the tour again."
     },
     "tour-navigation-intro": {
       "title": "Navigate the tour",
