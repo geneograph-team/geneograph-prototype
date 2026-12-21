@@ -1675,6 +1675,7 @@
 }
 
 .project-cover-options {
+    container: project-cover-options / inline-size;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
@@ -1717,8 +1718,8 @@
     height: 18px;
 }
 
-/* Phones put the label under the thumbnail, so long names such as the Russian ones stay whole. */
-@media (max-width: 600px) {
+/* Narrow choices put the label under the thumbnail, so long names such as the Russian ones stay whole. */
+@container project-cover-options (max-width: 380px) {
     .project-cover-option {
         padding: var(--space-2);
         flex-direction: column;
@@ -1887,6 +1888,10 @@
     padding-bottom: 0;
 }
 
+.project-settings-page .app-page-title {
+    white-space: normal;
+}
+
 .project-settings-section-one {
     display: grid;
     grid-template-columns: minmax(420px, 1.25fr) minmax(340px, .75fr);
@@ -2036,11 +2041,12 @@
 .project-location-actions .button {
     width: 100%;
     min-width: 0;
+    height: auto;
     min-height: 42px;
     justify-content: flex-start;
     text-align: left;
     letter-spacing: .01em;
-    padding: 0 var(--space-3);
+    padding: var(--space-2) var(--space-3);
 }
 
 .project-location-actions .button > svg {
@@ -2048,11 +2054,8 @@
 }
 
 .project-location-action-label {
-    display: block;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
 }
 
 .project-settings-cloud-card {
@@ -2149,16 +2152,6 @@
 
     .project-settings-page-actions .button {
         flex: 1 1 auto;
-    }
-
-    /* Phones stack the location actions full width, so their labels wrap instead of truncating. */
-    .project-location-actions .button {
-        height: auto;
-        padding-block: var(--space-2);
-    }
-
-    .project-location-action-label {
-        white-space: normal;
     }
 
     .project-settings-page [data-project-settings-section]:not([data-current]),
