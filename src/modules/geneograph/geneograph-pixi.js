@@ -3689,10 +3689,8 @@ var GeneoPixiRenderer = (function (global)
             perf.count(trace, 'pixiWorldRenderGroup', shared.worldRenderGroup ? 1 : 0);
             perf.count(trace, 'pixiMsdfReady', shared.boardFonts?.size || 0);
         }
-        if (edgeRuns.length || scene.raisedLines?.size)
-        {
-            measureStage('pixiEdges', () => syncEdgesLayer(st, scene, edgeRuns, selectedEdges, selectionColor, camera));
-        }
+        // Also without lines: raised ones left from before are among the cards and would still show.
+        measureStage('pixiEdges', () => syncEdgesLayer(st, scene, edgeRuns, selectedEdges, selectionColor, camera));
         // During a group drag the box is worked out once and moved with the drag.
         const translation = scene.edgeTranslation;
         const dragGesture = translation && shared.edgeGesture?.id === translation ? shared.edgeGesture : null;

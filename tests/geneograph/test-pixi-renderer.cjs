@@ -774,7 +774,20 @@ setImmediate(async () =>
     }
     assert.equal(moving.get(3).position.x, 5, 'a line that only shifts is moved, not redrawn');
     scene2.edgeTranslation = null;
+
+    // Raised lines are among the objects, so a canvas without lines must drop them itself.
+    assert.equal(paintRaised([['raised', 3]]).length, 2);
+    const raisedGraphics = [...scene2._pixi.edgeChunks.values()].map(chunk => chunk.graphics)
+        .find(graphics => graphics.parent === cardsLayer);
     scene2.raisedLines = new Map();
+    scene2.connectionEntries = [];
+    ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 1 }, []);
+    const presentObjects = runs => assert.equal(ctx.GeneoPixiRenderer.presentCards(scene2, { x: 0, y: 0, k: 1 }, runs), true);
+    presentObjects([{ z: 20, entries: [{ key: 'n1', node: n1 }] }]);
+    assert.equal(cardsLayer.visible, true, 'the objects are shown');
+    assert.equal(scene2._pixi.edgeChunks.size, 0, 'no line of the previous canvas is left');
+    assert.ok(!cardsLayer.children.includes(raisedGraphics), 'no line is left among the objects');
+    presentObjects([]);
     paintFamily(family);
     ctx.geneoSelectedConnectionIdSet = previousSelectedLines;
 
