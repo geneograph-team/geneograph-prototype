@@ -834,7 +834,7 @@ function renderTreePersonCard(person)
         ? `<button type="button" tabindex="-1" class="tree-occurrence-badge" data-tree-expand-ancestry aria-label="${escapeHtml(i18nT('tree:card.showAncestryHere'))}" title="${escapeHtml(i18nT('tree:card.showAncestryHere'))}">${number}</button>`
         : repeated ? `<span class="tree-occurrence-badge" ${person.hasParents && person.expanded ? `title="${escapeHtml(i18nT('tree:card.ancestryShownHere'))}"` : 'aria-hidden="true"'}>${number}</span>` : '';
     const focusBadge = focused && primary
-        ? `<span class="tree-focus-badge" title="${escapeHtml(i18nT('tree:card.focusPerson'))}" aria-hidden="true">${icon.treeFocusBadge}</span>` : '';
+        ? `<span class="tree-focus-badge" title="${escapeHtml(i18nT('tree:card.focusBadge'))}" aria-hidden="true">${icon.treeFocusBadge}</span>` : '';
     const centralPerson = typeof getPerson === 'function' ? getPerson(personId) || person : person;
     const hasPrimaryPhoto = Boolean(centralPerson?.primaryPhotoId && typeof getPhoto === 'function'
         && getPhoto(centralPerson.primaryPhotoId, { projectId: centralPerson.projectId }));

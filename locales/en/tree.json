@@ -65,6 +65,7 @@
     "showAncestryHere": "Show ancestry here",
     "ancestryShownHere": "Ancestry shown here",
     "focusPerson": "Focus person",
+    "focusBadge": "Focus person",
     "changePhoto": "Change photo",
     "addPhoto": "Add photo",
     "changePhotoFor": "Change photo: {{name}}",
