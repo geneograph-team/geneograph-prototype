@@ -165,11 +165,12 @@
 .gr-changes { flex: none; max-height: 35%; overflow: auto; border-top: 1px solid var(--border-default); background: var(--surface-card); }
 .gr-changes[hidden] { display: none; }
 /* Why Apply is blocked, above the footer buttons (#1073). */
-.gr-errors { flex: none; display: flex; align-items: flex-start; gap: 10px; margin: 0 24px 2px; padding: 10px 14px; border: 1px solid var(--gg-status-error-outline); border-radius: var(--radius-sm); background: var(--gg-status-error-container); color: var(--gg-status-error-on-container); font-size: 14px; line-height: 1.45; }
+.gr-errors { flex: none; display: flex; align-items: flex-start; gap: 10px; margin: 0 24px 2px; padding: 10px 14px; border: 1px solid var(--border-default); border-left: 3px solid var(--gg-status-error-accent); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--gg-status-error-accent) 6%, var(--surface-raised)); color: var(--text-secondary); font-size: 14px; line-height: 1.45; }
 .gr-errors[hidden] { display: none; }
 .gr-errors-icon { flex: none; display: grid; place-items: center; height: 20px; color: var(--gg-status-error-accent); }
 .gr-errors-icon svg { width: 18px; height: 18px; }
 .gr-errors-text { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.gr-errors-text strong { color: var(--text-primary); }
 .gr-errors-text strong:empty { display: none; }
 .gr-errors-more { color: inherit; opacity: .85; }
 .gr-errors-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 14px; flex: none; }
