@@ -223,7 +223,8 @@ async function createGeneographPdfDrawing(picture, isWanted = () => true)
     const formScale = Math.min(1, GENEO_PDF_MAX_SIDE / Math.max(width, height));
     const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true, putOnlyUsedFonts: true });
     doc.setProperties({ title, creator: 'GeneoGraph' });
-    doc.setLanguage(state.language === 'ru' ? 'ru-RU' : 'en-US');
+    // jsPDF silently ignores codes outside its own list, such as ru-RU.
+    doc.setLanguage(state.language);
     geneoPdfNormalizeColors(svg);
     const faces = [];
     const host = document.createElement('div');
