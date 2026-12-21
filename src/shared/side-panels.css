@@ -26,6 +26,9 @@
         z-index: 62;
         top: var(--side-panel-pin-top, calc(var(--space-5) - 2px));
         left: calc(var(--sidebar-w) - var(--space-4) - 22px);
+        /* The pin scrolls with the sidebar but sits outside it, so cut it off at
+           the sidebar's top edge; -4px leaves room for the focus outline. */
+        clip-path: inset(max(-4px, -1 * var(--side-panel-pin-top, 4px)) -4px -4px);
         width: 24px;
         height: 24px;
         display: grid;
@@ -87,6 +90,7 @@
     html:not(.geneo-tour-open) body.side-left-rail:not(.side-left-peek) .side-panel-pin-left {
         top: calc(var(--space-5) - 2px);
         left: calc((var(--side-rail-width) - 24px) / 2);
+        clip-path: none;
     }
 
     html:not(.geneo-tour-open) body.side-left-rail:not(.side-left-peek) .sidebar :is(.side-section-title, .side-nav-review-count) {

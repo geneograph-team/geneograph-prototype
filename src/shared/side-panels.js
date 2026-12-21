@@ -455,6 +455,8 @@ function startSidePanels()
     });
     document.addEventListener('focusin', event =>
     {
+        // The left pin is hidden while its row is scrolled away, so bring it back.
+        if (event.target === sidePanelRuntime.leftPin && event.target.matches(':focus-visible')) sidebar.scrollTop = 0;
         // Keyboard focus opens the peek; a pointer press is handled as a click.
         const side = sidePanelZone(event.target);
         if (side && sidePanelIsRail(side) && sidePanelRuntime.peek !== side && event.target.matches(':focus-visible'))
