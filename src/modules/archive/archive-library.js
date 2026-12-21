@@ -1258,8 +1258,7 @@ function archiveMobileSelecting()
         || (state.archiveSelectedFolderIds || []).length > 0;
 }
 
-// Starts and ends picking items on touch layouts. Phones show it in the
-// location row; wider touch layouts show it above the list.
+// Starts and ends picking items on touch layouts, from the location row.
 function renderArchiveMobileSelectToggle(selecting)
 {
     return `<button type="button" class="archive-mobile-select-toggle" data-archive-mobile-select>${escapeHtml(selecting ? i18nT('common:actions.cancel') : archiveText('library.select'))}</button>`;
@@ -2047,7 +2046,7 @@ function renderArchiveMobileItems(files, folders, showPaths)
         </li>`;
     }).join('');
     return `<div class="archive-mobile-items" aria-label="${escapeHtml(archiveText('library.filesAndFolders'))}">
-        ${folders.length || files.length ? `<div class="archive-mobile-section-head">${renderArchiveMobileSelectToggle(selecting)}</div>${selecting ? `<label class="archive-mobile-select-all"><input type="checkbox" class="albums-select-checkbox" data-archive-select-all> ${escapeHtml(archiveText('library.selectAll'))}</label>` : ''}` : ''}
+        ${selecting && (folders.length || files.length) ? `<label class="archive-mobile-select-all"><input type="checkbox" class="albums-select-checkbox" data-archive-select-all> ${escapeHtml(archiveText('library.selectAll'))}</label>` : ''}
         ${folders.length ? `<section aria-label="${escapeHtml(archiveText('nav.folders'))}"><h2>${escapeHtml(archiveText('nav.folders'))}</h2><ul>${folderRows}</ul></section>` : ''}
         ${files.length ? `<section aria-label="${escapeHtml(archiveText('library.files'))}"><h2>${escapeHtml(archiveText('library.files'))}</h2><ul>${fileRows}</ul></section>` : ''}
     </div>`;

@@ -897,16 +897,8 @@
         margin-top: 22px;
     }
 
-    .archive-mobile-section-head {
-        display: flex; align-items: center; justify-content: space-between;
-    }
-
     .archive-mobile-items h2 {
         margin: 0 0 8px; color: var(--text-secondary); font-size: 13px; font-weight: 800;
-    }
-
-    .archive-mobile-section-head button {
-        min-height: 40px; padding: 0 8px; border: 0; background: transparent; color: var(--brand-green-300); font: inherit; font-weight: 700;
     }
 
     .archive-mobile-items ul {
