@@ -414,7 +414,7 @@ function geneoReviewFindCard(draft, person, canCreate)
     const named = Boolean(person.names.first || person.names.last);
     const match = geneoTreeImportMatches(person, draft.projectId, draft, { eligibleOnly: true })[0];
     const matchName = match ? personDisplayName(match.person) : '';
-    const matchHtml = match ? `<div class="gr-match">${geneoReviewAvatar(match.person)}<span><small>${escapeHtml(geneoReviewText(match.strong ? 'strongMatch' : 'possibleMatch'))}</small>
+    const matchHtml = match ? `<div class="gr-match">${geneoReviewAvatar(match.person)}<span class="gr-match-text"><small>${escapeHtml(geneoReviewText(match.strong ? 'strongMatch' : 'possibleMatch'))}</small>
         <strong>${escapeHtml(matchName)}</strong><small>${escapeHtml(connectPersonLifeLine(match.person) || '')}</small></span>
         <button type="button" class="button primary" data-gr-link-match="${escapeHtml(match.person.id)}">${escapeHtml(geneoReviewText('linkToName', { name: matchName }))}</button></div>` : '';
     const hint = canCreate && !named ? `<p class="gr-hint">${escapeHtml(geneoText('sync.createNeedsName'))}</p>` : '';

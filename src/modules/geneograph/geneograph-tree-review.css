@@ -140,10 +140,10 @@
 .gr-find { display: grid; gap: 12px; margin-top: 18px; }
 .gr-find > .gr-hint { margin: 0; }
 .gr-match { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--brand-green-500); border-radius: var(--radius-sm); background: var(--surface-selected); }
-.gr-match > span { flex: 1 1 160px; min-width: 0; display: grid; gap: 1px; }
-.gr-match > span small:first-child { color: var(--brand-green-500); font-size: 12px; font-weight: 600; }
-.gr-match > span strong { font-size: 14px; font-weight: 600; }
-.gr-match > span small { color: var(--text-secondary); font-size: 12px; }
+.gr-match > .gr-match-text { flex: 1 1 160px; min-width: 0; display: grid; gap: 1px; }
+.gr-match > .gr-match-text small:first-child { color: var(--brand-green-500); font-size: 12px; font-weight: 600; }
+.gr-match > .gr-match-text strong { font-size: 14px; font-weight: 600; }
+.gr-match > .gr-match-text small { color: var(--text-secondary); font-size: 12px; }
 .gr-find-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Several selected: what will change. */
