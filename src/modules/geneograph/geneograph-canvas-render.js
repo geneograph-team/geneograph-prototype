@@ -1185,6 +1185,80 @@ function geneoObjectPaintOrder(node)
     return node.type === 'panel' ? Math.max(1, Math.min(10, node.order)) : 20 + node.order;
 }
 
+// Objects that a line covers when they are on a lower layer. Cards always cover the lines behind them.
+const GENEO_LINE_BACKDROP_TYPES = ['shape', 'text', 'sticky', 'image', 'drawing'];
+
+function geneoPaintPositions(diagram)
+{
+    return new Map(geneoOrderedBoardNodes(diagram.nodes).map((node, index) => [node.id, index]));
+}
+
+// Lines are painted under every object except panels, but a line has the layer of the card
+// it is listed under in Board items, so it covers the backdrops on lower layers (#1090).
+// Maps each such line to the position of the highest backdrop it covers: it is painted
+// right after that object. The canvas, clicks, exports and previews all read this order.
+function geneoRaisedLines(diagram, positions = geneoPaintPositions(diagram))
+{
+    const raised = new Map();
+    const backdrops = diagram.nodes.filter(node => GENEO_LINE_BACKDROP_TYPES.includes(node.type))
+        .map(node => positions.get(node.id)).sort((first, second) => first - second);
+    if (!backdrops.length || !diagram.connections.length) return raised;
+    const indexes = {
+        nodes: new Map(diagram.nodes.map(node => [node.id, node])),
+        families: new Map(diagram.families.map(family => [family.id, family])),
+        personNodes: new Map()
+    };
+    for (const node of diagram.nodes)
+        if (node.type === 'person' && !indexes.personNodes.has(node.personId)) indexes.personNodes.set(node.personId, node);
+    for (const connection of diagram.connections)
+    {
+        const owner = indexes.nodes.get(geneoSidebarConnectionOwner(connection, diagram, indexes));
+        if (!owner || owner.type === 'panel') continue;
+        const layer = positions.get(owner.id);
+        let low = 0, high = backdrops.length;
+        while (low < high)
+        {
+            const middle = (low + high) >> 1;
+            if (backdrops[middle] < layer) low = middle + 1;
+            else high = middle;
+        }
+        if (low) raised.set(connection.id, backdrops[low - 1]);
+    }
+    return raised;
+}
+
+// The position a line is painted after, or -1 under all objects. A shared family line
+// stays as low as its lowest branch.
+function geneoLinePosition(raised, entry)
+{
+    if (!raised?.size) return -1;
+    return entry.busIds ? Math.min(...entry.busIds.map(id => raised.get(id) ?? -1)) : raised.get(entry.key) ?? -1;
+}
+
+// Objects ({ node }) and lines ({ entry }) in the order the canvas paints them.
+function geneoPaintSequence(diagram, nodes, entries)
+{
+    const positions = geneoPaintPositions(diagram);
+    const raised = geneoRaisedLines(diagram, positions);
+    const lines = entries.map(entry => ({ entry, position: geneoLinePosition(raised, entry) }))
+        .sort((first, second) => first.position - second.position);
+    const ordered = geneoOrderedBoardNodes(nodes);
+    const sequence = ordered.filter(node => node.type === 'panel').map(node => ({ node }));
+    let next = 0;
+    const addLinesBelow = position =>
+    {
+        while (next < lines.length && lines[next].position < position) sequence.push({ entry: lines[next++].entry });
+    };
+    for (const node of ordered)
+    {
+        if (node.type === 'panel') continue;
+        addLinesBelow(positions.get(node.id));
+        sequence.push({ node });
+    }
+    addLinesBelow(Infinity);
+    return sequence;
+}
+
 function renderGeneographObject(node, { snapshot = false } = {})
 {
     const canonicalDiagram = selectedGeneographDiagram();

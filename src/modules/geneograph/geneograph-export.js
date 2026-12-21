@@ -104,9 +104,40 @@ function geneoPngBuildStage(nodes, bounds, { connectors = true } = {})
     stage.style.height = `${bounds.height}px`;
     stage.innerHTML = (connectors ? renderGeneographConnectors(null, { publish: false }) : '')
         + geneoOrderedBoardNodes(nodes).map(node => renderGeneographObject(node, { snapshot: true })).join('');
+    if (connectors) geneoExportRaiseLines(stage, nodes);
     // Scene objects render catalog text; keep the legacy engine out of the snapshot.
     geneoPngRemoveEditorContent(stage);
     return stage;
+}
+
+// Moves the lines that the canvas paints over an object into a layer of their own after that object.
+function geneoExportRaiseLines(stage, nodes)
+{
+    const diagram = selectedGeneographDiagram();
+    const positions = geneoPaintPositions(diagram);
+    const raised = geneoRaisedLines(diagram, positions);
+    if (!raised.size) return;
+    const elements = new Map([...stage.children].map(element => [element.dataset.geneoNode, element]));
+    const objects = geneoOrderedBoardNodes(nodes).filter(node => node.type !== 'panel' && elements.has(node.id));
+    const base = stage.querySelector('.geneo-connections');
+    const layers = new Map();
+    for (const group of [...base.querySelectorAll('[data-geneo-connection-group], [data-geneo-family-bus-group]')])
+    {
+        const position = geneoLinePosition(raised, { key: group.dataset.geneoConnectionGroup,
+            busIds: group.dataset.geneoFamilyBusGroup?.split(',') });
+        const below = objects.findLast(node => positions.get(node.id) <= position);
+        if (!below) continue;
+        let layer = layers.get(below.id);
+        if (!layer)
+        {
+            const element = elements.get(below.id);
+            layers.set(below.id, layer = base.cloneNode(false));
+            layer.dataset.geneoRaisedLines = '';
+            layer.style.zIndex = element.style.zIndex;
+            element.after(layer);
+        }
+        layer.append(group);
+    }
 }
 
 // Puts each item's shadow before it in the stage, in the item's own place in the stacking order.
@@ -1108,37 +1139,21 @@ function geneoPngRenderDirectCanvas({
     if (!context) throw new Error('Canvas drawing is unavailable.');
 
     context.setTransform(scale, 0, 0, scale, offsetX - worldOriginX * scale, offsetY - worldOriginY * scale);
-    const orderedNodes = typeof geneoOrderedBoardNodes === 'function'
-        ? geneoOrderedBoardNodes(visibleNodes)
-        : visibleNodes.slice();
     const personById = new Map((board.diagram.people || []).map(person => [person.id, person]));
     const paintState = { lastFont: '' };
-    const panelNodes = [];
-    const foregroundNodes = [];
-    for (const node of orderedNodes)
-    {
-        if (node.type === 'panel') panelNodes.push(node);
-        else foregroundNodes.push(node);
-    }
-
-    for (const node of panelNodes)
-    {
-        geneoPngDrawDirectNode(context, node, board, personById, scale, null, loadedImages, paintState, textLayers);
-    }
-
     const uiPalette = typeof getComputedStyle === 'function' && typeof document !== 'undefined' && document.documentElement
         ? getComputedStyle(document.documentElement)
         : null;
-    for (const entry of connectorEntries)
+    for (const { node, entry } of geneoPaintSequence(board.diagram, visibleNodes, connectorEntries))
     {
+        if (node)
+        {
+            geneoPngDrawDirectNode(context, node, board, personById, scale, null, loadedImages, paintState, textLayers);
+            continue;
+        }
         const stroke = entry.exportStroke || entry.stroke;
         if (stroke) geneoPngDrawSvgStroke(context, stroke);
         if (entry.dateLabel) geneoPngDrawRelationshipDate(context, entry.dateLabel, uiPalette);
-    }
-
-    for (const node of foregroundNodes)
-    {
-        geneoPngDrawDirectNode(context, node, board, personById, scale, null, loadedImages, paintState, textLayers);
     }
 
     context.setTransform(1, 0, 0, 1, 0, 0);
@@ -1558,19 +1573,8 @@ async function geneoSvgRenderDirectBoard({
     origin
 })
 {
-    const orderedNodes = typeof geneoOrderedBoardNodes === 'function'
-        ? geneoOrderedBoardNodes(visibleNodes)
-        : visibleNodes.slice();
     const personById = new Map((board.diagram.people || []).map(person => [person.id, person]));
     const dataUrlCache = new Map();
-    const panelNodes = [];
-    const foregroundNodes = [];
-    for (const node of orderedNodes)
-    {
-        if (node.type === 'panel') panelNodes.push(node);
-        else foregroundNodes.push(node);
-    }
-
     const drawNode = async node =>
     {
         const person = node.personId ? personById.get(node.personId) : null;
@@ -1762,13 +1766,16 @@ async function geneoSvgRenderDirectBoard({
 
     };
 
-    for (const node of panelNodes) await drawNode(node);
-
     const uiPalette = typeof getComputedStyle === 'function' && typeof document !== 'undefined' && document.documentElement
         ? getComputedStyle(document.documentElement)
         : null;
-    for (const entry of connectorEntries)
+    for (const { node, entry } of geneoPaintSequence(board.diagram, visibleNodes, connectorEntries))
     {
+        if (node)
+        {
+            await drawNode(node);
+            continue;
+        }
         const stroke = entry.exportStroke || entry.stroke;
         if (stroke?.path)
         {
@@ -1825,7 +1832,6 @@ async function geneoSvgRenderDirectBoard({
         }
     }
 
-    for (const node of foregroundNodes) await drawNode(node);
 }
 
 // The scene shared by the SVG and PDF exports. PDF always lays out the full cards; large
@@ -1906,7 +1912,7 @@ async function buildGeneographExportSvg({ pdf = false, pattern = false, backgrou
             const ordered = [...stage.children].sort((a, b) =>
             {
                 const rank = element => element.matches('.geneo-node-panel, .geneo-export-shadow:has(+ .geneo-node-panel)') ? 0
-                    : element.matches('.geneo-connections') ? 1 : 2;
+                    : element.matches('.geneo-connections:not([data-geneo-raised-lines])') ? 1 : 2;
                 return rank(a) - rank(b);
             });
             for (const element of ordered) geneoSvgProjectElement(svg, element, origin, clips, links);

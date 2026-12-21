@@ -10,7 +10,7 @@ const sourceSection = require('./source-section.cjs');
 const pixiSrc = fs.readFileSync(
     path.join(__dirname, '../../src/modules/geneograph/geneograph-pixi.js'),
     'utf8'
-);
+) + sourceSection.paintOrder;
 const sceneSrc = fs.readFileSync(
     path.join(__dirname, '../../src/modules/geneograph/geneograph-scene.js'),
     'utf8'
@@ -54,6 +54,17 @@ class FakeContainer
             item.parent = this;
             this.children.push(item);
         }
+    }
+
+    addChildAt(item, index)
+    {
+        item.parent = this;
+        this.children.splice(index, 0, item);
+    }
+
+    getChildIndex(item)
+    {
+        return this.children.indexOf(item);
     }
 
     removeChild(item)
@@ -722,6 +733,49 @@ setImmediate(async () =>
     assert.deepEqual(paintFamily(family), [10], 'leaving the line clears the preview');
     assert.ok(scene2._pixi.shared.world.children.indexOf(outline)
         < scene2._pixi.shared.world.children.indexOf(scene2._pixi.shared.edgesLayer), 'outlines sit under the lines');
+
+    // Lines raised over a lower object are painted among the objects, right after it (#1090).
+    selectedLines.clear();
+    selectedLines.add('raised');
+    const { cardsLayer, edgesLayer, raisedOutlines } = scene2._pixi.shared;
+    const paintRaised = raisedLines =>
+    {
+        scene2.raisedLines = new Map(raisedLines);
+        const label = { text: '1901', midpoint: { x: 5, y: 0 } };
+        scene2.connectionEntries = [line('low', 10), line('raised', 20, { dateLabel: label })];
+        assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 1 }, [{ entries: scene2.connectionEntries }]), true);
+        return [...scene2._pixi.edgeChunks.values()].map(chunk => [chunk.graphics.parent === cardsLayer ? 'objects' : 'lines',
+            chunk.slice.map(entry => entry.key).join(), chunk.graphics.zIndex]);
+    };
+    const [low, raisedChunk] = paintRaised([['raised', 3]]);
+    assert.deepEqual(low, ['lines', 'low', 0], 'a line with nothing to cover stays under all objects');
+    assert.deepEqual(raisedChunk.slice(0, 2), ['objects', 'raised']);
+    assert.ok(raisedChunk[2] > 3 && raisedChunk[2] < 4, 'a raised line is above its object and below the next one');
+    const raisedOutline = raisedOutlines.get(3);
+    assert.ok(raisedOutline.parent === cardsLayer && raisedOutline.zIndex > 3 && raisedOutline.zIndex < raisedChunk[2],
+        'its selection outline is between the object and the line');
+    const raisedLabel = scene2._pixi.edgeLabelViews.get('raised').container;
+    assert.ok(raisedLabel.parent === cardsLayer && raisedLabel.zIndex > raisedChunk[2] && raisedLabel.zIndex < 4, 'its date stays with it');
+    assert.deepEqual(paintRaised([]), [['lines', 'low,raised', 0]], 'without lower objects the lines are one batch again');
+    assert.equal(raisedOutlines.size, 0);
+    assert.equal(scene2._pixi.edgeLabelViews.get('raised').container.parent, edgesLayer);
+
+    // While objects are dragged, raised lines keep their place, moved as drawn or redrawn.
+    scene2.raisedLines = new Map([['raised', 3], ['bent', 3]]);
+    const before = [line('raised', 20), line('bent', 30)];
+    scene2.edgeTranslation = { base: new Map(before.map(entry => [entry.key, entry.stroke])), nodeIds: new Set(), dx: 5, dy: 0 };
+    scene2.connectionEntries = [{ key: 'raised', stroke: { ...before[0].stroke, path: 'M 5 0 L 25 0' } }, line('bent', 35)];
+    assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 1 }, [{ entries: scene2.connectionEntries }]), true);
+    const { moving, dynamic } = scene2._pixi.shared.edgeGesture;
+    for (const drawings of [moving, dynamic])
+    {
+        assert.deepEqual([...drawings.keys()], [3]);
+        assert.ok(drawings.get(3).parent === cardsLayer && drawings.get(3).zIndex > 3 && drawings.get(3).zIndex < 4);
+    }
+    assert.equal(moving.get(3).position.x, 5, 'a line that only shifts is moved, not redrawn');
+    scene2.edgeTranslation = null;
+    scene2.raisedLines = new Map();
+    paintFamily(family);
     ctx.geneoSelectedConnectionIdSet = previousSelectedLines;
 
     // Person nameFont ('650 15px system-ui') parses the px size (15), never the weight (650).

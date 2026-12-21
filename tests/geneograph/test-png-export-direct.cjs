@@ -170,6 +170,7 @@ async function runTest()
             id: 'd1',
             canvas: { backgroundPaint: { color: '#ffffff', enabled: true } },
             people: [],
+            families: [],
             get nodes()
             {
                 return currentNodes;
@@ -239,6 +240,7 @@ async function runTest()
         showToast() {},
         trackUsageEvent() {},
         commitGeneoInlineEdit() {},
+        selectedGeneographDiagram: () => board.diagram,
         selectedGeneographBoard: () => board,
         geneoNodeEffectiveVisible: () => true,
         geneoConnectionEffectiveVisible: () => true,
@@ -336,6 +338,7 @@ async function runTest()
     ctx.geneoExportFontName = weight => 'Inter-' + weight;
     ctx.geneoAddExportFontUse = (use, name, text) => use.set(name, (use.get(name) || '') + text);
     ctx.geneoExportFontCss = async use => { embeddedFonts = use; return ''; };
+    vm.runInContext(require('./source-section.cjs').paintOrder, ctx);
     vm.runInContext(exportSrc, ctx);
 
     // Case 1: Large board (> 250 nodes) bypasses htmlToImage, uses single canvas with attribution, and paints panel -> connectors -> cards.

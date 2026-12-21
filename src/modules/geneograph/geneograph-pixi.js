@@ -513,6 +513,7 @@ var GeneoPixiRenderer = (function (global)
             edgesLayer: null,
             cardsLayer: null,
             edgeOutlineLayer: null,
+            raisedOutlines: new Map(),
             selectionLayer: null,
             fontKey: null,
             fontChars: new Set(),
@@ -2153,7 +2154,7 @@ var GeneoPixiRenderer = (function (global)
                     desc.imageFailed = scene.imageMediaState?.get(entry.key)?.status === 'failed';
                 }
                 const sig = desc ? (cachedSig || cardViewSignature(entry.node, desc)) : '';
-                entries.push({ entry, z: run.z, desc, sig });
+                entries.push({ entry, desc, sig });
                 if (desc)
                 {
                     scene.cardPaintCache.set(entry.key, desc);
@@ -2187,12 +2188,11 @@ var GeneoPixiRenderer = (function (global)
             }
         }
 
-        const orderScale = 10000;
-        for (const { entry, z, desc: preparedDesc, sig: preparedSig } of entries)
+        for (const { entry, desc: preparedDesc, sig: preparedSig } of entries)
         {
             const key = entry.key;
             const node = entry.node;
-            const zOrder = z * orderScale + (scene.cardOrder?.get(key) || 0);
+            const zOrder = scene.cardOrder?.get(key) || 0;
             let view = st.cardViews.get(key);
             if (view?.imageBackground && node.type === 'image' && preparedDesc && (view.dirty || view.sig !== preparedSig))
             {
@@ -2579,9 +2579,18 @@ var GeneoPixiRenderer = (function (global)
         return Number.isFinite(left) ? { left, top, right, bottom } : null;
     }
 
-    // Draws lines into batches of at most EDGE_CHUNK_SIZE per canvas area, in their stored
-    // order; a batch whose lines are unchanged is kept.
-    function syncEdgeChunks(shared, entries, sameBoard, simple = false)
+    // Adds a drawing of lines under the objects or, for lines raised over backdrops, right
+    // after the object at that position (#1090). `share` orders drawings at one position.
+    function placeLines(shared, display, position, zIndex, share)
+    {
+        const layer = position < 0 ? shared.edgesLayer : shared.cardsLayer;
+        display.zIndex = position < 0 ? zIndex : position + share;
+        if (display.parent !== layer) layer.addChild(display);
+    }
+
+    // Draws lines into batches of at most EDGE_CHUNK_SIZE per position and canvas area, in
+    // their stored order; a batch whose lines are unchanged is kept.
+    function syncEdgeChunks(shared, entries, sameBoard, simple, raisedLines)
     {
         const trace = activePerfTrace();
         const perf = trace ? (typeof appPerf !== 'undefined' ? appPerf : global.appPerf) : null;
@@ -2600,10 +2609,11 @@ var GeneoPixiRenderer = (function (global)
         entries.forEach((entry, index) =>
         {
             if (!entry.stroke) return;
-            const tile = strokeTile(entry.stroke);
+            const position = geneoLinePosition(raisedLines, entry);
+            const tile = `${position < 0 ? '' : `${position}|`}${strokeTile(entry.stroke)}`;
             let list = tiles.get(tile);
             if (!list) tiles.set(tile, list = []);
-            list.push({ entry, index });
+            list.push({ entry, index, position });
         });
         const kept = new Set();
         for (const [tile, list] of tiles)
@@ -2612,6 +2622,8 @@ var GeneoPixiRenderer = (function (global)
             {
                 const part = list.slice(start, start + EDGE_CHUNK_SIZE);
                 const slice = part.map(item => item.entry);
+                const { index, position } = part[0];
+                const place = graphics => placeLines(shared, graphics, position, index, .5 + .4 * index / entries.length);
                 const chunkKey = `${tile}#${start}`;
                 kept.add(chunkKey);
                 const previous = shared.edgeChunks.get(chunkKey);
@@ -2619,21 +2631,20 @@ var GeneoPixiRenderer = (function (global)
                     && slice.every((entry, index) => entry.key === previous.slice[index].key
                         && entry.stroke === previous.slice[index].stroke))
                 {
-                    previous.graphics.zIndex = part[0].index;
+                    place(previous.graphics);
                     continue;
                 }
                 const signature = computeEdgeSignature(slice);
                 if (sameBoard && previous?.simple === simple && previous.signature === signature)
                 {
                     previous.slice = slice;
-                    previous.graphics.zIndex = part[0].index;
+                    place(previous.graphics);
                     continue;
                 }
                 previous?.graphics.destroy();
                 const g = new shared.PIXI.Graphics();
-                g.zIndex = part[0].index;
                 for (const entry of slice) drawStrokeOnGraphics(g, entry.stroke, getColor(entry.stroke.color), simple);
-                shared.edgesLayer.addChild(g);
+                place(g);
                 shared.edgeChunks.set(chunkKey, { graphics: g, slice, signature, simple });
                 if (trace) perf.count(trace, 'pixiEdgeChunksRebuilt', 1, true);
             }
@@ -2669,8 +2680,7 @@ var GeneoPixiRenderer = (function (global)
     {
         const gesture = shared?.edgeGesture;
         if (!gesture) return false;
-        gesture.moving?.destroy();
-        gesture.dynamic?.destroy();
+        for (const graphics of [...gesture.moving.values(), ...gesture.dynamic.values()]) graphics.destroy();
         gesture.outlineMoving?.destroy();
         shared.edgeGesture = null;
         if (shared.selectionLayer) shared.selectionLayer.position.set(0, 0);
@@ -2688,11 +2698,21 @@ var GeneoPixiRenderer = (function (global)
         if (!gesture || gesture.id !== translation)
         {
             endEdgeGesture(shared);
-            gesture = shared.edgeGesture = { id: translation, movingKey: null, moving: null, dynamic: new PIXI.Graphics(),
+            gesture = shared.edgeGesture = { id: translation, movingKey: null, moving: new Map(), dynamic: new Map(),
                 kinds: new Map(), outlineMoving: null, outlineKey: null, selectionKey: null, selectionOffset: null };
-            gesture.dynamic.zIndex = Number.MAX_SAFE_INTEGER - 2;
-            shared.edgesLayer.addChild(gesture.dynamic);
         }
+        // One drawing for each position that has lines of this kind.
+        const drawing = (drawings, entry, zIndex, share) =>
+        {
+            const position = geneoLinePosition(scene.raisedLines, entry);
+            let graphics = drawings.get(position);
+            if (!graphics)
+            {
+                drawings.set(position, graphics = new PIXI.Graphics());
+                placeLines(shared, graphics, position, zIndex, share);
+            }
+            return graphics;
+        };
         const { base, dx, dy } = translation;
         const still = [];
         const moving = [];
@@ -2706,22 +2726,22 @@ var GeneoPixiRenderer = (function (global)
             gesture.kinds.set(entry.key, kind);
             (kind === 'still' ? still : kind === 'moving' ? moving : changed).push(entry);
         }
-        syncEdgeChunks(shared, still, sameBoard, simple);
+        syncEdgeChunks(shared, still, sameBoard, simple, scene.raisedLines);
         const movingKey = `${simple}|${moving.map(entry => entry.key).join('\n')}`;
         if (gesture.movingKey !== movingKey)
         {
-            gesture.moving?.destroy();
-            gesture.moving = new PIXI.Graphics();
-            gesture.moving.zIndex = Number.MAX_SAFE_INTEGER - 3;
+            for (const graphics of gesture.moving.values()) graphics.destroy();
+            gesture.moving.clear();
             for (const entry of moving)
-                drawStrokeOnGraphics(gesture.moving, base.get(entry.key), parseCssColor(entry.stroke.color), simple);
-            shared.edgesLayer.addChild(gesture.moving);
+                drawStrokeOnGraphics(drawing(gesture.moving, entry, Number.MAX_SAFE_INTEGER - 3, .92),
+                    base.get(entry.key), parseCssColor(entry.stroke.color), simple);
             gesture.movingKey = movingKey;
         }
-        gesture.moving.position.set(dx, dy);
-        gesture.dynamic.clear();
+        for (const graphics of gesture.moving.values()) graphics.position.set(dx, dy);
+        for (const graphics of gesture.dynamic.values()) graphics.clear();
         for (const entry of changed)
-            if (entry.stroke) drawStrokeOnGraphics(gesture.dynamic, entry.stroke, parseCssColor(entry.stroke.color), simple);
+            if (entry.stroke) drawStrokeOnGraphics(drawing(gesture.dynamic, entry, Number.MAX_SAFE_INTEGER - 2, .94),
+                entry.stroke, parseCssColor(entry.stroke.color), simple);
     }
 
     function syncEdgesLayer(st, scene, runs, selected, selectionColor, camera)
@@ -2736,7 +2756,7 @@ var GeneoPixiRenderer = (function (global)
             st.edgeConnectionRef = null;
         }
         if (translation && shared.edgeGesture?.id === translation)
-            shared.edgeGesture.moving?.position.set(translation.dx, translation.dy);
+            for (const graphics of shared.edgeGesture.moving.values()) graphics.position.set(translation.dx, translation.dy);
         if (st.edgeConnectionRef !== scene.connectionEntries)
         {
             const entries = scene.connectionEntries || [];
@@ -2745,7 +2765,7 @@ var GeneoPixiRenderer = (function (global)
             const sameBoard = shared.edgeBoardId === boardId;
             shared.edgeBoardId = boardId;
             if (translation) syncTranslatedEdges(st, scene, entries, translation, sameBoard, simple);
-            else syncEdgeChunks(shared, entries, sameBoard, simple);
+            else syncEdgeChunks(shared, entries, sameBoard, simple, scene.raisedLines);
         }
         void runs;
         void selected;
@@ -2759,13 +2779,14 @@ var GeneoPixiRenderer = (function (global)
         st.edgeLabelTheme = theme;
         st.edgeLabelRuns = runs;
         st.edgeLabelsHidden = hidden;
-        const { PIXI, edgesLayer } = st.shared;
+        const { PIXI } = st.shared;
         const wanted = new Map();
         if (!hidden)
         {
             for (const run of runs)
                 for (const entry of run.entries)
-                    if (entry.dateLabel?.midpoint && entry.dateLabel.text) wanted.set(entry.key, entry.dateLabel);
+                    if (entry.dateLabel?.midpoint && entry.dateLabel.text)
+                        wanted.set(entry.key, { ...entry.dateLabel, position: geneoLinePosition(st.scene.raisedLines, entry) });
         }
         for (const [key, view] of st.edgeLabelViews)
         {
@@ -2788,7 +2809,7 @@ var GeneoPixiRenderer = (function (global)
         const { fill, ink, border } = shared.edgeLabelPalette;
         for (const [key, label] of wanted)
         {
-            const signature = [label.text, label.midpoint.x, label.midpoint.y, fill.color, ink.color, border.color].join('|');
+            const signature = [label.text, label.position, label.midpoint.x, label.midpoint.y, fill.color, ink.color, border.color].join('|');
             const prior = st.edgeLabelViews.get(key);
             if (prior?.signature === signature) continue;
             prior?.container.destroy({ children: true });
@@ -2815,11 +2836,16 @@ var GeneoPixiRenderer = (function (global)
             });
             text.anchor.set(.5);
             container.position.set(label.midpoint.x, label.midpoint.y - 18);
-            container.zIndex = Number.MAX_SAFE_INTEGER;
             container.addChild(plate, text);
-            edgesLayer.addChild(container);
+            placeLines(shared, container, label.position, Number.MAX_SAFE_INTEGER, .96);
             st.edgeLabelViews.set(key, { container, signature });
         }
+    }
+
+    function clearRaisedOutlines(shared)
+    {
+        for (const graphics of shared.raisedOutlines.values()) graphics.destroy();
+        shared.raisedOutlines.clear();
     }
 
     // Outlines sit under the lines, so a selected line keeps its own colour. They read
@@ -2838,6 +2864,7 @@ var GeneoPixiRenderer = (function (global)
         st.edgeOutlineRef = scene.connectionEntries;
         const g = st.shared.edgeOutlineLayer;
         g.clear();
+        clearRaisedOutlines(st.shared);
         const { color, alpha } = parseCssColor(selectionColor);
         if (!alpha || (!selectedEdges.size && !hovered))
         {
@@ -2848,6 +2875,17 @@ var GeneoPixiRenderer = (function (global)
         for (const entry of hovered && scene.connectionEntries || [])
             if (entry.key === hovered) entry.busIds?.forEach(id => hoveredIds.add(id));
         const margin = 6 / Math.max(0.03, camera.k);
+        const outlineAt = position =>
+        {
+            if (position < 0) return g;
+            let graphics = st.shared.raisedOutlines.get(position);
+            if (!graphics)
+            {
+                st.shared.raisedOutlines.set(position, graphics = new st.shared.PIXI.Graphics());
+                placeLines(st.shared, graphics, position, 0, .45);
+            }
+            return graphics;
+        };
         const moving = [];
         for (const entry of scene.connectionEntries || [])
         {
@@ -2855,13 +2893,14 @@ var GeneoPixiRenderer = (function (global)
                 ? entry.busIds.every(id => selectedEdges.has(id))
                 : selectedEdges.has(entry.key);
             if (!entry.stroke || !active && !hoveredIds.has(entry.key)) continue;
+            const position = geneoLinePosition(scene.raisedLines, entry);
             // During a drag, outlines of lines that only shift are drawn once and moved too.
-            if (gesture && active && gesture.kinds.get(entry.key) === 'moving')
+            if (gesture && active && position < 0 && gesture.kinds.get(entry.key) === 'moving')
             {
                 moving.push(entry.key);
                 continue;
             }
-            drawStrokeOnGraphics(g, { path: entry.stroke.path, width: entry.stroke.width + margin },
+            drawStrokeOnGraphics(outlineAt(position), { path: entry.stroke.path, width: entry.stroke.width + margin },
                 { color, alpha: active ? 1 : .5 });
         }
         if (!gesture) return;
@@ -3238,6 +3277,7 @@ var GeneoPixiRenderer = (function (global)
         st.selectionKey = null;
         endEdgeGesture(shared);
         shared.edgeOutlineLayer?.clear();
+        clearRaisedOutlines(shared);
         shared.selectionLayer?.clear();
     }
 
@@ -3580,6 +3620,7 @@ var GeneoPixiRenderer = (function (global)
             shared.edgesLayer.visible = false;
             st.activePanelKeys.clear();
             shared.edgeOutlineLayer.clear();
+            clearRaisedOutlines(shared);
             st.edgeOutlineKey = null;
             shared.selectionLayer.clear();
             st.selectionKey = null;
@@ -3620,7 +3661,8 @@ var GeneoPixiRenderer = (function (global)
                 st.panelEntriesRef = null;
             }
         }
-        shared.cardsLayer.visible = cardRuns.length > 0;
+        // Raised lines are among the cards, so the layer also shows for lines alone.
+        shared.cardsLayer.visible = cardRuns.length > 0 || Boolean(scene.raisedLines?.size && edgeRuns.length);
         if (cardRuns.length)
         {
             const selNodesKey = highlight === 'none' ? '' : [...selectedNodes].join(',');
@@ -3634,6 +3676,7 @@ var GeneoPixiRenderer = (function (global)
         }
         else
         {
+            for (const view of st.cardViews.values()) view.container.visible = false;
             st.cardRunsRef = null;
         }
         shared.edgesLayer.visible = edgeRuns.length > 0;
@@ -3646,7 +3689,7 @@ var GeneoPixiRenderer = (function (global)
             perf.count(trace, 'pixiWorldRenderGroup', shared.worldRenderGroup ? 1 : 0);
             perf.count(trace, 'pixiMsdfReady', shared.boardFonts?.size || 0);
         }
-        if (edgeRuns.length)
+        if (edgeRuns.length || scene.raisedLines?.size)
         {
             measureStage('pixiEdges', () => syncEdgesLayer(st, scene, edgeRuns, selectedEdges, selectionColor, camera));
         }

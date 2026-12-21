@@ -277,19 +277,20 @@ function geneoPreviewSvg(board, mode, nodes, scene, lookup)
         const points = [source, ...(connection.route?.mode === 'manual' ? connection.route.waypoints || [] : []), target];
         const width = Math.max(2, connection.style.width || 2);
         const dash = geneoConnectionDashArray(connection.style.pattern, width);
-        return `<polyline points="${points.map(point => `${point.x},${point.y}`).join(' ')}" fill="none"
+        const markup = `<polyline points="${points.map(point => `${point.x},${point.y}`).join(' ')}" fill="none"
             stroke="${escapeHtml(geneoPaintCssColor(connection.style.line))}"
             stroke-width="${width}"
             ${dash ? `stroke-dasharray="${dash}"` : ''}/>`;
-    }).join('');
+        return { key: connection.id, markup };
+    });
     const background = geneoPaintCssColor(board.diagram.canvas.backgroundPaint, { disabledColor: '#111A17' });
-    const ordered = visible.slice().sort((a, b) => (a.type === 'panel' ? -1000 : 0) + a.order
-        - ((b.type === 'panel' ? -1000 : 0) + b.order));
+    const items = geneoPaintSequence(board.diagram, visible, connections)
+        .map(({ node, entry }) => entry ? entry.markup : geneoPreviewNode(node, board, lookup)).join('');
     return `<svg class="geneo-preview-art" viewBox="${frame.x} ${frame.y} ${frame.width} ${frame.height}"
         preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <rect x="${frame.x}" y="${frame.y}" width="${frame.width}" height="${frame.height}"
             fill="${escapeHtml(background)}"/>
-        ${connections}${ordered.map(node => geneoPreviewNode(node, board, lookup)).join('')}
+        ${items}
     </svg>`;
 }
 

@@ -54,7 +54,7 @@ const stage = {
     },
     addEventListener() {}, removeEventListener() {}, setAttribute() {}
 };
-const diagram = { people: [], nodes: [
+const diagram = { people: [], families: [], connections: [], nodes: [
     { id: 'first', type: 'text', x: -20, y: 0, width: 20, height: 20,
         textFormat: 'quill-delta-v1', textDelta: { ops: [{ insert: 'Formatted', attributes: { bold: true } }] } },
     { id: 'last', type: 'text', x: 530, y: 0, width: 20, height: 20,
@@ -108,6 +108,7 @@ const frame = () =>
     frames.delete(id);
     callback();
 };
+run(require('./source-section.cjs').paintOrder);
 for (const file of ['src/shared/scene-presentation.js', 'src/modules/geneograph/geneograph-scene.js'])
     run(fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'));
 ctx.getPerson = id => id === 'linked' ? {projectId:'project'} : {projectId:'other'};
