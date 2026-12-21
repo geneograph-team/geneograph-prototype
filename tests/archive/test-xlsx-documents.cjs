@@ -118,7 +118,10 @@ const text = node => node.children.map(child => child.textContent).join('|');
     run('archiveDocumentRenderXlsx')(sheets, host, modal);
     assert.equal(toolbar.hidden, false);
     const buttons = toolbar.children[0].children;
-    assert.deepEqual(buttons.map(button => button.textContent), ['Census 1901', 'Перепись']);
+    // Each name sits in a label span so it can end in an ellipsis; the full name is the hover title.
+    assert.deepEqual(buttons.map(button => button.children[0].className), ['archive-document-sheet-label', 'archive-document-sheet-label']);
+    assert.deepEqual(buttons.map(button => button.children[0].textContent), ['Census 1901', 'Перепись']);
+    assert.deepEqual(buttons.map(button => button.getAttribute('title')), ['Census 1901', 'Перепись']);
     assert.deepEqual(buttons.map(button => button.getAttribute('aria-pressed')), ['true', 'false']);
     const [note, table] = host.children;
     assert.equal(note.className, 'archive-document-note');

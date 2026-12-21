@@ -484,7 +484,13 @@ function archiveDocumentRenderXlsx(sheets, host, modal) {
             button.type = 'button';
             button.className = 'button secondary';
             button.setAttribute('data-user-content', '');
-            button.textContent = sheet.sheet;
+            // Long names end in an ellipsis inside the label; the full name stays the label text
+            // and shows on hover.
+            button.setAttribute('title', sheet.sheet);
+            const label = document.createElement('span');
+            label.className = 'archive-document-sheet-label';
+            label.textContent = sheet.sheet;
+            button.append(label);
             button.setAttribute('aria-pressed', String(index === 0));
             button.addEventListener('click', () => {
                 group.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));

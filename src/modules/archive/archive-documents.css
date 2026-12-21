@@ -119,6 +119,12 @@
 .archive-document-sheets .button {
     flex: none;
     max-width: 24ch;
+}
+
+/* The ellipsis sits on an inner label: shared buttons are centered flex boxes, so text placed
+   directly in them overflows on both sides instead of ending in an ellipsis. */
+.archive-document-sheet-label {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
