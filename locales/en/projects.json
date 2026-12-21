@@ -28,7 +28,7 @@
     "modal": {
       "selectFile": "Select GEDCOM file",
       "changeFile": "Change file",
-      "errorTitle": "Couldn't import GEDCOM",
+      "errorTitle": "Couldn’t import GEDCOM",
       "errorHint": "No project was created. Check the file and try again, or select another GEDCOM file.",
       "sessionNote": "Imported projects stay in this session. Reloading discards them and any edits.",
       "submit": "Import to new project",
@@ -130,13 +130,13 @@
         "competingMatches": "Several possible settlements found.",
         "adminUnverified": "Administrative context could not be verified.",
         "countryMismatch": "Country context does not match.",
-        "quota": "Coordinate lookup reached the provider quota.",
+        "quota": "The map service reached its lookup limit.",
         "budget": "Not checked within the import lookup limit.",
-        "unavailable": "Coordinate lookup provider unavailable.",
+        "unavailable": "The map service is unavailable.",
         "stopped": "Automatic coordinate lookup stopped.",
-        "missingCountry": "The provider did not identify the country.",
+        "missingCountry": "The map service did not identify the country.",
         "settlementType": "The settlement type does not match.",
-        "invalidEvidence": "The provider returned an invalid position or settlement type.",
+        "invalidEvidence": "The map service returned an invalid position or settlement type.",
         "historicalContext": "Historical place needs manual review.",
         "sourceCoordinates": "Imported coordinates need manual review.",
         "insufficientEvidence": "Not enough evidence for an automatic map position."
@@ -153,7 +153,7 @@
       "help": {
         "date-text": "You can still read these dates as written. Edit them only if you want to filter by year.",
         "text-format": "The words are still there. Some formatting, such as a font, may look different. No action is needed.",
-        "text-unsafe": "Your notes are still readable. Geneograph removed interactive content during a routine safety check. No action is needed.",
+        "text-unsafe": "Your notes are still readable. GeneoGraph removed interactive content during a routine safety check. No action is needed.",
         "lookup-quota": "Your place names are still there. The map service reached its lookup limit. You can add missing positions later.",
         "lookup-unavailable": "Your place names are still there. The map service was unavailable. You can add missing positions later.",
         "files": "Your tree can still be used. You can add missing files later if you have copies."
@@ -167,15 +167,15 @@
       "leftUnasserted": "{{items}} left unasserted",
       "remote": {
         "familio": {
-          "reason": "Online photo downloads from Familio are not supported by this importer.",
+          "reason": "GeneoGraph cannot download photos from Familio.",
           "action": "You can retrieve the photographs from Familio and add them manually."
         },
         "photos": {
-          "reason": "Online photo downloads from this source are not supported by this importer.",
+          "reason": "GeneoGraph cannot download photos from this source.",
           "action": "Download the photographs from the original service and add them manually."
         },
         "files": {
-          "reason": "Online downloads for these linked files are not supported by this importer.",
+          "reason": "GeneoGraph cannot download these linked files.",
           "action": "Download the files from the original service and add them manually."
         }
       },
@@ -200,12 +200,12 @@
       },
       "reviewPlaceCoordinates": "Review affected places in Places to set coordinates manually.",
       "citations": {
-        "reason": "These citations did not point to a supported person or event, so they were preserved as standalone Sources.",
-        "action": "Review the imported Sources and link them where needed."
+        "reason": "These citations did not point to a supported person or event, so they were kept as separate sources.",
+        "action": "Review the imported sources and link them where needed."
       },
       "datesAsText": {
         "title": "Dates preserved as text",
-        "reason": "These dates could not be parsed into structured calendar fields, so the original text was kept."
+        "reason": "These dates could not be read as calendar dates, so the original text was kept."
       },
       "textFormat": {
         "title": "Text formatting simplified",
@@ -216,14 +216,14 @@
         "reason": "Active or unsafe markup was removed for security while keeping surrounding readable text."
       },
       "parentage": {
-        "reason": "Unsupported or ambiguous parentage qualifiers were left unasserted rather than guessing.",
+        "reason": "The type of parentage was unclear or unsupported, so it was left blank.",
         "action": "Review affected relationships if needed."
       },
       "fieldValues": {
-        "reason": "These fields used values not supported by this importer; surrounding records were still imported."
+        "reason": "GeneoGraph does not support the values in these fields. The rest of each record was imported."
       },
       "tags": {
-        "reason": "These exporter or custom tags are not supported by this importer; surrounding records were still imported."
+        "reason": "GeneoGraph does not support these custom tags. The rest of each record was imported."
       },
       "lookupReason": "Affected places remain without coordinates.",
       "lines": "Lines {{lines}}",
@@ -315,7 +315,7 @@
     "welcome": "Welcome back!",
     "welcomeSubtitle": "Here you can create, open, and manage your family-history projects.",
     "search": "Search projects",
-    "searchPlaceholder": "Search projects...",
+    "searchPlaceholder": "Search projects…",
     "sort": "Sort projects",
     "gridView": "Grid view",
     "viewMode": "Project view",
@@ -402,8 +402,8 @@
       "failedTitle": "Consistency check failed",
       "failed": "Open Review center to retry.",
       "empty": "Records are checked once you add people.",
-      "checking": "Checking project records...",
-      "updating": "Updating results...",
+      "checking": "Checking project records…",
+      "updating": "Updating results…",
       "contradictionsTitle": "Contradictions",
       "contradictions_one": "{{count}} contradiction requires review.",
       "contradictions_other": "{{count}} contradictions require review.",

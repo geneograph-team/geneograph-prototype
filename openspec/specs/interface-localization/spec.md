@@ -47,6 +47,16 @@ The name prefix and suffix fields SHALL suggest common titles and suffixes in th
 - **AND** the chosen suggestion is saved as shown and stays the same after switching the language
 - **AND** any other text can still be typed, and a saved `Dr.` or `Jr.` shows as stored
 
+### Requirement: Full grammatical gender forms
+
+Text about one person in a language with gendered forms SHALL use the full form for that person's recorded gender. For an unknown gender it SHALL use neutral wording and SHALL NOT guess from the name. A shortened form is allowed only for «Супруг(а)», when the gender is unknown or the label covers both.
+
+#### Scenario: Show a deceased person in Russian
+
+- **WHEN** a deceased person's status is shown in Russian
+- **THEN** it reads «Умер» for a man and «Умерла» for a woman
+- **AND** it reads «Нет в живых» when the gender is unknown
+
 ### Requirement: Canonical and localized genealogy dates
 
 Stored date labels SHALL stay canonical English whatever the interface language or catalog text. Displayed dates SHALL use the interface language's catalog words and month names. Typed dates SHALL parse in any configured language, and GEDCOM month codes and the canonical English forms SHALL always parse.

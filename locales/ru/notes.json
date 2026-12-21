@@ -165,7 +165,7 @@
     "activeContext": "Активный фильтр заметок",
     "contextLabel": "{{label}}:",
     "removeContext": "Удалить фильтр «{{label}}: {{name}}»",
-    "remove": "Удалить фильтр",
+    "remove": "Убрать фильтр",
     "button": "Фильтровать заметки",
     "buttonActive": "Фильтровать заметки, активно: {{count}}",
     "fields": {
@@ -177,7 +177,7 @@
       "noCollections": "Без коллекций",
       "searchPeople": "Поиск людей",
       "searchPlaces": "Поиск мест",
-      "searchSources": "Поиск источников...",
+      "searchSources": "Поиск источников…",
       "personIds": "Люди",
       "placeIds": "Места",
       "collectionIds": "В коллекции",
@@ -193,14 +193,14 @@
   "browser": {
     "label": "Список заметок",
     "search": "Поиск заметок",
-    "searchPlaceholder": "Поиск заметок...",
+    "searchPlaceholder": "Поиск заметок…",
     "sort": "Сортировать заметки",
     "selectNote": "Выбрать заметку: {{title}}",
     "resize": "Изменить ширину списка заметок"
   },
   "biographies": {
     "search": "Поиск биографий",
-    "searchPlaceholder": "Поиск биографий...",
+    "searchPlaceholder": "Поиск биографий…",
     "sort": "Сортировать биографии",
     "filter": "Фильтровать биографии",
     "filterActive": "Фильтровать биографии, активно: {{count}}"

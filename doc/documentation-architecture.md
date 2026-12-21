@@ -17,6 +17,7 @@
 | `README.md` | Repository introduction, project status, product direction summary and a pointer to AGENTS.md | Detailed requirements or implementation history |
 | `AGENTS.md` | Agent permissions, investigation, mandatory workflow, task reading map, verification gates and protected operations | Detailed test procedures, code-style examples, product roadmap or duplicated specifications |
 | `doc/code-style.md` | Coding conventions, safe implementation patterns and tolerated legacy conventions | Agent permissions, canonical record schema, file ownership or feature requirements |
+| `doc/ui-text-glossary.md` | Approved interface terms in each language and the writing rules for interface text | Localization mechanics, feature requirements or sample content |
 | `tests/README.md` | Test organization, reusable local checks, execution and disposable-test conventions | Feature requirements or historical test results |
 | `doc/product-vision.md` | Product purpose, audience, principles and long-term possibilities | Claims that the prototype already ships every described capability |
 | `doc/design-document.md` | Current prototype overview, shared UX conventions, interaction principles and high-level capability boundaries | Authoritative field-level data schema, repeated agent policies or issue-by-issue implementation history |

@@ -708,12 +708,12 @@ function archiveFilePersonMeta(
 
     if (birth)
     {
-        return archiveText('connections.born', { date: birth });
+        return archiveText('connections.born', { date: birth, ...personGenderContext(person?.gender) });
     }
 
     if (death)
     {
-        return archiveText('connections.died', { date: death });
+        return archiveText('connections.died', { date: death, ...personGenderContext(person?.gender) });
     }
 
     return archiveText('connections.personProfile');

@@ -199,7 +199,7 @@
     },
     "geneograph-navigation": {
       "title": "Canvas navigation",
-      "body": "Use the navigation menu to view all canvases, favourites, canvases not in collection, or archived canvases. Collections group related canvases without changing what is on them."
+      "body": "Use the navigation menu to view all canvases, favorites, canvases not in collection, or archived canvases. Collections group related canvases without changing what is on them."
     },
     "geneograph-create-actions": {
       "title": "Create a canvas",
@@ -279,7 +279,7 @@
     },
     "albums-navigation": {
       "title": "Browse your photos",
-      "body": "Use the navigation panel to switch between all photos, favourites, and photos not yet added to an album. Open an album from the list below, or create a new one with the plus button."
+      "body": "Use the navigation panel to switch between all photos, favorites, and photos not yet added to an album. Open an album from the list below, or create a new one with the plus button."
     },
     "albums-summary": {
       "title": "Explore photo details",
@@ -303,7 +303,7 @@
     },
     "archive-navigation": {
       "title": "Browse Archive",
-      "body": "Open all files, favourites, or sources from the navigation panel. Below it, create your own folders with the plus button and use the folder tree to move between them."
+      "body": "Open all files, favorites, or sources from the navigation panel. Below it, create your own folders with the plus button and use the folder tree to move between them."
     },
     "archive-location": {
       "title": "Move between folders",
@@ -319,7 +319,7 @@
     },
     "archive-inspector": {
       "title": "File details",
-      "body": "Select a file to see its preview and details here. Use the buttons at the top to move it, add it to a canvas, mark it as a favourite, or edit it."
+      "body": "Select a file to see its preview and details here. Use the buttons at the top to move it, add it to a canvas, mark it as a favorite, or edit it."
     },
     "archive-sources-navigation": {
       "title": "Open your sources",
@@ -339,7 +339,7 @@
     },
     "notes-navigation": {
       "title": "Note navigation",
-      "body": "Switch between all notes, favourites, biographies, and archived notes from the navigation panel. Use collections to group related notes by topic or any structure that works for you."
+      "body": "Switch between all notes, favorites, biographies, and archived notes from the navigation panel. Use collections to group related notes by topic or any structure that works for you."
     },
     "notes-list-example": {
       "title": "Preview notes in the list",

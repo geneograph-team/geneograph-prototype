@@ -259,6 +259,8 @@ function planParentChildFamilyConnection({
     const newParentId = parentConnected ? otherParentId : parentId;
     const retainedFamilies = parentConnected ? parentFamilies : otherFamilies;
 
+    const retainedParent = parentConnected ? parent : otherParent;
+
     if (retainedFamilies.length !== 1)
     {
         return {
@@ -266,7 +268,8 @@ function planParentChildFamilyConnection({
             title: peopleText('relationships.cannotCombineParentFamilies'),
             message: peopleText('relationships.parentInMultipleFamilies', {
                 parent: personDisplayName(retainedParentId),
-                child: personDisplayName(childId)
+                child: personDisplayName(childId),
+                ...personGenderContext(retainedParent.gender)
             })
         };
     }
@@ -279,7 +282,8 @@ function planParentChildFamilyConnection({
             title: peopleText('relationships.cannotCombineParentFamilies'),
             message: peopleText('relationships.parentInSeparateFamily', {
                 parent: personDisplayName(retainedParentId),
-                child: personDisplayName(childId)
+                child: personDisplayName(childId),
+                ...personGenderContext(retainedParent.gender)
             })
         };
     }

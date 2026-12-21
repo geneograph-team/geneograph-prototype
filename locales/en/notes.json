@@ -111,8 +111,8 @@
     "noLongerLinked": "This note is no longer linked.",
     "linkedRecordNotFound": "Linked record not found.",
     "unlinkFailed": "The link to the note could not be removed.",
-    "favoriteAdded": "Added to favourites.",
-    "favoriteRemoved": "Removed from favourites.",
+    "favoriteAdded": "Added to favorites.",
+    "favoriteRemoved": "Removed from favorites.",
     "removedFromCollection": "Removed from collection.",
     "linkRemoved": "Link removed.",
     "relatedRemoved": "Relationship removed from both notes.",
@@ -136,7 +136,7 @@
   },
   "views": {
     "all": "All notes",
-    "favorites": "Favourites",
+    "favorites": "Favorites",
     "biographies": "Biographies",
     "archived": "Archived"
   },
@@ -159,14 +159,14 @@
       "noCollections": "No collections",
       "searchPeople": "Search people",
       "searchPlaces": "Search places",
-      "searchSources": "Search sources...",
+      "searchSources": "Search sources…",
       "personIds": "People",
       "placeIds": "Places",
       "collectionIds": "In collection",
       "searchCollections": "Search collections",
       "connections": "Connections",
       "sectionLinked": "Linked records",
-      "sectionOrganisation": "Organisation"
+      "sectionOrganisation": "Organization"
     },
     "active": "Active note filters",
     "removeNamed": "Remove {{label}} filter",
@@ -175,14 +175,14 @@
   "browser": {
     "label": "Notes browser",
     "search": "Search notes",
-    "searchPlaceholder": "Search notes...",
+    "searchPlaceholder": "Search notes…",
     "sort": "Sort notes",
     "selectNote": "Select note: {{title}}",
     "resize": "Resize notes browser"
   },
   "biographies": {
     "search": "Search biographies",
-    "searchPlaceholder": "Search biographies...",
+    "searchPlaceholder": "Search biographies…",
     "sort": "Sort biographies",
     "filter": "Filter biographies",
     "filterActive": "Filter biographies, {{count}} active"
@@ -190,10 +190,10 @@
   "actions": {
     "addNote": "Add note",
     "addShort": "Add",
-    "favorite": "Add to favourites",
-    "unfavorite": "Remove from favourites",
-    "favoriteNamed": "Add {{title}} to favourites",
-    "unfavoriteNamed": "Remove {{title}} from favourites",
+    "favorite": "Add to favorites",
+    "unfavorite": "Remove from favorites",
+    "favoriteNamed": "Add {{title}} to favorites",
+    "unfavoriteNamed": "Remove {{title}} from favorites",
     "moreFor": "More actions for {{title}}",
     "duplicate": "Duplicate",
     "archive": "Archive",
@@ -218,7 +218,7 @@
     "noNotes": "No notes here",
     "noNotesBody": "Create a note to start collecting research thoughts.",
     "noBiographies": "No biographies here",
-    "noBiographiesBody": "Write a biography on a person's profile and it will appear here."
+    "noBiographiesBody": "Write a biography on a person’s profile and it will appear here."
   },
   "noContent": "No note content",
   "connected": {
@@ -295,8 +295,8 @@
     "unavailable": "The selected records are no longer available.",
     "selectAll": "Select all notes",
     "actions": {
-      "favoriteAdd": "Add to favourites",
-      "favoriteRemove": "Remove from favourites",
+      "favoriteAdd": "Add to favorites",
+      "favoriteRemove": "Remove from favorites",
       "collection": "Manage collections",
       "archiveAdd": "Archive",
       "archiveRemove": "Unarchive",

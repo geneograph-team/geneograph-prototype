@@ -556,7 +556,7 @@ function placeComboboxRenderList(combo)
     }
     let previousGroup = '';
     const mapStatus = combo.mapState === 'loading'
-        ? `<div class="place-combobox-status">${escapeHtml(i18nT('shared:placeCombobox.searchingMap', { defaultValue: 'Searching map results...' }))}</div>`
+        ? `<div class="place-combobox-status">${escapeHtml(i18nT('shared:placeCombobox.searchingMap', { defaultValue: 'Searching map results…' }))}</div>`
         : combo.mapState === 'empty'
             ? `<div class="place-combobox-status">${escapeHtml(i18nT('shared:placeCombobox.noMatchingMap', { defaultValue: 'No matching map results. You can still use the entered text.' }))}</div>`
             : combo.mapState === 'unavailable'

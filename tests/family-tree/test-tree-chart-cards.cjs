@@ -730,8 +730,8 @@ vm.runInContext(`
     const focusedHero = renderFamilyTreePersonHero({ id: 'other', name: 'Focused person' }, heroCounts);
     const unfocusedHero = renderFamilyTreePersonHero({ id: 'custom', name: 'Selected person' }, heroCounts);
     assert.ok(focusedHero.includes('class="tree-focus-status" type="button" data-tree-hero-center="other"'));
-    assert.ok(focusedHero.includes('aria-label="Focused — center on screen"'));
-    assert.ok(focusedHero.includes('title="Focused — center on screen"'));
+    assert.ok(focusedHero.includes('aria-label="Focused: center on screen"'));
+    assert.ok(focusedHero.includes('title="Focused: center on screen"'));
     assert.ok(focusedHero.includes('<span>Focused</span>'));
     assert.ok(!focusedHero.includes('data-tree-hero-focus='));
     assert.ok(!focusedHero.includes('role="img"'));
@@ -862,6 +862,6 @@ vm.runInContext(`
     assert.ok(focusLocalization.includes('"focused": "Focused"'));
     assert.ok(focusLocalization.includes('"focused": "В фокусе"'));
     assert.ok(focusLocalization.includes('"focusPerson": "Focus on this person"'));
-    assert.ok(focusLocalization.includes('"focusedCenter": "Focused — center on screen"'));
+    assert.ok(focusLocalization.includes('"focusedCenter": "Focused: center on screen"'));
 `, context);
 console.log('Chart card geometry, projected semantic tiers, identity, dates, square portrait demand and action visibility contract passed.');

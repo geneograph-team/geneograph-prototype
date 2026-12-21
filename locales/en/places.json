@@ -19,16 +19,16 @@
     "tryADifferentSearch": "Try a different search.",
     "needsReview": "Needs review",
     "searchPlacesNeedingReview": "Search places needing review",
-    "searchReviewItems": "Search review items...",
+    "searchReviewItems": "Search review items…",
     "placesNeedingReview": "Places needing review",
     "reviewItemDismissed": "Review item dismissed.",
     "reviewItemRestored": "Review item restored.",
     "reviewReasonSaved": "Review reason saved.",
     "linkedPeople": "Linked people",
-    "routeUsesRepresentativeCentersFor": "Approximate places use their centre point; lines are not measured historical travel.",
+    "routeUsesRepresentativeCentersFor": "Approximate places use their center point; lines are not measured historical travel.",
     "approximateLocation": "Approximate location",
-    "centreMapOnSelectedPlace": "Centre map on selected place",
-    "useMapCentre": "Use map centre",
+    "centreMapOnSelectedPlace": "Center map on selected place",
+    "useMapCentre": "Use map center",
     "copyCoordinates": "Copy coordinates",
     "positionAccuracy": "Position accuracy",
     "exactPoint": "Exact point",
@@ -38,7 +38,7 @@
     "actionsFor": "Actions for {{name}}"
   },
   "inspector": {
-    "viewPlace": "View Place",
+    "viewPlace": "View place",
     "openReview": "Open review",
     "country": "Country",
     "updated": "Updated",
@@ -140,9 +140,9 @@
     "thisPlaceIsNowLinked2": "This place is now linked or unavailable. It was not deleted.",
     "noValue": "No value",
     "mergePlaces": "Merge places",
-    "chooseThePlaceToKeep": "Choose the Place to keep. The other Place will be removed permanently and its links redirected.",
+    "chooseThePlaceToKeep": "Choose the place to keep. The other place will be removed permanently and its links redirected.",
     "keepThisPlace": "Keep this place",
-    "selectThePlaceToKeep": "Select the Place to keep to review its fields.",
+    "selectThePlaceToKeep": "Select the place to keep to review its fields.",
     "theChosenLocationAndRadius": "The chosen location and radius are incompatible. Change one of them before merging.",
     "thesePlacesAreNoLonger": "These places are no longer available for merging.",
     "thesePlacesCouldNotBe": "These places could not be merged.",
@@ -165,7 +165,7 @@
       "existingPlace": "Existing place",
       "currentPlace": "Existing place / Current place",
       "mapResults": "Map results",
-      "searching": "Searching map results...",
+      "searching": "Searching map results…",
       "unavailable": "Map search is unavailable. You can retry or use the entered text.",
       "noMatches": "No matching map results. You can still use the entered text.",
       "minLength": "Type at least {{min}} characters for map results.",
@@ -186,11 +186,11 @@
     },
     "marker": {
       "title": "Map marker",
-      "description": "Choose how this place's pin looks on the map. A colour picked here stays even when the map colours places by event type or country.",
-      "color": "Colour",
+      "description": "Choose how this place’s pin looks on the map. A color picked here stays even when the map colors places by event type or country.",
+      "color": "Color",
       "icon": "Icon",
       "none": "Default",
-      "colorNumber": "Colour {{number}}",
+      "colorNumber": "Color {{number}}",
       "icons": {
         "home": "Home",
         "church": "Church",
@@ -236,13 +236,13 @@
     "loadingTitle": "Loading vector map",
     "loadingMessage": "Connecting to OpenFreeMap…",
     "noPlacesTitle": "No places yet",
-    "noPlacesMessage": "Add a place here, or enter one in a person's life events.",
+    "noPlacesMessage": "Add a place here, or enter one in a person’s life events.",
     "noMappedTitle": "No mapped places",
     "noMappedMessage": "Add coordinates to a place to show it on the map.",
     "instructions": {
-      "add": "Click the map to place a new location, or use the map centre.",
+      "add": "Click the map to place a new location, or use the map center.",
       "reposition": "Drag the draft marker or click the map to reposition {{name}}.",
-      "position": "Click the map to position {{name}}, or use the map centre."
+      "position": "Click the map to position {{name}}, or use the map center."
     },
     "label": "Places map",
     "legend": "Map legend",
@@ -257,11 +257,11 @@
       "addHere": "Add place here",
       "moveHere": "Move selected place here",
       "copyCoordinates": "Copy coordinates",
-      "centreHere": "Centre map here"
+      "centreHere": "Center map here"
     },
     "canvasTitle": "Map",
     "toggleAttribution": "Toggle attribution",
-    "colorBy": "Colour places by",
+    "colorBy": "Color places by",
     "colorModes": {
       "none": "Place style only",
       "eventType": "Main event type",
@@ -463,7 +463,7 @@
   "toolbar": {
     "controls": "Place controls",
     "search": "Search places",
-    "searchPlaceholder": "Search places...",
+    "searchPlaceholder": "Search places…",
     "filtersActive": "Filters, {{count}} active",
     "openFilters": "Open place filters",
     "filters": "Filters",
@@ -483,7 +483,7 @@
   "routes": {
     "title": "Routes",
     "toggle": "Routes",
-    "toggleHint": "Show where a person's ancestors were born",
+    "toggleHint": "Show where a person’s ancestors were born",
     "noPeople": "Add people to see where their ancestors were born.",
     "noParents": "No parents are recorded for {{name}} yet.",
     "focus": {
@@ -491,7 +491,7 @@
       "bornPlace": "Born in {{place}}",
       "noBirthplace": "No birthplace on the map",
       "change": "Change",
-      "pickerSubtitle": "Routes shows where this person's ancestors were born.",
+      "pickerSubtitle": "Routes shows where this person’s ancestors were born.",
       "useTree": "Use the Family Tree person"
     },
     "generations": "Generations",
@@ -522,19 +522,19 @@
     },
     "relations": {
       "father": {
-        "father": "Father's father",
-        "mother": "Father's mother",
-        "parent": "Father's parent"
+        "father": "Father’s father",
+        "mother": "Father’s mother",
+        "parent": "Father’s parent"
       },
       "mother": {
-        "father": "Mother's father",
-        "mother": "Mother's mother",
-        "parent": "Mother's parent"
+        "father": "Mother’s father",
+        "mother": "Mother’s mother",
+        "parent": "Mother’s parent"
       },
       "parent": {
-        "father": "Parent's father",
-        "mother": "Parent's mother",
-        "parent": "Parent's parent"
+        "father": "Parent’s father",
+        "mother": "Parent’s mother",
+        "parent": "Parent’s parent"
       }
     },
     "place": {

@@ -86,7 +86,7 @@
     "markAllRead": "Mark all read",
     "viewAll": "View all notifications",
     "markedReadToast": "Notifications marked as read.",
-    "centerUnavailable": "The full notifications centre is not available yet.",
+    "centerUnavailable": "The full notifications center is not available yet.",
     "items": {
       "unsortedPhotos": {
         "title_one": "{{count}} photo is not in an album",
@@ -138,7 +138,7 @@
     "closeSearch": "Close search"
   },
   "delete": {
-    "cannotUndo": "This can't be undone.",
+    "cannotUndo": "This can’t be undone.",
     "confirm": "Delete"
   },
   "discard": {

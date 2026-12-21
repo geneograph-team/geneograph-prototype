@@ -590,7 +590,7 @@ function restoreNestedModalFrame()
     return true;
 }
 
-// The red box every delete confirmation opens its body with: "This can't be undone.",
+// The red box every delete confirmation opens its body with: "This can’t be undone.",
 // then what the deletion takes with it, given as escaped markup.
 function renderDeleteWarning(details = '')
 {

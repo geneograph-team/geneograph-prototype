@@ -4,7 +4,7 @@
       "empty": "No photos match this view."
     },
     "favorites": {
-      "empty": "No favourite photos yet."
+      "empty": "No favorite photos yet."
     },
     "unassigned": {
       "empty": "Every active photo belongs to an album."
@@ -18,14 +18,14 @@
     "label": "Albums navigation",
     "navigation": "Navigation",
     "allPhotos": "All photos",
-    "favourites": "Favourites",
+    "favourites": "Favorites",
     "albums": "Albums",
     "unassigned": "Not in an album",
     "createAlbum": "Create album",
     "albumActions": "Actions for {{name}}",
     "noAlbums": "No albums yet",
     "path": "Album path",
-    "tipBody": "Tag people as you recognise them. Each tagged photo also appears on that person’s profile."
+    "tipBody": "Tag people as you recognize them. Each tagged photo also appears on that person’s profile."
   },
   "browser": {
     "newAlbum": "New album",
@@ -41,7 +41,7 @@
     "addPhotos": "Add photos",
     "add": "Add",
     "search": "Search photos",
-    "searchPlaceholder": "Search photos...",
+    "searchPlaceholder": "Search photos…",
     "filters": "Filters",
     "filtersActive": "Filters, {{count}} active",
     "openFilters": "Open photo filters",
@@ -62,8 +62,8 @@
     "deselectNamed": "Deselect {{name}}"
   },
   "card": {
-    "markFavourite": "Add to favourites",
-    "removeFavourite": "Remove from favourites",
+    "markFavourite": "Add to favorites",
+    "removeFavourite": "Remove from favorites",
     "noPeopleTagged": "No people tagged",
     "details": "Details",
     "actionsNamed": "Actions for {{name}}"
@@ -74,7 +74,7 @@
     "people": "People",
     "date": "Date",
     "place": "Place",
-    "favourite": "Favourite",
+    "favourite": "Favorite",
     "actions": "Actions",
     "noPeople": "No people",
     "unknownPlace": "Unknown",
@@ -88,7 +88,7 @@
   },
   "empty": {
     "filtered": "Try a different search or clear the active filters.",
-    "unfiltered": "Add a photo to begin organizing this collection.",
+    "unfiltered": "Add your first photo.",
     "clear": "Clear search and filters"
   },
   "photo": {
@@ -135,6 +135,8 @@
   "people": {
     "born": "Born {{date}}",
     "bornLiving": "{{birth}} – Living",
+    "bornLiving_male": "{{birth}} – Living",
+    "bornLiving_female": "{{birth}} – Living",
     "died": "Died {{date}}",
     "datesUnknown": "Dates unknown",
     "openProfile": "Open profile for {{name}}"
@@ -230,17 +232,17 @@
     "source": "Source",
     "noPeopleTagged": "No people tagged",
     "noKnownPlace": "No known place",
-    "favouritesOnly": "Favourites only",
+    "favouritesOnly": "Favorites only",
     "remove": "Remove filter",
     "active": "Active Albums filters",
     "title": "Filter photos",
     "intro": "Use filters to narrow down the view.",
     "place": "Place",
     "date": "Date",
-    "favourites": "Favourites",
+    "favourites": "Favorites",
     "searchPeople": "Search people",
     "searchPlaces": "Search places",
-    "searchSources": "Search sources...",
+    "searchSources": "Search sources…",
     "people": "People",
     "inAlbum": "In album",
     "searchAlbums": "Search albums",
@@ -277,7 +279,7 @@
     "selectedUnavailable": "The selected photo is no longer available.",
     "cropHint": "Drag to select a face. Move the box or drag its corner to adjust it.",
     "resetArea": "Reset area",
-    "previews": "Avatar previews",
+    "previews": "Photo previews",
     "treePreview": "Family Tree preview",
     "profilePreview": "Profile preview",
     "adjustPhoto": "Adjust photo",
@@ -305,7 +307,7 @@
     "title_other": "Delete {{count}} photos?",
     "body_one": "The photo will be removed from Albums and all other linked records.",
     "body_other": "The photos will be removed from Albums and all other linked records.",
-    "primaryCleared": "Any affected primary-photo assignments will be cleared.",
+    "primaryCleared": "If this is someone’s primary photo, they will no longer have one.",
     "titleSingle": "Delete photo?"
   },
   "photoMenu": {

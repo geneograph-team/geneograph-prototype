@@ -1774,7 +1774,7 @@ async function verifyImportReportOutcomes()
     const familioReport = context.gedcomImportReport(familioDraft);
     const familioHtml = context.gedcomImportWarnings(familioReport, { phase: 'final' });
     assert.ok(familioHtml.includes('3 photographs not imported'));
-    assert.ok(familioHtml.includes('Online photo downloads from Familio are not supported by this importer.'));
+    assert.ok(familioHtml.includes('GeneoGraph cannot download photos from Familio.'));
     assert.ok(familioHtml.includes('OBJE</strong> × 3'));
     assert.ok(familioHtml.includes('FILE</strong> × 3'));
     assert.ok(!familioHtml.includes('Skipped or unsupported GEDCOM data'));

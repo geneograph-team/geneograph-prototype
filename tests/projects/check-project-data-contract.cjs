@@ -1054,7 +1054,7 @@ assert.throws(() => context.importGeneographBoardPayload(legacyPaintFile, projec
 const linkedNoteFile = structuredClone(currentBoardFile);
 Object.assign(linkedNoteFile.board.diagram.nodes.find(node => node.type === 'sticky'),
     { noteRef: { scope: 'project', id: restoredMetadata.records.notes[0].id }, text: '', textFormat: '', textDelta: null });
-assert.throws(() => context.importGeneographBoardPayload(linkedNoteFile, project.id), /invalid geometry or references/);
+assert.throws(() => context.importGeneographBoardPayload(linkedNoteFile, project.id), { code: 'objectInvalid' });
 // Board-file identifiers reach editor markup; markup-like ids are rejected before anything is stored.
 for (const collection of ['assets', 'people', 'families', 'nodes', 'connections'])
 {

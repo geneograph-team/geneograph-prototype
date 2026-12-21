@@ -144,10 +144,10 @@ state.notesFilters = undefined;
 
 // Labels, actions and empty states follow the view.
 assert.match(pane('all'), /notesNewNoteButton[\s\S]*Add note/);
-assert.match(pane('all'), /placeholder="Search notes\.\.\."/);
+assert.match(pane('all'), /placeholder="Search notes…"/);
 const biographies = pane('biographies');
 assert.doesNotMatch(biographies, /notesNewNoteButton|Add note|[Nn]otes\.\.\.|Filter notes|Sort notes/);
-assert.match(biographies, /placeholder="Search biographies\.\.\."/);
+assert.match(biographies, /placeholder="Search biographies…"/);
 assert.match(biographies, /\[filter Filter biographies\]\s*\[sort Sort biographies\]/);
 assert.equal(JSON.stringify(sampleData), before, 'browsing changes no records');
 sampleData.people.forEach(person => { person.profile.biography = null; });

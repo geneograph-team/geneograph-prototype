@@ -455,7 +455,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
             ? `<div class="media-viewer-link-person">${renderPersonAvatar(entry, 'small-avatar', { element: 'span' })}<span class="media-viewer-person-copy"><strong data-user-content>${escapeHtml(personDisplayName(entry))}</strong><small>${escapeHtml(connectPersonLifeLine(entry))}</small></span></div>`
             : `<div class="media-viewer-link-person is-empty"><span class="media-viewer-link-placeholder" aria-hidden="true">?</span><span class="media-viewer-person-copy"><strong>${escapeHtml(mediaViewerText('choosePerson'))}</strong><small>${escapeHtml(placeholder)}</small></span></div>`;
         panel.innerHTML = `${created ? `<p class="media-viewer-success" role="status">${icon.check}<span>${escapeHtml(mediaViewerText('createdTagged', { name }))}</span></p>` : ''}
-            <div class="media-viewer-panel-title">${created ? `<span class="media-viewer-step">${escapeHtml(mediaViewerText('stepTwo'))}</span>` : ''}<h3>${escapeHtml(mediaViewerText('linkTitle', { name }))}</h3><p>${escapeHtml(mediaViewerText('linkHint', { name }))}</p></div>
+            <div class="media-viewer-panel-title">${created ? `<span class="media-viewer-step">${escapeHtml(mediaViewerText('stepTwo'))}</span>` : ''}<h3>${escapeHtml(mediaViewerText('linkTitle', { name }))}</h3><p>${escapeHtml(mediaViewerText('linkHint', { name, ...personGenderContext(subject.gender) }))}</p></div>
             <div class="media-viewer-link-card">
               ${chip(subject)}
               <div class="field add-person-select-field">

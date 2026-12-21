@@ -243,7 +243,7 @@ function albumPhotoPersonDates(person)
     const death = knownPersonDateLabel(person?.death);
     const status = normalizeLivingStatus(person?.livingStatus);
     if (birth && death) return `${birth} – ${death}`;
-    if (birth && status === 'Living') return albumsText('people.bornLiving', { birth });
+    if (birth && status === 'Living') return albumsText('people.bornLiving', { birth, ...personGenderContext(person?.gender) });
     if (birth) return albumsText('people.born', { date: birth });
     if (death) return albumsText('people.died', { date: death });
     return albumsText('people.datesUnknown');

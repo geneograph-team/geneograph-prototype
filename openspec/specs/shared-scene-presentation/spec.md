@@ -416,7 +416,7 @@ The inspector SHALL show how a canvas person, place or note stands against its p
 - **WHEN** a canvas person, place or note is selected
 - **THEN** the row is normal when it is linked and nothing is known to differ; Sync with Family Tree stays available for a linked person, since it also reviews relationships
 - **AND** it is divergent, with an amber icon, for a place or note that differs from its record
-- **AND** it is unavailable, an amber row with Repair Tree link below it, for a person whose tree person is gone
+- **AND** it is unavailable, an amber row with Repair Family Tree link below it, for a person whose tree person is gone
 - **AND** it is unlinked, with a muted icon, on a canvas-only person, place or sticky, opening Link to Family Tree, Link to a place or Save as note
 
 ### Requirement: Copied people keep what their cards showed

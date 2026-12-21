@@ -768,7 +768,7 @@ function notesCollectionFilterOptions()
 
 const notesNoCollectionOption = () => ({ value: 'none', label: notesText('filters.fields.noCollections'), uiText: true });
 
-// Sections: Linked records and Organisation.
+// Sections: Linked records and Organization.
 const notesFilterSchema = Object.freeze([
     notesFilterField({ key: 'personIds', control: 'combobox', multiple: true, personSearch: true,
         searchOnly: true, getOptions: () => notesFilterEntityOptions('person') }, 'searchPeople', 'sectionLinked'),

@@ -47,12 +47,12 @@
       "note": "заметка",
       "place": "место"
     },
-    "noSourcesLinked": "Связанных источников нет.",
+    "noSourcesLinked": "Нет связанных источников.",
     "viewAllSources": "Показать все источники",
     "viewAllSourcesCount_one": "Показать все источники ({{count}})",
     "viewAllSourcesCount_other": "Показать все источники ({{count}})",
     "openSourceNamed": "Открыть источник {{title}}",
-    "notDeleted": "Источник не будет удален.",
+    "notDeleted": "Источник не будет удалён.",
     "unlinkBody": "Будет удалена только связь между «{{source}}» и «{{record}}». Источник останется в архиве и сохранит все остальные связи.",
     "viewAllSourcesCount_few": "Показать все источники ({{count}})",
     "viewAllSourcesCount_many": "Показать все источники ({{count}})"
@@ -144,7 +144,7 @@
     },
     "place": {
       "fallback": "Место",
-      "meta": "Запись места",
+      "meta": "Запись о месте",
       "title": "Места",
       "add": "Добавить места",
       "empty": "Нет связанных мест.",
@@ -156,8 +156,8 @@
     "photo": {
       "fallback": "Фотография без названия",
       "meta": "Фотография",
-      "title": "Фото",
-      "add": "Добавить фото",
+      "title": "Фотографии",
+      "add": "Добавить фотографии",
       "empty": "Нет связанных фото.",
       "count_one": "{{count}} фото",
       "count_other": "{{count}} фото",
@@ -209,7 +209,7 @@
       "places": "Места",
       "searchPlaces": "Поиск мест",
       "documentDate": "Дата документа",
-      "searchSources": "Поиск источников...",
+      "searchSources": "Поиск источников…",
       "sourceCategory": "Категория источника",
       "connectionStatus": "Статус связей",
       "favouriteSourcesOnly": "Только избранные источники",
@@ -252,12 +252,12 @@
     "audio": "Аудио",
     "sheet": "Таблица",
     "doc": "Документ",
-    "archive": "Файл Архива",
+    "archive": "Файл архива",
     "file": "Файл"
   },
   "connectedFiles": {
-    "noFilesLinked": "Связанных файлов нет.",
-    "notDeleted": "Файл не будет удален.",
+    "noFilesLinked": "Нет связанных файлов.",
+    "notDeleted": "Файл не будет удалён.",
     "thisRecord": {
       "person": "этот человек",
       "place": "это место"
@@ -363,8 +363,12 @@
     "deleteSelected": "Удалить выбранное"
   },
   "connections": {
-    "born": "Родился(-ась) {{date}}",
-    "died": "Умер(-ла) {{date}}",
+    "born": "Род. {{date}}",
+    "born_male": "Родился {{date}}",
+    "born_female": "Родилась {{date}}",
+    "died": "Ум. {{date}}",
+    "died_male": "Умер {{date}}",
+    "died_female": "Умерла {{date}}",
     "noBroaderPlace": "Более крупное место не указано",
     "openInAlbums": "Открыть {{name}} в альбомах",
     "openNamed": "Открыть {{name}}",
@@ -398,10 +402,10 @@
     "itemsTitle_many": "Удалить {{count}} элементов?"
   },
   "details": {
-    "addDetails": "Добавьте описание",
+    "addDetails": "Добавьте сведения",
     "date": "Дата",
     "dateUnknown": "Дата неизвестна",
-    "details": "Подробности",
+    "details": "Сведения",
     "description": "Описание",
     "fileName": "Имя файла",
     "noDescription": "Нет описания",
@@ -468,7 +472,7 @@
     "changeFilters": "Измените или сбросьте активные фильтры и попробуйте снова.",
     "noSources": "Источники не найдены",
     "noSourcesSearch": "Попробуйте другой запрос или тип источника.",
-    "noSourcesCreate": "Создайте простую запись источника, чтобы указать, откуда получены файлы и сведения."
+    "noSourcesCreate": "Создайте источник, чтобы указать, откуда получены файлы и сведения."
   },
   "fileSections": {
     "tagPerson": "Отметить людей",
@@ -503,7 +507,7 @@
     "fitWidth": "По ширине",
     "zoomOut": "Уменьшить",
     "zoomIn": "Увеличить",
-    "details": "Подробности",
+    "details": "Сведения",
     "toggleThumbnails": "Показать или скрыть миниатюры",
     "expand": "Развернуть просмотр",
     "restore": "Свернуть просмотр",
@@ -512,7 +516,7 @@
     "ofTotal": "из {{total}}",
     "thumbnails": "Миниатюры изображений",
     "thumbnailLabel": "Изображение {{index}}: {{name}}",
-    "loading": "Загрузка изображения...",
+    "loading": "Загрузка изображения…",
     "announcement": "Изображение {{index}} из {{total}}: {{name}}",
     "loadFailed": "Не удалось загрузить изображение.",
     "retry": "Повторить"
@@ -582,12 +586,12 @@
     "subfolderCount_many": "{{count}} вложенных папок"
   },
   "search": {
-    "sources": "Поиск источников...",
+    "sources": "Поиск источников…",
     "sourcesLabel": "Поиск источников",
     "favourites": "Поиск в избранном",
     "favouritesInFolder": "Поиск в избранном этой папки",
-    "allFiles": "Поиск по всем файлам...",
-    "thisFolder": "Поиск в этой папке...",
+    "allFiles": "Поиск по всем файлам…",
+    "thisFolder": "Поиск в этой папке…",
     "files": "Поиск файлов",
     "filesNamed": "Поиск файлов: {{query}}"
   },
@@ -639,7 +643,7 @@
     "noViewer": "Этот файл пока нельзя открыть в приложении.",
     "loading": "Загрузка документа…",
     "openFailed": "Не удалось открыть документ:",
-    "importing": "Добавление...",
+    "importing": "Добавление…",
     "destinationUnavailable": "Место добавления больше недоступно.",
     "unsupportedFormat": "Этот формат не поддерживается. Поддерживаются: {{formats}}.",
     "unsupportedScan": "Формат {{format}} не поддерживается. Сохраните скан как JPEG, PNG или PDF.",

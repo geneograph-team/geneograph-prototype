@@ -241,8 +241,8 @@ const peopleFilterSchema =
             control: 'select',
             defaultValue: 'Any',
             options: Object.freeze([
-                peopleFilterOption('Any', 'filters.any'), peopleFilterOption('Living', 'common.living'),
-                peopleFilterOption('Deceased', 'common.deceased'), peopleFilterOption('Unknown', 'common.unknown')
+                peopleFilterOption('Any', 'filters.any'), peopleFilterOption('Living', 'filters.livingPeople'),
+                peopleFilterOption('Deceased', 'filters.deceasedPeople'), peopleFilterOption('Unknown', 'common.unknown')
             ])
         }),
         peopleYearFilterField('birthYear', 'common.birthYear', 'birth'),

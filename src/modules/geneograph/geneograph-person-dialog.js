@@ -656,7 +656,7 @@ function commitGeneographPersonPossibleMatchDraft(
 
     geneoToast(
         creatingNode ? 'pickers.personAddedToBoard' : 'pickers.personAlreadyOnBoard',
-        { name }
+        { name, ...personGenderContext(treePerson?.gender) }
     );
 }
 
@@ -1072,7 +1072,7 @@ function saveGeneographPersonModalDraft(
     if (createdNode && relative)
     {
         showConnectionToast(geneoText('pickers.relativeAddedToBoard',
-            { relative: capitalize(geneoRelativeLabel(relative.type)) }), parentageUnknown);
+            { relative: capitalize(geneoRelativeLabel(relative.type)), ...personGenderContext(getGenderForRelativeType(relative.type).toLowerCase()) }), parentageUnknown);
 
         return;
     }

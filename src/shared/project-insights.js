@@ -37,7 +37,7 @@ const PROJECT_INSIGHT_RULES = Object.freeze([
         toggleable: false,
         domains: ['people', 'families'],
         title: 'Biological parent born after child',
-        description: 'Explicit biological parent is recorded as born after their child.'
+        description: 'A biological parent is recorded as born after their child.'
     }),
     Object.freeze({
         id: 'biological-mother-deceased-before-childbirth',
@@ -46,7 +46,7 @@ const PROJECT_INSIGHT_RULES = Object.freeze([
         toggleable: false,
         domains: ['people', 'families'],
         title: 'Biological mother deceased before childbirth',
-        description: 'Explicit biological mother is recorded as deceased before the child’s birth.'
+        description: 'A biological mother is recorded as deceased before the child’s birth.'
     }),
     Object.freeze({
         id: 'biological-parent-under-14',
@@ -91,7 +91,7 @@ const PROJECT_INSIGHT_RULES = Object.freeze([
         toggleable: true,
         domains: ['people', 'families', 'places'],
         title: 'Potential duplicate people',
-        description: 'Two people share strong identifying details and independent corroborating evidence.'
+        description: 'Two people have closely matching names, and other details also match.'
     }),
     Object.freeze({
         id: 'possible-posthumous-paternity',
@@ -100,7 +100,7 @@ const PROJECT_INSIGHT_RULES = Object.freeze([
         toggleable: true,
         domains: ['people', 'families'],
         title: 'Possible posthumous paternity inconsistency',
-        description: 'Child’s birth is recorded at least 9 calendar months after the explicit biological father’s death.'
+        description: 'The child’s birth is recorded at least 9 calendar months after the biological father’s death.'
     })
 ]);
 

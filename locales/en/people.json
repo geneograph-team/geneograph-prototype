@@ -57,12 +57,12 @@
     "reviewCenter": "Review center",
     "statistics": "Statistics",
     "searchLabel": "Search people",
-    "searchPlaceholder": "Search people...",
+    "searchPlaceholder": "Search people…",
     "columns": "Columns",
     "addPerson": "Add person",
     "addToCanvas": "Add to canvas",
     "startTreeTitle": "Start your family tree",
-    "startTreeBody": "Add the first person to begin building this project's family tree.",
+    "startTreeBody": "Add the first person to begin building this project’s family tree.",
     "addFirstPerson": "Add first person",
     "noMatches": "No matching results",
     "selectAllVisible": "Select all visible people",
@@ -154,6 +154,8 @@
     "searchSurnames": "Search last or maiden names",
     "searchBirthPlaces": "Search birth places",
     "livingStatus": "Living status",
+    "livingPeople": "Living",
+    "deceasedPeople": "Deceased",
     "any": "Any",
     "anySourceStatus": "Any source status",
     "withSources": "With sources",
@@ -260,7 +262,7 @@
     "mapPreviewUnavailable": "Map preview unavailable",
     "cardSectionsLabel": "Profile card sections",
     "familyRelationships": "Family relationships",
-    "placeholderFamilyMember": "Placeholder family member; add a linked person later.",
+    "placeholderFamilyMember": "No person linked yet. You can add one later.",
     "familyMemberNotLinked": "This family member is not linked to a People profile yet.",
     "editPerson": "Edit person",
     "showInTree": "Show in Family Tree",
@@ -530,9 +532,9 @@
     "unknownPerson": "Unknown person",
     "addRelative": "Add relative",
     "cannotEditRelationship": "Relationship cannot be edited.",
-    "addPartnerAsFather": "Add new partner as the children's father",
-    "addPartnerAsMother": "Add new partner as the children's mother",
-    "addPartnerAsParent": "Add new partner as the children's parent",
+    "addPartnerAsFather": "Add new partner as the children’s father",
+    "addPartnerAsMother": "Add new partner as the children’s mother",
+    "addPartnerAsParent": "Add new partner as the children’s parent",
     "unknownFatherHelp": "An unknown father will be created for both siblings.",
     "unknownMotherHelp": "An unknown mother will be created for both siblings.",
     "unknownParentsHelp": "Two unknown parents (father and mother) will be created for both siblings.",
@@ -642,7 +644,11 @@
     "additionalParentWarningSingle": "{{person}} already has a recorded parent. The selected person will be connected as an additional parent.",
     "alreadyParentsOf": "{{first}} and {{second}} are already connected as parents of {{child}}.",
     "parentInMultipleFamilies": "{{parent}} is already connected to {{child}} in multiple families. Review existing parent links before using this family.",
+    "parentInMultipleFamilies_male": "{{parent}} is already connected to {{child}} in multiple families. Review existing parent links before using this family.",
+    "parentInMultipleFamilies_female": "{{parent}} is already connected to {{child}} in multiple families. Review existing parent links before using this family.",
     "parentInSeparateFamily": "{{parent}} is already connected to {{child}} with another parent in a separate family. Review existing parent links or connect only the new parent.",
+    "parentInSeparateFamily_male": "{{parent}} is already connected to {{child}} with another parent in a separate family. Review existing parent links or connect only the new parent.",
+    "parentInSeparateFamily_female": "{{parent}} is already connected to {{child}} with another parent in a separate family. Review existing parent links or connect only the new parent.",
     "existingFamilyCannotMove": "{{parent}}’s existing family for {{child}} has recorded events, notes, or linked evidence that cannot be moved automatically. Review it or connect only the new parent.",
     "familyHasTwoParents": "The selected family already has two recorded parents.",
     "cannotBeOwnSibling": "A person cannot be connected as their own sibling.",
@@ -833,7 +839,7 @@
         "1": {
           "male": "Uncle",
           "female": "Aunt",
-          "neutral": "Parent's sibling"
+          "neutral": "Parent’s sibling"
         },
         "2": {
           "male": "Great-uncle",
@@ -861,7 +867,7 @@
         "1": {
           "male": "Nephew",
           "female": "Niece",
-          "neutral": "Sibling's child"
+          "neutral": "Sibling’s child"
         },
         "2": {
           "male": "Grand-nephew",
@@ -1156,9 +1162,9 @@
   },
   "review": {
     "title": "Review center",
-    "checkingRecords": "Checking project records...",
+    "checkingRecords": "Checking project records…",
     "checkFailed": "Review check failed",
-    "updatingResults": "Updating results...",
+    "updatingResults": "Updating results…",
     "rulesTitle": "Review rules",
     "rulesDesc": "Choose which warnings to show in this project. Changes apply immediately.",
     "warningsToggleable": "Warnings",
@@ -1195,7 +1201,7 @@
     "noDismissedMatch": "No dismissed problems match your search.",
     "noDismissed": "No dismissed problems.",
     "searchFindings": "Search findings",
-    "searchPlaceholder": "Search review items...",
+    "searchPlaceholder": "Search review items…",
     "someRulesDisabled": "Some warning rules are disabled for this project.",
     "manageRules": "Manage rules",
     "consistencyFindings": "Consistency findings",
@@ -1217,11 +1223,11 @@
         },
         "biological-parent-born-after-child": {
           "title": "Biological parent born after child",
-          "description": "Explicit biological parent is recorded as born after their child."
+          "description": "A biological parent is recorded as born after their child."
         },
         "biological-mother-deceased-before-childbirth": {
           "title": "Biological mother deceased before childbirth",
-          "description": "Explicit biological mother is recorded as deceased before the child’s birth."
+          "description": "A biological mother is recorded as deceased before the child’s birth."
         },
         "unusually-long-lifespan": {
           "title": "Unusually long lifespan",
@@ -1233,11 +1239,11 @@
         },
         "potential-duplicate-people": {
           "title": "Potential duplicate people",
-          "description": "Two people share strong identifying details and independent corroborating evidence."
+          "description": "Two people have closely matching names, and other details also match."
         },
         "possible-posthumous-paternity": {
           "title": "Possible posthumous paternity inconsistency",
-          "description": "Child’s birth is recorded at least 9 calendar months after the explicit biological father’s death."
+          "description": "The child’s birth is recorded at least 9 calendar months after the biological father’s death."
         },
         "biological-parent-under-14": {
           "title": "Parent younger than 14",
@@ -1393,11 +1399,11 @@
     "through": "Through {{names}}",
     "suggestions": "Suggested people",
     "pickTitle": "Pick a second person",
-    "pickBody": "Choose anyone in this project to see how they're related to the first person.",
+    "pickBody": "Choose anyone in this project to see how they’re related to the first person.",
     "samePersonTitle": "Same person",
     "samePersonBody": "Pick two different people to compare.",
     "notRelatedShort": "Not related",
-    "notRelated": "{{from}} and {{to}} aren't connected by any family link in this project."
+    "notRelated": "{{from}} and {{to}} aren’t connected by any family link in this project."
   },
   "biography": {
     "title": "Biography",

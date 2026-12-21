@@ -4,7 +4,7 @@
   },
   "biographies": {
     "search": "Пошук біографій",
-    "searchPlaceholder": "Пошук біографій...",
+    "searchPlaceholder": "Пошук біографій…",
     "sort": "Сортувати біографії",
     "filter": "Фільтрувати біографії",
     "filterActive": "Фільтрувати біографії, активно: {{count}}"
