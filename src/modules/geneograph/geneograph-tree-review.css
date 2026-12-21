@@ -108,7 +108,7 @@
 .gr-relation { padding: 10px 0; }
 .gr-relation + .gr-relation { border-top: 1px solid var(--border-default); }
 /* A relationship that blocks Apply (#1073). */
-.gr-relation.is-blocked { margin: 4px -12px; padding: 10px 12px 12px 9px; border: 0; border-left: 3px solid var(--gg-status-error-outline); border-radius: var(--radius-sm); background: var(--gg-status-error-subtle-container); }
+.gr-relation.is-blocked { margin: 4px -12px; padding: 10px 12px 12px 9px; border: 0; border-left: 3px solid var(--gg-status-error-accent); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--gg-status-error-accent) 6%, var(--surface-raised)); }
 .gr-relation.is-blocked + .gr-relation { border-top: 0; }
 .gr-relation.is-blocked:focus { outline: none; }
 .gr-relation.is-blocked:focus-visible { outline: 2px solid var(--brand-green-500); outline-offset: 2px; }
@@ -165,9 +165,9 @@
 .gr-changes { flex: none; max-height: 35%; overflow: auto; border-top: 1px solid var(--border-default); background: var(--surface-card); }
 .gr-changes[hidden] { display: none; }
 /* Why Apply is blocked, above the footer buttons (#1073). */
-.gr-errors { flex: none; display: flex; align-items: flex-start; gap: 10px; margin: 0 24px 2px; padding: 10px 14px; border: 1px solid var(--border-default); border-left: 3px solid var(--gg-status-error-accent); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--gg-status-error-accent) 6%, var(--surface-raised)); color: var(--text-secondary); font-size: 14px; line-height: 1.45; }
+.gr-errors { flex: none; display: flex; align-items: baseline; gap: 10px; margin: 0 24px 2px; padding: 10px 14px; border: 1px solid var(--border-default); border-left: 3px solid var(--gg-status-error-accent); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--gg-status-error-accent) 6%, var(--surface-raised)); color: var(--text-secondary); font-size: 14px; line-height: 1.45; }
 .gr-errors[hidden] { display: none; }
-.gr-errors-icon { flex: none; display: grid; place-items: center; height: 20px; color: var(--gg-status-error-accent); }
+.gr-errors-icon { align-self: flex-start; flex: none; display: grid; place-items: center; height: 20px; color: var(--gg-status-error-accent); }
 .gr-errors-icon svg { width: 18px; height: 18px; }
 .gr-errors-text { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .gr-errors-text strong { color: var(--text-primary); }
@@ -175,7 +175,7 @@
 .gr-errors-more { color: inherit; opacity: .85; }
 .gr-errors-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 14px; flex: none; }
 .gr-errors-actions [hidden] { display: none; }
-.gr-errors .gr-text { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.gr-errors .gr-text { padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .geneo-family-review .modal-footer { flex: none; gap: 12px; padding: 14px 24px; }
 .gr-selected-count, .gr-footer-summary { align-self: center; }
 .gr-selected-count { color: var(--text-primary); font-size: 13px; font-weight: 600; }
