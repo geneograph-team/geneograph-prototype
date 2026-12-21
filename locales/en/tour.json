@@ -93,24 +93,24 @@
     },
     "projects-actions": {
       "title": "Create or open a project",
-      "body": "Create family tree starts a blank project. Import GEDCOM previews a local file and creates a separate project."
+      "body": "Create family tree starts a blank project. Import GEDCOM checks a family tree file from another app and opens it as a new project."
     },
     "projects-card": {
       "title": "Open the sample project",
-      "body": "The Whiskerfield Family Tree card introduces the sample project. Open it to explore the research inside."
+      "body": "The Whiskerfield Family Tree is our sample project. Open it to explore the research inside."
     },
     "projects-hero": {
       "title": "Your project at a glance",
-      "body": "The project overview shows its name, description, status, dates, and main actions."
+      "body": "Here you can see the project’s name, description, and dates, and how many people, photos, files, notes, places, and sources it holds. Project actions are here too."
     },
     "projects-back": {
       "title": "All projects",
-      "body": "All projects in Navigation returns to the project library. Your changes stay until you reload or close the page."
+      "body": "Choose All projects to return to the project library. Your changes stay until you reload or close the page."
     },
     "projects-tabs": {
       "title": "Move between modules",
-      "body": "The top tabs open the project's connected modules. The tour continues in Family Tree.",
-      "menuBody": "The navigation menu opens the project's connected modules. The tour continues in Family Tree."
+      "body": "The tabs at the top open the project’s connected modules. The tour continues in Family Tree.",
+      "menuBody": "The navigation menu opens the project’s connected modules. The tour continues in Family Tree."
     },
     "tree-welcome": {
       "title": "Welcome to Family Tree",
@@ -139,15 +139,15 @@
     },
     "tree-quick-edit-modal": {
       "title": "Edit person details",
-      "body": "Update names and life events in this window. Changes take effect when you save."
+      "body": "Update names and life events, or attach photos, files, and notes. Changes take effect when you save."
     },
     "tree-add-relative": {
       "title": "Add or connect a relative",
-      "body": "Choose a relationship, then add a new person or connect someone already in the project."
+      "body": "Choose a parent, partner, child, or sibling to add someone new. To link a person who is already in the project, choose Connect existing person."
     },
     "tree-sections-overview": {
       "title": "Explore related details",
-      "body": "Expand these sections for insights, events, relationships, photos, files, notes, sources, and record details."
+      "body": "Expand a section to see insights, the biography, timeline, relationships, photos, archive files, notes, or sources for this person."
     },
     "tree-to-people": {
       "title": "Explore everyone in the project",
@@ -163,11 +163,11 @@
     },
     "people-table": {
       "title": "Browse the directory",
-      "body": "Search and sort everyone in the project alongside key life details."
+      "body": "This list shows everyone in the project. Use the toolbar to search, filter, and sort it, choose columns, or add a person. Select a row to see that person’s details."
     },
     "people-filters": {
       "title": "Filter the directory",
-      "body": "Pick a person's relatives, such as everyone descended from an ancestor, or combine first and last name (maiden names count), gender, living status, birth and death. The list changes when you press Show."
+      "body": "Combine names, gender, status, and dates, or find relatives, such as an ancestor’s descendants. Press Show to update the list."
     },
     "people-save-filter": {
       "title": "Save and reopen filters",
@@ -175,7 +175,7 @@
     },
     "people-to-profile": {
       "title": "Open a full profile",
-      "body": "Click Profile on the left or View profile in the right panel to explore the selected person."
+      "body": "Choose Profile on the left or View profile in the right panel to explore the selected person."
     },
     "people-profile-hero": {
       "title": "Profile overview",
@@ -183,11 +183,11 @@
     },
     "people-profile-card": {
       "title": "Explore profile details",
-      "body": "Four tabs organize the person’s main information into clear sections."
+      "body": "Four tabs organize the facts about a person: main information, education, work, and other details. Choose Add fact to record something new."
     },
     "people-connected": {
       "title": "Explore related research",
-      "body": "Find photos, archive files, places, notes, and sources connected to this person."
+      "body": "Browse the photos, archive files, places, notes, and sources connected to this person. Select one to preview it."
     },
     "people-to-geneograph": {
       "title": "Continue to Geneograph",
@@ -215,31 +215,31 @@
     },
     "geneograph-all-boards": {
       "title": "Return to all canvases",
-      "body": "All canvases opens the canvas library."
+      "body": "Choose All canvases to leave the editor and return to the canvas library."
     },
     "geneograph-layers": {
       "title": "Find and manage items",
-      "body": "Search objects and connections together. Use the filter to narrow the list, or locate an item on the canvas."
+      "body": "This panel lists every object and connection on the canvas. Search or filter the list, then locate the item you need on the canvas."
     },
     "geneograph-objects": {
       "title": "See items on the canvas",
-      "body": "Here you can see a few items already placed on the canvas, including a panel and person cards."
+      "body": "This panel groups a place, a note, and two people from a possible family branch. Use panels to keep related items together."
     },
     "geneograph-topbar": {
       "title": "Canvas toolbar",
-      "body": "The toolbar helps you navigate the canvas and add the different kinds of items you need."
+      "body": "Switch tools, add people and other objects, and undo changes. Sync compares the canvas with your project, and Export saves it as a file."
     },
     "geneograph-modes": {
       "title": "Select, move, draw, or connect",
-      "body": "Switch between selecting objects, moving around the canvas, and drawing freehand. Use Connect to draw a solid or dashed line between objects."
+      "body": "Switch between selecting objects, moving around the canvas, and drawing freehand. Connect draws lines between objects, and the arrow beside it sets the connection type."
     },
     "geneograph-person": {
       "title": "Add a person",
-      "body": "People are central to family charts. Add a person to the canvas and connect them to other objects or people."
+      "body": "Create a person on this canvas. If someone similar is already in Family Tree, you can add them instead. The arrow beside the button lets you choose the gender first."
     },
     "geneograph-other-objects": {
       "title": "Add visual context",
-      "body": "Use supporting elements to organize the canvas and make relationships and ideas easier to follow."
+      "body": "Add places, images, notes, text, panels, and shapes to keep evidence and ideas next to the people they concern."
     },
     "geneograph-sockets-intro": {
       "title": "Understand connections",
@@ -263,7 +263,7 @@
     },
     "geneograph-export": {
       "title": "Export your canvas",
-      "body": "Save a copy you can keep editing, or save a picture to share. The demo loses changes when you reload, so save again after editing."
+      "body": "Save an editable copy to continue later, or export an image or document to share. This demo loses changes when you reload, so export again after editing."
     },
     "geneograph-to-albums": {
       "title": "Continue to Albums",
@@ -275,7 +275,7 @@
     },
     "albums-photos": {
       "title": "Inspect photos",
-      "body": "Select a photo to view the image and its details."
+      "body": "Use the toolbar to search, filter, and sort photos, or add new ones. The path below shows which album you are in. Select a photo to see its details."
     },
     "albums-navigation": {
       "title": "Browse your photos",
@@ -283,7 +283,7 @@
     },
     "albums-summary": {
       "title": "Explore photo details",
-      "body": "Use the right panel to view the selected photo and learn more about it."
+      "body": "This panel shows the selected photo with its date, place, and description. Open preview enlarges it. Use the buttons at the top to add it to an album or canvas, or to edit it."
     },
     "albums-connections": {
       "title": "People in this photo",
@@ -303,23 +303,23 @@
     },
     "archive-navigation": {
       "title": "Browse Archive",
-      "body": "Use the left navigation to open all files, favourites, or sources. Below it, build your own folder structure and use the folder tree to move through it."
+      "body": "Open all files, favourites, or sources from the navigation panel. Below it, create your own folders with the plus button and use the folder tree to move between them."
     },
     "archive-location": {
       "title": "Move between folders",
-      "body": "The path shows your current folder. Use Back, Forward, Up, or the path to navigate."
+      "body": "The path shows which folder you are in. Go back, forward, or up, or select any part of the path. Use the toolbar above it to search, filter, and sort files, change the view, or add new ones."
     },
     "archive-table": {
       "title": "Explore folder contents",
-      "body": "The main area shows folders and files in your current location. Open folders and select files to explore your archive."
+      "body": "Here you can see the folders and files in your current location. Open a folder to go inside, or select a file to see its details."
     },
     "archive-folder-actions": {
       "title": "Create a folder",
-      "body": "Choose New folder in the toolbar or sidebar. In the folder inspector, choose New subfolder to create a folder inside the selected one."
+      "body": "Choose New folder in the toolbar or beside Folders in the navigation panel. To create a folder inside the selected one, choose New subfolder in the details panel."
     },
     "archive-inspector": {
       "title": "File details",
-      "body": "Select a file to view its details in the right panel."
+      "body": "Select a file to see its preview and details here. Use the buttons at the top to move it, add it to a canvas, mark it as a favourite, or edit it."
     },
     "archive-sources-navigation": {
       "title": "Open your sources",
@@ -347,11 +347,11 @@
     },
     "notes-editor-overview": {
       "title": "Edit the note",
-      "body": "Use the right panel to work with the note text and review its related information."
+      "body": "Write and format your note here. The labels under the title count the people, events, files, and other records connected to it."
     },
     "notes-sections": {
       "title": "Connect the note to your research",
-      "body": "This area brings together the records and research related to the note, so you can see how it fits into the wider project."
+      "body": "Link the note to people, events, photos, files, places, sources, and other notes, or add it to a collection. Open a section to see what is already connected."
     },
     "notes-checklist": {
       "title": "Plan next steps",
@@ -367,15 +367,15 @@
     },
     "places-navigation": {
       "title": "Place navigation",
-      "body": "Switch between all project places and those records that need your attention. Below, places are grouped by country. Expand or collapse each group to browse the locations recorded there."
+      "body": "Switch between all places and those that need review. Below, places are grouped by country. Expand or collapse a group to browse the places in it."
     },
     "places-map": {
       "title": "Explore places on the map",
-      "body": "See where your family story unfolded and open a location to view its details."
+      "body": "See where your family story unfolded. Select a marker to open the details of that place."
     },
     "places-list": {
       "title": "Switch to the list",
-      "body": "Map and List show the same places. Use the list view to see the same places in a more structured format and review their details more easily."
+      "body": "The list shows the same places as the map, with the country, map status, and linked people for each. Use these buttons to switch between the two views."
     },
     "places-add-button": {
       "title": "Add a new place",
@@ -395,7 +395,7 @@
     },
     "places-inspector": {
       "title": "Place details",
-      "body": "Use the right panel to review the place information and make changes when needed."
+      "body": "See the place’s coordinates, alternative names, and the people, events, and files connected to it. Use the buttons at the top to add it to a canvas or edit it."
     }
   }
 }
