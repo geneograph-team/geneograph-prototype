@@ -1141,6 +1141,16 @@ details.people-saved-view-filters .people-saved-view-section-header {
     margin-bottom: var(--space-3);
 }
 
+/* Collapsed, the Filters heading is the dialog's last row: the body's bottom padding
+   moves into the summary, so the heading sits midway between the two dividers. */
+.people-saved-view-body:has(> details.people-saved-view-filters:last-child:not([open])) {
+    padding-bottom: 0;
+}
+
+details.people-saved-view-filters:not([open]) > summary {
+    padding-block: var(--space-6);
+}
+
 .shared-filter-combobox.is-compact .shared-filter-combobox-input {
     flex-wrap: nowrap;
     min-width: 0;
