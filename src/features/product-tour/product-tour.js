@@ -22,12 +22,9 @@ const geneoTourSteps = [
     { id: 'people-welcome', module: 'People', presentation: 'centered' },
     { id: 'people-navigation', module: 'People' },
     { id: 'people-table', module: 'People' },
-    { id: 'people-columns', module: 'People' },
     { id: 'people-filters', module: 'People' },
     { id: 'people-save-filter', module: 'People' },
-    { id: 'people-saved-filters', module: 'People' },
     { id: 'people-to-profile', module: 'People' },
-    { id: 'people-profile-welcome', module: 'People', presentation: 'centered' },
     { id: 'people-profile-hero', module: 'People' },
     { id: 'people-profile-card', module: 'People' },
     { id: 'people-connected', module: 'People' },
@@ -166,6 +163,7 @@ const geneoTourSecondarySelectors = {
     'tree-add-relative': '.tree-inspector #addRelative',
     'archive-inspector': '[data-archive-file-row="wf-file-register-2004"]',
     'archive-folder-actions': '.archive-sidebar [data-archive-create-folder]',
+    'people-save-filter': '.sidebar div:has(> .side-section-title > #peopleSidebarSaveView)',
     'people-to-profile': '.people-layout .tree-person-hero-profile',
     'places-list': '.places-view-switch',
     'places-add-coordinates': '#modalBackdrop [data-place-coordinate-details]',
@@ -506,7 +504,7 @@ function geneoTourPrepare(index)
     }
     if (step.module === 'People')
     {
-        const profile = ['people-profile-welcome', 'people-profile-hero', 'people-profile-card',
+        const profile = ['people-profile-hero', 'people-profile-card',
             'people-connected', 'people-to-geneograph'].includes(step.id);
         state.peopleView = profile ? 'profile' : 'directory';
         state.peopleSide = profile ? 'profile' : 'people';
@@ -519,7 +517,7 @@ function geneoTourPrepare(index)
         state.peopleSavedView = 'All people';
         state.peopleSearch = '';
         state.peoplePreviewCollapsed = false;
-        state.peopleFilters = step.id === 'people-save-filter' || step.id === 'people-saved-filters'
+        state.peopleFilters = step.id === 'people-save-filter'
             ? peopleFiltersWithDefaults({ surnames: ['Whiskerfield'] })
             : peopleFiltersWithDefaults({});
         state.peopleSavedViewId = null;
@@ -842,7 +840,9 @@ function geneoTourApplyTreeReveal(step)
     }
     if (step.module === 'People')
     {
-        if (['people-navigation', 'people-saved-filters', 'people-to-profile'].includes(step.id))
+        // On a phone the open panel would cover the Save filter button.
+        if (['people-navigation', 'people-to-profile'].includes(step.id)
+            || step.id === 'people-save-filter' && innerWidth > BREAKPOINTS.narrow)
             document.body.classList.add('geneo-tour-people-sidebar');
         if (step.id === 'people-to-profile') document.body.classList.add('geneo-tour-people-preview');
         return;
@@ -900,10 +900,8 @@ function geneoTourTarget(index)
         'tree-to-people': '.topnav [data-module="People"]',
         'people-navigation': '.side-nav [data-people-side="people"]',
         'people-table': '.people-table-wrap',
-        'people-columns': '.people-columns-modal',
         'people-filters': '#peopleFilterModal',
         'people-save-filter': '#peopleSaveView',
-        'people-saved-filters': '.people-saved-filter-row',
         'people-to-profile': '.side-nav [data-open-profile]',
         'people-profile-hero': '.profile-hero',
         'people-profile-card': '[data-profile-card-root]',
@@ -993,7 +991,6 @@ function geneoTourTarget(index)
     if (id === 'places-add-map')
         return target || modalBackdrop.querySelector('[data-place-coordinate-details]')
             || main.querySelector('[data-places-map-status]:not([hidden])');
-    if (id === 'people-saved-filters') return target?.parentElement?.parentElement || null;
     if (['places-navigation', 'places-countries', 'places-saved-filters'].includes(id))
         return target?.closest('.places-sidebar-section') || target;
     if (id === 'places-map' && (!placesMapReady() || !target || !target.getBoundingClientRect().width
@@ -1310,20 +1307,6 @@ function geneoTourOpenPreview(step)
         try
         {
             openFilters(anchor);
-            modalBackdrop.inert = true;
-            geneoTourRuntime.ownedPreview = 'modal';
-        }
-        finally
-        {
-            geneoTourRuntime.openingPreview = false;
-        }
-    }
-    if (step.id === 'people-columns')
-    {
-        geneoTourRuntime.openingPreview = true;
-        try
-        {
-            openPeopleColumnsModal();
             modalBackdrop.inert = true;
             geneoTourRuntime.ownedPreview = 'modal';
         }
@@ -2097,7 +2080,7 @@ function geneoTourPosition()
     const rect = geneoTourTargetRect(target);
     const inMenu = geneoTourStepUsesMenu(geneoTourSteps[geneoTourRuntime.index]);
     const padding = inMenu ? 2 : stepId === 'tree-toolbar' ? 4
-        : stepId === 'places-add-modal' ? 2 : ['people-columns', 'people-filters', 'albums-filters', 'archive-filters',
+        : stepId === 'places-add-modal' ? 2 : ['people-filters', 'albums-filters', 'archive-filters',
         'notes-filters', 'places-filters', 'places-routes', 'places-actions',
         'places-add-coordinates'].includes(stepId) ? 2 : 8;
     const toHole = (bounds, space = padding) => ({

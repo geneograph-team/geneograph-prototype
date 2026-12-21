@@ -165,33 +165,21 @@
       "title": "Browse the directory",
       "body": "Search and sort everyone in the project alongside key life details."
     },
-    "people-columns": {
-      "title": "Choose your columns",
-      "body": "Show the details you need and hide columns that are less useful right now."
-    },
     "people-filters": {
       "title": "Filter the directory",
       "body": "Pick a person's relatives, such as everyone descended from an ancestor, or combine first and last name (maiden names count), gender, living status, birth and death. The list changes when you press Show."
     },
     "people-save-filter": {
-      "title": "Save a filter",
-      "body": "This surname filter is just an example. Save filter keeps a useful selection for later."
-    },
-    "people-saved-filters": {
-      "title": "Open saved filters",
-      "body": "Find your saved filters in the left panel. Open or edit them there."
+      "title": "Save and reopen filters",
+      "body": "Save filter keeps a useful selection for later. This surname filter is just an example. Open or edit your saved filters in the left panel."
     },
     "people-to-profile": {
       "title": "Open a full profile",
       "body": "Click Profile on the left or View profile in the right panel to explore the selected person."
     },
-    "people-profile-welcome": {
-      "title": "Inside a profile",
-      "body": "A profile brings a person's life details and connected research together."
-    },
     "people-profile-hero": {
       "title": "Profile overview",
-      "body": "The top section shows the person’s photo, name, key life details, and available actions."
+      "body": "A profile brings a person’s life details and connected research together. The top section shows the photo, name, key life details, and available actions."
     },
     "people-profile-card": {
       "title": "Explore profile details",
