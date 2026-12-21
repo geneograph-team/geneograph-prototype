@@ -49,15 +49,11 @@ const geneoTourSteps = [
     { id: 'geneograph-export', module: 'Geneograph' },
     { id: 'geneograph-to-albums', module: 'Geneograph' },
     { id: 'albums-welcome', module: 'Albums', presentation: 'centered' },
-    { id: 'albums-photos', module: 'Albums' },
     { id: 'albums-navigation', module: 'Albums' },
-    { id: 'albums-albums', module: 'Albums' },
-    { id: 'albums-filters', module: 'Albums' },
+    { id: 'albums-photos', module: 'Albums' },
     { id: 'albums-summary', module: 'Albums' },
     { id: 'albums-connections', module: 'Albums' },
     { id: 'albums-tag-person-modal', module: 'Albums' },
-    { id: 'albums-add-to-album-action', module: 'Albums' },
-    { id: 'albums-add-to-album', module: 'Albums' },
     { id: 'albums-to-archive', module: 'Albums' },
     { id: 'archive-welcome', module: 'Archive', presentation: 'centered' },
     { id: 'archive-navigation', module: 'Archive' },
@@ -175,6 +171,16 @@ const geneoTourTertiarySelectors = {
     'geneograph-sockets-children': geneoTourMarkerSelector('couple')
 };
 const geneoTourQuaternarySelectors = {};
+// Steps framing a left panel from its navigation through this section below it.
+const geneoTourSidebarEnds = {
+    'geneograph-navigation': '[data-geneo-tour-target="library-collections"]',
+    'albums-navigation': '[data-albums-tour-target="albums"]'
+};
+// Steps framing a module's toolbar together with the content it works on.
+const geneoTourToolbarEnds = {
+    'people-table': '.people-table-wrap',
+    'albums-photos': '.albums-content [data-photo-id]'
+};
 
 const geneoTourRuntime = {
     active: false,
@@ -202,7 +208,6 @@ const geneoTourRuntime = {
     geneoSocketsOrigin: null,
     peopleOrigin: null,
     albumsOrigin: null,
-    albumsModalSelection: null,
     archiveOrigin: null,
     archiveOriginScroll: null,
     notesOrigin: null,
@@ -528,8 +533,7 @@ function geneoTourPrepare(index)
         state.selectedPhotoIds = [];
         state.albumsDetailCollapsed = false;
         state.albumsDetailSections.details = true;
-        if (['albums-connections', 'albums-tag-person-modal',
-            'albums-add-to-album-action', 'albums-add-to-album'].includes(step.id))
+        if (['albums-connections', 'albums-tag-person-modal'].includes(step.id))
         {
             state.albumsDetailSections.people = true;
             state.albumsDetailSections.albums = true;
@@ -826,10 +830,9 @@ function geneoTourApplyTreeReveal(step)
     }
     if (step.module === 'Albums')
     {
-        if (step.id === 'albums-navigation' || step.id === 'albums-albums')
+        if (step.id === 'albums-navigation')
             document.body.classList.add('geneo-tour-albums-sidebar');
-        if (['albums-summary', 'albums-connections',
-            'albums-add-to-album-action'].includes(step.id))
+        if (['albums-summary', 'albums-connections'].includes(step.id))
             document.body.classList.add('geneo-tour-albums-inspector');
         return;
     }
@@ -901,15 +904,11 @@ function geneoTourTarget(index)
         'people-profile-card': '[data-profile-card-root]',
         'people-connected': '[data-profile-connected-explorer]',
         'people-to-geneograph': '.topnav [data-module="Geneograph"]',
-        'albums-photos': '.albums-justified-grid .albums-justified-row',
+        'albums-photos': '.albums-toolbar',
         'albums-navigation': '[data-albums-tour-target="navigation"]',
-        'albums-albums': '[data-albums-tour-target="albums"]',
-        'albums-filters': '#albumsFilterModal',
         'albums-summary': '.albums-detail-toolbar',
         'albums-connections': '[data-albums-section-toggle="people"]',
         'albums-tag-person-modal': '#modalBackdrop .media-viewer',
-        'albums-add-to-album-action': '#albumsLinkAlbum',
-        'albums-add-to-album': '#modalBackdrop .resource-picker[data-resource-picker="albums"]',
         'albums-to-archive': '.topnav [data-module="Archive"]',
         'archive-navigation': '.archive-sidebar-section',
         'archive-folders': '.archive-sidebar-tree-section',
@@ -1055,11 +1054,6 @@ function geneoTourClosePreview()
         closeModal({ force: true });
     if (geneoTourRuntime.ownedPreview === 'geneograph-toolbar-overflow') closeMenu();
     if (geneoTourRuntime.ownedPreview === 'tour-help') closeTopbarPopover();
-    if (geneoTourRuntime.albumsModalSelection)
-    {
-        state.selectedPhotoIds = geneoTourRuntime.albumsModalSelection;
-        geneoTourRuntime.albumsModalSelection = null;
-    }
     geneoTourRuntime.ownedPreview = null;
 }
 
@@ -1238,33 +1232,8 @@ function geneoTourOpenPreview(step)
             geneoTourRuntime.openingPreview = false;
         }
     }
-    if (step.id === 'albums-add-to-album')
-    {
-        geneoTourRuntime.openingPreview = true;
-        geneoTourRuntime.albumsModalSelection = [...(state.selectedPhotoIds || [])];
-        try
-        {
-            state.selectedPhotoIds = ['wf-photo-silver-luna-wedding'];
-            openAddToAlbumModal();
-            if (modalBackdrop.classList.contains('open'))
-            {
-                modalBackdrop.inert = true;
-                geneoTourRuntime.ownedPreview = 'modal';
-            }
-        }
-        finally
-        {
-            geneoTourRuntime.openingPreview = false;
-            if (geneoTourRuntime.ownedPreview !== 'modal')
-            {
-                state.selectedPhotoIds = geneoTourRuntime.albumsModalSelection;
-                geneoTourRuntime.albumsModalSelection = null;
-            }
-        }
-    }
     const filterModalOpeners = {
         'people-filters': ['peopleFilterButton', anchor => openPeopleFilterModal(anchor)],
-        'albums-filters': ['albumsFilterButton', anchor => openAlbumsFilterModal(anchor)],
         'archive-filters': ['archiveFilterButton', anchor => openArchiveFilterModal(anchor)],
         'notes-filters': ['notesFilterButton', anchor => openNotesFilterModal(anchor)],
         'places-filters': ['placesFilterButton', anchor => openPlacesFilterModal(anchor)]
@@ -1757,7 +1726,7 @@ function geneoTourRenderOverlay(target = null, { modulesExpanded = false } = {})
     const actions = geneoTourCardActions();
     const arrow = '<span class="geneo-tour-arrow" aria-hidden="true">' + icon.arrow + '</span>';
     const root = document.createElement('div');
-    root.className = `geneo-tour${centered ? ' is-centered' : ''}${index < 0 ? ' is-welcome' : ''}${index >= geneoTourSteps.length ? ' is-finish' : ''}${projectIntro ? ' is-project-intro' : ''}${overview ? ' is-overview' : ''}${geneoTourSteps[index]?.id === 'tour-navigation-intro' ? ' is-navigation-intro' : ''}${geneoTourSteps[index]?.id === 'places-routes' ? ' is-places-routes' : ''}${geneoTourSteps[index]?.id === 'places-filters' ? ' is-places-filters' : ''}${geneoTourSteps[index]?.id === 'places-add-map' ? ' is-places-add-map' : ''}${geneoTourSteps[index]?.id === 'places-add-modal' ? ' is-places-add-modal' : ''}${['tree-quick-edit-modal', 'albums-tag-person-modal', 'albums-add-to-album', 'archive-folder-modal', 'notes-add-events', 'places-add-modal', 'places-add-coordinates', 'places-add-create'].includes(geneoTourSteps[index]?.id) ? ' is-modal-stop' : ''}`;
+    root.className = `geneo-tour${centered ? ' is-centered' : ''}${index < 0 ? ' is-welcome' : ''}${index >= geneoTourSteps.length ? ' is-finish' : ''}${projectIntro ? ' is-project-intro' : ''}${overview ? ' is-overview' : ''}${geneoTourSteps[index]?.id === 'tour-navigation-intro' ? ' is-navigation-intro' : ''}${geneoTourSteps[index]?.id === 'places-routes' ? ' is-places-routes' : ''}${geneoTourSteps[index]?.id === 'places-filters' ? ' is-places-filters' : ''}${geneoTourSteps[index]?.id === 'places-add-map' ? ' is-places-add-map' : ''}${geneoTourSteps[index]?.id === 'places-add-modal' ? ' is-places-add-modal' : ''}${['tree-quick-edit-modal', 'albums-tag-person-modal', 'archive-folder-modal', 'notes-add-events', 'places-add-modal', 'places-add-coordinates', 'places-add-create'].includes(geneoTourSteps[index]?.id) ? ' is-modal-stop' : ''}`;
     root.dataset.geneoTour = '';
     root.innerHTML = `
         <div class="geneo-tour-scrim" data-geneo-tour-scrim></div>
@@ -2051,7 +2020,7 @@ function geneoTourPosition()
     const rect = geneoTourTargetRect(target);
     const inMenu = geneoTourStepUsesMenu(geneoTourSteps[geneoTourRuntime.index]);
     const padding = inMenu ? 2 : stepId === 'tree-toolbar' ? 4
-        : stepId === 'places-add-modal' ? 2 : ['people-filters', 'albums-filters', 'archive-filters',
+        : stepId === 'places-add-modal' ? 2 : ['people-filters', 'archive-filters',
         'notes-filters', 'places-filters', 'places-routes', 'places-actions',
         'places-add-coordinates'].includes(stepId) ? 2 : 8;
     const toHole = (bounds, space = padding) => ({
@@ -2241,7 +2210,7 @@ function geneoTourPosition()
                 return;
             }
         }
-        if (['tree-quick-edit-modal', 'albums-tag-person-modal', 'albums-add-to-album', 'archive-folder-modal'].includes(geneoTourSteps[geneoTourRuntime.index]?.id) && innerWidth > BREAKPOINTS.narrow)
+        if (['tree-quick-edit-modal', 'albums-tag-person-modal', 'archive-folder-modal'].includes(geneoTourSteps[geneoTourRuntime.index]?.id) && innerWidth > BREAKPOINTS.narrow)
         {
             root.classList.remove('is-unanchored');
             card.style.left = `${innerWidth - width - 12}px`;
@@ -2418,12 +2387,6 @@ function geneoTourTargetRect(target)
     if (stepId === 'archive-table')
         return { left: rect.left, right: rect.right, top: Math.max(rect.top, 64),
             bottom: Math.min(rect.bottom, innerHeight - 64) };
-    if (stepId === 'albums-photos')
-    {
-        const viewport = main.querySelector(innerWidth <= BREAKPOINTS.tablet ? '.albums-main' : '.albums-content')?.getBoundingClientRect();
-        return viewport ? { left: Math.max(rect.left, viewport.left), top: Math.max(rect.top, viewport.top),
-            right: Math.min(rect.right, viewport.right), bottom: Math.min(rect.bottom, viewport.bottom) } : rect;
-    }
     if (stepId === 'albums-summary')
     {
         const inspector = main.querySelector('.albums-detail')?.getBoundingClientRect();
@@ -2439,7 +2402,7 @@ function geneoTourTargetRect(target)
                 bottom: Math.max(top + 40, Math.min(endRect.bottom, visibleBottom)) };
         }
     }
-    if (['albums-connections', 'albums-add-to-album-action'].includes(stepId))
+    if (stepId === 'albums-connections')
     {
         const section = target.closest('.panel-section')?.getBoundingClientRect();
         const inspector = main.querySelector('.albums-detail')?.getBoundingClientRect();
@@ -2451,16 +2414,15 @@ function geneoTourTargetRect(target)
                 bottom: Math.max(top + 1, bottom) };
         }
     }
-    if (stepId === 'people-table')
+    if (geneoTourToolbarEnds[stepId])
     {
-        // The toolbar together with the list it works on. Where the card has no room beside
-        // the list, the frame ends above it.
-        const list = main.querySelector('.people-table-wrap')?.getBoundingClientRect();
+        // Where the card has no room beside the content, the frame ends above it.
+        const content = main.querySelector(geneoTourToolbarEnds[stepId])?.getBoundingClientRect();
         const cardHeight = geneoTourRuntime.root?.querySelector('.geneo-tour-card')?.offsetHeight || 240;
         const end = innerWidth > BREAKPOINTS.laptop ? innerHeight - 80 : innerHeight - cardHeight - 40;
         // The toolbar fills its column, so the frame stays inside it and below the top bar.
         return { left: rect.left + 8, right: rect.right - 8, top: rect.top + 8,
-            bottom: list?.width ? Math.max(rect.bottom, Math.min(list.bottom, end)) : rect.bottom };
+            bottom: content?.width ? Math.max(rect.bottom, Math.min(content.bottom, end)) : rect.bottom };
     }
     if (stepId === 'people-navigation')
     {
@@ -2504,18 +2466,18 @@ function geneoTourTargetRect(target)
             top: Math.min(rect.top, last.top), right: Math.min(last.right, tools.right),
             bottom: Math.max(rect.bottom, last.bottom) };
     }
-    if (stepId === 'geneograph-navigation' || stepId === 'geneograph-layers')
+    if (geneoTourSidebarEnds[stepId] || stepId === 'geneograph-layers')
     {
-        // The library's navigation with its collections, or the editor's whole left panel.
+        // The panel's navigation with the section below it, or the editor's whole left panel.
         const panel = sidebar.getBoundingClientRect();
-        const collections = sidebar.querySelector('[data-geneo-tour-target="library-collections"]')
-            ?.getBoundingClientRect();
+        const section = geneoTourSidebarEnds[stepId]
+            && sidebar.querySelector(geneoTourSidebarEnds[stepId])?.getBoundingClientRect();
         const sheetHeight = innerWidth <= BREAKPOINTS.narrow
             ? geneoTourRuntime.root?.querySelector('.geneo-tour-card')?.offsetHeight || 0 : 0;
         const end = Math.min(panel.bottom, innerHeight - sheetHeight) - 16;
         return stepId === 'geneograph-layers'
             ? { left: panel.left + 16, top: panel.top + 16, right: panel.right - 16, bottom: end }
-            : { ...rect.toJSON(), bottom: Math.min(collections?.bottom || rect.bottom, end) };
+            : { ...rect.toJSON(), bottom: Math.min(section?.bottom || rect.bottom, end) };
     }
     if (stepId === 'geneograph-objects' && innerWidth > BREAKPOINTS.narrow && innerWidth <= BREAKPOINTS.laptop)
     {
@@ -2727,7 +2689,7 @@ async function geneoTourMoveTo(index)
         }
         else if (geneoTourSteps[index].id === 'albums-summary')
             main.querySelector('.albums-detail')?.scrollTo(0, 0);
-        else if (['albums-connections', 'albums-add-to-album-action'].includes(geneoTourSteps[index].id))
+        else if (geneoTourSteps[index].id === 'albums-connections')
         {
             const inspector = main.querySelector('.albums-detail');
             const section = target.closest('.panel-section');

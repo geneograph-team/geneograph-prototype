@@ -279,15 +279,7 @@
     },
     "albums-navigation": {
       "title": "Browse your photos",
-      "body": "Use the navigation panel to switch between all photos, favourites, and photos not yet added to an album."
-    },
-    "albums-albums": {
-      "title": "Organize with albums",
-      "body": "Open an existing album, or create a new one with the plus button."
-    },
-    "albums-filters": {
-      "title": "Filter photos",
-      "body": "Narrow photos by people, place, date, source or album. Type in a field to search, then apply to see the result."
+      "body": "Use the navigation panel to switch between all photos, favourites, and photos not yet added to an album. Open an album from the list below, or create a new one with the plus button."
     },
     "albums-summary": {
       "title": "Explore photo details",
@@ -300,14 +292,6 @@
     "albums-tag-person-modal": {
       "title": "Tag people in a photo",
       "body": "Choose a person to tag them, or draw a box around a face first. A new person can be created and linked to the family here too."
-    },
-    "albums-add-to-album-action": {
-      "title": "Albums for this photo",
-      "body": "See which albums include the photo, add it to another album, or remove it from one."
-    },
-    "albums-add-to-album": {
-      "title": "Choose an album",
-      "body": "Add photo to an existing album or create a new one."
     },
     "albums-to-archive": {
       "title": "Continue to Archive",
