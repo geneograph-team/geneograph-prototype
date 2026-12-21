@@ -1585,7 +1585,7 @@ function openNoteEditModal(noteId, { projectId = currentProjectId(), onSaved = n
         if (!modal.isConnected) return true;
         const draft = readForm();
         if (!draft.title.changed && !draft.body) return true;
-        openManageRelationshipsDiscardConfirm(() => closeModal({ force: true }), { message: notesText('editDialog.discardBody') });
+        openDiscardChangesConfirm({ message: notesText('editDialog.discardBody'), onDiscard: () => closeModal({ force: true }) });
         return false;
     };
     modal.querySelector('#noteEditForm').addEventListener('submit', event =>

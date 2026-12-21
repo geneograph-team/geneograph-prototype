@@ -813,7 +813,7 @@ function openAddToAlbumModal()
             modalBackdrop.beforeClose = () =>
             {
                 if (!field('rpAlbumName').value.trim() && !field('rpAlbumDescription').value.trim()) return true;
-                rpConfirmDiscard({ title: i18nT('shared:picker.discardChangesTitle'), message: i18nT('shared:picker.discardMembershipMessage'),
+                openDiscardChangesConfirm({ message: i18nT('shared:picker.discardMembershipMessage'),
                     onDiscard: () => closeModal({ force: true }) });
                 return false;
             };

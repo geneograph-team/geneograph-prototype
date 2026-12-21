@@ -101,7 +101,7 @@ function rpCreateNoteForm(session, projectId)
         if (typeof modalBackdrop !== 'undefined') modalBackdrop.beforeClose = () =>
         {
             if (saved || !(form.elements.title.value || (editor ? editor.getText().trim() : body.value))) return true;
-            rpConfirmDiscard({ title: i18nT('shared:recordPicker.discardNoteDraftTitle'),
+            openDiscardChangesConfirm({ title: i18nT('shared:recordPicker.discardNoteDraftTitle'),
                 message: i18nT('shared:recordPicker.discardNoteDraftMessage'),
                 onDiscard: () => closeModal({ force: true }) });
             return false;
@@ -333,7 +333,7 @@ function rpOpenPlacePicker(options = {})
             };
             if (session.getChanges().decisions.length)
             {
-                rpConfirmDiscard({ title: i18nT('shared:picker.discardConnectionTitle'),
+                openDiscardChangesConfirm({ title: i18nT('shared:picker.discardConnectionTitle'),
                     message: i18nT('shared:picker.discardConnectionMessage'),
                     notice: session.createdIds.size ? i18nT('shared:picker.discardNoticeRemaining') : '',
                     onDiscard: openInPlaces });

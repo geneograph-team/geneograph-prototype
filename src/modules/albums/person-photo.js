@@ -1070,100 +1070,17 @@ function removeCurrentPersonPhoto()
     showToast(albumsText('toasts.profilePhotoRemoved', { name }));
 }
 
-function openPersonPhotoDiscardConfirm()
-{
-    if (
-        document.getElementById(
-            'personPhotoDiscardOverlay'
-        )
-    )
-    {
-        return;
-    }
-
-    const overlay =
-        document.createElement('div');
-
-    overlay.className =
-        'add-person-mini-backdrop';
-
-    overlay.id =
-        'personPhotoDiscardOverlay';
-
-    overlay.dataset.modalOverlay = '';
-
-    overlay.innerHTML = `
-        <div class="add-person-mini-card" role="alertdialog" aria-modal="true" aria-labelledby="personPhotoDiscardTitle">
-          <div class="add-person-mini-head">
-            <div>
-              <h3 id="personPhotoDiscardTitle">${escapeHtml(peopleText('editor.photoDiscardTitle'))}</h3>
-              <p>${escapeHtml(peopleText('editor.photoDiscardBody'))}</p>
-            </div>
-          </div>
-
-          <div class="add-person-mini-footer">
-            <button class="button secondary" type="button" data-person-photo-continue-editing data-modal-overlay-cancel>${escapeHtml(peopleText('editor.continueEditing'))}</button>
-            <button class="button danger" type="button" data-person-photo-discard>${escapeHtml(peopleText('editor.discardChanges'))}</button>
-          </div>
-        </div>
-      `;
-
-    let backdropDismissBinding = null;
-
-    const removeOverlay = () =>
-    {
-        backdropDismissBinding?.destroy();
-        backdropDismissBinding = null;
-        overlay.remove();
-    };
-
-    document.body.appendChild(overlay);
-
-    backdropDismissBinding =
-        bindIntentionalBackdropDismiss(
-            overlay,
-            removeOverlay
-        );
-
-    overlay
-        .querySelector(
-            '[data-person-photo-continue-editing]'
-        )
-        ?.addEventListener(
-            'click',
-            removeOverlay
-        );
-
-    overlay
-        .querySelector(
-            '[data-person-photo-discard]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                removeOverlay();
-                resetPersonPhotoPickerState();
-                closeModal({
-                    force: true
-                });
-            }
-        );
-
-    overlay
-        .querySelector(
-            '[data-person-photo-continue-editing]'
-        )
-        ?.focus();
-}
-
 function bindPersonPhotoPickerModal()
 {
     // Unsaved choices ask before the picker closes; closing resets it.
     modalBackdrop.beforeClose = () =>
     {
         if (!state.personPhotoPicker.dirty) return true;
-        openPersonPhotoDiscardConfirm();
+        openDiscardChangesConfirm({
+            title: peopleText('editor.photoDiscardTitle'),
+            message: peopleText('editor.photoDiscardBody'),
+            onDiscard: () => closeModal({ force: true })
+        });
         return false;
     };
     modalBackdrop.onCleanup = resetPersonPhotoPickerState;

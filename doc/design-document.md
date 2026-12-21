@@ -114,7 +114,7 @@ Interface text lives in the EN/RU i18next catalogs under `locales/`; `src/locali
 
 **Dates and places.** Genealogy dates may be exact, approximate, ranged, or unknown. Display and input logic should preserve the recorded value and uncertainty rather than treating every date as a JavaScript timestamp. Place references should be resolved through project or board context; a typed map result and a board-only place have different consequences.
 
-**Modals and feedback.** Creation/editing dialogs stage input, expose a clear primary action and cancel path, and return actionable errors. Long lists and forms scroll inside the modal while footer actions stay visible. A rejected save moves to the field, marks it and gives the reason beside it, and Enter in a text field saves in every person window. Tooltips and toasts support feedback but should not be the sole carrier of essential state.
+**Modals and feedback.** Creation/editing dialogs stage input, expose a clear primary action and cancel path, and return actionable errors. Long lists and forms scroll inside the modal while footer actions stay visible. A rejected save moves to the field, marks it and gives the reason beside it, and Enter in a text field saves in every person window. Closing with unsaved changes asks in one confirmation (`openDiscardChangesConfirm` in `shared/modals.js`): a small card over the open editor, a bottom sheet on phones, with Continue editing and Discard changes; leaving changed project settings keeps its own dialog, which can also save. Tooltips and toasts support feedback but should not be the sole carrier of essential state.
 
 ### Shared search input continuity
 

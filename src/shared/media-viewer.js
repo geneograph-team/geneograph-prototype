@@ -995,7 +995,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
     modalBackdrop.beforeClose = () => {
         flushText();
         if (!formDirty()) return true;
-        openAddPersonDiscardConfirm(null, {}, mediaViewerText('discardPerson'));
+        openDiscardChangesConfirm({ message: mediaViewerText('discardPerson'), onDiscard: () => closeModal({ force: true }) });
         return false;
     };
     modalBackdrop.onCleanup = () => {

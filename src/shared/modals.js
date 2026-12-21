@@ -659,6 +659,45 @@ function openUnlinkConfirm({ modalOpener = openModal, onConfirm, onCancel = null
     });
 }
 
+// The one confirmation for closing with unsaved changes (#1085). It lies over the open
+// dialog, which keeps its state: Continue editing, Escape and a click outside return to it,
+// Discard changes runs onDiscard, which closes that dialog itself. handleModalKeydown keeps
+// Tab inside and answers Escape. A caller passes the message that names what would be lost,
+// its own title where it has one, and notice for a second line.
+function openDiscardChangesConfirm({ title = i18nT('common:discard.title'), message, notice = '', onDiscard })
+{
+    if (document.getElementById('discardConfirmOverlay')) return;
+    const returnFocus = document.activeElement;
+    const overlay = document.createElement('div');
+    overlay.id = 'discardConfirmOverlay';
+    overlay.className = 'discard-confirm-backdrop';
+    overlay.tabIndex = -1;
+    overlay.dataset.modalOverlay = '';
+    overlay.innerHTML = `<section class="discard-confirm" role="alertdialog" aria-modal="true" aria-labelledby="discardConfirmTitle" aria-describedby="discardConfirmMessage">
+        <header class="discard-confirm-header"><h2 id="discardConfirmTitle">${escapeHtml(title)}</h2></header>
+        <div class="discard-confirm-body" id="discardConfirmMessage"><p>${escapeHtml(message)}</p>${notice ? `<p>${escapeHtml(notice)}</p>` : ''}</div>
+        <footer class="discard-confirm-footer">
+          <button class="button secondary" type="button" data-discard-continue data-modal-overlay-cancel>${escapeHtml(i18nT('common:discard.continueEditing'))}</button>
+          <button class="button danger" type="button" data-discard-confirm>${escapeHtml(i18nT('common:discard.confirm'))}</button>
+        </footer></section>`;
+    const continueEditing = () =>
+    {
+        overlay.remove();
+        const target = returnFocus?.isConnected ? returnFocus : modalFocusableElements()[0];
+        target?.focus({ preventScroll: true });
+    };
+    const continueButton = overlay.querySelector('[data-discard-continue]');
+    continueButton.addEventListener('click', continueEditing);
+    overlay.querySelector('[data-discard-confirm]').addEventListener('click', () =>
+    {
+        overlay.remove();
+        onDiscard();
+    });
+    bindIntentionalBackdropDismiss(overlay, continueEditing);
+    document.body.appendChild(overlay);
+    continueButton.focus();
+}
+
 function openModal(
     html
 )

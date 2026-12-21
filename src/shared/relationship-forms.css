@@ -3107,59 +3107,6 @@ body.mobile-person-details-open .relative-popover-body {
     height: 18px;
 }
 
-.add-person-mini-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 140;
-    display: grid;
-    place-items: center;
-    padding: var(--space-6);
-    background: color-mix(in srgb, var(--gg-scrim) 28%, transparent);
-    backdrop-filter: blur(2px);
-}
-
-.add-person-mini-card {
-    width: min(520px, 100%);
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-lg);
-    background: var(--surface-card);
-    box-shadow: var(--shadow-soft);
-    overflow: hidden;
-}
-
-.add-person-mini-head {
-    padding: var(--space-4) var(--space-5);
-    border-bottom: 1px solid var(--border-default);
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-4);
-}
-
-.add-person-mini-head h3 {
-    margin: 0 0 4px;
-    font-size: 18px;
-}
-
-.add-person-mini-head p {
-    margin: 0;
-    color: var(--text-secondary);
-}
-
-.add-person-mini-body {
-    padding: var(--space-5);
-    display: grid;
-    gap: var(--space-3);
-}
-
-.add-person-mini-footer {
-    border-top: 1px solid var(--border-default);
-    padding: var(--space-4) var(--space-5);
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-3);
-}
-
 @media (max-width: 900px) {
     .add-person-fact-grid .add-person-fact-date-row {
         grid-template-columns: 1fr;

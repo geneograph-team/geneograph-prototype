@@ -673,7 +673,7 @@ function runAfterProjectSettingsGuard(commit)
         return;
     }
     const text = key => escapeHtml(projectsText(key));
-    openModal(`<div class="modal project-settings-discard-modal" role="dialog" aria-modal="true" aria-labelledby="projectSettingsDiscardTitle">
+    openModal(`<div class="modal modal-sheet project-settings-discard-modal" role="dialog" aria-modal="true" aria-labelledby="projectSettingsDiscardTitle">
         <div class="modal-header"><h2 id="projectSettingsDiscardTitle">${text('settings.unsaved.title')}</h2></div>
         <div class="modal-body"><p>${text('settings.unsaved.message')}</p></div>
         <div class="modal-footer">

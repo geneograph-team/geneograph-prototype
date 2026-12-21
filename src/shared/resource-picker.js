@@ -114,16 +114,6 @@ function rpApplyConnectionChanges(currentIds, context = {})
     return [...result];
 }
 
-function rpConfirmDiscard({ title, message, notice = '', onDiscard })
-{
-    openNestedModal(`<section class="modal rp-discard-modal" role="dialog" aria-modal="true" aria-labelledby="rpDiscardTitle"><header class="modal-header"><h2 id="rpDiscardTitle">${escapeHtml(title)}</h2></header><div class="modal-body"><p>${escapeHtml(message)}</p>${notice ? `<p>${escapeHtml(notice)}</p>` : ''}</div><footer class="modal-footer"><button type="button" class="button secondary" data-close>${escapeHtml(i18nT('shared:picker.keepEditing'))}</button><button type="button" class="button danger" data-rp-discard>${escapeHtml(i18nT('shared:picker.discardChanges'))}</button></footer></section>`);
-    modalBackdrop.querySelector('[data-rp-discard]').addEventListener('click', () =>
-    {
-        closeModal({ force: true });
-        onDiscard();
-    });
-}
-
 function rpEnhanceSortControl(root, selector)
 {
     const sortSelect = root.querySelector(selector);
@@ -479,7 +469,7 @@ function openResourcePicker(adapter, options = {})
         if (session.view !== 'results') { switchView('results'); return false; }
         const newSourcePending = adapter.kind === 'sources' && session.createdIds.size > 0;
         if (choose || (!session.getChanges().decisions.length && !newSourcePending)) return true;
-        rpConfirmDiscard({ title: i18nT('shared:picker.discardConnectionTitle'),
+        openDiscardChangesConfirm({ title: i18nT('shared:picker.discardConnectionTitle'),
             message: newSourcePending
                 ? i18nT('shared:picker.discardNewSourceMessage')
                 : i18nT('shared:picker.discardConnectionMessage'),

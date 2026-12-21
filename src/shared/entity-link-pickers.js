@@ -408,7 +408,7 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
     modalBackdrop.beforeClose = () =>
     {
         if (!decisions.size) return true;
-        rpConfirmDiscard({ title: i18nT('shared:picker.discardConnectionTitle'), message: i18nT('shared:picker.discardConnectionMessage'),
+        openDiscardChangesConfirm({ title: i18nT('shared:picker.discardConnectionTitle'), message: i18nT('shared:picker.discardConnectionMessage'),
             onDiscard: () => closeModal({ force: true }) });
         return false;
     };

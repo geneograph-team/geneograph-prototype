@@ -218,7 +218,7 @@ function openGeneographBoardCollectionsModal(boardId)
             modalBackdrop.beforeClose = () =>
             {
                 if (!nameField.value.trim() && !descriptionField.value.trim()) return true;
-                rpConfirmDiscard({ title: i18nT('shared:picker.discardChangesTitle'), message: i18nT('shared:picker.discardMembershipMessage'),
+                openDiscardChangesConfirm({ message: i18nT('shared:picker.discardMembershipMessage'),
                     onDiscard: () => closeModal({ force: true }) });
                 return false;
             };

@@ -808,7 +808,7 @@ function openArchiveFileEditModal(fileId, { focus = 'name', returnFocus = null, 
     modalBackdrop.beforeClose = () =>
     {
         if (!modal.isConnected || !isDirty()) return true;
-        openManageRelationshipsDiscardConfirm(() => closeModal({ force: true }), { message: archiveText('discard.fileDetails') });
+        openDiscardChangesConfirm({ message: archiveText('discard.fileDetails'), onDiscard: () => closeModal({ force: true }) });
         return false;
     };
     // The inspector re-renders on save, so return focus by id rather than by element.

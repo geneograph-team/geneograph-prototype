@@ -141,6 +141,11 @@
     "cannotUndo": "This can't be undone.",
     "confirm": "Delete"
   },
+  "discard": {
+    "title": "Discard changes?",
+    "continueEditing": "Continue editing",
+    "confirm": "Discard changes"
+  },
   "links": {
     "remove": "Remove link",
     "removeNamed": "Remove link: {{name}}",

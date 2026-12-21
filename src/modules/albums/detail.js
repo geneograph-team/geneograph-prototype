@@ -134,7 +134,7 @@ function openAlbumsPhotoEditModal({ focus = 'title', returnFocus = null, photoId
     modalBackdrop.beforeClose = () =>
     {
         if (!modal.isConnected || !isDirty()) return true;
-        openManageRelationshipsDiscardConfirm(() => closeModal({ force: true }), { message: albumsText('detail.discardEditBody') });
+        openDiscardChangesConfirm({ message: albumsText('detail.discardEditBody'), onDiscard: () => closeModal({ force: true }) });
         return false;
     };
     // The inspector may re-render on save, so return focus by id rather than by element.

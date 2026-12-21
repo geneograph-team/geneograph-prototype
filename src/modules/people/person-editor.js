@@ -26,34 +26,6 @@ function addPersonModalChanged(initial, current)
     return JSON.stringify({ ...initial, relationships }) !== JSON.stringify(current);
 }
 
-function openAddPersonDiscardConfirm(onDiscard, closeOptions = {}, body = peopleText('editor.discardBody'))
-{
-    if (document.getElementById('addPersonDiscardOverlay')) return;
-    const overlay = document.createElement('div');
-    overlay.id = 'addPersonDiscardOverlay';
-    overlay.className = 'add-person-mini-backdrop';
-    overlay.dataset.modalOverlay = '';
-    overlay.innerHTML = `<div class="add-person-mini-card" role="alertdialog" aria-modal="true" aria-labelledby="addPersonDiscardTitle">
-        <div class="add-person-mini-head"><div><h3 id="addPersonDiscardTitle">${escapeHtml(peopleText('editor.discardTitle'))}</h3>
-        <p>${escapeHtml(body)}</p></div></div>
-        <div class="add-person-mini-footer"><button class="button secondary" type="button" data-add-person-continue-editing data-modal-overlay-cancel>${escapeHtml(peopleText('editor.continueEditing'))}</button>
-        <button class="button danger" type="button" data-add-person-discard>${escapeHtml(peopleText('editor.discardChanges'))}</button></div></div>`;
-    const returnFocus = document.activeElement;
-    document.body.appendChild(overlay);
-    overlay.querySelector('[data-add-person-continue-editing]').addEventListener('click', () =>
-    {
-        overlay.remove();
-        returnFocus?.focus?.({ preventScroll: true });
-    });
-    overlay.querySelector('[data-add-person-discard]').addEventListener('click', () =>
-    {
-        overlay.remove();
-        closeModal({ ...closeOptions, force: true });
-        onDiscard?.();
-    });
-    overlay.querySelector('[data-add-person-continue-editing]').focus();
-}
-
 // Closing the window asks first once something in it has changed; onDiscard runs
 // only if the user then discards, and closeOptions go to the close that follows.
 function guardAddPersonDiscard()
@@ -64,7 +36,14 @@ function guardAddPersonDiscard()
     {
         if (!modalBackdrop.querySelector('.add-person-modal')) return true;
         if (!addPersonModalChanged(initialSnapshot, addPersonModalSnapshot(modal))) return true;
-        openAddPersonDiscardConfirm(onDiscard, closeOptions);
+        openDiscardChangesConfirm({
+            message: peopleText('editor.discardBody'),
+            onDiscard: () =>
+            {
+                closeModal({ ...closeOptions, force: true });
+                onDiscard?.();
+            }
+        });
         return false;
     };
 }

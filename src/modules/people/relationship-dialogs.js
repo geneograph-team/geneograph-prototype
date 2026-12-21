@@ -86,49 +86,6 @@ function buildUnlinkRelationshipContext(raw = {})
     };
 }
 
-function openManageRelationshipsDiscardConfirm(onDiscard, { message = '' } = {})
-{
-    if (document.getElementById('manageRelationshipsDiscardOverlay')) return;
-    const bodyMessage = message || peopleText('relationships.unsavedRelationshipBody');
-    const overlay = document.createElement('div');
-    overlay.id = 'manageRelationshipsDiscardOverlay';
-    overlay.className = 'add-person-mini-backdrop';
-    overlay.dataset.modalOverlay = '';
-    overlay.innerHTML = `<div class="add-person-mini-card" role="alertdialog" aria-modal="true" aria-labelledby="manageRelationshipsDiscardTitle">
-        <div class="add-person-mini-head"><h3 id="manageRelationshipsDiscardTitle">${escapeHtml(peopleText('editor.discardTitle'))}</h3><p>${escapeHtml(bodyMessage)}</p></div>
-        <div class="add-person-mini-footer"><button class="button secondary" type="button" data-manage-continue-editing data-modal-overlay-cancel>${escapeHtml(peopleText('editor.continueEditing'))}</button><button class="button danger" type="button" data-manage-discard>${escapeHtml(peopleText('editor.discardChanges'))}</button></div>
-      </div>`;
-    const returnFocus = document.activeElement;
-    document.body.appendChild(overlay);
-    overlay.querySelector('[data-manage-continue-editing]').addEventListener('click', () =>
-    {
-        overlay.remove();
-        returnFocus?.focus?.({ preventScroll: true });
-    });
-    overlay.querySelector('[data-manage-discard]').addEventListener('click', () =>
-    {
-        overlay.remove();
-        onDiscard();
-    });
-    // With no dialog open under it, the overlay answers Escape and Tab itself.
-    overlay.addEventListener('keydown', event =>
-    {
-        if (modalBackdrop.classList.contains('open')) return;
-        if (event.key === 'Escape')
-        {
-            event.preventDefault(); event.stopPropagation();
-            overlay.querySelector('[data-manage-continue-editing]').click();
-        }
-        if (event.key === 'Tab')
-        {
-            const buttons = [...overlay.querySelectorAll('button')];
-            if (event.shiftKey && document.activeElement === buttons[0]) { event.preventDefault(); buttons.at(-1).focus(); }
-            else if (!event.shiftKey && document.activeElement === buttons.at(-1)) { event.preventDefault(); buttons[0].focus(); }
-        }
-    });
-    overlay.querySelector('[data-manage-continue-editing]').focus();
-}
-
 function bindManageRelativeReturn(context)
 {
     if (!context) return;
@@ -251,16 +208,13 @@ function openManageRelationshipsModal(personId, sidebarContext = 'tree', returnS
     const updateSave = () => { if (save) save.disabled = !isDirty() || !relationshipEditFieldsValid(editContext); };
     fields?.addEventListener('input', updateSave);
     fields?.addEventListener('change', updateSave);
-    const guard = action => isDirty() ? openManageRelationshipsDiscardConfirm(action) : action();
+    const confirmDiscard = onDiscard => openDiscardChangesConfirm({
+        message: peopleText('relationships.unsavedRelationshipBody'), onDiscard });
+    const guard = action => isDirty() ? confirmDiscard(action) : action();
     modalBackdrop.beforeClose = () =>
     {
         if (!isDirty()) return true;
-        if (document.getElementById('manageRelationshipsDiscardOverlay'))
-        {
-            document.querySelector('[data-manage-continue-editing]')?.click();
-            return false;
-        }
-        openManageRelationshipsDiscardConfirm(() => closeModal({ force: true }));
+        confirmDiscard(() => closeModal({ force: true }));
         return false;
     };
     modal.querySelectorAll('[data-manage-select]').forEach(button => button.addEventListener('click', () =>
