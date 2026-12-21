@@ -3,6 +3,19 @@
  * Manual search: Geoapify then LocationIQ. Import: one configured provider per lookup.
  * Provider keys are public browser credentials, not server-side secrets.
  */
+
+// Language for a place lookup, from the spelling of the place name. A Cyrillic name
+// without Ukrainian or Russian letters or endings follows a Ukrainian interface,
+// otherwise Russian.
+function placeLookupLanguage(text)
+{
+    const name = String(text || '').normalize('NFC');
+    if (!/\p{Script=Cyrillic}/u.test(name)) return 'en';
+    if (/[ёўъыэ]|[сц]к(?:ая|ий|ое)(?!\p{L})/iu.test(name)) return 'ru';
+    if (/[ґєії]|цьк|ськ(?:а|ий|е)?(?!\p{L})/iu.test(name)) return 'uk';
+    return state.language === 'uk' ? 'uk' : 'ru';
+}
+
 const geneographGeocoder = (function ()
 {
     const endpoints = Object.freeze({
@@ -23,6 +36,12 @@ const geneographGeocoder = (function ()
     const settlementTypes = Object.freeze([
         'city', 'town', 'village', 'hamlet', 'isolated_dwelling', 'farm'
     ]);
+
+    const podkarpackieNames = Object.freeze({
+        en: 'Subcarpathian Voivodeship',
+        ru: 'Подкарпатское воеводство',
+        uk: 'Підкарпатське воєводство'
+    });
 
     function abortError()
     {
@@ -104,9 +123,9 @@ const geneographGeocoder = (function ()
         // Poland: documented PL-18 (Podkarpackie); PK is the provider's
         // observed abbreviation. Scope the mapping to Poland and do not
         // guess names for unrelated codes or countries.
-        const podkarpackie = /^(?:pk|pl-18|рк|podkarpackie(?: voivodeship)?|województwo podkarpackie|subcarpathian(?: voivodeship)?|подкарпатское воеводство)$/i;
+        const podkarpackie = /^(?:pk|pl-18|рк|podkarpackie(?: voivodeship)?|województwo podkarpackie|subcarpathian(?: voivodeship)?|подкарпатское воеводство|підкарпатське воєводство)$/i;
         const mappedRegion = countryCode === 'PL' && (podkarpackie.test(region) || podkarpackie.test(regionCode))
-            ? language === 'ru' ? 'Подкарпатское воеводство' : 'Subcarpathian Voivodeship' : region;
+            ? podkarpackieNames[language] || podkarpackieNames.en : region;
         const fallback = cleanText(source === 'geoapify' ? item.address_line2
             : item.display_address || cleanText(item.display_name).split(',').slice(1).join(', '));
         const postcode = key(address.postcode);
@@ -123,7 +142,7 @@ const geneographGeocoder = (function ()
                 if (key(part) === key(country) || key(part) === key(address.country)) continue;
                 if (countryCode === 'PL' && podkarpackie.test(part))
                     parts.splice(Math.max(0, parts.length - Number(Boolean(country))), 0,
-                        language === 'ru' ? 'Подкарпатское воеводство' : 'Subcarpathian Voivodeship');
+                        podkarpackieNames[language] || podkarpackieNames.en);
                 else if (!parts.some(value => key(value) === key(part)))
                     parts.splice(Math.max(0, parts.length - Number(Boolean(country))), 0, part);
             }
@@ -247,9 +266,9 @@ const geneographGeocoder = (function ()
         const countyNames = [county, address['ISO3166-2-lvl6']].map(cleanText).filter(Boolean);
         // Include known expanded region names from the structured formatter,
         // but never use arbitrary fallback display_address text as evidence.
-        if (countryCode === 'PL' && /^(?:pk|pl-18|рк|podkarpackie(?: voivodeship)?|województwo podkarpackie|subcarpathian(?: voivodeship)?|подкарпатское воеводство)$/i
+        if (countryCode === 'PL' && /^(?:pk|pl-18|рк|podkarpackie(?: voivodeship)?|województwo podkarpackie|subcarpathian(?: voivodeship)?|подкарпатское воеводство|підкарпатське воєводство)$/i
             .test(region || cleanText(address.state_code)))
-            regionNames.push('Podkarpackie', 'Subcarpathian Voivodeship', 'Подкарпатское воеводство');
+            regionNames.push('Podkarpackie', ...Object.values(podkarpackieNames));
         const admin = [...regionNames, ...countyNames, cleanText(address.state_district), cleanText(address.municipality)].filter(Boolean);
         const confidence = source === 'geoapify' && typeof item.rank?.confidence === 'number'
             && Number.isFinite(item.rank.confidence) ? item.rank.confidence : null;
@@ -445,11 +464,6 @@ const geneographGeocoder = (function ()
         }
     }
 
-    function lookupLanguage(query)
-    {
-        return /\p{Script=Cyrillic}/u.test(query) ? 'ru' : 'en';
-    }
-
     async function search(query, signal, limit = 5)
     {
         const input = cleanText(query).slice(0, maxQueryLength);
@@ -458,7 +472,7 @@ const geneographGeocoder = (function ()
         const plan = typeof gedcomLookupContext === 'function' ? gedcomLookupContext({ name: input }) : null;
         const text = plan?.query || input;
         const count = Math.max(1, Math.min(10, Number(limit) || 5));
-        const language = plan?.language || lookupLanguage(input);
+        const language = plan?.language || placeLookupLanguage(input);
         let primaryError = null;
         try
         {
@@ -484,7 +498,7 @@ const geneographGeocoder = (function ()
         }
     }
 
-    async function searchImport(query, signal, language = lookupLanguage(query))
+    async function searchImport(query, signal, language = placeLookupLanguage(query))
     {
         const text = cleanText(query);
         if (signal?.aborted) throw abortError();

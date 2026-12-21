@@ -44,9 +44,9 @@ const GEDCOM_REGION_ALIASES = [
     ['GB-NIR', ['Northern Ireland','Северная Ирландия','Північна Ірландія','GB-NIR']],
     ['UA-59', ['Сумская область','Сумська область','Sumy Oblast','Sumy Region','Sumska oblast','UA-59']],
     ['UA-63', ['Харьковская область','Харківська область','Kharkiv Oblast','Kharkiv Region','Kharkov Oblast','Kharkivska oblast','UA-63']],
-    ['PL-18', ['Podkarpackie','Podkarpackie Voivodeship','Województwo podkarpackie','Subcarpathian Voivodeship','Подкарпатское воеводство','PL-18']],
+    ['PL-18', ['Podkarpackie','Podkarpackie Voivodeship','Województwo podkarpackie','Subcarpathian Voivodeship','Подкарпатское воеводство','Підкарпатське воєводство','PL-18']],
     ['RU-ULY', ['Ульяновская область','Ulyanovsk Oblast','Ulyanovsk Region','RU-ULY']],
-    ['PL-14', ['Mazowieckie','Mazowieckie Voivodeship','Województwo mazowieckie','Masovian Voivodeship','Мазовецкое воеводство','PL-14']]
+    ['PL-14', ['Mazowieckie','Mazowieckie Voivodeship','Województwo mazowieckie','Masovian Voivodeship','Мазовецкое воеводство','Мазовецьке воєводство','PL-14']]
 ];
 
 // Bounded comparison-only transliteration and established multilingual
@@ -171,7 +171,7 @@ function gedcomAdminEquivalent(left, right)
 
 function gedcomAdministrativePart(value)
 {
-    return Boolean(gedcomRegionCode(value)) || /^(?:республика|область|край|район|округ|воеводство|powiat|województwo)\s+/iu.test(value.trim()) || /(?:\b(?:oblast|province|county|district|region|governorate|voivodeship|prefecture|republic|state)\b|(?:^|\s)(?:обл\.?|область|губерния|уезд|р[\s-]?н\.?|р[\s-]?он\.?|район|край|республика|округ|воеводство|повіт|województwo|powiat)$)/iu.test(value.trim());
+    return Boolean(gedcomRegionCode(value)) || /^(?:республика|область|край|район|округ|воеводство|воєводство|powiat|województwo)\s+/iu.test(value.trim()) || /(?:\b(?:oblast|province|county|district|region|governorate|voivodeship|prefecture|republic|state)\b|(?:^|\s)(?:обл\.?|область|губерния|уезд|р[\s-]?н\.?|р[\s-]?он\.?|район|край|республика|округ|воеводство|воєводство|повіт|województwo|powiat)$)/iu.test(value.trim());
 }
 
 function gedcomLookupContext(place)
@@ -219,7 +219,7 @@ function gedcomLookupContext(place)
         return { reason: 'insufficient-name' };
     const country = countries.values().next().value || '';
     const admin = parts.filter((_, i) => i !== index);
-    const language = /\p{Script=Cyrillic}/u.test(primary) ? 'ru' : 'en';
+    const language = placeLookupLanguage(primary) === 'en' ? 'en' : placeLookupLanguage(place.name);
     const query = [primary, ...admin.map(gedcomExpandAdmin), country ? placeCountryLabel(country, language) : ''].filter(Boolean).join(', ');
     if (query.length > 200) return { reason: 'query-too-long' };
     return { primary, country, admin, language, query, types: hint.types };

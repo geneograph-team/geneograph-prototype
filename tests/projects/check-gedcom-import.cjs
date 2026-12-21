@@ -18,7 +18,7 @@ const context = installI18n(vm.createContext({
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 }));
 for (const file of [
-    'core/icons', 'shared/genealogy-dates', 'shared/person-name-helpers', 'modules/places/place-record-helpers',
+    'core/icons', 'core/geocoder-adapter', 'shared/genealogy-dates', 'shared/person-name-helpers', 'modules/places/place-record-helpers',
     'shared/relationships', 'shared/parentage-rules', 'modules/people/relationships', 'shared/tree-seed-model',
     'shared/rich-text', 'modules/people/person-form-fields', 'modules/people/person-editor', ...relationshipFiles.files('relationship-editor'),
     'modules/archive/archive-sources', 'core/validation', 'core/project-board-validation', 'shared/file-formats', 'modules/archive/archive-documents', ...require('./gedcom-files.cjs').files
