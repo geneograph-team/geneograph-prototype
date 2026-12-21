@@ -1560,8 +1560,7 @@ const GENEO_TOUR_COVER_SVG = `
 function geneoTourLanguageMarkup({ initialFocus = false } = {})
 {
     const current = globalLanguageChoices().find(choice => choice.selected);
-    const code = current.code.toUpperCase();
-    return `<button class="geneo-tour-language" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="${escapeHtml(`${i18nT('settings:general.regional.languageLabel')}: ${current.label} (${code})`)}" data-geneo-tour-language${initialFocus ? ' data-modal-initial-focus' : ''}>${escapeHtml(code)}${icon.chevron}</button>`;
+    return `<button class="geneo-tour-language" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="${escapeHtml(`${i18nT('settings:general.regional.languageLabel')}: ${current.label} (${current.shortName})`)}" data-geneo-tour-language${initialFocus ? ' data-modal-initial-focus' : ''}>${escapeHtml(current.shortName)}${icon.chevron}</button>`;
 }
 
 // host is the card's layer, so the menu stays inside the dialog's focus trap.

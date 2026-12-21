@@ -92,7 +92,7 @@ assert.match(help, /startGeneoProductTour\(\);/, 'Help opens the detailed tour a
 // Both cards share the collapsed module section and the language menu.
 const markup = vm.createContext({
     icon: {}, escapeHtml: String, appShellModuleLabel: module => module, geneoTourModules: modules, geneoTourModuleIconNames: {},
-    i18nT: key => key, globalLanguageChoices: () => [{ code: 'en', selected: false, label: 'English' }, { code: 'ru', selected: true, label: 'Русский' }]
+    i18nT: key => key, globalLanguageChoices: () => [{ code: 'en', shortName: 'EN', selected: false, label: 'English' }, { code: 'uk', shortName: 'UA', selected: true, label: 'Українська' }]
 });
 vm.runInContext(tour.slice(tour.indexOf('function geneoTourLanguageMarkup('), tour.indexOf('// host is the card'))
     + tour.slice(tour.indexOf('function geneoTourModulesSectionMarkup('), tour.indexOf('function geneoTourModulesExpanded(')), markup);
@@ -104,8 +104,8 @@ const expanded = markup.geneoTourModulesSectionMarkup({ title: 'Choose a module'
 assert.match(expanded, /aria-expanded="true"/);
 assert.doesNotMatch(expanded, / hidden>/);
 const picker = markup.geneoTourLanguageMarkup();
-assert.match(picker, /aria-haspopup="menu" aria-expanded="false" aria-label="[^"]*Русский \(RU\)"/);
-assert.match(picker, />RU/, 'The picker shows the code of the current language');
+assert.match(picker, /aria-haspopup="menu" aria-expanded="false" aria-label="[^"]*Українська \(UA\)"/);
+assert.match(picker, />UA/, 'The picker shows the visible code of the current language, not its internal one');
 
 const shape = value => value && typeof value === 'object'
     ? Object.fromEntries(Object.keys(value).sort().map(key => [key, shape(value[key])])) : typeof value;

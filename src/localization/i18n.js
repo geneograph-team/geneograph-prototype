@@ -7,12 +7,13 @@
 // Supported interface languages, in menu order. To add one, add locales/<code>/,
 // an entry here and the code in project.inlang/settings.json. A language marked
 // complete: false ships with English filling its gaps and is marked in the menu.
+// `shortName` is the code people see, which can differ from the language code.
 // `locale` is the Intl locale for dates and numbers; `websitePath` is its section
 // of geneograph.com.
 const GENEO_I18N_LANGUAGE_CONFIG = Object.freeze([
-    Object.freeze({ code: 'en', name: 'English', locale: 'en-GB', websitePath: '', complete: true }),
-    Object.freeze({ code: 'ru', name: 'Русский', locale: 'ru-RU', websitePath: 'ru/', complete: true }),
-    Object.freeze({ code: 'uk', name: 'Українська', locale: 'uk-UA', websitePath: 'uk/', complete: true })
+    Object.freeze({ code: 'en', name: 'English', shortName: 'EN', locale: 'en-GB', websitePath: '', complete: true }),
+    Object.freeze({ code: 'ru', name: 'Русский', shortName: 'RU', locale: 'ru-RU', websitePath: 'ru/', complete: true }),
+    Object.freeze({ code: 'uk', name: 'Українська', shortName: 'UA', locale: 'uk-UA', websitePath: 'uk/', complete: true })
 ]);
 const GENEO_I18N_LANGUAGES = Object.freeze(GENEO_I18N_LANGUAGE_CONFIG.map(language => language.code));
 const GENEO_I18N_FALLBACK = 'en';

@@ -1432,6 +1432,7 @@ function globalLanguageChoices()
 {
     return GENEO_I18N_LANGUAGE_CONFIG.map(language => ({
         code: language.code,
+        shortName: language.shortName,
         selected: state.language === language.code,
         label: language.complete ? language.name
             : i18nT('settings:general.regional.partialLanguage', { language: language.name })
