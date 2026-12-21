@@ -672,10 +672,10 @@ button {
 
 .tip-card .tip-link {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--space-2);
     line-height: 20px;
-    text-align: left;
+    white-space: nowrap;
     text-decoration: none;
     color: var(--gg-tip-link);
 }
@@ -690,18 +690,18 @@ button {
     text-underline-offset: 3px;
 }
 
-/* As wide as the title's icon, so the link text lines up with the title. When the
-   text wraps, the icon stays beside its first line. */
+/* As wide as the title's icon, so the link text lines up with the title. Moved down
+   to the middle of the capital letters, which sit below the middle of the line. */
 .tip-link-icon {
-    height: 20px;
+    transform: translateY(1px);
     display: grid;
     place-items: center;
     flex: 0 0 22px;
 }
 
 .tip-card .tip-link-icon svg {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
 }
 
 /* Canonical module page title */

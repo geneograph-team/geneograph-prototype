@@ -59,7 +59,7 @@
     "continueDetailed": "Перейти к подробной экскурсии"
   },
   "tipTitle": "Совет дня",
-  "tipLink": "Экскурсия по разделу «{{module}}»",
+  "tipLink": "Экскурсия: {{module}}",
   "chooseModule": "Выберите раздел",
   "browseModules": "Обзор разделов",
   "browseModulesCurrent": "Обзор разделов: {{module}}",
