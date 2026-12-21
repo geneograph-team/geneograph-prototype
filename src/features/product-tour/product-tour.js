@@ -899,7 +899,7 @@ function geneoTourTarget(index)
         'tree-sections-overview': '.tree-inspector .panel-section',
         'tree-to-people': '.topnav [data-module="People"]',
         'people-navigation': '.side-nav [data-people-side="people"]',
-        'people-table': '.people-table-wrap',
+        'people-table': '.people-normal-toolbar',
         'people-filters': '#peopleFilterModal',
         'people-save-filter': '#peopleSaveView',
         'people-to-profile': '.side-nav [data-open-profile]',
@@ -996,8 +996,6 @@ function geneoTourTarget(index)
     if (id === 'places-map' && (!placesMapReady() || !target || !target.getBoundingClientRect().width
         || document.querySelector('[data-places-map-status]:not([hidden])')))
         return document.querySelector('[data-places-inspector] .places-inspector-summary');
-    if (target?.getBoundingClientRect().width) return target;
-    if (id === 'people-table') return document.querySelector('[data-person-sidebar-context="people"]');
     return target;
 }
 
@@ -2170,7 +2168,7 @@ function geneoTourPosition()
         preferred.push([Math.min(...holes.map(hole => hole.left)) - width - 12,
             Math.max(12, Math.min(y, innerHeight - height - 12))]);
     // The toolbar can start closer to the screen edge than a card may.
-    if (stepId === 'tree-toolbar') preferred.push([Math.max(12, x), bottom + 12]);
+    if (stepId === 'tree-toolbar' || stepId === 'people-table') preferred.push([Math.max(12, x), bottom + 12]);
     if (stepId === 'notes-rich-text' && innerWidth > BREAKPOINTS.narrow && innerWidth <= BREAKPOINTS.laptop)
         preferred.push([right + 12, Math.max(12, Math.min(y, innerHeight - height - 12))]);
     if (stepId === 'notes-add-actions' && innerWidth > BREAKPOINTS.narrow)
@@ -2481,11 +2479,19 @@ function geneoTourTargetRect(target)
         }
     }
     if (stepId === 'people-table')
-        return { left: rect.left, right: rect.right, top: Math.max(rect.top, 72),
-            bottom: Math.min(rect.bottom, innerHeight - 80) };
+    {
+        // The toolbar together with the list it works on. Where the card has no room beside
+        // the list, the frame ends above it.
+        const list = main.querySelector('.people-table-wrap')?.getBoundingClientRect();
+        const cardHeight = geneoTourRuntime.root?.querySelector('.geneo-tour-card')?.offsetHeight || 240;
+        const end = innerWidth > BREAKPOINTS.laptop ? innerHeight - 80 : innerHeight - cardHeight - 40;
+        // The toolbar fills its column, so the frame stays inside it and below the top bar.
+        return { left: rect.left + 8, right: rect.right - 8, top: rect.top + 8,
+            bottom: list?.width ? Math.max(rect.bottom, Math.min(list.bottom, end)) : rect.bottom };
+    }
     if (stepId === 'people-navigation')
     {
-        const other = main.closest('.workspace')?.querySelector('.side-nav [data-open-profile]')?.getBoundingClientRect();
+        const other = main.closest('.workspace')?.querySelector('.side-nav [data-people-side="relationships"]')?.getBoundingClientRect();
         const heading = target.closest('.side-nav')?.previousElementSibling?.getBoundingClientRect();
         return other ? { left: Math.min(rect.left, other.left, heading?.left ?? rect.left),
             top: Math.min(rect.top, other.top, heading?.top ?? rect.top),
