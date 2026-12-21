@@ -16,6 +16,7 @@ function biologicalParentageError()
 {
     return {
         ok: false,
+        biologicalConflict: true,
         title: peopleText('relationships.biologicalParentUnavailable'),
         message: peopleText('relationships.biologicalParentUnavailableDesc')
     };
@@ -619,6 +620,15 @@ function validateRelationshipConnection({
     const family = normalizePartnerChildrenMode(partnerChildrenMode) === PARTNER_CHILDREN_ADD_PARENT
         ? singleParentFamilyWithChildrenForPerson(pair.personAId) : null;
     return family ? planPartnerAttachment(family, pair.personAId, pair.personBId) : validation;
+}
+
+// The type a new parent link gets when the user picks none: biological, or unknown
+// when only the recorded biological parents stand in the way.
+function defaultParentageType(connection)
+{
+    return validateRelationshipConnection({ ...connection, detailType: 'Biological' }).biologicalConflict
+        && validateRelationshipConnection({ ...connection, detailType: 'Unknown parentage' }).ok
+        ? 'Unknown parentage' : 'Biological';
 }
 
 function relationshipWarningForConnection({ anchorPersonId, relativePersonId, relationshipType } = {})

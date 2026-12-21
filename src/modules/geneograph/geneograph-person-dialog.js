@@ -117,6 +117,7 @@ function updateGeneographBiologicalParentNote(relative = null)
     const gender = readAddPersonModalValue('#addPersonGender').toLowerCase();
     note.textContent = geneoBiologicalParentText(getGeneographNode(relative?.anchorNodeId)?.personId, gender);
     note.hidden = !note.textContent;
+    setDefaultParentageOption(modalBackdrop.querySelector('#geneoRelativeType'), !note.hidden);
 }
 
 function geneoBoardRepresentationForTreePerson(
@@ -595,9 +596,10 @@ function commitGeneographPersonPossibleMatchDraft(
 
     if (!node) return;
 
+    let parentageUnknown = false;
     if (relative)
     {
-        connectGeneographCreatedRelative(
+        parentageUnknown = connectGeneographCreatedRelative(
             anchorNode,
             node,
             relative.type,
@@ -648,9 +650,7 @@ function commitGeneographPersonPossibleMatchDraft(
 
     if (relative)
     {
-        showToast(
-            connectedRelativeToast(name, relative.type)
-        );
+        showConnectionToast(connectedRelativeToast(name, relative.type), parentageUnknown);
         return;
     }
 
@@ -858,6 +858,7 @@ function saveGeneographPersonModalDraft(
     geneoPushHistory();
 
     let createdNode = null;
+    let parentageUnknown = false;
 
     if (existing)
     {
@@ -1027,7 +1028,7 @@ function saveGeneographPersonModalDraft(
 
         if (anchorNode && relative)
         {
-            connectGeneographCreatedRelative(
+            parentageUnknown = connectGeneographCreatedRelative(
                 anchorNode,
                 createdNode,
                 relative.type,
@@ -1052,6 +1053,7 @@ function saveGeneographPersonModalDraft(
             familySelection: relativeConfiguration.value === 'unknown-father'
                 ? geneoRelativeFamilyDefault({ ...relative, familySelection: '' }) : relativeConfiguration.value,
             detailType: relativeConfiguration.detailType } });
+        if (parentageUnknown) showToast(peopleText('relationships.parentageUnknown'));
         return;
     }
 
@@ -1069,10 +1071,8 @@ function saveGeneographPersonModalDraft(
 
     if (createdNode && relative)
     {
-        geneoToast(
-            'pickers.relativeAddedToBoard',
-            { relative: capitalize(geneoRelativeLabel(relative.type)) }
-        );
+        showConnectionToast(geneoText('pickers.relativeAddedToBoard',
+            { relative: capitalize(geneoRelativeLabel(relative.type)) }), parentageUnknown);
 
         return;
     }
@@ -1088,6 +1088,10 @@ function bindGeneographPersonModal(personId = '', options = {})
         if (event.target.matches('.geneo-relative-family'))
             event.target.querySelector('summary')?.setAttribute('aria-expanded', String(event.target.open));
     }, true);
+    form?.addEventListener('change', event =>
+    {
+        if (event.target.id === 'geneoRelativeType') event.target.dataset.chosen = 'true';
+    });
     bindPersonBasicFields();
     bindPersonPossibleMatches();
     modalBackdrop.querySelector('#geneoRelativePartnerType')?.addEventListener('change', event =>

@@ -642,7 +642,20 @@ function connectPersonDetailType()
     if (type === 'partner') return 'Married';
     if (type === 'sibling' && unknownSiblingParentChoice(connectPersonModalState.parentFamilySelection))
         return 'Unknown parentage';
-    return 'Biological';
+    return connectPersonModalState.selectedPersonId ? defaultParentageType({
+        anchorPersonId: connectPersonModalState.anchorPersonId,
+        relativePersonId: connectPersonModalState.selectedPersonId,
+        relationshipType: type,
+        parentFamilySelection: connectPersonModalState.parentFamilySelection
+    }) : 'Biological';
+}
+
+// Whether the chosen people get unknown parentage only because biological is not possible.
+function connectPersonParentageUnknown()
+{
+    return !connectPersonModalState.detailType
+        && !unknownSiblingParentChoice(connectPersonModalState.parentFamilySelection)
+        && connectPersonDetailType() === 'Unknown parentage';
 }
 
 function renderConnectPersonDetailSelector()
@@ -657,6 +670,7 @@ function renderConnectPersonDetailSelector()
       <label for="connectPersonDetailType">${escapeHtml(type === 'partner' ? peopleText('relationships.relationshipType') : parentChildRelationshipTypeFieldLabel())}</label>
       <select class="compact-select add-person-select" id="connectPersonDetailType" data-connect-detail-type>${options}</select>
       <span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>
+      ${connectPersonParentageUnknown() ? `<span class="add-person-field-note" role="status">${escapeHtml(peopleText('relationships.parentageUnknown'))}</span>` : ''}
     </div>`;
 }
 
@@ -960,7 +974,7 @@ function bindConnectPersonModalControls()
                 personId: anchor?.id || connectPersonModalState.anchorPersonId,
                 connectToPersonId: anchor?.id || connectPersonModalState.anchorPersonId,
                 parentFamilySelection: connectPersonModalState.parentFamilySelection,
-                connectionDetailType: connectPersonDetailType(),
+                connectionDetailType: connectPersonModalState.detailType,
                 partnerChildrenMode: connectPersonModalState.partnerChildrenMode,
                 managerReturn: connectPersonModalState.managerReturn
             }
@@ -983,6 +997,7 @@ function bindConnectPersonModalControls()
             return;
         }
 
+        const parentageUnknown = connectPersonParentageUnknown();
         const result = connectPeopleByRelationship({
             anchorPersonId: anchor.id,
             relativePersonId: selected.id,
@@ -1012,11 +1027,11 @@ function bindConnectPersonModalControls()
 
         if (result.warning?.message)
         {
-            showToast(`${successMessage} ${peopleText('relationships.existingParentLinksKept')}`);
+            showConnectionToast(`${successMessage} ${peopleText('relationships.existingParentLinksKept')}`, parentageUnknown);
         }
         else
         {
-            showToast(successMessage);
+            showConnectionToast(successMessage, parentageUnknown);
         }
     });
 }

@@ -157,6 +157,25 @@ Relationship editing and detached project and board validation SHALL apply the s
 - **WHEN** a researcher proposes making a person their own parent or ancestor, or an imported project or board file records such parentage
 - **THEN** the editor blocks the link with its existing message and validation rejects the records, using the same self-parentage and cycle rules
 
+### Requirement: Default parentage of a new parent link
+
+When a parent or child is added or connected in Family Tree, People or Geneograph and the user picks no relationship type, the new parent link SHALL be Biological. When the parents already recorded for the child do not allow that, it SHALL be Unknown parentage, and the message confirming the connection SHALL also say why. A type the user picks SHALL be kept and validated as before.
+
+#### Scenario: Draw a parent line on the canvas
+
+- **WHEN** a line is drawn between a parent and a child without a conflicting biological parent
+- **THEN** the parentage is Biological; a line from a couple records it for both parents
+
+#### Scenario: A biological parent is not possible
+
+- **WHEN** the child already has two biological parents, or one of the new parent's sex
+- **THEN** the new link is Unknown parentage, the recorded links stay unchanged, and the connection message adds that another biological parent is already recorded. On a canvas line from a couple only the parent who conflicts stays unknown
+
+#### Scenario: Add parent windows
+
+- **WHEN** an Add parent window opens or its gender changes, and no type was picked
+- **THEN** the type shows Unknown parentage while a recorded parent prevents Biological, and Biological otherwise
+
 ### Requirement: Edit the parentage of a canvas line
 
 The inspector of a single selected Geneograph parent-child line SHALL show Relationship details above Appearance, with one relationship type control for the parent or couple the line comes from, labelled with their names. A change SHALL apply to that child and every parent of the line's canvas family, as one undo step on the canvas, and SHALL NOT change Family Tree until the researcher applies it in Sync.

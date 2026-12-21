@@ -921,14 +921,15 @@ function activateGeneographConnectionPointWithDiagnosticsBody(reference)
         exitGeneographConnectionTool();
         return;
     }
-    if (!commitGeneographConnection(state.geneoConnectionDraft, reference))
+    const created = commitGeneographConnection(state.geneoConnectionDraft, reference);
+    if (!created)
     {
         refreshGeneographConnectionDraft();
         return;
     }
     cancelGeneographConnectionDraft();
     state.geneoTool = 'pan';
-    geneoToast('connect.created');
+    showConnectionToast(geneoText('connect.created'), created.parentageUnknown);
     renderGeneographEditorPreserveScroll();
 }
 

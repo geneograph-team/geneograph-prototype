@@ -186,8 +186,7 @@
     "partnersWithChildren_few": "Партнёры и родители: {{parents}}.\nДети: {{children}}",
     "partnersWithChildren_many": "Партнёры и родители: {{parents}}.\nДети: {{children}}",
     "partnersWithChildren_other": "Партнёры и родители: {{parents}}.\nДети: {{children}}",
-    "coupleToo": "Линия между родителями ({{parents}}) тоже станет партнёрской связью.",
-    "parentageUnknown": "Другой биологический родитель уже указан, поэтому тип родства остался неизвестным."
+    "coupleToo": "Линия между родителями ({{parents}}) тоже станет партнёрской связью."
   },
   "makeVisual": {
     "needsParent": "Перед преобразованием связи добавьте карточку родителя.",

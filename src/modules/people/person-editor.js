@@ -96,13 +96,10 @@ function openAddPersonModal(options = {})
     );
     const initialParentRole = ['father', 'mother'].includes(options.relativeType) ? options.relativeType : '';
     const initialConnectionDetailType = options.connectionDetailType
-        || (connectionIntent.relationshipType === 'parent'
-            && recordedBiologicalParentText(connectionIntent.anchorPersonId, getGenderForRelativeType(options.relativeType), initialParentRole)
-            ? 'Adoptive'
-            : connectionIntent.relationshipType === 'sibling'
-            && unknownSiblingParentChoice(initialParentFamilySelection)
-            ? 'Unknown parentage'
-            : 'Biological');
+        || (connectionIntent.relationshipType === 'sibling' && unknownSiblingParentChoice(initialParentFamilySelection)
+            ? 'Unknown parentage' : 'Biological');
+    // A type picked before this window opened counts as the user's choice.
+    const chosenTypeAttribute = options.connectionDetailType ? ' data-chosen="true"' : '';
 
     const anchorGender = String(getPerson(connectionIntent.anchorPersonId)?.gender || '').toLowerCase();
     const relativeGender = isPartnerMode && connectionIntent.shouldConnect
@@ -155,7 +152,7 @@ function openAddPersonModal(options = {})
                     afterIdentity: !isEditMode && connectionIntent.shouldConnect && connectionIntent.relationshipType === 'parent'
         ? `<div class="field add-person-select-field">
               <label for="addPersonConnectionDetailType">${escapeHtml(parentChildRelationshipTypeFieldLabel())}</label>
-              <select class="compact-select add-person-select" id="addPersonConnectionDetailType">${parentChildRelationshipTypeOptions(initialConnectionDetailType)}</select>
+              <select class="compact-select add-person-select" id="addPersonConnectionDetailType"${chosenTypeAttribute}>${parentChildRelationshipTypeOptions(initialConnectionDetailType)}</select>
               <span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>
               <span class="add-person-field-note" data-biological-parent-note data-child-id="${escapeHtml(connectionIntent.anchorPersonId)}" data-parent-role="${escapeHtml(initialParentRole)}" role="status" hidden></span>
             </div>` : ''
@@ -174,7 +171,7 @@ function openAddPersonModal(options = {})
                 <div class="add-person-facts-body add-person-family-body" id="addPersonFamilyBody" data-add-person-family-body hidden>
                   <div class="field add-person-select-field">
                     <label for="addPersonConnectionDetailType">${escapeHtml(parentChildRelationshipTypeFieldLabel())}</label>
-                    <select class="compact-select add-person-select" id="addPersonConnectionDetailType">${parentChildRelationshipTypeOptions(initialConnectionDetailType)}</select>
+                    <select class="compact-select add-person-select" id="addPersonConnectionDetailType"${chosenTypeAttribute}>${parentChildRelationshipTypeOptions(initialConnectionDetailType)}</select>
                     <span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>
                     <span class="add-person-field-error" hidden></span>
                   </div>
@@ -219,6 +216,7 @@ function openAddPersonModal(options = {})
     personModal.addEventListener('change', event =>
     {
         clearAddPersonFieldError(event.target);
+        if (event.target.id === 'addPersonConnectionDetailType') event.target.dataset.chosen = 'true';
         if (event.target.matches('[data-parent-family-selection]'))
             updateSiblingParentSelectionHelp(event.target);
     });
@@ -350,17 +348,16 @@ function commitAddPersonPossibleMatchAction(options = {})
         ? defaultParentFamilySelection(connectionIntent.anchorPersonId, 'sibling',
             chosenFamily, selectedPerson.id)
         : chosenFamily;
-    const result = connectPeopleByRelationship({
+    const connection = {
         anchorPersonId: connectionIntent.anchorPersonId,
         relativePersonId: selectedPerson.id,
         relationshipType: connectionIntent.relationshipType,
         parentFamilySelection: familySelection,
-        detailType: modalBackdrop?.querySelector('#addPersonConnectionDetailType')?.value
-            || addPersonConnectionDetailType(options),
         explicitParentRole: ['father', 'mother'].includes(options.relativeType) ? options.relativeType : '',
-        partnerChildrenMode:
-          addPersonPartnerChildrenMode(options)
-    });
+        partnerChildrenMode: addPersonPartnerChildrenMode(options)
+    };
+    const { detailType, parentageUnknown } = addPersonConnectionDetail(options, connection);
+    const result = connectPeopleByRelationship({ ...connection, detailType });
 
     if (!result.ok)
     {
@@ -374,7 +371,7 @@ function commitAddPersonPossibleMatchAction(options = {})
     if (options.managerReturn) options.managerReturn.relatedPersonId = selectedPerson.id;
     refreshAfterPossibleMatchConnection(connectionIntent.anchorPersonId);
 
-    showToast(connectedRelativeToast(personDisplayName(selectedPerson), connectionIntent.relationshipType));
+    showConnectionToast(connectedRelativeToast(personDisplayName(selectedPerson), connectionIntent.relationshipType), parentageUnknown);
 }
 
 function readAddPersonModalControlResult(selector)
@@ -1239,13 +1236,20 @@ function bindAddPersonModalControls(personId = '')
 }
 
 // Says above the form's buttons, before anything is filled in, that the person already
-// has a biological parent of the new parent's sex.
+// has a biological parent of the new parent's sex. The type then starts as unknown.
 function updateBiologicalParentNote(gender)
 {
     const note = modalBackdrop.querySelector('[data-biological-parent-note]');
     if (!note) return;
     note.textContent = recordedBiologicalParentText(note.dataset.childId, gender, note.dataset.parentRole);
     note.hidden = !note.textContent;
+    setDefaultParentageOption(modalBackdrop.querySelector('#addPersonConnectionDetailType'), !note.hidden);
+}
+
+// Shared by the tree and canvas person windows. A type the user picked stays.
+function setDefaultParentageOption(select, biologicalBlocked)
+{
+    if (select && !select.dataset.chosen) select.value = biologicalBlocked ? 'Unknown parentage' : 'Biological';
 }
 
 function updateAddPersonConditionalFields()

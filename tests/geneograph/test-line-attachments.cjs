@@ -256,12 +256,14 @@ let created = 0;
 Object.assign(context, { i18nLanguage: () => 'en', geneoText: (key, options) => options ? `${key} ${Object.values(options).join(' / ')}` : key,
     getGeneographPerson: id => ({ id, gender: genders[id] || 'unknown' }), geneoPersonDisplayName: person => person.id.slice(2),
     createRuntimeId: prefix => `${prefix}-${++created}`, createRelationshipEvent: (tag, type, extra) => ({ gedcomTag: tag, ...extra }),
-    biologicalParentRecordedText: (parents, gender) => parents.length > 1 || parents.some(parent => parent.gender === gender) ? 'recorded' : '' });
+    biologicalParentRecordedText: (parents, gender) => parents.length > 1 || parents.some(parent => parent.gender === gender) ? 'recorded' : '',
+    peopleText: key => key, showToast: message => context.toasts.push([message]),
+    geneoCreateConnection: (kind, source, target, familyId) => ({ id: `line-${++created}`, kind, source, target, familyId, style: {}, route: { mode: 'auto', waypoints: [] } }) });
 vm.runInContext(section(relationships, 'findGeneographFamilyForPartners', 'geneoPersonIdForNode')
     + section(relationships, 'geneoHasAncestor', 'rebuildGeneographSiblingFamily')
-    + section(relationships, 'geneoBoardParentageValue', 'addGeneographChildToFamily')
+    + section(relationships, 'geneoBoardParentageValue', 'geneoEnsureSingleParentFamily')
     + section(relationships, 'geneoEnsurePartnerFamily', 'createGeneographPartnerRelationship')
-    + section(relationships, 'geneoEnsureSingleParentFamily', 'createGeneographParentChildRelationship')
+    + section(relationships, 'geneoEnsureSingleParentFamily', 'geneoCreateConnection')
     + section(relationships, 'geneoConnectionPersonNodes', 'geneoRemoveUnattachedLines')
     + section(read('geneograph-relative-picker.js'), 'geneoBiologicalParentText', 'renderGeneoRelativeConfiguration'), context);
 const choices = ids => run(`geneoFamilyLineChoices(${JSON.stringify(ids)}.map(getGeneographConnection))`);
@@ -316,7 +318,31 @@ context.toasts = [];
 diagram.connections.push(line('secondFather', 'visual', { nodeId: 'father', port: 'bottom' }, { nodeId: 'kid', port: 'top' }));
 apply(['secondFather'], choices(['secondFather']).findIndex(item => item.label.startsWith('makeFamily.parent father')));
 assert.equal(diagram.families.find(item => item.partnerIds.join() === 'p-father').children[0].parentageType, 'unknown');
-assert.deepEqual(context.toasts, [['makeFamily.parentageUnknown', undefined]]);
+assert.deepEqual(context.toasts, [['relationships.parentageUnknown']]);
+
+// A drawn parent line starts as biological; a parent who cannot be biological stays unknown.
+{
+    const drawnTypes = childId => plain(diagram.families.flatMap(item => item.children.filter(child => child.personId === childId)
+        .flatMap(child => item.partnerIds.map(id => [id, context.geneoChildParentageType(child, id)]))).sort());
+    const draw = (parentId, childId) => context.createGeneographParentChildRelationship(parentId, childId,
+        { nodeId: parentId, port: 'bottom' }, { nodeId: childId, port: 'top' }).parentageUnknown;
+    Object.assign(genders, { 'p-aunt': 'female' });
+    assert.equal(draw('p-mother', 'p-new'), false);
+    assert.equal(draw('p-father', 'p-new'), false);
+    assert.equal(draw('p-other', 'p-new'), true, 'two biological parents are recorded');
+    assert.deepEqual(drawnTypes('p-new'), [['p-father', 'biological'], ['p-mother', 'biological'], ['p-other', 'unknown']]);
+    const couple = { id: 'drawn-couple', partnerIds: ['p-father', 'p-aunt'], children: [] };
+    diagram.families.push(couple);
+    const join = childId => context.addGeneographChildToFamily(couple.id, childId, { nodeId: childId, port: 'top' });
+    assert.equal(join('p-first'), false);
+    assert.deepEqual(drawnTypes('p-first'), [['p-aunt', 'biological'], ['p-father', 'biological']]);
+    assert.equal(draw('p-mother', 'p-second'), false);
+    assert.equal(join('p-second'), true, 'only the second mother stays unknown');
+    assert.deepEqual(drawnTypes('p-second'), [['p-aunt', 'unknown'], ['p-father', 'biological'], ['p-mother', 'biological']]);
+    couple.children[0].parentChildTypes = { 'p-father': 'adoptive', 'p-aunt': 'unknown' };
+    assert.equal(join('p-first'), false, 'a recorded link keeps its types');
+    assert.deepEqual(drawnTypes('p-first'), [['p-aunt', 'unknown'], ['p-father', 'adoptive']]);
+}
 
 // Lines that cannot be family lines offer nothing.
 diagram.nodes.push({ ...card('note', 0, 900), type: 'sticky', personId: null });

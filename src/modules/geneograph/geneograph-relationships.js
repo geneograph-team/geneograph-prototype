@@ -255,12 +255,27 @@ function setGeneographParentageType(family, childId, parentId, type)
     return true;
 }
 
+// New parent links start as biological. A parent who cannot be the child's biological
+// parent stays unknown. Returns whether any did.
+function geneoSetDefaultParentage(family, childId)
+{
+    let parentageUnknown = false;
+    for (const parentId of family.partnerIds)
+    {
+        if (geneoBiologicalParentText(childId, getGeneographPerson(parentId)?.gender, parentId)) parentageUnknown = true;
+        else setGeneographParentageType(family, childId, parentId, 'Biological');
+    }
+    return parentageUnknown;
+}
+
+// Returns whether a new parent link had to stay unknown.
 function addGeneographChildToFamily(familyId, childPersonId, target)
 {
-    const diagram = selectedGeneographDiagram(); const family = getGeneographFamily(familyId); if (!family) return null;
-    if (!family.children.some(child => child.personId === childPersonId)) family.children.push({ personId: childPersonId, parentageType: 'unknown' });
+    const diagram = selectedGeneographDiagram(); const family = getGeneographFamily(familyId); if (!family) return false;
+    const added = !family.children.some(child => child.personId === childPersonId);
+    if (added) family.children.push({ personId: childPersonId, parentageType: 'unknown' });
     if (!diagram.connections.some(item => item.kind === 'family-child' && item.familyId === familyId && item.target.nodeId === target.nodeId)) diagram.connections.push(geneoCreateConnection('family-child', { familyId, port: 'bottom' }, target, familyId));
-    return family;
+    return added && geneoSetDefaultParentage(family, childPersonId);
 }
 
 function geneoEnsureSingleParentFamily(parentPersonId)
@@ -278,10 +293,10 @@ function createGeneographParentChildRelationship(parentPersonId, childPersonId, 
 {
     const diagram = selectedGeneographDiagram();
     const family = geneoEnsureSingleParentFamily(parentPersonId);
-    addGeneographChildToFamily(family.id, childPersonId, target);
+    const parentageUnknown = addGeneographChildToFamily(family.id, childPersonId, target);
     const connection = diagram.connections.find(item => item.kind === 'family-child' && item.familyId === family.id && item.target.nodeId === target.nodeId);
     if (connection && !connection.source.nodeId) connection.source = { ...source };
-    return family;
+    return { family, parentageUnknown };
 }
 
 function geneoCreateConnection(kind, source, target, familyId = null)
@@ -293,6 +308,7 @@ function geneoCreateConnection(kind, source, target, familyId = null)
     return { id: createRuntimeId('geneo-connection'), kind, familyId, source: { ...source }, target: { ...target }, visible: true, style: overrides, route: { mode: 'auto', waypoints: [] } };
 }
 
+// Returns false when nothing was connected, otherwise whether new parentage had to stay unknown.
 function commitGeneographConnection(source, target)
 {
     const result = canCreateGeneographConnection(source, target, geneoConnectionToolRuntime.purpose); if (!result.valid)
@@ -308,12 +324,13 @@ function commitGeneographConnection(source, target)
         geneoToast('connect.exists'); return false;
     }
     geneoPushHistory();
+    let parentageUnknown = false;
     if (result.kind === 'family-partner') createGeneographPartnerRelationship(result.sourcePersonId, result.targetPersonId, source, target);
     else if (result.kind === 'family-sibling') createGeneographSiblingRelationship(result.sourcePersonId, result.targetPersonId, source, target);
-    else if (result.kind === 'family-child' && result.familyId) addGeneographChildToFamily(result.familyId, result.childPersonId, result.childReference);
-    else if (result.kind === 'family-child') createGeneographParentChildRelationship(result.parentPersonId, result.childPersonId, result.parentReference, result.childReference);
+    else if (result.kind === 'family-child' && result.familyId) parentageUnknown = addGeneographChildToFamily(result.familyId, result.childPersonId, result.childReference);
+    else if (result.kind === 'family-child') ({ parentageUnknown } = createGeneographParentChildRelationship(result.parentPersonId, result.childPersonId, result.parentReference, result.childReference));
     else diagram.connections.push(geneoCreateConnection('visual', result.source, result.target));
-    touchGeneographBoard(); return true;
+    touchGeneographBoard(); return { parentageUnknown };
 }
 
 // Turns family lines into visual ones that look the same.
@@ -533,7 +550,7 @@ function makeGeneographConnectionsFamily(choice)
         }
     }
     else if (host) family = getGeneographFamily(host.familyId);
-    let unknownParentage = false;
+    let parentageUnknown = false;
     if (children.length)
     {
         family ||= geneoEnsureSingleParentFamily(first.personId);
@@ -542,14 +559,10 @@ function makeGeneographConnectionsFamily(choice)
             convert(connection, 'family-child', family.id,
                 host ? { familyId: family.id, port: 'bottom' } : { nodeId: first.id, port: 'bottom' }, { nodeId: node.id, port: 'top' });
             family.children.push({ personId: node.personId, parentageType: 'unknown' });
-            for (const parentId of family.partnerIds)
-            {
-                if (geneoBiologicalParentText(node.personId, getGeneographPerson(parentId)?.gender, parentId)) unknownParentage = true;
-                else setGeneographParentageType(family, node.personId, parentId, 'Biological');
-            }
+            if (geneoSetDefaultParentage(family, node.personId)) parentageUnknown = true;
         }
     }
-    if (unknownParentage) geneoToast('makeFamily.parentageUnknown');
+    if (parentageUnknown) showToast(peopleText('relationships.parentageUnknown'));
     touchGeneographBoard();
     renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
     return true;

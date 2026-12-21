@@ -567,6 +567,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         syncConnectState();
         const validation = connectPersonSelectedValidation();
         if (!validation.ok) { showToast(validation.message || peopleText('relationships.cannotCreateRelationship')); renderLink(); return; }
+        const parentageUnknown = connectPersonParentageUnknown();
         const result = connectPeopleByRelationship({
             anchorPersonId: link.targetId, relativePersonId: link.personId, relationshipType: link.relationshipType,
             parentFamilySelection: link.parentFamilySelection, detailType: connectPersonDetailType(),
@@ -574,7 +575,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
         });
         if (!result.ok) { showToast(result.message || peopleText('relationships.couldNotConnect')); renderLink(); return; }
         const message = connectedRelativeToast(personDisplayName(person(link.personId)), link.relationshipType);
-        showToast(result.warning?.message ? `${message} ${peopleText('relationships.existingParentLinksKept')}` : message);
+        showConnectionToast(result.warning?.message ? `${message} ${peopleText('relationships.existingParentLinksKept')}` : message, parentageUnknown);
         const linkedId = link.personId;
         session.link = null;
         session.createdId = '';

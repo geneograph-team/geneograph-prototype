@@ -176,8 +176,7 @@
     "couple_other": "{{parents}} are parents of {{children}}",
     "partnersWithChildren_one": "{{parents}} are partners and parents of {{children}}",
     "partnersWithChildren_other": "{{parents}} are partners and parents of {{children}}",
-    "coupleToo": "The line between {{parents}} also becomes a partner line.",
-    "parentageUnknown": "Another biological parent is already recorded, so the parentage was left unknown."
+    "coupleToo": "The line between {{parents}} also becomes a partner line."
   },
   "makeVisual": {
     "needsParent": "Add a parent card before converting this connection.",

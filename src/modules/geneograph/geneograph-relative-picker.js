@@ -358,10 +358,7 @@ function renderGeneoRelativeConfiguration(relative)
     const choices = geneoRelativeFamilyChoices(relative);
     const selected = geneoRelativeFamilyDefault(relative);
     const autoFather = choices.some(choice => choice.value === 'unknown-father');
-    const anchor = getGeneographNode(relative.anchorNodeId);
-    const initialType = relative.detailType || (category === 'parent'
-        && geneoBiologicalParentText(anchor?.personId, geneoRelativeDefaultGender(relative.type, relative.anchorNodeId)) ? 'Adoptive' : 'Biological');
-    const typeField = `<div class="field add-person-select-field"><label for="geneoRelativeType">${escapeHtml(parentChildRelationshipTypeFieldLabel())}</label><select id="geneoRelativeType" class="compact-select add-person-select" ${autoFather ? 'disabled' : ''}>${parentChildRelationshipTypeOptions(initialType)}</select><span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>${category === 'parent' ? '<span class="add-person-field-note" data-geneo-biological-parent-note role="status" hidden></span>' : ''}</div>`;
+    const typeField = `<div class="field add-person-select-field"><label for="geneoRelativeType">${escapeHtml(parentChildRelationshipTypeFieldLabel())}</label><select id="geneoRelativeType" class="compact-select add-person-select"${relative.detailType ? ' data-chosen="true"' : ''} ${autoFather ? 'disabled' : ''}>${parentChildRelationshipTypeOptions(relative.detailType || 'Biological')}</select><span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>${category === 'parent' ? '<span class="add-person-field-note" data-geneo-biological-parent-note role="status" hidden></span>' : ''}</div>`;
     const error = '<p class="form-error" data-geneo-relative-error hidden></p>';
     if (category === 'parent') return `<section data-geneo-relative-config>${typeField}${error}</section>`;
     return `<details class="add-person-family-connection add-person-facts-section geneo-relative-family" data-geneo-relative-config ${selected ? '' : 'open'}><summary class="add-person-facts-header" aria-expanded="${selected ? 'false' : 'true'}"><span class="add-person-facts-header-main"><span class="add-person-facts-chevron" aria-hidden="true">${icon.chevron}</span><span>${escapeHtml(geneoText('pickers.familyConnection'))}</span></span></summary><div class="add-person-facts-body"><div class="add-person-family-body">
@@ -404,7 +401,9 @@ function collectGeneoRelativeConfiguration(relative)
             endPlace: readPlaceInputValue('#geneoRelativePartnerEndPlace', modalBackdrop),
             addChildren: modalBackdrop.querySelector('#geneoRelativeChildren')?.value === 'add' };
     }
-    const detailType = modalBackdrop.querySelector('#geneoRelativeType')?.value || relative.detailType || 'Biological';
+    // Without a picked type, the default is settled for the two people when they are connected.
+    const typeSelect = modalBackdrop.querySelector('#geneoRelativeType');
+    const detailType = typeSelect?.dataset.chosen ? typeSelect.value : '';
     if (category === 'parent') return { detailType };
     const selection = modalBackdrop.querySelector('#geneoRelativeFamily')?.value || relative.familySelection || geneoRelativeFamilyDefault(relative);
     const choice = geneoRelativeFamilyChoices(relative).find(item => item.value === selection);
@@ -458,6 +457,7 @@ function geneoValidateRelativeConfiguration(relative, config, person = null)
     return false;
 }
 
+// Returns whether a new parent link could not default to biological and stayed unknown.
 function connectGeneographCreatedRelative(
     anchorNode,
     relativeNode,
@@ -480,6 +480,14 @@ function connectGeneographCreatedRelative(
     {
         let family = configuration.familyId ? getGeneographFamily(configuration.familyId) : null;
         let parents = configuration.parentIds || [];
+        const addChild = node =>
+        {
+            const already = family.children.some(child => child.personId === node.personId);
+            const parentageUnknown = addGeneographChildToFamily(family.id, node.personId, { nodeId: node.id, port: 'top' });
+            if (already || !configuration.detailType) return parentageUnknown;
+            family.partnerIds.forEach(id => setGeneographParentageType(family, node.personId, id, configuration.detailType));
+            return false;
+        };
         if (configuration.value === 'unknown-father')
         {
             const father = { id: createRuntimeId('geneo-person'), treePersonId: null, syncState: 'local',
@@ -498,21 +506,18 @@ function connectGeneographCreatedRelative(
         if (configuration.value === 'unknown-father') addGeneographChildToFamily(family.id, anchorPersonId, { nodeId: anchorNode.id, port: 'top' });
         if (configuration.attachAnchor)
         {
-            const alreadyLinked = family.children.some(child => child.personId === anchorPersonId);
-            addGeneographChildToFamily(family.id, anchorPersonId, { nodeId: anchorNode.id, port: 'top' });
-            if (!alreadyLinked) family.children.find(child => child.personId === anchorPersonId).parentageType = geneoBoardParentageValue(configuration.detailType);
-            return;
+            return addChild(anchorNode);
         }
-        const already = family.children.some(child => child.personId === relativePersonId);
-        addGeneographChildToFamily(family.id, relativePersonId, { nodeId: relativeNode.id, port: 'top' });
-        if (!already) family.children.find(child => child.personId === relativePersonId).parentageType = geneoBoardParentageValue(configuration.detailType);
-        return;
+        return addChild(relativeNode);
     }
 
     if (category === 'parent')
     {
+        const parentageUnknown = Boolean(configuration && !configuration.detailType
+            && geneoBiologicalParentText(anchorPersonId, getGeneographPerson(relativePersonId)?.gender, relativePersonId));
+        const parentageType = geneoBoardParentageValue(configuration?.detailType || (parentageUnknown ? '' : 'Biological'));
         const candidateParent = geneoFirstParentForAddedParent(anchorNode, relativePersonId);
-        const firstParent = candidateParent && (!configuration || candidateParent.family.children.find(child => child.personId === anchorPersonId)?.parentageType === geneoBoardParentageValue(configuration.detailType)) ? candidateParent : null;
+        const firstParent = candidateParent && (!configuration || candidateParent.family.children.find(child => child.personId === anchorPersonId)?.parentageType === parentageType) ? candidateParent : null;
         if (firstParent)
         {
             const firstNode = firstParent.parentNode;
@@ -525,16 +530,16 @@ function connectGeneographCreatedRelative(
             const child = firstParent.family.children.find(item => item.personId === anchorPersonId);
             if (!family.children.some(item => item.personId === anchorPersonId))
                 family.children.push(child ? { ...child } : { personId: anchorPersonId, parentageType: 'unknown' });
-            if (configuration) family.children.find(item => item.personId === anchorPersonId).parentageType = geneoBoardParentageValue(configuration.detailType);
+            if (configuration) family.children.find(item => item.personId === anchorPersonId).parentageType = parentageType;
             firstParent.connection.familyId = family.id;
             firstParent.connection.source = { familyId: family.id, port: 'bottom' };
             firstParent.connection.route = { mode: 'auto', waypoints: [] };
             firstParent.family.children = firstParent.family.children.filter(item => item.personId !== anchorPersonId);
             if (!firstParent.family.children.length)
                 selectedGeneographDiagram().families = selectedGeneographDiagram().families.filter(item => item.id !== firstParent.family.id);
-            return;
+            return parentageUnknown;
         }
-        const family = createGeneographParentChildRelationship(
+        const { family } = createGeneographParentChildRelationship(
             relativePersonId,
             anchorPersonId,
             {
@@ -546,14 +551,14 @@ function connectGeneographCreatedRelative(
                 port: 'top'
             }
         );
-        if (configuration) family.children.find(item => item.personId === anchorPersonId).parentageType = geneoBoardParentageValue(configuration.detailType);
+        if (configuration) family.children.find(item => item.personId === anchorPersonId).parentageType = parentageType;
 
-        return;
+        return parentageUnknown;
     }
 
     if (category === 'child')
     {
-        createGeneographParentChildRelationship(
+        return createGeneographParentChildRelationship(
             anchorPersonId,
             relativePersonId,
             {
@@ -564,9 +569,7 @@ function connectGeneographCreatedRelative(
                 nodeId: relativeNode.id,
                 port: 'top'
             }
-        );
-
-        return;
+        ).parentageUnknown;
     }
 
     if (category === 'sibling')
@@ -584,7 +587,7 @@ function connectGeneographCreatedRelative(
             }
         );
 
-        return;
+        return false;
     }
 
     const relativeIsRight =
@@ -631,6 +634,7 @@ function connectGeneographCreatedRelative(
             });
         }
     }
+    return false;
 }
 
 function openGeneographRelativePopover(

@@ -54,6 +54,19 @@ function addPersonConnectionDetailType(options = {})
         || options.connectionDetailType || 'Biological';
 }
 
+// The relationship type to save: the picked one, or the default for these two people.
+// parentageUnknown tells that a new parent link could not default to biological.
+function addPersonConnectionDetail(options, connection)
+{
+    const detailType = addPersonConnectionDetailType(options);
+    if (connection.relationshipType === 'partner'
+        || modalBackdrop.querySelector('#addPersonConnectionDetailType')?.dataset.chosen
+        || connection.relationshipType === 'sibling' && unknownSiblingParentChoice(connection.parentFamilySelection))
+        return { detailType, parentageUnknown: false };
+    const defaultType = defaultParentageType(connection);
+    return { detailType: defaultType, parentageUnknown: defaultType !== 'Biological' };
+}
+
 function addPersonParentFamilySelection(options = {})
 {
     const intent = addPersonCreateConnectionIntent(options);
@@ -333,7 +346,6 @@ function commitAddPersonModalCreate(options = {})
     }
 
     const connectionIntent = addPersonCreateConnectionIntent(options);
-    const connectionDetailType = addPersonConnectionDetailType(options);
     const parentFamilySelection = addPersonParentFamilySelection(options);
     if (connectionIntent.shouldConnect
         && ['child', 'sibling'].includes(connectionIntent.relationshipType))
@@ -358,6 +370,7 @@ function commitAddPersonModalCreate(options = {})
     const changes = new Map();
     let newPerson = null;
     let connectionResult = null;
+    let parentageUnknown = false;
     try
     {
         newPerson = createPersonFromAddPersonModal(options, additionalFacts, {
@@ -373,17 +386,17 @@ function commitAddPersonModalCreate(options = {})
 
         if (connectionIntent.shouldConnect)
         {
-            connectionResult = connectPeopleByRelationship({
+            const connection = {
                 anchorPersonId: connectionIntent.anchorPersonId,
                 relativePersonId: newPerson.id,
                 relationshipType: connectionIntent.relationshipType,
                 parentFamilySelection,
-                detailType: connectionDetailType,
                 explicitParentRole: ['father', 'mother'].includes(options.relativeType) ? options.relativeType : '',
-                partnerChildrenMode:
-                addPersonPartnerChildrenMode(options),
-                changes
-            });
+                partnerChildrenMode: addPersonPartnerChildrenMode(options)
+            };
+            const detail = addPersonConnectionDetail(options, connection);
+            parentageUnknown = detail.parentageUnknown;
+            connectionResult = connectPeopleByRelationship({ ...connection, detailType: detail.detailType, changes });
 
             if (connectionResult.ok)
             {
@@ -435,7 +448,7 @@ function commitAddPersonModalCreate(options = {})
     {
         if (connectionResult?.ok)
         {
-            showToast(createdPersonConnectionToast(connectionIntent.relationshipType));
+            showConnectionToast(createdPersonConnectionToast(connectionIntent.relationshipType), parentageUnknown);
         }
         else
         {

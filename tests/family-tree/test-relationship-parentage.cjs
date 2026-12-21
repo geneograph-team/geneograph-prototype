@@ -519,5 +519,20 @@ assert(validateParentEdge('a', 'c', { allowExisting: true }).ok === true, 'valid
 assert(validateParentEdge('d', 'a').ok === false, 'validateParentEdge rejects cycle on new or retained edge');
 assert(validateParentEdge('d', 'a', { allowExisting: true }).ok === false, 'validateParentEdge rejects cycle even when allowExisting=true');
 
+// Without a picked type a new parent link is biological, or unknown when the recorded parents block that.
+resetAll();
+const defaultType = (childId, parentId, extra = {}) => defaultParentageType({ anchorPersonId: childId, relativePersonId: parentId, relationshipType: 'parent', ...extra });
+assert(defaultType('c', 'a') === 'Biological', 'first parent defaults to biological');
+fam('default-one', 'a', '', ['c'], { 'a|c': 'Biological' });
+assert(defaultType('c', 'b', { explicitParentRole: 'mother' }) === 'Biological', 'second parent defaults to biological');
+assert(defaultType('c', 'e', { explicitParentRole: 'father' }) === 'Unknown parentage', 'second father defaults to unknown');
+resetAll();
+fam('default-two', 'a', 'b', ['c'], { 'a|c': 'Biological', 'b|c': 'Biological' });
+assert(defaultType('c', 'e') === 'Unknown parentage', 'third parent defaults to unknown');
+assert(defaultParentageType({ anchorPersonId: 'e', relativePersonId: 'c', relationshipType: 'child',
+    parentFamilySelection: SINGLE_PARENT_FAMILY_CHOICE }) === 'Unknown parentage', 'the same from the parent side');
+assert(connect('c', 'e', 'parent', { detailType: defaultType('c', 'e') }).ok, 'the unknown link is accepted');
+assert(defaultType('a', 'c') === 'Biological', 'a loop is refused rather than hidden behind unknown parentage');
+
 `, context);
 console.log('Parentage inheritance, roles, conflicts, reciprocal links and branch attribution passed.');

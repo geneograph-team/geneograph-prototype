@@ -145,6 +145,13 @@ function biologicalParentRecordedText(parents, gender)
         ? peopleText('relationships.biologicalParentsRecorded', { first: parents[0].name, second: parents[1].name }) : '';
 }
 
+// Confirms a new connection and, when its parentage could not default to biological, says why.
+function showConnectionToast(message, parentageUnknown = false)
+{
+    if (!parentageUnknown) showToast(message);
+    else showToast(`${message} ${peopleText('relationships.parentageUnknown')}`, { duration: 6200 });
+}
+
 function additionalParentWarningText(childId, parentCount)
 {
     return peopleText(parentCount === 1 ? 'relationships.additionalParentWarningSingle' : 'relationships.additionalParentWarning',
