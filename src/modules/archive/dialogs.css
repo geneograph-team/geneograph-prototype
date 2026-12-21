@@ -949,8 +949,9 @@
         background: var(--surface-selected);
     }
 
-    .archive-mobile-item > input {
-        flex: 0 0 auto; margin: 0;
+    .archive-mobile-item > input,
+    .archive-mobile-select-all > input {
+        flex: 0 0 22px; margin: 0 2px 0 4px;
     }
 
     .archive-mobile-select-all {
