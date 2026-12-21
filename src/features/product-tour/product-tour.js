@@ -14,15 +14,10 @@ const geneoTourSteps = [
     { id: 'tree-focus-switch', module: 'Family Tree' },
     { id: 'tree-navigation', module: 'Family Tree' },
     { id: 'tree-sidebar', module: 'Family Tree' },
-    { id: 'tree-sidebar-hero', module: 'Family Tree' },
-    { id: 'tree-sidebar-actions', module: 'Family Tree' },
     { id: 'tree-quick-edit-button', module: 'Family Tree' },
     { id: 'tree-quick-edit-modal', module: 'Family Tree' },
     { id: 'tree-add-relative', module: 'Family Tree' },
     { id: 'tree-sections-overview', module: 'Family Tree' },
-    { id: 'tree-timeline', module: 'Family Tree' },
-    { id: 'tree-relationships', module: 'Family Tree' },
-    { id: 'tree-relationship-actions', module: 'Family Tree' },
     { id: 'tree-to-people', module: 'Family Tree' },
     { id: 'people-welcome', module: 'People', presentation: 'centered' },
     { id: 'people-navigation', module: 'People' },
@@ -492,13 +487,10 @@ function geneoTourPrepare(index)
         treeProjectViewState(GENEO_TOUR_PROJECT_ID).focusPersonId = 'wf-silver';
         state.selectedPersonId = 'wf-silver';
         state.treeInspectorCollapsed = false;
-        if (['tree-sections-overview', 'tree-timeline', 'tree-relationships',
-            'tree-relationship-actions'].includes(step.id))
+        if (step.id === 'tree-sections-overview')
         {
             ['insights', 'timeline', 'relationships', 'photos', 'archive', 'notes', 'sources', 'record']
-                .forEach(section => { state.inspectorSections[section] = step.id === 'tree-timeline'
-                    ? section === 'timeline' : ['tree-relationships', 'tree-relationship-actions'].includes(step.id)
-                        && section === 'relationships'; });
+                .forEach(section => { state.inspectorSections[section] = false; });
         }
     }
     if (step.module === 'People')
@@ -707,8 +699,7 @@ function geneoTourClearTreeReveal({ keepSocketViewport = false } = {})
         'geneo-tour-archive-sidebar',
         'geneo-tour-archive-inspector', 'geneo-tour-archive-tabs',
         'geneo-tour-notes-sidebar', 'geneo-tour-notes-tabs',
-        'geneo-tour-places-sidebar', 'geneo-tour-places-inspector',
-        'geneo-tour-tree-relationship-actions');
+        'geneo-tour-places-sidebar', 'geneo-tour-places-inspector');
     if (canvasCenter) restoreGeneographViewportCenter(canvasCenter);
 }
 
@@ -867,12 +858,9 @@ function geneoTourApplyTreeReveal(step)
         return;
     }
     if (step.module !== 'Family Tree') return;
-    if (['tree-sidebar', 'tree-sidebar-hero', 'tree-sidebar-actions', 'tree-quick-edit-button',
-        'tree-quick-edit-modal', 'tree-add-relative', 'tree-sections-overview', 'tree-timeline',
-        'tree-relationships', 'tree-relationship-actions', 'tree-to-people'].includes(step.id))
+    if (['tree-sidebar', 'tree-quick-edit-button', 'tree-quick-edit-modal', 'tree-add-relative',
+        'tree-sections-overview', 'tree-to-people'].includes(step.id))
         document.body.classList.add('geneo-tour-tree-sidebar');
-    if (step.id === 'tree-relationship-actions')
-        document.body.classList.add('geneo-tour-tree-relationship-actions');
     if (step.id === 'tree-to-people') document.body.classList.add('geneo-tour-tree-tabs');
 }
 
@@ -889,15 +877,10 @@ function geneoTourTarget(index)
         'tree-focus-switch': '[data-tree-card-focus="wf-luna"]',
         'tree-navigation': '[data-tree-person-picker]',
         'tree-sidebar': '.tree-inspector',
-        'tree-sidebar-hero': '.tree-inspector .tree-person-hero',
-        'tree-sidebar-actions': '.tree-inspector .panel-actions',
         'tree-quick-edit-button': '.tree-inspector #quickEdit',
         'tree-quick-edit-modal': '#modalBackdrop .add-person-modal',
         'tree-add-relative': '#relativePopover',
         'tree-sections-overview': '.tree-inspector .panel-section',
-        'tree-timeline': '.tree-inspector [data-toggle-section="timeline"]',
-        'tree-relationships': '.tree-inspector [data-toggle-section="relationships"]',
-        'tree-relationship-actions': '.tree-inspector #section-relationships [data-relationship-related-person-id="wf-luna"] .relation-actions',
         'tree-to-people': '.topnav [data-module="People"]',
         'people-navigation': '.side-nav [data-people-side="people"]',
         'people-table': '.people-table-wrap',
@@ -2480,20 +2463,6 @@ function geneoTourTargetRect(target)
         return { left: rect.left, right: rect.right, top: visibleTop,
             bottom: Math.min(rect.bottom, innerHeight - 8, Math.max(visibleTop + 80, innerHeight * .58)) };
     }
-    if (stepId === 'tree-timeline')
-    {
-        const section = target.closest('.panel-section')?.getBoundingClientRect() || rect;
-        return innerWidth <= BREAKPOINTS.narrow
-            ? { ...section.toJSON(), bottom: Math.max(section.top + 40, Math.min(section.bottom, innerHeight * .66)) }
-            : section;
-    }
-    if (stepId === 'tree-relationships')
-    {
-        const inspector = main.querySelector('.tree-inspector')?.getBoundingClientRect();
-        const section = target.closest('.panel-section')?.getBoundingClientRect() || rect;
-        if (inspector) return { left: section.left, right: section.right,
-            top: Math.max(section.top, inspector.top), bottom: Math.min(section.bottom, inspector.bottom) };
-    }
     if (stepId === 'tree-add-relative' && innerWidth <= BREAKPOINTS.narrow)
         return { ...rect.toJSON(), bottom: Math.max(rect.top + 40, Math.min(rect.bottom, innerHeight * .66)) };
     if (stepId === 'tree-sections-overview')
@@ -2716,16 +2685,12 @@ async function geneoTourMoveTo(index)
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
             centerTreeOnPerson('wf-luna');
         }
-        else if (['tree-sections-overview', 'tree-timeline', 'tree-relationships',
-            'tree-relationship-actions'].includes(geneoTourSteps[index].id))
+        else if (geneoTourSteps[index].id === 'tree-sections-overview')
         {
             const inspector = main.querySelector('.tree-inspector');
-            const scrollTarget = geneoTourSteps[index].id === 'tree-relationship-actions'
-                ? target : target.closest('.panel-section');
-            if (inspector && scrollTarget)
-                inspector.scrollTop += scrollTarget.getBoundingClientRect().top
-                    - inspector.getBoundingClientRect().top
-                    - (geneoTourSteps[index].id === 'tree-relationship-actions' ? 96 : 8);
+            if (inspector)
+                inspector.scrollTop += target.getBoundingClientRect().top
+                    - inspector.getBoundingClientRect().top - 8;
         }
         else if (geneoTourSteps[index].id === 'tree-to-people')
             main.querySelector('.tree-inspector')?.scrollTo(0, 0);

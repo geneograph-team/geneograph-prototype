@@ -132,14 +132,6 @@
       "title": "More about this person",
       "body": "The right panel gives you more information about the selected person without taking you away from the tree."
     },
-    "tree-sidebar-hero": {
-      "title": "Person at a glance",
-      "body": "The top of the panel shows the person's photo, name, life details, and a link to their full profile."
-    },
-    "tree-sidebar-actions": {
-      "title": "Edit this person",
-      "body": "Quick edit, add a relative, or connect someone already in the project as a new relative."
-    },
     "tree-quick-edit-button": {
       "title": "Quick edit",
       "body": "Quick edit opens the edit window without leaving the tree."
@@ -155,18 +147,6 @@
     "tree-sections-overview": {
       "title": "Explore related details",
       "body": "Expand these sections for insights, events, relationships, photos, files, notes, sources, and record details."
-    },
-    "tree-timeline": {
-      "title": "Follow the timeline",
-      "body": "Dated events in the Timeline section trace this person's life in order."
-    },
-    "tree-relationships": {
-      "title": "Explore relationships",
-      "body": "See selected person's parents, partner, and children here. You can edit relationships, or remove them without deleting anyone's record."
-    },
-    "tree-relationship-actions": {
-      "title": "Edit or remove a relationship",
-      "body": "Hover over a relative to reveal Edit and Remove relationship. Edit changes the relationship. Remove relationship takes away the connection without deleting either person."
     },
     "tree-to-people": {
       "title": "Explore everyone in the project",
