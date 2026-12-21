@@ -52,7 +52,7 @@
     "explore": "Explore",
     "start": "Start tour",
     "restart": "Start again",
-    "exploreDemo": "Explore the demo",
+    "returnToStart": "Return to where I was",
     "back": "Back",
     "next": "Next",
     "finish": "Finish tour",
@@ -82,8 +82,8 @@
       "body": "Follow a sample family through eight connected modules. Start from the beginning or go straight to a module."
     },
     "finish": {
-      "title": "Explore on your own",
-      "body": "The tour is complete. Now explore the demo at your own pace and try the features you’ve just seen."
+      "title": "Tour complete",
+      "body": "You’ve seen every module. Return to where you started and try these features yourself, or take the tour again."
     },
     "tour-navigation-intro": {
       "title": "Navigate the tour",

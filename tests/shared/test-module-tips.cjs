@@ -1,6 +1,7 @@
 'use strict';
 
-// Tip of the day opens its module's chapter of the tour, and a chapter-only tour ends with it.
+// Tip of the day opens its module's chapter of the tour, a chapter-only tour ends with it, and
+// every way out of any tour leads back to the screen it was started from.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -20,6 +21,7 @@ const between = (start, end) =>
 const clicks = [];
 const written = [];
 const toasts = [];
+const restored = [];
 const context = vm.createContext({
     sampleProject: true,
     escapeHtml: String,
@@ -35,19 +37,22 @@ const context = vm.createContext({
     state: {},
     runAfterWorkspaceLeaveGuard: run => run(),
     geneoTourWriteStatus: status => written.push(status),
-    showActionToast: toast => toasts.push(toast)
+    showActionToast: toast => toasts.push(toast),
+    geneoTourRestoreOrigin: origin => restored.push(origin),
+    openGeneoWelcome: () => true,
+    captures: 0
 });
 vm.runInContext(`
     function validProjectById() { return sampleProject; }
-    for (const name of ['geneoTourCaptureOrigin', 'geneoTourRestoreOrigin', 'geneoTourOnKeydown', 'closeMenu', 'closeTopbarPopover',
+    function geneoTourCaptureOrigin() { return { screen: ++captures }; }
+    for (const name of ['geneoTourOnKeydown', 'render', 'renderPeople', 'renderAlbums', 'closeMenu', 'closeTopbarPopover',
         'geneoTourClosePreview', 'geneoTourRestorePeopleState', 'geneoTourRestoreAlbumsState', 'geneoTourRestoreArchiveState',
         'geneoTourRestoreNotesState', 'geneoTourRestorePlacesState', 'geneoTourDestroyOverlay', 'geneoTourClearTreeReveal'])
         globalThis[name] = () => ({});
     ${between('const GENEO_TOUR_STORAGE_KEY', 'const geneoTourModuleIconNames')}
     ${between('const geneoTourRuntime = {', 'function geneoTourWriteStatus(')}
     ${between('// The first step of a module', 'function geneoTourPrepare(')}
-    ${between('function geneoTourClose(', '// A tour started from the Welcome card')}
-    ${between('function geneoTourContinueChapter(', 'function geneoTourOnKeydown(')}
+    ${between('function geneoTourClose(', 'function geneoTourOnKeydown(')}
     ${between('function geneoTourCardActions(', 'function geneoTourRenderOverlay(')}
     ${between('function geneoTourNavigate(', 'async function geneoTourMoveTo(')}
     function geneoTourMoveTo(index) { geneoTourRuntime.index = index; }
@@ -99,7 +104,7 @@ for (const [module, file] of Object.entries(owners))
         runtime.index = last;
         assert.deepEqual(actions(), ['back', 'next'], 'The continued tour is the normal tour');
     }
-    context.geneoTourClose({ completed: true, offerRestore: false });
+    context.geneoTourClose({ completed: true });
     assert.equal(written.at(-1), 'completed');
 
     context.sampleProject = false;
@@ -116,11 +121,67 @@ assert.equal(runtime.chapterOnly, false);
 toasts.at(-1).actions[0].onClick();
 assert.equal(runtime.active, true);
 assert.equal(runtime.chapterOnly, true, 'Resume keeps the chapter-only end');
-context.geneoTourClose({ completed: true, offerRestore: false });
+context.geneoTourClose({ completed: true });
 
 // A module picked in Help or on the Welcome card still plays on through the tour.
 context.startGeneoProductTour({ module: 'People' });
 while (steps[runtime.index + 1].module === 'People') context.geneoTourNavigate(runtime.index + 1);
 assert.deepEqual(actions(), ['back', 'next']);
+
+context.geneoTourClose();
+
+// Every way out restores the screen the tour was started from.
+const leave = (options, exit, index) =>
+{
+    context.startGeneoProductTour(options);
+    if (index !== undefined) context.geneoTourMoveTo(index);
+    const start = runtime.origin;
+    const before = restored.length;
+    exit();
+    assert.equal(restored.length, before + 1);
+    assert.equal(restored.at(-1), start, 'The tour returns to its own starting screen');
+    assert.equal(runtime.active, false);
+};
+const finish = () => context.geneoTourClose({ completed: true });
+for (const options of [{}, { welcome: false }, { overview: true }, { module: 'Geneograph' }, { module: 'Geneograph', chapterOnly: true }])
+{
+    leave(options, finish, 60);
+    leave(options, finish, steps.length);
+    leave(options, () => context.geneoTourClose(), 60);
+}
+leave({}, () => context.geneoTourClose());
+leave({ module: 'People' }, () => context.geneoTourReturnToWelcome());
+
+// Resume leaves the current screen again, so that is the one to return to.
+leave({ module: 'People' }, () => context.geneoTourClose(), 30);
+const firstStart = restored.at(-1);
+toasts.at(-1).actions[0].onClick();
+assert.equal(runtime.index, 30);
+assert.notEqual(runtime.origin, firstStart);
+const toastCount = toasts.length;
+finish();
+assert.equal(toasts.length, toastCount, 'A finished tour offers no Resume');
+
+// Restoring keeps only a language picked during the tour, and leaves no trace of the sample project.
+const saved = [];
+const screen = vm.createContext({
+    state: { language: 'ru', activeModule: 'Places', currentProjectId: 'whiskerfield', projectContinuation: { projectId: 'whiskerfield' } },
+    appNavigation: { back: ['tour'], forward: [], current: 'tour' },
+    persistProjectContinuation: value => saved.push(value.projectId),
+    clearProjectContinuation: () => saved.push(null),
+    appNavigationRestorePageScroll() {},
+    render: () => saved.push(`render ${screen.state.currentProjectId} ${screen.appNavigation.current}`),
+    requestAnimationFrame: run => run(),
+    structuredClone,
+    document: { scrollingElement: null, querySelector: () => null }
+});
+vm.runInContext(between('function geneoTourRestoreOrigin(', '// The first step of a module'), screen);
+screen.geneoTourRestoreOrigin({
+    values: { language: 'en', activeModule: 'People', currentProjectId: 'mine', peopleSearch: 'Ada', projectContinuation: { projectId: 'mine' } },
+    navigation: { back: ['library'], forward: [], current: 'mine' }, scroll: {}, pageScroll: null });
+assert.deepEqual(saved, ['mine', 'render mine mine']);
+assert.equal(screen.state.language, 'ru');
+assert.equal(screen.state.peopleSearch, 'Ada');
+assert.deepEqual(Array.from(screen.appNavigation.back), ['library']);
 
 console.log('Module tips and the chapter-only tour passed.');

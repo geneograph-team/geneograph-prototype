@@ -234,7 +234,7 @@ function geneoTourCaptureOrigin()
     if (state.activeModule === 'Places') capturePlacesMapView();
     const values = structuredClone(state);
     const scroll = {};
-    ['.main', '.tree-canvas', '.tree-inspector', '[data-geneo-canvas-wrap]', '.notes-browser-pane', '.notes-browser-scroll',
+    ['.main', '.sidebar', '.tree-inspector', '.notes-browser-pane', '.notes-browser-scroll',
         '.albums-sidebar', '.albums-main', '.albums-detail', '.archive-sidebar', '.archive-inspector-scroll',
         '.places-sidebar', '.places-inspector'].forEach(selector =>
     {
@@ -243,9 +243,13 @@ function geneoTourCaptureOrigin()
     });
     scroll.page = { x: document.scrollingElement?.scrollLeft || 0,
         y: document.scrollingElement?.scrollTop || 0 };
-    return { values, scroll };
+    // The Back and Forward history belongs to the person's own navigation, not to the tour.
+    const navigation = { ...appNavigation, back: [...appNavigation.back], forward: [...appNavigation.forward] };
+    return { values, scroll, navigation, boardHistory: geneoHistoryRuntime,
+        pageScroll: appNavigationPageScroll(state.activeModule) };
 }
 
+// Every way out of the tour leads back to the screen it was started from.
 function geneoTourRestoreOrigin(origin)
 {
     if (!origin) return;
@@ -254,13 +258,34 @@ function geneoTourRestoreOrigin(origin)
     {
         if (key !== 'language') state[key] = structuredClone(value);
     });
+    if (state.projectContinuation) persistProjectContinuation(state.projectContinuation);
+    else clearProjectContinuation();
+    Object.assign(appNavigation, origin.navigation);
+    const boardId = state.activeModule === 'Geneograph' && state.geneoView === 'board' ? state.selectedGeneoBoardId : '';
+    const viewport = boardId ? structuredClone(geneoSavedViewport(boardId)) : null;
+    if (boardId)
+    {
+        // The tour opened its own canvas, so this one gets a fresh runtime and its Undo steps back.
+        cancelGeneographZoomFrame();
+        geneoCanvasRuntime = createGeneoCanvasRuntime(boardId);
+        geneoHistoryRuntime = origin.boardHistory;
+    }
+    const treeCamera = state.activeModule === 'Family Tree' ? treeProjectViewState().canvasScroll : null;
     render();
     requestAnimationFrame(() =>
     {
+        appNavigationRestorePageScroll(origin.pageScroll);
         Object.entries(origin.scroll).forEach(([selector, point]) =>
         {
             const element = selector === 'page' ? document.scrollingElement : document.querySelector(selector);
             if (element) element.scrollTo(point.x, point.y);
+        });
+        // The side panels settle in this frame and move the canvas with them, so its view comes last.
+        requestAnimationFrame(() =>
+        {
+            if (treeCamera && state.activeModule === 'Family Tree') restoreTreeCanvasScroll(treeCamera);
+            if (viewport && state.geneoView === 'board' && state.selectedGeneoBoardId === boardId
+                && restoreGeneographViewportCenter(viewport.center)) captureGeneographViewport(boardId, viewport);
         });
     });
 }
@@ -360,11 +385,21 @@ document.addEventListener('click', event =>
     if (button) startGeneoProductTour({ module: button.dataset.moduleTour, chapterOnly: true });
 });
 
-function geneoTourResume({ index, history, origin, overview, chapterOnly, token })
+// Closing the tour returned the person to their own screen, so resuming leaves it again
+// through the leave guards and remembers where they are now.
+function geneoTourResume(resume)
 {
-    if (geneoTourRuntime.active || geneoTourRuntime.token !== token
+    if (geneoTourRuntime.active || geneoTourRuntime.token !== resume.token
         || modalBackdrop.classList.contains('open') || !validProjectById(GENEO_TOUR_PROJECT_ID)) return false;
-    geneoTourRuntime.origin = origin;
+    let resumed = false;
+    runAfterWorkspaceLeaveGuard(() => { resumed = geneoTourResumeCommit(resume); });
+    return resumed;
+}
+
+function geneoTourResumeCommit({ index, history, overview, chapterOnly })
+{
+    if (geneoTourRuntime.active || modalBackdrop.classList.contains('open')) return false;
+    geneoTourRuntime.origin = geneoTourCaptureOrigin();
     geneoTourRuntime.returnFocus = document.querySelector('[data-topbar-help]');
     geneoTourRuntime.history = [...history];
     geneoTourRuntime.overview = overview;
@@ -1327,7 +1362,8 @@ function geneoTourOpenPreview(step)
     }
 }
 
-function geneoTourClose({ completed = false, offerRestore = true } = {})
+// restore: false is only for a tour that starts over or that the app has navigated away from.
+function geneoTourClose({ completed = false, restore = true, offerResume = !completed } = {})
 {
     if (!geneoTourRuntime.active) return;
     const index = geneoTourRuntime.index;
@@ -1335,6 +1371,7 @@ function geneoTourClose({ completed = false, offerRestore = true } = {})
     const history = [...geneoTourRuntime.history];
     const { overview, chapterOnly } = geneoTourRuntime;
     geneoTourRuntime.active = false;
+    geneoTourRuntime.origin = null;
     geneoTourRuntime.chapterOnly = false;
     geneoTourRuntime.token += 1;
     geneoTourRuntime.transitioning = false;
@@ -1347,22 +1384,24 @@ function geneoTourClose({ completed = false, offerRestore = true } = {})
     geneoTourRestorePlacesState();
     geneoTourDestroyOverlay();
     geneoTourClearTreeReveal();
-    if (state.activeModule === 'People') renderPeople();
-    if (state.activeModule === 'Albums') renderAlbums();
+    if (restore) geneoTourRestoreOrigin(origin);
+    else
+    {
+        if (state.activeModule === 'People') renderPeople();
+        if (state.activeModule === 'Albums') renderAlbums();
+    }
     document.removeEventListener('keydown', geneoTourOnKeydown, true);
     if (!overview) geneoTourWriteStatus(completed ? 'completed' : 'skipped');
     const focusTarget = geneoTourRuntime.returnFocus?.isConnected
         ? geneoTourRuntime.returnFocus : document.querySelector('[data-topbar-help]');
     focusTarget?.focus({ preventScroll: true });
-    if (!completed && offerRestore && index < 0 && origin)
-        geneoTourRestoreOrigin(origin);
-    else if (!completed && offerRestore && index >= 0 && origin)
+    if (restore && offerResume && index >= 0)
     {
         const token = geneoTourRuntime.token;
         showActionToast({
             message: tourText('closed'),
             actions: [{ label: tourText('resume'),
-                onClick: () => geneoTourResume({ index, history, origin, overview, chapterOnly, token }) }],
+                onClick: () => geneoTourResume({ index, history, overview, chapterOnly, token }) }],
             duration: 9000
         });
     }
@@ -1372,10 +1411,7 @@ function geneoTourClose({ completed = false, offerRestore = true } = {})
 function geneoTourReturnToWelcome()
 {
     if (geneoTourRuntime.transitioning) return;
-    const origin = geneoTourRuntime.origin;
-    geneoTourClose({ offerRestore: false });
-    geneoTourRestoreOrigin(origin);
-    document.querySelector('[data-topbar-help]')?.focus({ preventScroll: true });
+    geneoTourClose({ offerResume: false });
     openGeneoWelcome();
 }
 
@@ -1741,7 +1777,7 @@ function geneoTourCardActions()
 {
     const index = geneoTourRuntime.index;
     if (index < 0) return [['dismiss', 'exploreOnMyOwn'], ['start', 'start']];
-    if (index >= geneoTourSteps.length) return [['restart', 'restart'], ['finish', 'exploreDemo']];
+    if (index >= geneoTourSteps.length) return [['restart', 'restart'], ['finish', 'returnToStart']];
     if (geneoTourRuntime.overview && geneoTourOverviewPosition() === geneoTourOverviewStepIds.length - 1)
         return [['back', 'back'], ['finish', 'startExploring'], ['continue-detailed', 'continueDetailed']];
     const lastStep = index === geneoTourSteps.length - 1;
@@ -1821,11 +1857,13 @@ function geneoTourRenderOverlay(target = null, { modulesExpanded = false } = {})
     {
         const action = button.dataset.geneoTourAction;
         if (action === 'dismiss' || action === 'skip') geneoTourClose();
-        else if (action === 'finish') geneoTourClose({ completed: true, offerRestore: false });
+        else if (action === 'finish') geneoTourClose({ completed: true });
         else if (action === 'restart')
         {
-            geneoTourClose({ completed: true, offerRestore: false });
-            startGeneoProductTour();
+            const origin = geneoTourRuntime.origin;
+            geneoTourClose({ completed: true, restore: false });
+            if (startGeneoProductTour()) geneoTourRuntime.origin = origin;
+            else geneoTourRestoreOrigin(origin);
         }
         else if (action === 'start') geneoTourNavigate(0);
         else if (action === 'back' && geneoTourRuntime.history.length)
@@ -2774,7 +2812,7 @@ function geneoProductTourOnRender()
     const expectedModule = step?.module || (geneoTourRuntime.index < 0 ? 'Projects' : 'Geneograph');
     if (expectedModule && state.activeModule !== expectedModule)
     {
-        geneoTourClose({ offerRestore: false });
+        geneoTourClose({ restore: false });
         return;
     }
     queueMicrotask(geneoTourRefreshCopy);

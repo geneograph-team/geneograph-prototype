@@ -708,7 +708,7 @@ function openModal(
         closeMobileSurface();
     }
     if (geneoTourRuntime.active && !geneoTourRuntime.openingPreview)
-        geneoTourClose({ offerRestore: false });
+        geneoTourClose({ offerResume: false });
     const activeBeforeMenuClose =
         document.activeElement;
 

@@ -71,7 +71,25 @@ The detailed tour SHALL open from Help with its own intro card, which starts the
 - **WHEN** the intro card is open
 - **THEN** Start tour begins at the first step, and a module button begins at that module's chapter
 - **AND** Back on that first step returns to the intro card
-- **AND** Explore on my own closes the tour and restores the screen it was opened from, keeping a language picked on the card
+- **AND** Explore on my own closes the tour without starting it
+
+### Requirement: Return to the starting screen
+
+Every tour SHALL end where it was started, whichever tour it was, wherever it was started from and however it is closed.
+
+#### Scenario: Leave a tour
+
+- **WHEN** the person finishes, skips or closes the full tour, a module's tour or the Quick overview, or chooses Return to where I was on its last card
+- **THEN** the app shows the project, module, view, selection, filters and scroll position the tour was started from
+- **AND** Undo steps on a canvas, the Back and Forward history and Continue where you left off are as they were before the tour
+- **AND** a language picked during the tour stays
+
+#### Scenario: Resume or start again
+
+- **WHEN** the person closes a tour early
+- **THEN** a message offers Resume tour, which passes the same unsaved changes checks as starting a tour and later returns to the screen it was resumed from
+- **WHEN** the person chooses Start again on the last card
+- **THEN** the new run still returns to the screen the first one was started from
 
 ### Requirement: Chapter-only tour
 
@@ -118,7 +136,7 @@ The Quick overview SHALL present eight stops, one per module in top-bar order, o
 #### Scenario: Finish the overview
 
 - **WHEN** the person reaches the last stop
-- **THEN** Start exploring closes the overview, and Continue with the detailed tour starts the full tour at its first step after the tour's welcome card
+- **THEN** Start exploring closes the overview and returns to the starting screen, and Continue with the detailed tour starts the full tour at its first step after the tour's welcome card
 
 #### Scenario: Close the overview early
 
