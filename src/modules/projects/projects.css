@@ -2032,15 +2032,17 @@
     background: color-mix(in srgb, var(--gg-text) 2.5%, transparent);
 }
 
+/* Actions size to their labels; one that does not fit moves to the next row before it wraps. */
 .project-location-actions {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
 }
 
 .project-location-actions .button {
-    width: 100%;
-    min-width: 0;
+    flex: 1 1 auto;
+    min-width: min(100%, 170px);
+    max-width: 100%;
     height: auto;
     min-height: 42px;
     justify-content: flex-start;
