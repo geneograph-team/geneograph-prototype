@@ -276,7 +276,6 @@ const state = {
     notesBrowserWidth: 550,
 
     notesFilters: {
-        recordType: 'notes',
         personIds: [],
         placeIds: [],
         sourceId: '',

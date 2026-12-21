@@ -187,19 +187,29 @@ Web addresses in text pasted into a Note SHALL become links, by the same rule as
 - **WHEN** a user pastes text containing an http, https or www address into a Note
 - **THEN** the address becomes a link, trailing punctuation stays outside it, and existing links are kept
 
-### Requirement: Biographies behind the Record type filter
+### Requirement: Biographies view
 
-Notes SHALL list only notes by default. A Record type filter SHALL offer Notes only, Biographies only, or Notes and biographies, in All notes. Biographies SHALL NOT count as notes or take bulk, favourite, archive or collection actions.
+Notes navigation SHALL offer All notes, Favourites, Biographies and Archived, in that order. Only the Biographies view SHALL list biographies, and it SHALL list nothing else; the chosen view alone decides the kind of record. Biographies SHALL NOT count as notes or take bulk, favourite, archive or collection actions.
 
-#### Scenario: List biographies
+#### Scenario: Switch between notes and biographies
 
-- **WHEN** a user includes biographies and searches or filters by person
+- **WHEN** a user opens Biographies, or any other Notes view or collection
+- **THEN** that navigation item is active, Biographies lists only biographies, and every other view lists only notes
+
+#### Scenario: Search and filter biographies
+
+- **WHEN** a user searches, sorts or filters by person in Biographies
 - **THEN** biographies match on the person's name or the text, and on their own person
 
-#### Scenario: Filter by something a biography does not have
+#### Scenario: Keep filters a biography does not have
 
-- **WHEN** a place, source, collection or connection filter is active
-- **THEN** no biography is listed
+- **WHEN** a place, source, collection or connection filter was set in a note view and the user opens Biographies
+- **THEN** only the People filter is offered, applied and counted there, and the other choices apply again in the note views
+
+#### Scenario: Show no biographies
+
+- **WHEN** the project has no biographies
+- **THEN** the empty state says to write one on a person's profile, and Biographies offers no Add note action
 
 #### Scenario: Open a biography
 

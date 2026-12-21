@@ -20,7 +20,7 @@ const people = [
     { id: 'b', projectId: 'p', name: 'Bea', profile: {} },
     { id: 'gone', projectId: 'p', name: 'Gone', profile: {}, deleted: true }
 ];
-const state = { notesView: 'all', selectedNoteId: '' };
+const state = { selectedNoteId: '' };
 const commits = [], authored = [];
 let translation = null;
 const textOf = delta => delta.ops.map(operation => operation.insert).join('').replace(/\n$/, '');
@@ -79,20 +79,14 @@ assert.equal(richTextLinkUrl('example.org:8080/x'), 'https://example.org:8080/x'
 
 // Notes list
 savePersonBiography('a', delta('Swans by the mill'));
-const none = { recordType: 'all', personIds: [], placeIds: [], sourceId: '', collectionIds: [], connections: [] };
-const listed = (filters, query = '', context = null) =>
-    filteredNotesBiographies('p', { ...none, ...filters }, context, query).map(entry => entry.person.id).join();
-assert.equal(listed({ recordType: 'notes' }), '');
-assert.equal(listed({}), 'a,b');
-assert.equal(listed({ recordType: 'biographies', personIds: ['b'] }), 'b');
-assert.equal(listed({}, 'swans'), 'a');
-assert.equal(listed({}, 'bea'), 'b');
-assert.equal(listed({}, '', { type: 'person', id: 'a' }), 'a');
-assert.equal(listed({}, '', { type: 'place', id: 'a' }), '');
-for (const filter of [{ placeIds: ['x'] }, { sourceId: 'x' }, { collectionIds: ['x'] }, { connections: ['photos'] }])
-    assert.equal(listed(filter), '', JSON.stringify(filter));
-state.notesView = 'favorites';
-assert.equal(listed({}), '', 'biographies belong to All notes only');
+const listed = (personIds = [], query = '', context = null) =>
+    filteredNotesBiographies('p', { personIds }, context, query).map(entry => entry.person.id).join();
+assert.equal(listed(), 'a,b');
+assert.equal(listed(['b']), 'b');
+assert.equal(listed([], 'swans'), 'a');
+assert.equal(listed([], 'bea'), 'b');
+assert.equal(listed([], '', { type: 'person', id: 'a' }), 'a');
+assert.equal(listed([], '', { type: 'place', id: 'a' }), '');
 assert.equal(notesBiographyById('biography:a').person.id, 'a');
 assert.equal(notesBiographyById('a'), null);
 

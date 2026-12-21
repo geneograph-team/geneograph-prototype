@@ -130,6 +130,16 @@ function matchingNotes(filters)
     const projectId =
         currentProjectId();
 
+    const query =
+        String(
+            state.notesSearch || ''
+        )
+            .trim()
+            .toLowerCase();
+
+    if (notesBiographiesView())
+        return filteredNotesBiographies(projectId, filters, activeNotesContext(), query);
+
     let list;
 
     if (
@@ -209,13 +219,6 @@ function matchingNotes(filters)
 
     list = list.filter(note => noteMatchesNotesFilters(note, filters, projectId));
 
-    const query =
-        String(
-            state.notesSearch || ''
-        )
-            .trim()
-            .toLowerCase();
-
     if (query)
     {
         const tokens = personSearchTokens(query);
@@ -223,7 +226,7 @@ function matchingNotes(filters)
         list = list.filter(note => noteSearchText(note, projection).includes(query)
             || projection.resources(note, 'person').some(({ person }) => personSearchMatches(tokens, person)));
     }
-    return [...list, ...filteredNotesBiographies(projectId, filters, context, query)];
+    return list;
 }
 
 function filteredNotesWithDiagnosticsBody()

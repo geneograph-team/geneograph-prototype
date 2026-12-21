@@ -26,6 +26,7 @@ function renderNotesWithDiagnosticsBody()
         new Set([
             'all',
             'favorites',
+            'biographies',
             'archived',
             'collection'
         ]);
@@ -280,6 +281,12 @@ function renderNotesSidebar()
                 )}
 
               ${item(
+                    'biographies',
+                    notesText('views.biographies'),
+                    icon.book
+                )}
+
+              ${item(
                     'archived',
                     notesText('views.archived'),
                     icon.archive
@@ -400,12 +407,32 @@ function renderNotesContextFilterBar()
       `;
 }
 
+// Biographies have a view of their own; every other view lists only notes (#1088).
+function notesBiographiesView()
+{
+    return state.notesView === 'biographies';
+}
+
+function notesBrowserLabels()
+{
+    const group = notesBiographiesView() ? 'biographies' : 'browser';
+    const filterKey = notesBiographiesView() ? 'biographies.filter' : 'filters.button';
+    return {
+        search: notesText(`${group}.search`),
+        searchPlaceholder: notesText(`${group}.searchPlaceholder`),
+        sort: notesText(`${group}.sort`),
+        filter: notesText(filterKey),
+        filterActive: count => notesText(`${filterKey}Active`, { count })
+    };
+}
+
 function renderNotesBrowserPane(
     list
 )
 {
     const filterCount =
         notesFilterCount();
+    const labels = notesBrowserLabels();
 
     return `
         <section
@@ -416,23 +443,23 @@ function renderNotesBrowserPane(
             ${renderNotesContextFilterBar()}
 
             <div class="notes-toolbar-line module-toolbar">
-              ${renderModuleSearchToggle({ inputId: 'notesSearch', label: notesText('browser.search'), hasQuery: Boolean(state.notesSearch?.trim()) })}
+              ${renderModuleSearchToggle({ inputId: 'notesSearch', label: labels.search, hasQuery: Boolean(state.notesSearch?.trim()) })}
               <label
                 class="app-search-field"
-                aria-label="${escapeHtml(notesText('browser.search'))}">
+                aria-label="${escapeHtml(labels.search)}">
                 ${icon.search}
                 <input
                   id="notesSearch"
                   type="search"
-                  placeholder="${escapeHtml(notesText('browser.searchPlaceholder'))}"
+                  placeholder="${escapeHtml(labels.searchPlaceholder)}"
                   value="${escapeHtml(state.notesSearch)}">
               </label>
               ${renderModuleSearchClose()}
               ${renderModuleFilterButton({
                     id: 'notesFilterButton',
                     count: filterCount,
-                    ariaLabel: notesText('filters.button'),
-                    activeAriaLabel: notesText('filters.buttonActive', { count: filterCount }),
+                    ariaLabel: labels.filter,
+                    activeAriaLabel: labels.filterActive(filterCount),
                     haspopup: 'menu',
                     className: 'notes-filter-button'
                 })}
@@ -440,15 +467,15 @@ function renderNotesBrowserPane(
                     id: 'notesSort',
                     field: state.notesSort,
                     direction: state.notesSortDirection,
-                    ariaLabel: notesText('browser.sort'),
+                    ariaLabel: labels.sort,
                     options: APP_SORT_OPTIONS.notes
                 })}
-              <div class="module-toolbar-actions">
+              ${notesBiographiesView() ? '' : `<div class="module-toolbar-actions">
                 <button class="button primary module-toolbar-primary" type="button" id="notesNewNoteButton" aria-label="${escapeHtml(notesText('actions.addNote'))}" title="${escapeHtml(notesText('actions.addNote'))}">
                   ${icon.plus}
                   <span class="module-toolbar-label">${escapeHtml(notesText('actions.addNote'))}</span>
                 </button>
-              </div>
+              </div>`}
             </div>
 
             ${renderNotesBulkBar()}
@@ -713,7 +740,6 @@ function noteBrowserMetadata(
 }
 
 const defaultNotesFilters = Object.freeze({
-    recordType: 'notes',
     personIds: Object.freeze([]),
     placeIds: Object.freeze([]),
     sourceId: '',
@@ -765,11 +791,8 @@ function notesCollectionFilterOptions()
 
 const notesNoCollectionOption = () => ({ value: 'none', label: notesText('filters.fields.noCollections'), uiText: true });
 
-// Record type, then sections: Linked records and Organisation.
+// Sections: Linked records and Organisation.
 const notesFilterSchema = Object.freeze([
-    notesFilterField({ key: 'recordType', control: 'select', multiple: false, layout: 'full', defaultValue: 'notes', translateOptions: true,
-        getOptions: () => ['notes', 'biographies', 'all']
-            .map(value => ({ value, label: notesText(`filters.recordTypes.${value}`) })) }),
     notesFilterField({ key: 'personIds', control: 'combobox', multiple: true, personSearch: true,
         searchOnly: true, getOptions: () => notesFilterEntityOptions('person') }, 'searchPeople', 'sectionLinked'),
     notesFilterField({ key: 'placeIds', control: 'combobox', multiple: true,
@@ -784,6 +807,13 @@ const notesFilterSchema = Object.freeze([
             .map(value => ({ value, label: notesText(`filters.fields.${value}`), uiText: true })) }, '', 'sectionOrganisation')
 ]);
 
+// A biography has a person and text only, so its view offers just the People filter. The other
+// choices stay in state for the note views and neither apply nor count here.
+function notesViewFilterSchema()
+{
+    return notesBiographiesView() ? notesFilterSchema.filter(({ key }) => key === 'personIds') : notesFilterSchema;
+}
+
 function notesFiltersWithDefaults(filters = state.notesFilters)
 {
     return cloneSharedFilterValues(notesFilterSchema, { ...defaultNotesFilters, ...(filters || {}) });
@@ -794,7 +824,6 @@ const notesAnyOf = (selected, values) => !selected.length || (values || []).some
 // Each field narrows the list; a multiple field matches any of its values.
 function noteMatchesNotesFilters(note, filters, projectId)
 {
-    if (filters.recordType === 'biographies') return false;
     if (!notesAnyOf(filters.personIds, note.linkedPersonIds)) return false;
     if (!notesAnyOf(filters.placeIds, note.linkedPlaceIds)) return false;
     const collectionIds = note.collectionIds || [];
@@ -814,7 +843,7 @@ function notesFilterCount()
 function notesActiveFilterDescriptors()
 {
     const filters = notesFiltersWithDefaults();
-    return notesFilterSchema
+    return notesViewFilterSchema()
         .filter(definition => sharedFilterValueIsActive(definition, filters[definition.key]))
         .flatMap(definition =>
         {
@@ -823,7 +852,7 @@ function notesActiveFilterDescriptors()
             return values.map(value =>
             {
                 const option = options.find(item => item.value === value);
-                return { key: definition.key, value, authored: Boolean(option && !option.uiText && !definition.translateOptions),
+                return { key: definition.key, value, authored: Boolean(option && !option.uiText),
                     label: option ? sharedFilterOptionDisplayLabel(definition, option) : definition.label };
             });
         });
@@ -871,9 +900,9 @@ function openNotesFilterModal(anchor)
     closeMenu();
     openSharedFilterModal({
         id: 'notesFilterModal',
-        title: notesText('filters.button'),
+        title: notesBrowserLabels().filter,
         intro: notesText('filters.popoverHint'),
-        schema: notesFilterSchema,
+        schema: notesViewFilterSchema(),
         values: notesFiltersWithDefaults(),
         prefix: 'notes-modal-filter',
         className: 'notes-filter-modal',
@@ -881,7 +910,7 @@ function openNotesFilterModal(anchor)
         anchor,
         onApply: filters =>
         {
-            state.notesFilters = notesFiltersWithDefaults(filters);
+            state.notesFilters = notesFiltersWithDefaults({ ...state.notesFilters, ...filters });
             renderNotes();
         }
     });
@@ -1519,9 +1548,8 @@ function renderNotesBrowserEmpty()
         `;
     }
 
-    const biographiesOnly = notesFiltersWithDefaults().recordType === 'biographies';
     const copy =
-        biographiesOnly
+        notesBiographiesView()
             ? [notesText('empty.noBiographies'), notesText('empty.noBiographiesBody')]
             : state.notesView === 'archived'
             ? [
@@ -1536,10 +1564,10 @@ function renderNotesBrowserEmpty()
     return `
         <div class="notes-empty">
           <div class="notes-empty-card">
-            ${icon.note}
+            ${notesBiographiesView() ? icon.book : icon.note}
             <h2>${escapeHtml(copy[0])}</h2>
             <p>${escapeHtml(copy[1])}</p>
-            ${biographiesOnly || state.notesView === 'archived' ? '' : `<button class="button primary" type="button" id="notesEmptyCreate">${icon.plus} ${escapeHtml(notesText('actions.addNote'))}</button>`}
+            ${notesBiographiesView() || state.notesView === 'archived' ? '' : `<button class="button primary" type="button" id="notesEmptyCreate">${icon.plus} ${escapeHtml(notesText('actions.addNote'))}</button>`}
           </div>
         </div>
       `;

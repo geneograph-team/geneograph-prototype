@@ -1,6 +1,6 @@
 // Biography (#878): quick facts, links and memories kept as rich text on the person record
 // (person.profile.biography). One editor at a time, shared by the Profile card, the person panel
-// and the Notes pane, plus the biography entries that Notes lists behind its Record type filter.
+// and the Notes pane, plus the biography entries that Notes lists in its Biographies view.
 
 const BIOGRAPHY_BODY_FIELD = 'profile.biography.body';
 const NOTES_BIOGRAPHY_ID_PREFIX = 'biography:';
@@ -349,13 +349,11 @@ function notesEntryTitle(entry)
     return entry.person ? peopleDisplayPersonName(entry.person) : noteDisplayTitle(entry);
 }
 
-// Biographies belong to All notes. They have a person and text, but no places, sources,
-// collections or connections, so any of those filters leaves them out.
+// The Biographies view of Notes. A biography belongs to its person, so only the People filter
+// and a person context narrow the list.
 function filteredNotesBiographies(projectId, filters, context, query)
 {
-    if (filters.recordType === 'notes' || state.notesView !== 'all'
-        || filters.placeIds.length || filters.sourceId || filters.collectionIds.length || filters.connections.length
-        || (context && context.type !== 'person')) return [];
+    if (context && context.type !== 'person') return [];
     const tokens = query ? personSearchTokens(query) : [];
     return notesBiographyEntries(projectId).filter(({ person }) =>
         (!context || context.id === person.id)

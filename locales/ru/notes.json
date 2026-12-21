@@ -155,6 +155,7 @@
   "views": {
     "all": "Все заметки",
     "favorites": "Избранное",
+    "biographies": "Биографии",
     "archived": "Архив"
   },
   "tip": {
@@ -186,17 +187,11 @@
       "searchCollections": "Поиск коллекций",
       "connections": "Связи",
       "sectionLinked": "Связанные записи",
-      "sectionOrganisation": "Организация",
-      "recordType": "Тип записи"
+      "sectionOrganisation": "Организация"
     },
     "active": "Активные фильтры заметок",
     "removeNamed": "Удалить фильтр «{{label}}»",
-    "popoverHint": "Уточните текущий список заметок.",
-    "recordTypes": {
-      "notes": "Только заметки",
-      "biographies": "Только биографии",
-      "all": "Заметки и биографии"
-    }
+    "popoverHint": "Уточните текущий список заметок."
   },
   "browser": {
     "label": "Список заметок",
@@ -205,6 +200,13 @@
     "sort": "Сортировать заметки",
     "selectNote": "Выбрать заметку: {{title}}",
     "resize": "Изменить ширину списка заметок"
+  },
+  "biographies": {
+    "search": "Поиск биографий",
+    "searchPlaceholder": "Поиск биографий...",
+    "sort": "Сортировать биографии",
+    "filter": "Фильтровать биографии",
+    "filterActive": "Фильтровать биографии, активно: {{count}}"
   },
   "actions": {
     "addNote": "Добавить заметку",

@@ -1,4 +1,18 @@
 {
+  "views": {
+    "biographies": "Біографії"
+  },
+  "biographies": {
+    "search": "Пошук біографій",
+    "searchPlaceholder": "Пошук біографій...",
+    "sort": "Сортувати біографії",
+    "filter": "Фільтрувати біографії",
+    "filterActive": "Фільтрувати біографії, активно: {{count}}"
+  },
+  "empty": {
+    "noBiographies": "Біографій немає",
+    "noBiographiesBody": "Напишіть біографію у профілі людини, і вона з’явиться тут."
+  },
   "actions": {
     "addToCanvas": "Додати на полотно"
   },

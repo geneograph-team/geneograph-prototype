@@ -137,6 +137,7 @@
   "views": {
     "all": "All notes",
     "favorites": "Favourites",
+    "biographies": "Biographies",
     "archived": "Archived"
   },
   "tip": {
@@ -168,17 +169,11 @@
       "searchCollections": "Search collections",
       "connections": "Connections",
       "sectionLinked": "Linked records",
-      "sectionOrganisation": "Organisation",
-      "recordType": "Record type"
+      "sectionOrganisation": "Organisation"
     },
     "active": "Active note filters",
     "removeNamed": "Remove {{label}} filter",
-    "popoverHint": "Narrow the current Notes view.",
-    "recordTypes": {
-      "notes": "Notes only",
-      "biographies": "Biographies only",
-      "all": "Notes and biographies"
-    }
+    "popoverHint": "Narrow the current Notes view."
   },
   "browser": {
     "label": "Notes browser",
@@ -187,6 +182,13 @@
     "sort": "Sort notes",
     "selectNote": "Select note: {{title}}",
     "resize": "Resize notes browser"
+  },
+  "biographies": {
+    "search": "Search biographies",
+    "searchPlaceholder": "Search biographies...",
+    "sort": "Sort biographies",
+    "filter": "Filter biographies",
+    "filterActive": "Filter biographies, {{count}} active"
   },
   "actions": {
     "addNote": "Add note",
