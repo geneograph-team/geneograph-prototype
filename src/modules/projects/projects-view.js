@@ -443,7 +443,9 @@ function renderOpenProjectWithDiagnosticsBody()
             <button class="side-link ${state.openSide === 'settings' ? 'active' : ''}" type="button" data-open-side="settings">${icon.settings}<span>${text('sidebar.settings')}</span></button>
           </div>
         </div>
-        <div class="sidebar-spacer"></div>
+        <div class="sidebar-tip">
+          ${renderModuleTipCard({ module: 'Projects', step: 'projects-hero', body: projectsText('sidebar.tipBody') })}
+        </div>
         </div>
       `;
     sidebar.querySelector('#backToProjects').addEventListener('click', closeOpenProject);

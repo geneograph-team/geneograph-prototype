@@ -111,12 +111,13 @@ A tour started from a module's Tip of the day SHALL play that module's chapter a
 
 ### Requirement: Tip of the day
 
-The sidebars of the Projects library, People, the Geneograph library, Albums, Archive, Notes and Places SHALL end with one shared Tip of the day card. Family Tree, an open project's overview, the canvas editor and Publish SHALL NOT show it.
+The sidebars of the Projects library, an open project's overview, People, the Geneograph library, Albums, Archive, Notes and Places SHALL end with one shared Tip of the day card. Family Tree, the canvas editor and Publish SHALL NOT show it.
 
 #### Scenario: Take the module's tour
 
 - **WHEN** the person chooses Take the tour on a tip, which names the module
 - **THEN** the chapter-only tour starts at that module's first step without the Welcome card
+- **AND** the tip of an open project starts at the Projects chapter's first step in the project overview
 
 #### Scenario: Sample project deleted
 

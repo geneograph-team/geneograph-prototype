@@ -636,13 +636,17 @@ button {
     margin-top: auto;
 }
 
-/* Fills the sidebar so its spacer keeps Tip of the day at the bottom, as in
-   the module sidebars. */
-.projects-startup-sidebar {
-    flex: 1 1 auto;
-    min-height: 0;
+/* Fill the sidebar to keep Tip of the day at the bottom, as in the module
+   sidebars. */
+.projects-startup-sidebar,
+.projects-open-sidebar {
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
+}
+
+.projects-open-sidebar .sidebar-tip {
+    padding-top: var(--space-6);
 }
 
 .tip-card {

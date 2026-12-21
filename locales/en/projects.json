@@ -303,7 +303,8 @@
     "navigation": "Navigation",
     "project": "Project",
     "overview": "Project overview",
-    "settings": "Project settings"
+    "settings": "Project settings",
+    "tipBody": "Each tab at the top opens a part of this project. A person you add in one module is available in all the others."
   },
   "library": {
     "createTree": "Create family tree",

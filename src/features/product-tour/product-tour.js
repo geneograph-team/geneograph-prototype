@@ -325,18 +325,18 @@ function geneoTourChapterEnd()
 // The tour leaves the current workspace, so unsaved Projects settings, Archive
 // file and Albums photo edits go through the same leave guards as navigation.
 // overview plays the Quick overview, a module name starts at that module's first
-// step, chapterOnly offers to finish at the end of that module, and welcome: false
-// starts the full tour after its own welcome card.
-function startGeneoProductTour({ module = '', overview = false, welcome = true, chapterOnly = false } = {})
+// step or at the given step, chapterOnly offers to finish at the end of that module,
+// and welcome: false starts the full tour after its own welcome card.
+function startGeneoProductTour({ module = '', step = '', overview = false, welcome = true, chapterOnly = false } = {})
 {
     if (geneoTourRuntime.active || modalBackdrop.classList.contains('open')) return false;
     if (!validProjectById(GENEO_TOUR_PROJECT_ID)) return false;
     let started = false;
-    runAfterWorkspaceLeaveGuard(() => { started = startGeneoProductTourCommit({ module, overview, welcome, chapterOnly }); });
+    runAfterWorkspaceLeaveGuard(() => { started = startGeneoProductTourCommit({ module, step, overview, welcome, chapterOnly }); });
     return started;
 }
 
-function startGeneoProductTourCommit({ module, overview, welcome, chapterOnly })
+function startGeneoProductTourCommit({ module, step, overview, welcome, chapterOnly })
 {
     if (geneoTourRuntime.active || modalBackdrop.classList.contains('open')) return false;
     geneoTourRuntime.origin = geneoTourCaptureOrigin();
@@ -351,7 +351,8 @@ function startGeneoProductTourCommit({ module, overview, welcome, chapterOnly })
     if (module || overview || !welcome)
     {
         geneoTourRuntime.index = -1;
-        geneoTourMoveTo(overview ? geneoTourSteps.findIndex(step => step.id === geneoTourOverviewStepIds[0])
+        const firstId = overview ? geneoTourOverviewStepIds[0] : step;
+        geneoTourMoveTo(firstId ? geneoTourSteps.findIndex(({ id }) => id === firstId)
             : module ? geneoTourModuleIndex(module) : 0);
         return true;
     }
@@ -365,11 +366,12 @@ function startGeneoProductTourCommit({ module, overview, welcome, chapterOnly })
 }
 
 // The Tip of the day at the bottom of a module's sidebar. Its button plays that module's
-// chapter of the tour, so without the sample project only the tip remains.
-function renderModuleTipCard({ module, body })
+// chapter of the tour, from the given step if any, so without the sample project only the
+// tip remains.
+function renderModuleTipCard({ module, step = '', body })
 {
     const link = validProjectById(GENEO_TOUR_PROJECT_ID) ? `
-        <button class="text-action tip-link" type="button" data-module-tour="${escapeHtml(module)}">
+        <button class="text-action tip-link" type="button" data-module-tour="${escapeHtml(module)}" data-module-tour-step="${escapeHtml(step)}">
           <span class="tip-link-icon" aria-hidden="true">${icon.compass}</span>
           <span class="tip-link-text">${escapeHtml(tourText('tipLink', { module: appShellModuleLabel(module) }))}</span>
         </button>` : '';
@@ -382,7 +384,9 @@ function renderModuleTipCard({ module, body })
 document.addEventListener('click', event =>
 {
     const button = event.target.closest?.('[data-module-tour]');
-    if (button) startGeneoProductTour({ module: button.dataset.moduleTour, chapterOnly: true });
+    if (!button) return;
+    const { moduleTour: module, moduleTourStep: step } = button.dataset;
+    startGeneoProductTour({ module, step, chapterOnly: true });
 });
 
 // Closing the tour returned the person to their own screen, so resuming leaves it again

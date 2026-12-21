@@ -59,9 +59,9 @@ vm.runInContext(`
     globalThis.runtime = geneoTourRuntime; globalThis.steps = geneoTourSteps;`, context, { filename: 'product-tour-tips.js' });
 const { runtime, steps } = context;
 const actions = () => Array.from(context.geneoTourCardActions(), action => action[0]);
-const clickTip = module =>
+const clickTip = (module, step = '') =>
 {
-    const button = { dataset: { moduleTour: module } };
+    const button = { dataset: { moduleTour: module, moduleTourStep: step } };
     clicks.forEach(run => run({ target: { closest: selector => selector === '[data-module-tour]' ? button : null } }));
 };
 
@@ -79,7 +79,7 @@ const firstSteps = { Projects: 'projects-welcome', People: 'people-welcome', Gen
 
 for (const [module, file] of Object.entries(owners))
 {
-    assert.equal(read(file).split(`renderModuleTipCard({ module: '${module}'`).length - 1, 1, `${module} shows its tip once`);
+    assert.equal(read(file).split(`renderModuleTipCard({ module: '${module}', body`).length - 1, 1, `${module} shows its tip once`);
     context.sampleProject = true;
     const card = context.renderModuleTipCard({ module, body: 'Tip text' });
     assert.match(card, new RegExp(`data-module-tour="${module}"`));
@@ -113,6 +113,15 @@ for (const [module, file] of Object.entries(owners))
     assert.doesNotMatch(withoutTour, /<button/, 'Without the sample project the tip has no tour button');
 }
 context.sampleProject = true;
+
+// The tip of an open project starts where the Projects chapter reaches the project overview.
+assert.ok(read(owners.Projects).includes(`renderModuleTipCard({ module: 'Projects', step: 'projects-hero'`));
+assert.match(context.renderModuleTipCard({ module: 'Projects', step: 'projects-hero', body: '' }), /data-module-tour-step="projects-hero"/);
+clickTip('Projects', 'projects-hero');
+assert.equal(steps[runtime.index].id, 'projects-hero');
+while (steps[runtime.index + 1].module === 'Projects') context.geneoTourNavigate(runtime.index + 1);
+assert.deepEqual(actions(), ['back', 'finish', 'continue-chapter']);
+context.geneoTourClose({ completed: true });
 
 // Closing clears the flag, and Resume brings the same tour back.
 clickTip('People');
