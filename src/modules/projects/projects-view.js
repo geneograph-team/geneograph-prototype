@@ -1392,6 +1392,7 @@ function bindOpenProjectRightColumn()
 
 // One activity row for the project library, Overview and Activity. Rows that open
 // a page show a right chevron; rows that list their items in place show a down one.
+// The title spans the full row width above the detail lines, date and chevron.
 function renderProjectActivityGroup(group, lookupKey, { projectName = '', expandable = false } = {})
 {
     const copy = formatActivityGroupCopy(group);
@@ -1414,8 +1415,8 @@ function renderProjectActivityGroup(group, lookupKey, { projectName = '', expand
     return `<div class="project-activity-group ${isExpanded ? 'is-expanded' : ''}">
             <${tag} class="project-activity-row ${expands ? 'is-expandable' : opens ? '' : 'is-unavailable'}" ${attributes}>
                 <span class="project-activity-icon ${escapeHtml(copy.tone)}">${copy.iconSvg}</span>
+                <strong data-user-content>${escapeHtml(copy.title)}</strong>
                 <span class="project-activity-copy">
-                    <strong data-user-content>${escapeHtml(copy.title)}</strong>
                     ${projectName ? `<span data-user-content>${escapeHtml(projectName)}</span>` : ''}
                     <span data-user-content>${escapeHtml(copy.detail)}</span>
                 </span>

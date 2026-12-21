@@ -1354,11 +1354,31 @@
     color: var(--text-secondary);
     display: grid;
     grid-template-columns: 36px minmax(0, 1fr) auto;
-    gap: var(--space-3);
+    grid-template-rows: auto auto;
+    column-gap: var(--space-3);
+    row-gap: 3px;
     align-items: center;
     padding: 10px var(--space-3);
     text-align: left;
     transition: background var(--ease), color var(--ease), border-color var(--ease);
+}
+
+.project-activity-row > .project-activity-icon {
+    grid-row: 1 / span 2;
+}
+
+/* The title takes the full row width and trims to one line; the date sits beside the details below. */
+.project-activity-row > strong {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    min-width: 0;
+    align-self: end;
+    color: var(--text-primary);
+    font-weight: 850;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .right-card .project-activity-row {
@@ -1378,21 +1398,16 @@
 /* Project activity badge styles share the startup badge contract above. */
 
 .project-activity-copy {
+    grid-column: 2;
+    grid-row: 2;
     min-width: 0;
-}
-
-.project-activity-copy strong {
-    display: block;
-    color: var(--text-primary);
-    font-weight: 850;
-    line-height: 1.25;
+    align-self: start;
 }
 
 .project-activity-copy span {
     display: block;
     color: var(--text-tertiary);
     font-size: 12px;
-    margin-top: 3px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1433,7 +1448,14 @@
     color: var(--text-secondary);
 }
 
+.project-activity-copy span + span {
+    margin-top: 3px;
+}
+
 .project-activity-meta {
+    grid-column: 3;
+    grid-row: 2;
+    align-self: start;
     display: inline-flex;
     align-items: center;
     gap: 8px;
