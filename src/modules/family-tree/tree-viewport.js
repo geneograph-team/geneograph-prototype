@@ -114,15 +114,18 @@ function bindTreeViewport(runtime)
         .on('end.tree', event => finishTreePerformanceGesture(runtime, event.sourceEvent));
     d3.select(canvas).call(runtime.behavior).on('dblclick.zoom', null);
     setTreeViewport(runtime, 0, 0, runtime.transform.k);
-    let width = canvas.clientWidth, height = canvas.clientHeight;
+    // The canvas size the transform was set for. Side panels settle after the
+    // module renders, so a new canvas may still change size after mounting.
+    runtime.size = { width: canvas.clientWidth, height: canvas.clientHeight };
     runtime.resize = new ResizeObserver(() =>
     {
-        const size = [canvas.clientWidth, canvas.clientHeight];
-        if (width === size[0] && height === size[1]) return;
+        const previous = runtime.size;
+        const size = { width: canvas.clientWidth, height: canvas.clientHeight };
+        if (previous.width === size.width && previous.height === size.height) return;
         const { x, y, k } = runtime.transform;
-        setTreeViewport(runtime, x + (size[0] - width) / 2, y + (size[1] - height) / 2, k);
+        setTreeViewport(runtime, x + (size.width - previous.width) / 2, y + (size.height - previous.height) / 2, k);
         if (runtime.scene) updateTreeViewportLimits(runtime);
-        [width, height] = size;
+        runtime.size = size;
     });
     runtime.resize.observe(canvas);
 }
@@ -251,7 +254,7 @@ function getTreeCanvasScroll()
     const runtime = treeRenderRuntime;
     if (!runtime?.scene) return null;
     const { x, y, k } = runtime.transform;
-    return { left: -x, top: -y, scale: k, key: runtime.request?.key };
+    return { left: -x, top: -y, scale: k, key: runtime.request?.key, size: runtime.size };
 }
 
 function captureTreeCanvasScroll(projectId = currentFamilyTreeProjectId())
@@ -267,9 +270,13 @@ function captureTreeCanvasScroll(projectId = currentFamilyTreeProjectId())
     return bookmark;
 }
 
+// Keeps the bookmarked center when the canvas has a different size, as the
+// resize observer does for later size changes.
 function restoreTreeCanvasScroll(bookmark)
 {
     const runtime = treeRenderRuntime;
     if (!runtime?.scene || !bookmark || bookmark.key !== runtime.request?.key) return;
-    setTreeViewport(runtime, -bookmark.left, -bookmark.top, bookmark.scale || state.treeZoom / 100);
+    const { width, height } = bookmark.size;
+    setTreeViewport(runtime, (runtime.size.width - width) / 2 - bookmark.left,
+        (runtime.size.height - height) / 2 - bookmark.top, bookmark.scale || state.treeZoom / 100);
 }

@@ -115,6 +115,55 @@ assert.equal(zoomFilter(event('mousedown', target(), { ctrlKey: true })), false)
 runtime.scene = null;
 assert.equal(zoomFilter(event('wheel', target('button'))), false);
 
+// A bookmark restored on a canvas that mounts before the side panels settle
+// ends at the saved position once the canvas reaches its final size.
+{
+    const transform = (x, y, k) => ({ x, y, k, translate: (dx, dy) => transform(x + k * dx, y + k * dy, k),
+        scale: s => transform(x, y, k * s) });
+    const zoomIdentity = transform(0, 0, 1);
+    let mounted, resized;
+    const zoom = { ...behavior, transform: (_selection, next) => { mounted.transform = next; } };
+    for (const name of ['extent', 'scaleExtent', 'touchable', 'clickDistance', 'filter', 'on']) zoom[name] = () => zoom;
+    const selected = { on: () => selected, call: (apply, ...args) => { if (apply !== zoom) apply(selected, ...args); return selected; } };
+    const saved = { d3: context.d3, ResizeObserver: context.ResizeObserver, limits: context.updateTreeViewportLimits };
+    context.d3 = { zoom: () => zoom, select: () => selected, zoomIdentity };
+    context.ResizeObserver = class { constructor(callback) { resized = callback; } observe() {} };
+    context.updateTreeViewportLimits = () => {};
+    context.testRuntime = null;
+    const mount = (clientWidth, clientHeight) =>
+    {
+        mounted = { canvas: Object.assign(new EventTarget(), { clientWidth, clientHeight,
+            ownerDocument: { defaultView: new EventTarget() } }), scene: {}, request: { key: 'same' }, controller: new AbortController() };
+        context.testRuntime = mounted;
+        vm.runInContext('treeRenderRuntime = testRuntime', context);
+        context.bindTreeViewport(mounted);
+    };
+    const position = () => [mounted.transform.x, mounted.transform.y, mounted.transform.k];
+    const resize = (clientWidth, clientHeight) =>
+    {
+        Object.assign(mounted.canvas, { clientWidth, clientHeight });
+        resized();
+    };
+    mount(1000, 600);
+    context.setTreeViewport(mounted, -320, -140, .75);
+    for (const mountWidth of [0, 606, 1000])
+    {
+        const bookmark = context.getTreeCanvasScroll();
+        mount(mountWidth, 600);
+        context.restoreTreeCanvasScroll(bookmark);
+        resize(1000, 600);
+        assert.deepEqual(position(), [-320, -140, .75], 'Returning to the tree keeps its position (' + mountWidth + ')');
+    }
+    // A window resized while another module was open keeps the same center.
+    const bookmark = context.getTreeCanvasScroll();
+    mount(0, 500);
+    context.restoreTreeCanvasScroll(bookmark);
+    resize(800, 500);
+    assert.deepEqual(position(), [-420, -190, .75]);
+    Object.assign(context, { d3: saved.d3, ResizeObserver: saved.ResizeObserver, updateTreeViewportLimits: saved.limits });
+    vm.runInContext('treeRenderRuntime = null', context);
+}
+
 // Indexed treeSceneConnectors produces bit-for-bit identical SVG paths to brute-force scan
 // across crossing lanes and obstacles in both vertical and horizontal orientations.
 for (const horizontal of [false, true])
