@@ -339,27 +339,15 @@
     },
     "notes-navigation": {
       "title": "Note navigation",
-      "body": "Switch between all notes, favourites, biographies, and archived notes from the navigation panel."
-    },
-    "notes-collections": {
-      "title": "Create note collections",
-      "body": "Group related notes by topic or any structure that works for you."
+      "body": "Switch between all notes, favourites, biographies, and archived notes from the navigation panel. Use collections to group related notes by topic or any structure that works for you."
     },
     "notes-list-example": {
       "title": "Preview notes in the list",
       "body": "Each note card shows its title along with a short preview, so you can quickly see what the note is about."
     },
-    "notes-filters": {
-      "title": "Filter your notes",
-      "body": "Narrow notes by people, places, source, collection or connected records. Apply to see the result."
-    },
     "notes-editor-overview": {
       "title": "Edit the note",
       "body": "Use the right panel to work with the note text and review its related information."
-    },
-    "notes-rich-text": {
-      "title": "Format your note",
-      "body": "Use the editor to write your note, then add headings, lists, or emphasis to make important information easier to follow."
     },
     "notes-sections": {
       "title": "Connect the note to your research",
@@ -368,14 +356,6 @@
     "notes-checklist": {
       "title": "Plan next steps",
       "body": "Add simple to-do items to the note and mark them complete as you work."
-    },
-    "notes-add-actions": {
-      "title": "Connect an event",
-      "body": "Link the note to a related event so the research stays connected to the right part of the family story."
-    },
-    "notes-add-events": {
-      "title": "Choose an event",
-      "body": "Find the event this note refers to and select it to create the connection."
     },
     "notes-to-places": {
       "title": "Continue to Places",
