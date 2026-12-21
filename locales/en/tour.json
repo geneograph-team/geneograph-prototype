@@ -201,17 +201,9 @@
       "title": "Canvas navigation",
       "body": "Use the navigation menu to view all canvases, favourites, canvases not in collection, or archived canvases."
     },
-    "geneograph-collections": {
-      "title": "Organize canvases",
-      "body": "Create collections to group related canvases without changing what is on them."
-    },
     "geneograph-create-actions": {
       "title": "Create a canvas",
       "body": "Create a new canvas here, or import an editable .ggboard file to continue working on a saved canvas."
-    },
-    "geneograph-create-modal": {
-      "title": "Set up a canvas",
-      "body": "Give the canvas a name and add an optional description. Add it to collections later from the canvas menu."
     },
     "geneograph-card": {
       "title": "Open the sample canvas",
@@ -238,12 +230,8 @@
       "body": "The toolbar helps you navigate the canvas and add the different kinds of items you need."
     },
     "geneograph-modes": {
-      "title": "Select, move, or draw",
-      "body": "Switch between selecting objects, moving around the canvas, and drawing freehand."
-    },
-    "geneograph-connect": {
-      "title": "Connect objects",
-      "body": "Draw a solid or dashed line between objects to connect them."
+      "title": "Select, move, draw, or connect",
+      "body": "Switch between selecting objects, moving around the canvas, and drawing freehand. Use Connect to draw a solid or dashed line between objects."
     },
     "geneograph-person": {
       "title": "Add a person",
@@ -268,10 +256,6 @@
     "geneograph-sockets-context": {
       "title": "Connect research context",
       "body": "Images, notes and other objects can connect through any of their sockets."
-    },
-    "geneograph-current-board": {
-      "title": "Canvas details",
-      "body": "The canvas name appears here. Use Edit canvas to change its name, description, or collections."
     },
     "geneograph-inspector": {
       "title": "Adjust the canvas and objects",

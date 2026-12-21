@@ -31,9 +31,7 @@ const geneoTourSteps = [
     { id: 'people-to-geneograph', module: 'People' },
     { id: 'geneograph-welcome', module: 'Geneograph', presentation: 'centered' },
     { id: 'geneograph-navigation', module: 'Geneograph' },
-    { id: 'geneograph-collections', module: 'Geneograph' },
     { id: 'geneograph-create-actions', module: 'Geneograph' },
-    { id: 'geneograph-create-modal', module: 'Geneograph' },
     { id: 'geneograph-card', module: 'Geneograph' },
     { id: 'geneograph-editor-welcome', module: 'Geneograph', presentation: 'centered' },
     { id: 'geneograph-all-boards', module: 'Geneograph' },
@@ -41,14 +39,12 @@ const geneoTourSteps = [
     { id: 'geneograph-objects', module: 'Geneograph' },
     { id: 'geneograph-topbar', module: 'Geneograph' },
     { id: 'geneograph-modes', module: 'Geneograph' },
-    { id: 'geneograph-connect', module: 'Geneograph' },
     { id: 'geneograph-person', module: 'Geneograph' },
     { id: 'geneograph-other-objects', module: 'Geneograph' },
     { id: 'geneograph-sockets-intro', module: 'Geneograph' },
     { id: 'geneograph-sockets-partners', module: 'Geneograph' },
     { id: 'geneograph-sockets-children', module: 'Geneograph' },
     { id: 'geneograph-sockets-context', module: 'Geneograph' },
-    { id: 'geneograph-current-board', module: 'Geneograph' },
     { id: 'geneograph-inspector', module: 'Geneograph' },
     { id: 'geneograph-export', module: 'Geneograph' },
     { id: 'geneograph-to-albums', module: 'Geneograph' },
@@ -120,8 +116,7 @@ const geneoTourModuleIconNames = {
     Places: 'mapPin'
 };
 const geneoTourLibrarySteps = new Set([
-    'geneograph-welcome', 'geneograph-navigation', 'geneograph-collections',
-    'geneograph-create-actions', 'geneograph-create-modal', 'geneograph-card'
+    'geneograph-welcome', 'geneograph-navigation', 'geneograph-create-actions', 'geneograph-card'
 ]);
 // Steps about the module tabs and the part of the navigation menu each one shows
 // where the top bar has no tabs.
@@ -851,11 +846,10 @@ function geneoTourApplyTreeReveal(step)
     {
         if (step.id === 'geneograph-objects' || step.id.startsWith('geneograph-sockets-'))
             document.body.classList.add('geneo-tour-geneo-focus-canvas');
-        if (['geneograph-navigation', 'geneograph-collections', 'geneograph-all-boards',
-            'geneograph-layers'].includes(step.id))
+        if (['geneograph-navigation', 'geneograph-all-boards', 'geneograph-layers'].includes(step.id))
             document.body.classList.add('geneo-tour-geneo-sidebar');
-        if (['geneograph-topbar', 'geneograph-modes', 'geneograph-connect',
-            'geneograph-person', 'geneograph-other-objects', 'geneograph-export'].includes(step.id))
+        if (['geneograph-topbar', 'geneograph-modes', 'geneograph-person',
+            'geneograph-other-objects', 'geneograph-export'].includes(step.id))
             document.body.classList.add('geneo-tour-geneo-toolbar');
         return;
     }
@@ -956,17 +950,13 @@ function geneoTourTarget(index)
         'places-outro': '#topbarPopover [data-help-tour]',
         'places-map': '.places-map-panel',
         'geneograph-navigation': '[data-geneo-tour-target="library-navigation"]',
-        'geneograph-collections': '[data-geneo-tour-target="library-collections"]',
         'geneograph-create-actions': '.geneo-home-page .module-toolbar-actions',
-        'geneograph-create-modal': '#modalBackdrop .geneo-board-create-modal',
         'geneograph-card': '[data-geneo-board-id="wf-board-tree"]',
         'geneograph-all-boards': '[data-geneo-all-boards]',
-        'geneograph-current-board': '.geneo-inspector:not(.collapsed) .geneo-inspector-header',
         'geneograph-layers': '.geneo-board-panel .geneo-layers',
         'geneograph-objects': geneoTourMarkerSelector('panel'),
         'geneograph-topbar': '.geneo-editor-toolbar',
         'geneograph-modes': '.geneo-editor-toolbar .geneo-tool-group',
-        'geneograph-connect': '[data-geneo-toolbar-item="connect"]',
         'geneograph-person': '[data-geneo-toolbar-item="person"]',
         'geneograph-other-objects': '[data-geneo-toolbar-item="place"]',
         'geneograph-sockets-intro': geneoTourMarkerSelector('silver'),
@@ -1270,23 +1260,6 @@ function geneoTourOpenPreview(step)
                 state.selectedPhotoIds = geneoTourRuntime.albumsModalSelection;
                 geneoTourRuntime.albumsModalSelection = null;
             }
-        }
-    }
-    if (step.id === 'geneograph-create-modal')
-    {
-        geneoTourRuntime.openingPreview = true;
-        try
-        {
-            openCreateGeneographBoardModal();
-            if (modalBackdrop.classList.contains('open'))
-            {
-                modalBackdrop.inert = true;
-                geneoTourRuntime.ownedPreview = 'modal';
-            }
-        }
-        finally
-        {
-            geneoTourRuntime.openingPreview = false;
         }
     }
     const filterModalOpeners = {
@@ -1784,7 +1757,7 @@ function geneoTourRenderOverlay(target = null, { modulesExpanded = false } = {})
     const actions = geneoTourCardActions();
     const arrow = '<span class="geneo-tour-arrow" aria-hidden="true">' + icon.arrow + '</span>';
     const root = document.createElement('div');
-    root.className = `geneo-tour${centered ? ' is-centered' : ''}${index < 0 ? ' is-welcome' : ''}${index >= geneoTourSteps.length ? ' is-finish' : ''}${projectIntro ? ' is-project-intro' : ''}${overview ? ' is-overview' : ''}${geneoTourSteps[index]?.id === 'tour-navigation-intro' ? ' is-navigation-intro' : ''}${geneoTourSteps[index]?.id === 'places-routes' ? ' is-places-routes' : ''}${geneoTourSteps[index]?.id === 'places-filters' ? ' is-places-filters' : ''}${geneoTourSteps[index]?.id === 'places-add-map' ? ' is-places-add-map' : ''}${geneoTourSteps[index]?.id === 'places-add-modal' ? ' is-places-add-modal' : ''}${['tree-quick-edit-modal', 'geneograph-create-modal', 'albums-tag-person-modal', 'albums-add-to-album', 'archive-folder-modal', 'notes-add-events', 'places-add-modal', 'places-add-coordinates', 'places-add-create'].includes(geneoTourSteps[index]?.id) ? ' is-modal-stop' : ''}`;
+    root.className = `geneo-tour${centered ? ' is-centered' : ''}${index < 0 ? ' is-welcome' : ''}${index >= geneoTourSteps.length ? ' is-finish' : ''}${projectIntro ? ' is-project-intro' : ''}${overview ? ' is-overview' : ''}${geneoTourSteps[index]?.id === 'tour-navigation-intro' ? ' is-navigation-intro' : ''}${geneoTourSteps[index]?.id === 'places-routes' ? ' is-places-routes' : ''}${geneoTourSteps[index]?.id === 'places-filters' ? ' is-places-filters' : ''}${geneoTourSteps[index]?.id === 'places-add-map' ? ' is-places-add-map' : ''}${geneoTourSteps[index]?.id === 'places-add-modal' ? ' is-places-add-modal' : ''}${['tree-quick-edit-modal', 'albums-tag-person-modal', 'albums-add-to-album', 'archive-folder-modal', 'notes-add-events', 'places-add-modal', 'places-add-coordinates', 'places-add-create'].includes(geneoTourSteps[index]?.id) ? ' is-modal-stop' : ''}`;
     root.dataset.geneoTour = '';
     root.innerHTML = `
         <div class="geneo-tour-scrim" data-geneo-tour-scrim></div>
@@ -2268,7 +2241,7 @@ function geneoTourPosition()
                 return;
             }
         }
-        if (['tree-quick-edit-modal', 'geneograph-create-modal', 'albums-tag-person-modal', 'albums-add-to-album', 'archive-folder-modal'].includes(geneoTourSteps[geneoTourRuntime.index]?.id) && innerWidth > BREAKPOINTS.narrow)
+        if (['tree-quick-edit-modal', 'albums-tag-person-modal', 'albums-add-to-album', 'archive-folder-modal'].includes(geneoTourSteps[geneoTourRuntime.index]?.id) && innerWidth > BREAKPOINTS.narrow)
         {
             root.classList.remove('is-unanchored');
             card.style.left = `${innerWidth - width - 12}px`;
