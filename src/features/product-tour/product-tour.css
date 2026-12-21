@@ -79,6 +79,20 @@
     width: min(clamp(248px, 50vw - 392px, 280px), calc(100vw - 24px));
 }
 
+/* Without room beside it, a low and wide card fits over the end of the window's header. */
+.geneo-tour.is-modal-stop.is-over-window .geneo-tour-card {
+    width: 440px;
+    padding: var(--space-3);
+}
+
+.geneo-tour.is-over-window .geneo-tour-card h2 {
+    margin-block: var(--space-1);
+}
+
+.geneo-tour.is-over-window .geneo-tour-actions {
+    margin-top: var(--space-3);
+}
+
 .geneo-tour.is-module-map .geneo-tour-card {
     width: min(560px, calc(100vw - 24px));
 }

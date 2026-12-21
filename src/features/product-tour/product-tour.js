@@ -1974,6 +1974,7 @@ function geneoTourPosition()
     quaternaryBlock.hidden = !quaternary;
     if (quaternary)
         quaternaryBlock.style.cssText = `left:${quaternary.left}px;top:${quaternary.top}px;width:${quaternary.right - quaternary.left}px;height:${quaternary.bottom - quaternary.top}px`;
+    root.classList.remove('is-over-window');
     if (innerWidth <= BREAKPOINTS.narrow)
     {
         const sheetHeight = card.offsetHeight;
@@ -2065,6 +2066,23 @@ function geneoTourPosition()
             card.style.left = `${innerWidth - width - 12}px`;
             card.style.top = `${Math.max(12, Math.min(innerHeight - height - 12, y + (bottom - y - height) / 2))}px`;
             return;
+        }
+        if (stepId === 'places-add-modal')
+        {
+            // No room beside the window: a low, wide card covers the end of its header,
+            // never the Place field or, where the screen is high enough, its label and hint.
+            root.classList.add('is-over-window');
+            const field = target.querySelector('#placeNameInput')?.getBoundingClientRect();
+            const body = target.querySelector('.place-editor-body')?.getBoundingClientRect();
+            const top = Math.max(8, Math.min(y, body?.top - card.offsetHeight + 12));
+            if (field && top + card.offsetHeight <= field.top - 8)
+            {
+                root.classList.remove('is-unanchored');
+                card.style.left = `${innerWidth - card.offsetWidth - 12}px`;
+                card.style.top = `${top}px`;
+                return;
+            }
+            root.classList.remove('is-over-window');
         }
         root.classList.add('is-unanchored');
         geneoTourPaintScrims(root, []);
