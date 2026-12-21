@@ -1,1 +1,1462 @@
-{}
+{
+  "common": {
+    "people": "Люди",
+    "person": "Людина",
+    "close": "Закрити",
+    "cancel": "Скасувати",
+    "done": "Готово",
+    "save": "Зберегти",
+    "add": "Додати",
+    "edit": "Змінити",
+    "remove": "Прибрати",
+    "clear": "Очистити",
+    "refresh": "Оновити",
+    "retry": "Спробувати ще раз",
+    "actions": "Дії",
+    "actionsFor": "Дії:",
+    "name": "Ім’я",
+    "surname": "Прізвище",
+    "birth": "Народження",
+    "death": "Смерть",
+    "birthPlace": "Місце народження",
+    "birthYear": "Рік народження",
+    "deathPlace": "Місце смерті",
+    "place": "Місце",
+    "description": "Опис",
+    "gender": "Стать",
+    "male": "Чоловіча",
+    "female": "Жіноча",
+    "unknown": "Невідомо",
+    "living": "Серед живих",
+    "living_male": "Живий",
+    "living_female": "Жива",
+    "deceased": "Немає в живих",
+    "deceased_male": "Помер",
+    "deceased_female": "Померла",
+    "sources": "Джерела",
+    "filters": "Фільтри",
+    "showMore": "Показати більше",
+    "more": "ще",
+    "ofTotal": "{{current}} із {{total}}",
+    "personNotFound": "Людину не знайдено",
+    "personRecordNotFound": "Запис людини не знайдено.",
+    "personRecordWasNotFound": "Запис людини не знайдено.",
+    "unnamedPlace": "Місце без назви",
+    "family": "Сім’я",
+    "and": "і",
+    "unknownName": {
+      "male": "Невідомий",
+      "female": "Невідома",
+      "neutral": "Невідомо"
+    }
+  },
+  "directory": {
+    "title": "Список людей",
+    "navigation": "Навігація",
+    "profile": "Профіль",
+    "reviewCenter": "Центр перевірки",
+    "statistics": "Статистика",
+    "searchLabel": "Пошук людей",
+    "searchPlaceholder": "Пошук людей…",
+    "columns": "Стовпці",
+    "addPerson": "Додати людину",
+    "addToCanvas": "Додати на полотно",
+    "startTreeTitle": "Почніть своє родинне дерево",
+    "startTreeBody": "Додайте першу людину, щоб почати родинне дерево цього проєкту.",
+    "addFirstPerson": "Додати першу людину",
+    "noMatches": "Нічого не знайдено",
+    "selectAllVisible": "Вибрати всіх видимих людей",
+    "select": "Вибрати",
+    "selected": "Вибрано",
+    "bulkActionsLabel": "Дії з вибраними людьми",
+    "viewProfile": "Відкрити профіль",
+    "savedFilters": "Збережені фільтри",
+    "noSavedFilters": "Збережених фільтрів немає",
+    "createSavedFilter": "Створити збережений фільтр",
+    "activeFiltersLabel": "Застосовані фільтри людей",
+    "removeFilter": "Прибрати фільтр",
+    "pagesLabel": "Сторінки списку людей",
+    "previousPage": "Попередня сторінка",
+    "nextPage": "Наступна сторінка",
+    "rowsPerPage": "Рядків на сторінці",
+    "pageOfTotal": "Сторінка {{current}} із {{total}}",
+    "peopleMatchingCount": "Людей: {{shown}} із {{total}}",
+    "deleteConfirmTitle_one": "Видалити {{count}} людину?",
+    "deleteConfirmTitle_few": "Видалити {{count}} людини?",
+    "deleteConfirmTitle_many": "Видалити {{count}} людей?",
+    "deleteConfirmTitle_other": "Видалити {{count}} людей?",
+    "deleteConfirmBody": "Пов’язані фотографії, файли архіву, нотатки та інші матеріали залишаться в проєкті.",
+    "deletedCount_one": "Видалено {{count}} людину.",
+    "deletedCount_few": "Видалено {{count}} людини.",
+    "deletedCount_many": "Видалено {{count}} людей.",
+    "deletedCount_other": "Видалено {{count}} людей.",
+    "couldNotDeleteAll": "Деяких вибраних людей не вдалося видалити.",
+    "noSelectionDelete": "Виберіть хоча б одну людину, яку треба видалити.",
+    "saveFilter": "Зберегти фільтр",
+    "deleteSelected": "Видалити вибраних",
+    "showingRange_one": "Показано {{range}} із {{count}} людини",
+    "showingRange_few": "Показано {{range}} із {{count}} людей",
+    "showingRange_many": "Показано {{range}} із {{count}} людей",
+    "showingRange_other": "Показано {{range}} із {{count}} людей",
+    "goToPage": "Перейти на сторінку {{page}}",
+    "openPeopleFilters": "Відкрити фільтри людей",
+    "filtersActiveCount": "Фільтри, застосовано: {{count}}",
+    "sortPeople": "Сортувати людей",
+    "removeNamedFilter": "Прибрати фільтр: {{label}}",
+    "showPeople_one": "Показати {{count}} людину",
+    "showPeople_few": "Показати {{count}} людини",
+    "showPeople_many": "Показати {{count}} людей",
+    "showPeople_other": "Показати {{count}} людей",
+    "deleteSingleWarning": "Цю людину та її родинні зв’язки буде видалено з проєкту.",
+    "deleteMultipleWarning": "Вибраних людей та їхні родинні зв’язки буде видалено з проєкту.",
+    "deletePerson": "Видалити людину",
+    "andMore_one": "І ще {{count}} людина.",
+    "andMore_few": "І ще {{count}} людини.",
+    "andMore_many": "І ще {{count}} людей.",
+    "andMore_other": "І ще {{count}} людей.",
+    "personDeleted": "Людину видалено.",
+    "peopleDeleted_one": "Видалено {{count}} людину.",
+    "peopleDeleted_few": "Видалено {{count}} людини.",
+    "peopleDeleted_many": "Видалено {{count}} людей.",
+    "peopleDeleted_other": "Видалено {{count}} людей.",
+    "relative": "Родич",
+    "ageDetail": "Вік: {{age}}",
+    "sourcesLinked_one": "Пов’язано {{count}} джерело",
+    "sourcesLinked_few": "Пов’язано {{count}} джерела",
+    "sourcesLinked_many": "Пов’язано {{count}} джерел",
+    "sourcesLinked_other": "Пов’язано {{count}} джерел",
+    "columnGroups": {
+      "identityPersonal": "Основні та особисті дані",
+      "lifeEvents": "Події життя",
+      "family": "Сім’я",
+      "recordMetadata": "Дані запису"
+    },
+    "columnHeaders": {
+      "living": "Життєвий статус",
+      "gender": "Стать",
+      "middle": "Середнє ім’я або по батькові",
+      "maiden": "Дівоче прізвище",
+      "religion": "Релігія",
+      "birth": "Дата народження",
+      "birthPlace": "Місце народження",
+      "death": "Дата смерті",
+      "deathPlace": "Місце смерті",
+      "age": "Вік",
+      "baptismDate": "Дата хрещення",
+      "baptismPlace": "Місце хрещення",
+      "burialPlace": "Місце поховання",
+      "causeOfDeath": "Причина смерті",
+      "relationship": "Спорідненість",
+      "children": "Кількість дітей",
+      "created": "Створено",
+      "updated": "Останнє оновлення"
+    },
+    "noMatchesBody": "Змініть запит або умови фільтра.",
+    "clearSearch": "Очистити пошук",
+    "resetFilters": "Скинути фільтри",
+    "clearSearchAndFilters": "Очистити пошук і фільтри",
+    "deletePersonTitle": "Видалити людину?",
+    "tipBody": "Збережіть фільтр, наприклад усіх нащадків одного предка, щоб відкривати цю групу одним натисканням."
+  },
+  "filters": {
+    "columnsTitle": "Стовпці",
+    "columnsHelp": "Вибрані стовпці не зміняться, доки ви самі їх не зміните. «Скинути» повертає набір для поточної ширини таблиці.",
+    "resetDefaults": "Повернути типові",
+    "applyColumns": "Застосувати стовпці",
+    "filterPeopleTitle": "Фільтр людей",
+    "unknownBirthPlace": "Місце народження невідоме",
+    "searchSurnames": "Пошук прізвищ і дівочих прізвищ",
+    "searchBirthPlaces": "Пошук місць народження",
+    "livingStatus": "Життєвий статус",
+    "livingPeople": "Живі",
+    "deceasedPeople": "Померлі",
+    "any": "Будь-який",
+    "anySourceStatus": "З джерелами та без них",
+    "withSources": "З джерелами",
+    "withoutSources": "Без джерел",
+    "savedFilterNamePlaceholder": "напр. Родичі з Нявбриджа",
+    "savedFilterDescPlaceholder": "Опис (необов’язково)",
+    "saveViewTitle": "Зберегти фільтр",
+    "editSavedViewTitle": "Змінити збережений фільтр",
+    "duplicateFilterName": "Збережений фільтр із такою назвою вже є.",
+    "requireFilterCondition": "Виберіть хоча б одну умову для цього фільтра.",
+    "requireFilterBeforeSave": "Перш ніж зберігати фільтр, додайте умови.",
+    "savedFilterNotFound": "Збережений фільтр не знайдено.",
+    "filterCreated": "Фільтр створено.",
+    "filterUpdated": "Фільтр оновлено.",
+    "filterDeleted": "Фільтр видалено.",
+    "filtersCleared": "Фільтри людей очищено.",
+    "deleteFilterTitle": "Видалити фільтр?",
+    "defaultPersonUpdated": "Основну людину змінено",
+    "allBirthYears": "Усі роки",
+    "allSurnames": "Усі прізвища",
+    "allBirthPlaces": "Усі місця народження",
+    "noMatchesForQuery": "Відповідних значень немає",
+    "showMoreSurnames": "Показати всі прізвища",
+    "showMoreBirthPlaces": "Показати всі місця народження",
+    "editSavedFilter": "Змінити",
+    "deleteSavedFilter": "Видалити",
+    "resetFilters": "Скинути фільтри",
+    "applyFilters": "Застосувати фільтри",
+    "defaultPerson": "Основна людина",
+    "setAsDefaultPerson": "Зробити основною людиною",
+    "chooseAtLeastOneOption": "Виберіть хоча б одну умову фільтра.",
+    "editFilter": "Змінити фільтр",
+    "deleteFilter": "Видалити фільтр",
+    "createFilterTitle": "Створити фільтр",
+    "editFilterSubtitle": "Змініть назву, опис або умови фільтра.",
+    "createFilterSubtitle": "Створіть фільтр для списку людей, щоб користуватися ним знову.",
+    "saveChanges": "Зберегти зміни",
+    "deleteFilterImpact": "Його буде прибрано зі збережених фільтрів. Людей і пов’язані записи не буде видалено.",
+    "builtInViewNames": {
+      "whiskerfield-line": "Прізвище Віскерфілд",
+      "meowbridge-places": "Місце Нявбридж",
+      "born-before-1900": "Народилися до 1900 року"
+    },
+    "builtInViewDescriptions": {
+      "whiskerfield-line": "Усі люди з прізвищем Віскерфілд.",
+      "meowbridge-places": "Люди й записи, пов’язані з Нявбриджем.",
+      "born-before-1900": "Люди, які народилися до 1900 року."
+    },
+    "givenNamePlaceholder": "Містить…",
+    "unknownDeathPlace": "Місце смерті невідоме",
+    "searchDeathPlaces": "Пошук місць смерті",
+    "deathYear": "Рік смерті",
+    "nameRequired": "Введіть назву фільтра.",
+    "customFilterName": "Власний фільтр людей",
+    "filterName": "Назва",
+    "relativesOf": "Чиї родичі",
+    "searchPeople": "Пошук людей",
+    "relation": "Спорідненість",
+    "generations": "Покоління",
+    "allGenerations": "Усі покоління",
+    "generationsCount_one": "{{count}} покоління",
+    "generationsCount_few": "{{count}} покоління",
+    "generationsCount_many": "{{count}} поколінь",
+    "generationsCount_other": "{{count}} поколінь",
+    "defaultPersonNamed": "Основна людина ({{name}})",
+    "personNotFound": "Людину не знайдено",
+    "relations": {
+      "ancestors": "Предки",
+      "descendants": "Нащадки",
+      "siblings": "Брати й сестри",
+      "partners": "Партнери",
+      "blood": "Усі кровні родичі"
+    },
+    "sections": {
+      "name": "Особисті дані",
+      "birth": "Народження",
+      "death": "Смерть",
+      "records": "Записи",
+      "relatives": "Родичі"
+    },
+    "choosePersonFirst": "Спочатку виберіть людину.",
+    "filterIntro": "Поєднуйте будь-які умови. Список оновиться, коли ви натиснете «Показати».",
+    "defaultTag": "основна"
+  },
+  "profile": {
+    "addFact": "Додати факт",
+    "addRelative": "Додати родича",
+    "addSources": "Додати джерела",
+    "moreActions": "Інші дії",
+    "identity": "Основні відомості",
+    "vitalRecords": "Народження та смерть",
+    "additionalInformation": "Додаткові відомості",
+    "timeline": "Хронологія",
+    "mainInformation": "Основні відомості",
+    "education": "Освіта",
+    "work": "Робота",
+    "other": "Інше",
+    "notRecorded": "Не записано",
+    "event": "Подія",
+    "linkedEvent": "Пов’язана подія",
+    "photo": "Фотографія",
+    "connectedRecords": "Пов’язані записи",
+    "preview": "Перегляд",
+    "openFullView": "Відкрити повністю",
+    "connectedRecordUnavailable": "Пов’язаний запис більше не доступний.",
+    "mapPreviewUnavailable": "Перегляд карти недоступний",
+    "cardSectionsLabel": "Секції картки профілю",
+    "familyRelationships": "Родинні зв’язки",
+    "placeholderFamilyMember": "Тут ще нікого не вказано. Людину можна додати пізніше.",
+    "familyMemberNotLinked": "Цей член родини ще не пов’язаний із профілем у розділі «Люди».",
+    "editPerson": "Змінити дані людини",
+    "showInTree": "Показати в родинному дереві",
+    "notInSampleTree": "Цієї людини зараз немає в родинному дереві прикладу.",
+    "editProfile": "Змінити профіль",
+    "livingStatus": "Життєвий статус",
+    "birthDate": "Дата народження",
+    "deathDate": "Дата смерті",
+    "baptismDate": "Дата хрещення",
+    "deathReason": "Причина смерті",
+    "photos": "Фотографії",
+    "archive": "Архів",
+    "notes": "Нотатки",
+    "places": "Місця",
+    "addFiles": "Додати файли",
+    "showOnMap": "Показати на карті",
+    "loadingMap": "Завантаження карти…",
+    "noCoordinates": "Немає координат",
+    "photosCount_one": "{{count}} фотографія",
+    "photosCount_few": "{{count}} фотографії",
+    "photosCount_many": "{{count}} фотографій",
+    "photosCount_other": "{{count}} фотографій",
+    "filesCount_one": "{{count}} файл",
+    "filesCount_few": "{{count}} файли",
+    "filesCount_many": "{{count}} файлів",
+    "filesCount_other": "{{count}} файлів",
+    "notesCount_one": "{{count}} нотатка",
+    "notesCount_few": "{{count}} нотатки",
+    "notesCount_many": "{{count}} нотаток",
+    "notesCount_other": "{{count}} нотаток",
+    "placesCount_one": "{{count}} місце",
+    "placesCount_few": "{{count}} місця",
+    "placesCount_many": "{{count}} місць",
+    "placesCount_other": "{{count}} місць",
+    "eventsCount_one": "{{count}} подія",
+    "eventsCount_few": "{{count}} події",
+    "eventsCount_many": "{{count}} подій",
+    "eventsCount_other": "{{count}} подій",
+    "sourcesCount_one": "{{count}} джерело",
+    "sourcesCount_few": "{{count}} джерела",
+    "sourcesCount_many": "{{count}} джерел",
+    "sourcesCount_other": "{{count}} джерел",
+    "factsCount_one": "{{count}} факт",
+    "factsCount_few": "{{count}} факти",
+    "factsCount_many": "{{count}} фактів",
+    "factsCount_other": "{{count}} фактів",
+    "showRoutes": "Показати маршрути на карті"
+  },
+  "editor": {
+    "unknownFather": "Невідомий батько",
+    "addPerson": "Додати людину",
+    "editPerson": "Змінити дані людини",
+    "discardBody": "Незбережені зміни в даних цієї людини буде втрачено.",
+    "photoDiscardTitle": "Відкинути зміни фотографії?",
+    "photoDiscardBody": "Вибрану фотографію та її кадрування не буде збережено.",
+    "identity": "Основні відомості",
+    "firstName": "Ім’я",
+    "middleNamePatronym": "Середнє ім’я або по батькові",
+    "lastName": "Прізвище",
+    "maidenName": "Дівоче прізвище",
+    "lifeEvents": "Події життя",
+    "livingStatus": "Життєвий статус",
+    "addAndReopen": "Додати людину й відкрити це вікно знову",
+    "selectPossibleMatchFirst": "Спочатку виберіть можливий збіг.",
+    "selectedMatchUnavailable": "Вибраний збіг більше не доступний. Перегляньте пропозиції.",
+    "deceasedRequired": "Спочатку вкажіть, що людини немає в живих.",
+    "checkBirthDate": "Перш ніж зберігати, перевірте дату народження.",
+    "changesNotSaved": "Зміни не збережено. У проєкті нічого не змінилося.",
+    "personNotAdded": "Людину не додано. У проєкті нічого не змінилося.",
+    "genderGivesTwoMothers": "{{name}}: вийде дві біологічні матері. Спочатку змініть зв’язок із батьками.",
+    "genderGivesTwoFathers": "{{name}}: вийде два біологічні батьки. Спочатку змініть зв’язок із батьками.",
+    "checkDeathDate": "Перш ніж зберігати, перевірте дату смерті.",
+    "personUpdated": "Дані людини оновлено.",
+    "personCreated": "Людину створено.",
+    "firstNamePlaceholder": "напр. Сільвер",
+    "middleNamePlaceholder": "напр. Муррінгтон",
+    "lastNamePlaceholder": "напр. Віскерфілд",
+    "maidenNamePlaceholder": "напр. Білолап",
+    "birthDatePlaceholder": "напр. 14 лют. 1915",
+    "birthPlacePlaceholder": "напр. Пофорд, Англія",
+    "deathDatePlaceholder": "напр. 14 лют. 1925",
+    "deathPlacePlaceholder": "напр. Нявбридж, Англія",
+    "familyConnection": "Родинний зв’язок",
+    "cancel": "Скасувати",
+    "saveChanges": "Зберегти зміни",
+    "create": "Створити",
+    "createPerson": "Створити людину",
+    "createAndAddAnother": "Створити й додати ще одну",
+    "checkAdditionalFactsBeforeSaving": "Перш ніж зберігати, перевірте додаткові факти.",
+    "checkRelationshipBeforeSaving": "Перш ніж зберігати, перевірте відомості про родинний зв’язок.",
+    "checkRelationshipBeforeConnecting": "Перш ніж пов’язувати, перевірте відомості про родинний зв’язок.",
+    "couldNotConnectMatch": "Не вдалося пов’язати вибраний збіг.",
+    "addPersonSubtitle": "Створіть нову людину в цьому проєкті",
+    "addRelative": {
+      "father": "Додати батька",
+      "mother": "Додати матір",
+      "parent": "Додати одного з батьків",
+      "son": "Додати сина",
+      "daughter": "Додати доньку",
+      "child": "Додати дитину",
+      "brother": "Додати брата",
+      "sister": "Додати сестру",
+      "sibling": "Додати брата або сестру",
+      "partner": "Додати партнера",
+      "spouse": "Додати чоловіка або дружину"
+    },
+    "addRelativeSubtitle": {
+      "father": "Створіть людину, яка стане батьком для «{{name}}»",
+      "mother": "Створіть людину, яка стане матір’ю для «{{name}}»",
+      "parent": "Створіть одного з батьків для «{{name}}»",
+      "son": "Створіть людину, яка стане сином для «{{name}}»",
+      "daughter": "Створіть людину, яка стане донькою для «{{name}}»",
+      "child": "Створіть дитину для «{{name}}»",
+      "brother": "Створіть людину, яка стане братом для «{{name}}»",
+      "sister": "Створіть людину, яка стане сестрою для «{{name}}»",
+      "sibling": "Створіть брата або сестру для «{{name}}»",
+      "partner": "Створіть партнера для «{{name}}»",
+      "spouse": "Створіть чоловіка або дружину для «{{name}}»"
+    },
+    "identifyingFactRequired": "Щоб створити людину, вкажіть ім’я або хоча б один факт, за яким її можна впізнати.",
+    "createdButNotConnected": "Людину створено, але родинний зв’язок додати не вдалося.",
+    "openedPossibleMatch": "Відкрито можливий збіг: {{name}}."
+  },
+  "facts": {
+    "additionalFacts": "Додаткові факти",
+    "additionalFact": "Додатковий факт",
+    "customFact": "Власний факт",
+    "factName": "Назва факту",
+    "removeFact": "Видалити факт",
+    "cancelRemoveFact": "Не видаляти факт",
+    "previousFact": "Попередній факт",
+    "nextFact": "Наступний факт",
+    "institutionType": "Тип закладу",
+    "selectInstitutionType": "Виберіть тип закладу",
+    "prefix": "Префікс",
+    "suffix": "Суфікс",
+    "baptism": "Хрещення",
+    "baptismPlace": "Місце хрещення",
+    "burial": "Поховання",
+    "burialPlace": "Місце поховання",
+    "causeOfDeath": "Причина смерті",
+    "causeOrReason": "Причина",
+    "alternativeNames": "Інші імена",
+    "nicknameHint": "Прізвисько, інше написання або колишнє ім’я",
+    "religion": "Релігія",
+    "education": "Освіта",
+    "occupation": "Рід занять",
+    "residence": "Місце проживання",
+    "notes": "Нотатки",
+    "placeSearchPlaceholder": "Знайдіть або введіть місце",
+    "placeDetailPlaceholder": "Вулиця, будинок, парафія або інші подробиці",
+    "customFactPlaceholder": "напр. Уміння, членство, зовнішність",
+    "additionalFactPlaceholder": "напр. Столярував, служив у війську",
+    "datePlaceholder": "напр. 14 лют. 1915",
+    "baptismPlacePlaceholder": "напр. Стара Котярня, Англія",
+    "researchContext": "Контекст дослідження або додаткові подробиці",
+    "address": "Адреса",
+    "addAddress": "+ Додати адресу",
+    "removeAddress": "− Прибрати адресу",
+    "createPlaceFromText": "Створити місце з введеного тексту",
+    "optional": "Необов’язково",
+    "addedCount": "Додано: {{count}}",
+    "institutionName": "Назва закладу",
+    "institutionPlaceholder": "напр. Пофордська граматична школа",
+    "educationOrCredential": "Освіта або кваліфікація",
+    "credentialPlaceholder": "напр. Середня освіта, бакалавр, учнівство",
+    "companyName": "Місце роботи",
+    "companyPlaceholder": "напр. Пофордська школа",
+    "occupationPlaceholder": "напр. Учитель",
+    "factDetails": "Подробиці факту",
+    "factRequiredHelp": "*Обов’язково. Коротко назвіть, про що цей факт.",
+    "dateOrPeriod": "Дата або період",
+    "startDate": "Дата початку",
+    "endDate": "Дата завершення",
+    "burialDate": "Дата поховання",
+    "baptismDate": "Дата хрещення",
+    "enterFactName": "Введіть назву факту.",
+    "checkFactDates": "Перш ніж зберігати, перевірте дати факту.",
+    "endDateBeforeStart": "Дата завершення раніша за дату початку.",
+    "checkBurialDate": "Перш ніж зберігати, перевірте дату поховання.",
+    "checkBaptismDate": "Перш ніж зберігати, перевірте дату хрещення.",
+    "noEducationRecorded": "Освіту не вказано",
+    "noOccupationsRecorded": "Рід занять не вказано",
+    "noCustomFactsRecorded": "Власних фактів немає",
+    "addEducation": "Додати освіту",
+    "addOccupation": "Додати рід занять",
+    "addCustomFact": "Додати власний факт",
+    "removeFactTitle": "Видалити «{{fact}}»?",
+    "removeFactBody": "Коли ви збережете дані людини, відомості «{{fact}}» буде видалено.",
+    "institutionTypes": {
+      "unknown": "Невідомо",
+      "school": "Школа",
+      "university": "Університет",
+      "college": "Коледж",
+      "seminary": "Семінарія",
+      "apprenticeship": "Учнівство",
+      "privateTutoring": "Приватні уроки",
+      "militaryAcademy": "Військова академія",
+      "religiousInstruction": "Релігійне навчання",
+      "homeEducation": "Домашнє навчання",
+      "other": "Інше"
+    },
+    "religions": {
+      "unknown": "Невідомо",
+      "orthodox": "Православ’я",
+      "catholic": "Католицтво",
+      "jewish": "Юдаїзм",
+      "muslim": "Іслам",
+      "other": "Інше"
+    }
+  },
+  "relationships": {
+    "manageRelationships": "Керування зв’язками",
+    "title": "Родичі",
+    "details": "Відомості про зв’язок",
+    "connectExistingPerson": "Додати родинний зв’язок",
+    "saveRelationship": "Зберегти зв’язок",
+    "relationshipUpdated": "Зв’язок оновлено.",
+    "relationshipType": "Тип зв’язку",
+    "marriageType": "Тип шлюбу",
+    "relationship": "Спорідненість",
+    "bothParents": "Обоє батьків",
+    "onlyParent": "Лише",
+    "sharedParents": "Спільні батьки",
+    "parents": "Батьки",
+    "existingChildren": "Наявні діти",
+    "keepSingleParentChildren": "Залишити дітей лише з одним із батьків",
+    "chooseNewPartnerParent": "Укажіть, чи стане новий партнер одним із батьків наявних дітей.",
+    "chooseParentToKeepChildren": "Виберіть, з ким із батьків залишити дітей",
+    "biologicalFatherRecorded": "Біологічного батька вже вказано: {{name}}. Для другого батька виберіть інший тип зв’язку.",
+    "biologicalMotherRecorded": "Біологічну матір уже вказано: {{name}}. Для другої матері виберіть інший тип зв’язку.",
+    "biologicalParentsRecorded": "Обох біологічних батьків уже вказано: {{first}} і {{second}}. Для ще одного з батьків виберіть інший тип зв’язку.",
+    "parentageUnknown": "Біологічного батька або матір уже вказано, тому тип зв’язку залишено невідомим.",
+    "biologicalParentUnavailable": "Біологічний зв’язок недоступний",
+    "biologicalParentUnavailableDesc": "У цієї людини вже є двоє біологічних батьків або біологічний батько чи мати тієї самої статі. Виберіть інший тип зв’язку.",
+    "sharedParentConnection": "Зв’язок зі спільними батьками",
+    "noImmediateRelationships": "Для цієї людини не записано близьких родичів.",
+    "siblingsNote": "Брати й сестри мають хоча б одного спільного батька або матір. Щоб змінити це, перегляньте зв’язки з батьками нижче.",
+    "changingParentAffectsSiblings": "Зміна зв’язку з батьками може вплинути й на інших братів і сестер.",
+    "recordNotFound": "Зв’язок не знайдено.",
+    "noRelativesAdded": "Родичів ще не додано",
+    "addRelativeHint": "Додайте нового родича або пов’яжіть людину, яка вже є в проєкті.",
+    "parentalFamily": "Батьківська сім’я",
+    "anotherParentalFamilyPreferred": "Перевагу надано іншій батьківській сім’ї.",
+    "automatic": "Автоматично",
+    "showFamilyByDefault": "Типово показувати цю сім’ю",
+    "parentChildPrompt": "Виберіть тип зв’язку між {{parent}} і {{child}}. У родинному дереві вони залишаться пов’язаними.",
+    "checkBeforeSaving": "Перш ніж зберігати, перевірте відомості про родинний зв’язок.",
+    "possibleMatches": "Можливі збіги",
+    "similarPeopleInProject": "Схожі люди в цьому проєкті",
+    "enterNameToCheck": "Введіть ім’я, щоб перевірити, чи немає вже такої людини.",
+    "noConvincingMatches": "Переконливих збігів поки що немає. Уточніть ім’я або додайте інші дані.",
+    "attachToThisPerson": "Вибрати цю людину",
+    "childrenThroughRelationship": "Діти в цьому партнерстві",
+    "removeConfirmTitle": "Видалити зв’язок?",
+    "removeConfirmBody": "Зміниться лише зв’язок. Записи людей залишаться в проєкті.",
+    "marriageDatePlaceholder": "напр. 12 черв. 2025",
+    "missingInfo": "Бракує відомостей про зв’язок.",
+    "missingPerson": "Людину не вказано",
+    "invalidRelationship": "Такий зв’язок неможливий",
+    "alreadyConnected": "Зв’язок уже є",
+    "relationshipLoop": "Зв’язок замикає коло",
+    "warningTitle": "Попередження",
+    "createUnknownFather": "Створити невідомого батька",
+    "createUnknownMother": "Створити невідому матір",
+    "createUnknownParents": "Створити невідомих батьків",
+    "selectParentFamily": "Вибрати батьківську сім’ю",
+    "parentFamilyUnavailable": "Батьківська сім’я недоступна",
+    "cannotCombineParentFamilies": "Не можна об’єднати батьківські сім’ї",
+    "cannotMoveChild": "Не можна перенести дитину з наявної сім’ї",
+    "familyCannotAcceptParent": "До сім’ї не можна додати ще одного з батьків",
+    "differentParents": "Різні батьки",
+    "familyNotFound": "Сім’ю не знайдено",
+    "addPhotos": "Додати фотографії",
+    "addFile": "Додати файли",
+    "addNote": "Додати нотатки",
+    "connectArchiveFilesHint": "Пов’яжіть наявні файли архіву або додайте нові.",
+    "noteCreatedAndSelected": "Нотатку створено й вибрано.",
+    "editRelationship": "Змінити зв’язок",
+    "selectedPerson": "Вибрана людина",
+    "unknownPerson": "Невідома людина",
+    "addRelative": "Додати родича",
+    "cannotEditRelationship": "Цей зв’язок не можна змінити.",
+    "addPartnerAsFather": "Додати нового партнера як батька дітей",
+    "addPartnerAsMother": "Додати нового партнера як матір дітей",
+    "addPartnerAsParent": "Додати нового партнера як одного з батьків дітей",
+    "unknownFatherHelp": "Для обох дітей буде створено невідомого батька.",
+    "unknownMotherHelp": "Для обох дітей буде створено невідому матір.",
+    "unknownParentsHelp": "Для обох дітей буде створено невідомих батька й матір.",
+    "siblingsShareSelectedHelp": "Вибрані батьки стануть спільними для братів і сестер.",
+    "noParentFamilyAvailable": "Немає доступної батьківської сім’ї",
+    "chooseParentAloneOrPartner": "Укажіть, чи пов’язати лише цього з батьків, чи разом із партнером.",
+    "chooseRecordedChildParents": "Виберіть, кого записати батьками цієї дитини.",
+    "onlySelectedParentRecorded": "Одним із батьків буде записано лише вибрану людину.",
+    "bothFamilyParentsRecordedKeepExisting": "Обох людей із вибраної сім’ї буде записано батьками цієї дитини. Тип зв’язку з уже вказаним батьком або матір’ю не зміниться.",
+    "bothFamilyParentsRecorded": "Обох людей із вибраної сім’ї буде записано батьками цієї дитини.",
+    "chooseSharedParentFamily": "Виберіть спільну батьківську сім’ю братів і сестер.",
+    "chooseChildFamily": "Виберіть сім’ю, до якої додати цю дитину.",
+    "selectedParentsUnavailable": "Вибрані батьки більше не доступні. Виберіть інший варіант.",
+    "selectedParentFamilyUnavailable": "Вибрана батьківська сім’я більше не доступна.",
+    "createdConnectedParent": "Людину створено й додано як одного з батьків.",
+    "createdConnectedChild": "Людину створено й додано як дитину.",
+    "createdConnectedSibling": "Людину створено й додано як брата або сестру.",
+    "createdConnectedPartner": "Людину створено й додано як партнера.",
+    "keepChildrenWithPerson": "Залишити дітей з: {{name}}",
+    "unlinkParentBody": "Зв’язок «{{parent}} — {{child}}» між одним із батьків і дитиною буде видалено. Самих людей не буде видалено.",
+    "unlinkChildBody": "Зв’язок «{{child}} — {{parent}}» між дитиною й одним із батьків буде видалено. Самих людей не буде видалено.",
+    "unlinkPartnerBody": "Партнерський зв’язок «{{first}} — {{second}}» буде видалено. Самих людей не буде видалено.",
+    "unlinkPartnerChildrenNote": "Наявні діти мають залишитися з одним із батьків.",
+    "unlinkPartnerEvidenceNote_one": "Разом із ним зникнуть події пари, а {{count}} пов’язаний файл, нотатка або посилання на джерело втратить цей зв’язок.",
+    "unlinkPartnerEvidenceNote_few": "Разом із ним зникнуть події пари, а {{count}} пов’язані файли, нотатки або посилання на джерела втратять цей зв’язок.",
+    "unlinkPartnerEvidenceNote_many": "Разом із ним зникнуть події пари, а {{count}} пов’язаних файлів, нотаток або посилань на джерела втратять цей зв’язок.",
+    "unlinkPartnerEvidenceNote_other": "Разом із ним зникнуть події пари, а {{count}} пов’язаних файлів, нотаток або посилань на джерела втратять цей зв’язок.",
+    "unlinkPartnerRecordsNote": "Власні нотатки, посилання на джерела й фотографії сім’ї буде видалено разом із нею.",
+    "familyCannotBeRemoved": "Цю сім’ю не можна безпечно видалити.",
+    "removeRelationship": "Видалити зв’язок",
+    "keepRelationship": "Залишити зв’язок",
+    "unlinkDefaultBody": "Вибраний зв’язок буде видалено. Нікого з людей не буде видалено.",
+    "cannotUnlink": "Цей зв’язок не можна видалити.",
+    "personAndRelated": "{{first}} і {{second}}",
+    "parentChildTypes": {
+      "biological": "Біологічний",
+      "adoptive": "Через усиновлення",
+      "step": "Нерідний",
+      "foster": "Прийомна сім’я",
+      "guardian": "Опіка",
+      "unknownParentage": "Тип невідомий"
+    },
+    "parent": "Батько або мати",
+    "partner": "Партнер",
+    "child": "Дитина",
+    "sibling": "Брат або сестра",
+    "chooseSharedParents": "Виберіть спільних батьків",
+    "chooseParents": "Виберіть батьків",
+    "selectPersonToConnect": "Виберіть людину, яку треба пов’язати.",
+    "cannotConnectToSelf": "Людину не можна пов’язати саму із собою.",
+    "alreadyParentOf": "{{parent}} уже є серед батьків: {{child}}.",
+    "descendantCycle": "{{parent}} уже є серед нащадків: {{child}}. Якщо додати цю людину до батьків, зв’язок замкне коло.",
+    "ancestorCycle": "{{child}} уже є серед предків: {{parent}}. Якщо додати цю людину до дітей, зв’язок замкне коло.",
+    "alreadyPartners": "{{first}} і {{second}} уже записані як партнери.",
+    "additionalParentWarning": "{{person}}: батьків уже вказано. Вибрану людину буде додано як ще одного з батьків.",
+    "alreadySiblingsInFamily": "{{first}} і {{second}} уже записані в цій сім’ї як брати й сестри.",
+    "checkRelationshipDates": "Перш ніж зберігати, перевірте дати зв’язку.",
+    "endDateAfterStart": "Дата завершення зв’язку має бути не раніша за дату початку.",
+    "unsavedRelationshipBody": "Незбережені зміни в цьому зв’язку буде втрачено.",
+    "cannotCreateRelationship": "Такий зв’язок не можна створити.",
+    "checkAdditionalFactsBeforeCreating": "Перш ніж створювати людину, перевірте додаткові факти.",
+    "checkRelationshipBeforeCreating": "Перш ніж створювати людину, перевірте відомості про зв’язок.",
+    "unsupportedRelationshipType": "Непідтримуваний тип зв’язку.",
+    "createdAndConnectedFallback": "Людину створено й додано як родича.",
+    "unlinkNamed": "Видалити зв’язок: {{name}}",
+    "onlyNamed": "Лише {{name}}",
+    "connectSelected": "Пов’язати вибране",
+    "openSelected": "Відкрити вибране",
+    "matchPreview": {
+      "show": "Переглянути: {{name}}",
+      "matches": "збігається",
+      "entered": "Ви вказали: {{value}}",
+      "open": "Відкрити"
+    },
+    "partners": "Партнери",
+    "children": "Діти",
+    "siblings": "Брати й сестри",
+    "types": {
+      "married": "У шлюбі",
+      "partner": "Партнер",
+      "unmarriedPartner": "Партнер без шлюбу",
+      "formerPartner": "Колишній партнер",
+      "separated": "Живуть окремо",
+      "divorced": "Розлучені",
+      "annulled": "Шлюб визнано недійсним",
+      "engaged": "Заручені",
+      "unknownRelationship": "Невідомий зв’язок"
+    },
+    "marriageTypes": {
+      "civil": "Цивільний",
+      "religious": "Церковний або інший релігійний",
+      "commonLaw": "Фактичний",
+      "customary": "За звичаєм",
+      "tribalCustom": "За племінним звичаєм",
+      "unknown": "Невідомо"
+    },
+    "dateLabels": {
+      "marriageDate": "Дата шлюбу",
+      "marriagePlace": "Місце шлюбу",
+      "relationshipDate": "Дата зв’язку",
+      "relationshipPlace": "Місце зв’язку",
+      "engagementDate": "Дата заручин",
+      "engagementPlace": "Місце заручин",
+      "from": "Від",
+      "fromPlace": "Місце початку",
+      "to": "До",
+      "toPlace": "Місце завершення"
+    },
+    "additionalParentWarningSingle": "{{person}}: одного з батьків уже вказано. Вибрану людину буде додано як ще одного з батьків.",
+    "alreadyParentsOf": "{{first}} і {{second}} уже записані як батьки: {{child}}.",
+    "parentInMultipleFamilies": "{{parent}} уже є серед батьків «{{child}}» у кількох сім’ях. Перш ніж вибрати цю сім’ю, перевірте наявні зв’язки з батьками.",
+    "parentInMultipleFamilies_male": "{{parent}} уже записаний як батько «{{child}}» у кількох сім’ях. Перш ніж вибрати цю сім’ю, перевірте наявні зв’язки з батьками.",
+    "parentInMultipleFamilies_female": "{{parent}} уже записана як мати «{{child}}» у кількох сім’ях. Перш ніж вибрати цю сім’ю, перевірте наявні зв’язки з батьками.",
+    "parentInSeparateFamily": "{{parent}} уже є серед батьків «{{child}}» в окремій сім’ї з іншою людиною. Перевірте наявні зв’язки або додайте лише нового батька чи матір.",
+    "parentInSeparateFamily_male": "{{parent}} уже записаний як батько «{{child}}» в окремій сім’ї з іншою людиною. Перевірте наявні зв’язки або додайте лише нового батька чи матір.",
+    "parentInSeparateFamily_female": "{{parent}} уже записана як мати «{{child}}» в окремій сім’ї з іншою людиною. Перевірте наявні зв’язки або додайте лише нового батька чи матір.",
+    "existingFamilyCannotMove": "{{parent}} і {{child}}: у їхній наявній сім’ї записано події, нотатки або матеріали, які не можна перенести автоматично. Перевірте її або додайте лише нового батька чи матір.",
+    "familyHasTwoParents": "У вибраній сім’ї вже є двоє батьків.",
+    "cannotBeOwnSibling": "Людина не може бути братом або сестрою самій собі.",
+    "siblingLoop": "Предка або нащадка не можна додати як брата чи сестру.",
+    "alreadyShareParent": "У цих людей уже є спільний батько або мати.",
+    "differentRecordedParents": "У цих людей записано різних батьків. Перевірте батьків, перш ніж додавати людей як братів і сестер.",
+    "parentFamilyMissingReference": "У вибраній батьківській сім’ї немає людини, до якої додають родича.",
+    "selectedFamilyUnavailable": "Вибрана сім’я більше не доступна.",
+    "parentChildAlreadyRemoved": "Цей зв’язок між батьками й дитиною вже видалено.",
+    "relationshipUnlinked": "Зв’язок видалено.",
+    "chooseParentToKeep": "Виберіть, з ким із батьків залишити дітей.",
+    "siblingFromSharedParents": "Брати й сестри пов’язані через спільних батьків. Видаліть або змініть їхній зв’язок із батьками.",
+    "couldNotUnlink": "Не вдалося видалити зв’язок.",
+    "cannotConnect": "Не можна пов’язати",
+    "couldNotConnect": "Не вдалося пов’язати цих людей.",
+    "existingParentLinksKept": "Наявні зв’язки з батьками збережено.",
+    "parentChildTypeField": "Тип зв’язку",
+    "connectedAs": {
+      "parent": "Додано до батьків: {{person}}.",
+      "child": "Додано до дітей: {{person}}.",
+      "sibling": "Додано до братів і сестер: {{person}}.",
+      "partner": "Додано до партнерів: {{person}}."
+    },
+    "relationLabels": {
+      "father": "Батько",
+      "mother": "Мати",
+      "parent": "Батько або мати",
+      "brother": "Брат",
+      "sister": "Сестра",
+      "sibling": "Брат або сестра",
+      "son": "Син",
+      "daughter": "Донька",
+      "child": "Дитина"
+    },
+    "fromDate": "Від {{date}}",
+    "toDate": "До {{date}}",
+    "editRelationshipWith": "Змінити зв’язок: {{name}}",
+    "selectNamed": "Вибрати: {{name}}",
+    "relationshipActions": "Дії зі зв’язком",
+    "kinship": {
+      "self": "Я",
+      "defaultPerson": "Основна людина",
+      "marriage": {
+        "one": {
+          "male": "Родич через шлюб",
+          "female": "Родичка через шлюб",
+          "neutral": "Родич через шлюб"
+        },
+        "n": {
+          "male_one": "Родич через {{count}} шлюб",
+          "male_few": "Родич через {{count}} шлюби",
+          "male_many": "Родич через {{count}} шлюбів",
+          "male_other": "Родич через {{count}} шлюбів",
+          "female_one": "Родичка через {{count}} шлюб",
+          "female_few": "Родичка через {{count}} шлюби",
+          "female_many": "Родичка через {{count}} шлюбів",
+          "female_other": "Родичка через {{count}} шлюбів",
+          "neutral_one": "Родич через {{count}} шлюб",
+          "neutral_few": "Родич через {{count}} шлюби",
+          "neutral_many": "Родич через {{count}} шлюбів",
+          "neutral_other": "Родич через {{count}} шлюбів"
+        }
+      },
+      "chain": {
+        "separator": " › ",
+        "partner": {
+          "spouse": {
+            "male": "Чоловік",
+            "female": "Дружина",
+            "neutral": "Чоловік або дружина"
+          },
+          "partner": {
+            "male": "Партнер",
+            "female": "Партнерка",
+            "neutral": "Партнер"
+          },
+          "former": {
+            "male": "Колишній партнер",
+            "female": "Колишня партнерка",
+            "neutral": "Колишній партнер"
+          }
+        }
+      },
+      "partner": {
+        "spouse": {
+          "male": "Чоловік",
+          "female": "Дружина",
+          "neutral": "Чоловік або дружина"
+        },
+        "partner": {
+          "male": "Партнер",
+          "female": "Партнерка",
+          "neutral": "Партнер"
+        },
+        "former": {
+          "male": "Колишній партнер",
+          "female": "Колишня партнерка",
+          "neutral": "Колишній партнер"
+        }
+      },
+      "ancestor": {
+        "1": {
+          "male": "Батько",
+          "female": "Мати",
+          "neutral": "Батько або мати"
+        },
+        "2": {
+          "male": "Дідусь",
+          "female": "Бабуся",
+          "neutral": "Дідусь або бабуся"
+        },
+        "3": {
+          "male": "Прадід",
+          "female": "Прабабуся",
+          "neutral": "Прадід або прабабуся"
+        },
+        "4": {
+          "male": "Прапрадід",
+          "female": "Прапрабабуся",
+          "neutral": "Прапрадід або прапрабабуся"
+        },
+        "n": {
+          "male": "{{count}}× прадід",
+          "female": "{{count}}× прабабуся",
+          "neutral": "{{count}}× прадід або прабабуся"
+        },
+        "offset": "2"
+      },
+      "grandparentSide": {
+        "paternal": {
+          "male": "Дідусь із боку батька",
+          "female": "Бабуся з боку батька",
+          "neutral": "Дідусь або бабуся з боку батька"
+        },
+        "maternal": {
+          "male": "Дідусь із боку матері",
+          "female": "Бабуся з боку матері",
+          "neutral": "Дідусь або бабуся з боку матері"
+        }
+      },
+      "descendant": {
+        "1": {
+          "male": "Син",
+          "female": "Донька",
+          "neutral": "Дитина"
+        },
+        "2": {
+          "male": "Онук",
+          "female": "Онука",
+          "neutral": "Онук або онука"
+        },
+        "3": {
+          "male": "Правнук",
+          "female": "Правнука",
+          "neutral": "Правнук або правнука"
+        },
+        "4": {
+          "male": "Праправнук",
+          "female": "Праправнука",
+          "neutral": "Праправнук або праправнука"
+        },
+        "n": {
+          "male": "{{count}}× правнук",
+          "female": "{{count}}× правнука",
+          "neutral": "{{count}}× правнук або правнука"
+        },
+        "offset": "2"
+      },
+      "sibling": {
+        "full": {
+          "male": "Брат",
+          "female": "Сестра",
+          "neutral": "Брат або сестра"
+        },
+        "half": {
+          "father": {
+            "male": "Єдинокровний брат",
+            "female": "Єдинокровна сестра",
+            "neutral": "Єдинокровний брат або сестра"
+          },
+          "mother": {
+            "male": "Єдиноутробний брат",
+            "female": "Єдиноутробна сестра",
+            "neutral": "Єдиноутробний брат або сестра"
+          },
+          "parent": {
+            "male": "Неповнорідний брат",
+            "female": "Неповнорідна сестра",
+            "neutral": "Неповнорідний брат або сестра"
+          }
+        }
+      },
+      "ancestorSibling": {
+        "1": {
+          "male": "Дядько",
+          "female": "Тітка",
+          "neutral": "Дядько або тітка"
+        },
+        "2": {
+          "male": "Двоюрідний дідусь",
+          "female": "Двоюрідна бабуся",
+          "neutral": "Двоюрідний дідусь або бабуся"
+        },
+        "3": {
+          "male": "Двоюрідний прадід",
+          "female": "Двоюрідна прабабуся",
+          "neutral": "Двоюрідний прадід або прабабуся"
+        },
+        "4": {
+          "male": "Двоюрідний прапрадід",
+          "female": "Двоюрідна прапрабабуся",
+          "neutral": "Двоюрідний прапрадід або прапрабабуся"
+        },
+        "n": {
+          "male": "Двоюрідний {{count}}× прадід",
+          "female": "Двоюрідна {{count}}× прабабуся",
+          "neutral": "Двоюрідний {{count}}× прадід або прабабуся"
+        },
+        "offset": "2"
+      },
+      "siblingDescendant": {
+        "1": {
+          "male": "Племінник",
+          "female": "Племінниця",
+          "neutral": "Племінник або племінниця"
+        },
+        "2": {
+          "male": "Внучатий племінник",
+          "female": "Внучата племінниця",
+          "neutral": "Внучатий племінник або племінниця"
+        },
+        "3": {
+          "male": "Правнучатий племінник",
+          "female": "Правнучата племінниця",
+          "neutral": "Правнучатий племінник або племінниця"
+        },
+        "4": {
+          "male": "Праправнучатий племінник",
+          "female": "Праправнучата племінниця",
+          "neutral": "Праправнучатий племінник або племінниця"
+        },
+        "n": {
+          "male": "{{count}}× правнучатий племінник",
+          "female": "{{count}}× правнучата племінниця",
+          "neutral": "{{count}}× правнучатий племінник або племінниця"
+        },
+        "offset": "2"
+      },
+      "degree": {
+        "male": {
+          "1": "Рідний",
+          "2": "Двоюрідний",
+          "3": "Троюрідний",
+          "4": "4-юрідний",
+          "5": "5-юрідний",
+          "6": "6-юрідний",
+          "7": "7-юрідний",
+          "8": "8-юрідний",
+          "n_ordinal_one": "{{count}}-юрідний",
+          "n_ordinal_few": "{{count}}-юрідний",
+          "n_ordinal_many": "{{count}}-юрідний",
+          "n_ordinal_other": "{{count}}-юрідний"
+        },
+        "female": {
+          "1": "Рідна",
+          "2": "Двоюрідна",
+          "3": "Троюрідна",
+          "4": "4-юрідна",
+          "5": "5-юрідна",
+          "6": "6-юрідна",
+          "7": "7-юрідна",
+          "8": "8-юрідна",
+          "n_ordinal_one": "{{count}}-юрідна",
+          "n_ordinal_few": "{{count}}-юрідна",
+          "n_ordinal_many": "{{count}}-юрідна",
+          "n_ordinal_other": "{{count}}-юрідна"
+        },
+        "neutral": {
+          "1": "Рідний",
+          "2": "Двоюрідний",
+          "3": "Троюрідний",
+          "4": "4-юрідний",
+          "5": "5-юрідний",
+          "6": "6-юрідний",
+          "7": "7-юрідний",
+          "8": "8-юрідний",
+          "n_ordinal_one": "{{count}}-юрідний",
+          "n_ordinal_few": "{{count}}-юрідний",
+          "n_ordinal_many": "{{count}}-юрідний",
+          "n_ordinal_other": "{{count}}-юрідний"
+        }
+      },
+      "gap": {
+        "up": {
+          "1": {
+            "male": "дядько",
+            "female": "тітка",
+            "neutral": "дядько або тітка"
+          },
+          "2": {
+            "male": "дідусь",
+            "female": "бабуся",
+            "neutral": "дідусь або бабуся"
+          },
+          "3": {
+            "male": "прадід",
+            "female": "прабабуся",
+            "neutral": "прадід або прабабуся"
+          },
+          "4": {
+            "male": "прапрадід",
+            "female": "прапрабабуся",
+            "neutral": "прапрадід або прапрабабуся"
+          },
+          "n": {
+            "male": "{{count}}× прадід",
+            "female": "{{count}}× прабабуся",
+            "neutral": "{{count}}× прадід або прабабуся"
+          },
+          "offset": "2"
+        },
+        "down": {
+          "1": {
+            "male": "племінник",
+            "female": "племінниця",
+            "neutral": "племінник або племінниця"
+          },
+          "2": {
+            "male": "внучатий племінник",
+            "female": "внучата племінниця",
+            "neutral": "внучатий племінник або племінниця"
+          },
+          "3": {
+            "male": "правнучатий племінник",
+            "female": "правнучата племінниця",
+            "neutral": "правнучатий племінник або племінниця"
+          },
+          "4": {
+            "male": "праправнучатий племінник",
+            "female": "праправнучата племінниця",
+            "neutral": "праправнучатий племінник або племінниця"
+          },
+          "n": {
+            "male": "{{count}}× правнучатий племінник",
+            "female": "{{count}}× правнучата племінниця",
+            "neutral": "{{count}}× правнучатий племінник або племінниця"
+          },
+          "offset": "2"
+        }
+      },
+      "cousin": {
+        "same": {
+          "male": "{{degree}} брат",
+          "female": "{{degree}} сестра",
+          "neutral": "{{degree}} брат або сестра",
+          "shift": "1"
+        },
+        "up1": {
+          "male": "{{degree}} {{gap}}",
+          "female": "{{degree}} {{gap}}",
+          "neutral": "{{degree}} {{gap}}",
+          "shift": "1"
+        },
+        "upN": {
+          "male": "{{degree}} {{gap}}",
+          "female": "{{degree}} {{gap}}",
+          "neutral": "{{degree}} {{gap}}",
+          "shift": "2"
+        },
+        "down": {
+          "male": "{{degree}} {{gap}}",
+          "female": "{{degree}} {{gap}}",
+          "neutral": "{{degree}} {{gap}}",
+          "shift": "1"
+        }
+      },
+      "cousinPair": {
+        "1": "Рідні",
+        "2": "Двоюрідні",
+        "3": "Троюрідні",
+        "4": "4-юрідні",
+        "5": "5-юрідні",
+        "6": "6-юрідні",
+        "7": "7-юрідні",
+        "8": "8-юрідні",
+        "n_ordinal_one": "{{count}}-юрідні",
+        "n_ordinal_few": "{{count}}-юрідні",
+        "n_ordinal_many": "{{count}}-юрідні",
+        "n_ordinal_other": "{{count}}-юрідні",
+        "shift": "1"
+      },
+      "qualifier": {
+        "adoptive": {
+          "male": "Названий {{label}}",
+          "female": "Названа {{label}}",
+          "neutral": "Названий {{label}}"
+        },
+        "foster": {
+          "male": "Прийомний {{label}}",
+          "female": "Прийомна {{label}}",
+          "neutral": "Прийомний {{label}}"
+        }
+      },
+      "inLaw": {
+        "partnerParent": {
+          "male": {
+            "male": "Тесть",
+            "female": "Теща",
+            "neutral": "Тесть або теща"
+          },
+          "female": {
+            "male": "Свекор",
+            "female": "Свекруха",
+            "neutral": "Свекор або свекруха"
+          },
+          "neutral": {
+            "male": "Тесть або свекор",
+            "female": "Теща або свекруха",
+            "neutral": "Батько або мати чоловіка чи дружини"
+          }
+        },
+        "partnerSibling": {
+          "male": {
+            "male": "Брат чоловіка",
+            "female": "Сестра чоловіка",
+            "neutral": "Брат або сестра чоловіка"
+          },
+          "female": {
+            "male": "Брат дружини",
+            "female": "Сестра дружини",
+            "neutral": "Брат або сестра дружини"
+          },
+          "neutral": {
+            "male": "Брат чоловіка або дружини",
+            "female": "Сестра чоловіка або дружини",
+            "neutral": "Брат або сестра чоловіка чи дружини"
+          }
+        },
+        "partnerRelative": {
+          "male": "{{relative}} чоловіка",
+          "female": "{{relative}} дружини",
+          "neutral": "{{relative}} чоловіка або дружини"
+        },
+        "childPartner": {
+          "male": "Зять",
+          "female": "Невістка",
+          "neutral": "Зять або невістка"
+        },
+        "siblingPartner": {
+          "male": {
+            "male": "Чоловік брата",
+            "female": "Дружина брата",
+            "neutral": "Чоловік або дружина брата"
+          },
+          "female": {
+            "male": "Чоловік сестри",
+            "female": "Дружина сестри",
+            "neutral": "Чоловік або дружина сестри"
+          },
+          "neutral": {
+            "male": "Чоловік брата або сестри",
+            "female": "Дружина брата або сестри",
+            "neutral": "Чоловік або дружина брата чи сестри"
+          }
+        },
+        "grandchildPartner": {
+          "male": {
+            "male": "Чоловік онука",
+            "female": "Дружина онука",
+            "neutral": "Чоловік або дружина онука"
+          },
+          "female": {
+            "male": "Чоловік онуки",
+            "female": "Дружина онуки",
+            "neutral": "Чоловік або дружина онуки"
+          },
+          "neutral": {
+            "male": "Чоловік онука або онуки",
+            "female": "Дружина онука або онуки",
+            "neutral": "Чоловік або дружина онука чи онуки"
+          }
+        },
+        "coParent": {
+          "male": "Сват",
+          "female": "Сваха",
+          "neutral": "Сват або сваха"
+        }
+      },
+      "step": {
+        "parent": {
+          "male": "Вітчим",
+          "female": "Мачуха",
+          "neutral": "Вітчим або мачуха"
+        },
+        "child": {
+          "male": "Пасинок",
+          "female": "Пасербиця",
+          "neutral": "Пасинок або пасербиця"
+        },
+        "sibling": {
+          "male": "Зведений брат",
+          "female": "Зведена сестра",
+          "neutral": "Зведений брат або сестра"
+        },
+        "guardian": {
+          "male": "Опікун",
+          "female": "Опікунка",
+          "neutral": "Опікун"
+        },
+        "ward": {
+          "male": "Підопічний",
+          "female": "Підопічна",
+          "neutral": "Підопічний"
+        }
+      }
+    }
+  },
+  "review": {
+    "title": "Центр перевірки",
+    "checkingRecords": "Перевірка записів проєкту…",
+    "checkFailed": "Не вдалося перевірити",
+    "updatingResults": "Оновлення результатів…",
+    "rulesTitle": "Правила перевірки",
+    "rulesDesc": "Виберіть, які попередження показувати в цьому проєкті. Зміни застосовуються одразу.",
+    "warningsToggleable": "Попередження",
+    "contradictionsAlways": "Суперечності (завжди ввімкнено)",
+    "contradictions": "Суперечності",
+    "contradiction": "Суперечність",
+    "warnings": "Попередження",
+    "warning": "Попередження",
+    "compare": "Порівняти",
+    "openProfile": "Відкрити профіль",
+    "showInFamilyTree": "Показати в родинному дереві",
+    "openInReviewCenter": "Відкрити в «Центрі перевірки»",
+    "collapsedDetails": "Згорнута панель відомостей про проблему",
+    "showDetailsSidebar": "Показати панель відомостей",
+    "findingDetails": "Відомості про проблему",
+    "recordedEvidence": "Записані дані",
+    "openRelatedRecords": "Відкрити пов’язані записи",
+    "restoreFinding": "Повернути проблему",
+    "dismissFinding": "Відхилити проблему",
+    "checkErrorTitle": "Не вдалося завершити перевірку записів проєкту",
+    "checkErrorDesc": "Спробуйте запустити перевірку ще раз.",
+    "evaluatingDesc": "Перевіряються записані дати, біологічні зв’язки та можливі повтори.",
+    "noMatchingItems": "Відповідних проблем немає",
+    "noMatchingItemsDesc": "Спробуйте очистити пошук.",
+    "disabledRulesCount": "Вимкнено правил: {{count}}",
+    "dismissedCount": "Відхилено: {{count}}",
+    "noInconsistencies": "Невідповідностей не виявлено",
+    "noInconsistenciesDesc": "Записані дати та біологічні зв’язки перевірено за всіма ввімкненими правилами.",
+    "restore": "Повернути",
+    "dismiss": "Відхилити",
+    "details": "Відомості",
+    "dismissed": "Відхилено",
+    "dismissedNote": "Відхилені проблеми не враховуються, доки не зміняться дані, на яких вони ґрунтуються.",
+    "noDismissedMatch": "За цим запитом відхилених проблем не знайдено.",
+    "noDismissed": "Відхилених проблем немає.",
+    "searchFindings": "Пошук проблем",
+    "searchPlaceholder": "Пошук проблем…",
+    "someRulesDisabled": "Деякі правила попереджень вимкнено для цього проєкту.",
+    "manageRules": "Налаштувати правила",
+    "consistencyFindings": "Виявлені проблеми",
+    "ageYears_one": "{{count}} рік",
+    "ageYears_few": "{{count}} роки",
+    "ageYears_many": "{{count}} років",
+    "ageYears_other": "{{count}} років",
+    "findings": {
+      "rules": {
+        "death-before-birth": {
+          "title": "Смерть записано раніше за народження",
+          "description": "Записана дата смерті раніша за дату народження."
+        },
+        "marriage-outside-lifespan": {
+          "title": "Шлюб поза роками життя",
+          "description": "Шлюб записано до народження або після смерті одного з подружжя."
+        },
+        "life-event-outside-lifespan": {
+          "title": "Подія поза роками життя",
+          "description": "Подію записано до народження або після смерті."
+        },
+        "biological-parent-born-after-child": {
+          "title": "Біологічний батько або мати молодші за дитину",
+          "description": "Біологічний батько або мати, за записами, народилися пізніше за дитину."
+        },
+        "biological-mother-deceased-before-childbirth": {
+          "title": "Біологічна мати померла до народження дитини",
+          "description": "Смерть біологічної матері записано раніше за народження дитини."
+        },
+        "unusually-long-lifespan": {
+          "title": "Незвично довге життя",
+          "description": "За записами, від народження до смерті минуло понад 110 років."
+        },
+        "unusually-young-marriage-age": {
+          "title": "Незвично ранній шлюб",
+          "description": "За записами, на час шлюбу людині було менше ніж 14 років."
+        },
+        "potential-duplicate-people": {
+          "title": "Можливий повтор людини",
+          "description": "Імена двох людей майже однакові, збігаються й інші дані."
+        },
+        "possible-posthumous-paternity": {
+          "title": "Можлива невідповідність: народження після смерті батька",
+          "description": "За записами, дитина народилася щонайменше через 9 календарних місяців після смерті біологічного батька."
+        },
+        "biological-parent-under-14": {
+          "title": "Батькові або матері менше ніж 14 років",
+          "description": "На час народження дитини біологічному батькові або матері було менше ніж 14 років."
+        },
+        "biological-parent-over-50": {
+          "title": "Батькові або матері понад 50 років",
+          "description": "На час народження дитини біологічному батькові або матері було понад 50 років."
+        }
+      },
+      "roles": {
+        "biologicalParentChild": "Біологічний батько або мати → Дитина",
+        "biologicalMotherChild": "Біологічна мати → Дитина",
+        "biologicalFatherChild": "Біологічний батько → Дитина"
+      },
+      "eventLabels": {
+        "baptism": "Хрещення",
+        "christening": "Хрещення",
+        "graduation": "Закінчення навчання",
+        "divorce": "Розлучення",
+        "annulment": "Визнання шлюбу недійсним",
+        "engagement": "Заручини",
+        "startSuffix": "{{label}} (початок)",
+        "endSuffix": "{{label}} (завершення)"
+      },
+      "templates": {
+        "deathBeforeBirthSummary": "{{person}}: смерть ({{death}}) записано раніше за народження ({{birth}}).",
+        "deathBeforeBirthSubtitle": "Смерть {{death}} · Народження {{birth}}",
+        "birthDate": "Народження: {{date}}",
+        "deathDate": "Смерть: {{date}}",
+        "longLifespanSummary": "{{person}}: за записами, тривалість життя перевищує 110 років (щонайменше {{age}}).",
+        "longLifespanSubtitle": "Народження {{birth}} · Смерть {{death}} · Мін. {{age}}",
+        "minimumAgeYears": "Найменший вік: {{age}}",
+        "lifeEventBeforeBirthSummary": "{{person}}: подію «{{eventLabel}}» ({{event}}) записано до народження.",
+        "lifeEventAfterDeathSummary": "{{person}}: подію «{{eventLabel}}» ({{event}}) записано після смерті.",
+        "lifeEventBeforeBirthSubtitle": "{{eventLabel}} {{event}} · Народження {{date}}",
+        "lifeEventAfterDeathSubtitle": "{{eventLabel}} {{event}} · Смерть {{date}}",
+        "labelValue": "{{label}}: {{value}}",
+        "marriageBeforeBirthSummary": "{{person}}: шлюб ({{event}}) записано до народження.",
+        "marriageAfterDeathSummary": "{{person}}: шлюб ({{event}}) записано після смерті.",
+        "marriageBeforeBirthSubtitle": "Шлюб {{event}} · Народження {{date}}",
+        "marriageAfterDeathSubtitle": "Шлюб {{event}} · Смерть {{date}}",
+        "marriageDate": "Шлюб: {{date}}",
+        "youngMarriageSummary": "{{person}}: шлюб ({{event}}) записано у віці до 14 років (щонайбільше {{age}}).",
+        "youngMarriageSubtitle": "Шлюб {{event}} · Макс. {{age}}",
+        "maximumAgeYears": "Найбільший вік: {{age}}",
+        "parentBornAfterChildSummary": "Біологічний батько або мати ({{parent}}, {{parentBirth}}), за записами, молодші за дитину ({{child}}, {{childBirth}}).",
+        "parentBirthDate": "Народження батька або матері: {{date}}",
+        "childBirthDate": "Народження дитини: {{date}}",
+        "parentBirthChildBirthSubtitle": "Народження батька або матері {{parentBirth}} · Народження дитини {{childBirth}}",
+        "motherDeceasedBeforeChildbirthSummary": "Біологічна мати ({{mother}}) померла ({{motherDeath}}) до народження дитини: {{child}} ({{childBirth}}).",
+        "motherDeathDate": "Смерть матері: {{date}}",
+        "motherDeathChildBirthSubtitle": "Смерть матері {{motherDeath}} · Народження дитини {{childBirth}}",
+        "unusualMotherYoungSummary": "Біологічній матері ({{parent}}) на час народження дитини ({{child}}) було менше ніж 14 років (щонайбільше {{age}}).",
+        "unusualFatherYoungSummary": "Біологічному батькові ({{parent}}) на час народження дитини ({{child}}) було менше ніж 14 років (щонайбільше {{age}}).",
+        "unusualMotherOldSummary": "Біологічній матері ({{parent}}) на час народження дитини ({{child}}) було понад {{bound}} років (щонайменше {{age}}).",
+        "unusualFatherOldSummary": "Біологічному батькові ({{parent}}) на час народження дитини ({{child}}) було понад {{bound}} років (щонайменше {{age}}).",
+        "maxAgeAtChildbirth": "Найбільший вік на час народження дитини: {{age}}",
+        "minAgeAtChildbirth": "Найменший вік на час народження дитини: {{age}}",
+        "maxAgeChildBirthSubtitle": "Макс. вік {{age}} · Народження дитини {{childBirth}}",
+        "minAgeChildBirthSubtitle": "Мін. вік {{age}} · Народження дитини {{childBirth}}",
+        "posthumousPaternitySummary": "{{child}} ({{childBirth}}): за записами, народження щонайменше через 9 календарних місяців після смерті батька ({{father}}, {{fatherDeath}}).",
+        "fatherDeathDate": "Смерть батька: {{date}}",
+        "fatherDeathChildBirthSubtitle": "Смерть батька {{fatherDeath}} · Народження дитини {{childBirth}}",
+        "exactNameMatch": "Однакові імена",
+        "similarSpelling": "Схоже написання",
+        "birthDatesCompatible": "Дати народження сумісні ({{left}} / {{right}})",
+        "deathDatesCompatible": "Дати смерті сумісні ({{left}} / {{right}})",
+        "sharedRecordedParent": "Спільний батько або мати ({{name}})",
+        "sharedPartner": "Спільний партнер ({{name}})",
+        "matchingBirthplace": "Збігається місце народження ({{place}})",
+        "matchingDeathPlace": "Збігається місце смерті ({{place}})",
+        "potentialDuplicateSummary": "{{left}} і {{right}}: можливо, це та сама людина."
+      }
+    },
+    "marriageDate": "Дата шлюбу",
+    "saveDates": "Зберегти й перевірити ще раз",
+    "staleDates": "Запис змінився. Відкрийте цю проблему ще раз, щоб внести зміни.",
+    "editDates": "Змінити дати",
+    "profileLink": "Профіль",
+    "treeLink": "Родинне дерево",
+    "personalInfo": "Особисті дані",
+    "sharedRelative": "Спільний зв’язок",
+    "notRecorded": "Не записано",
+    "differentValue": "Відрізняється",
+    "matchSummary": "Чому записи схожі: {{reasons}}.",
+    "matches": {
+      "exactNameMatch": "однакові імена",
+      "similarSpelling": "схожі імена",
+      "birthDatesCompatible": "сумісні дати народження",
+      "deathDatesCompatible": "сумісні дати смерті",
+      "sharedRecordedParent": "спільний батько або мати",
+      "sharedPartner": "спільний партнер",
+      "matchingBirthplace": "те саме місце народження",
+      "matchingDeathPlace": "те саме місце смерті"
+    },
+    "comparePeople": "Порівняти людей",
+    "different": "Різні люди",
+    "hideNotice": "Сховати",
+    "clearSearch": "Очистити пошук"
+  },
+  "merge": {
+    "open": "Об’єднати…",
+    "title": "Об’єднати записи людей",
+    "description": "Виберіть запис, який залишиться. Інший буде видалено назавжди, а його родичі та зв’язки перейдуть до цього.",
+    "prompt": "Виберіть запис, який треба залишити, щоб переглянути значення.",
+    "keepPerson": "Залишити цей запис",
+    "primaryPhoto": "Основне фото",
+    "noDetails": "Записано без подробиць",
+    "facts": "Інші факти, які буде додано",
+    "factsHint": "Зніміть позначку, щоб не додавати факт. Тоді його буде видалено разом із його зв’язками.",
+    "addedRelatives": "До запису, який залишиться, буде додано родичів. {{relatives}}.",
+    "combinedPartner": "В обох записах є сім’я з тими самими партнерами: {{partners}}. Вони стануть однією сім’єю.",
+    "partnershipType": "Зв’язок «{{partner}}» залишиться записаним як: {{type}}.",
+    "movedLinks_one": "{{count}} пов’язаний запис перейде до людини, яка залишиться.",
+    "movedLinks_few": "{{count}} пов’язані записи перейдуть до людини, яка залишиться.",
+    "movedLinks_many": "{{count}} пов’язаних записів перейдуть до людини, яка залишиться.",
+    "movedLinks_other": "{{count}} пов’язаних записів перейдуть до людини, яка залишиться.",
+    "done": "Записи людей об’єднано.",
+    "blocked": {
+      "unavailable": "Ці записи більше не доступні для об’єднання.",
+      "partners": "Цих людей записано як партнерів, тож це не може бути одна людина.",
+      "parentChild": "Цих людей записано як одного з батьків і дитину, тож це не може бути одна людина.",
+      "sharedPartner": "В обох записах є зв’язок із тим самим партнером ({{partner}}), і кожен має власні події або джерела. Спочатку видаліть один із них.",
+      "parentage": "Тип зв’язку між {{parent}} і {{child}} у записах різний. Спочатку зробіть його однаковим.",
+      "cycle": "Після об’єднання людина стала б власним предком. Спочатку перевірте родинні зв’язки.",
+      "parents": "{{child}}: вийде забагато біологічних батьків: {{parents}}. Якщо серед них є повтори, спочатку об’єднайте їх.",
+      "living": "Для живої людини не можна вказати смерть або поховання. Позначте, що людини немає в живих, або очистьте ці відомості.",
+      "invalid": "Не вдалося об’єднати ці записи. У проєкті нічого не змінилося."
+    }
+  },
+  "relationshipDiagram": {
+    "viewTitle": "Спорідненість",
+    "firstPerson": "Перша людина",
+    "secondPerson": "Друга людина",
+    "searchPeople": "Пошук людей",
+    "zoomIn": "Збільшити",
+    "zoomOut": "Зменшити",
+    "fit": "Показати всю схему",
+    "removePerson": "Прибрати: {{name}}",
+    "swap": "Поміняти людей місцями",
+    "title": "Схема спорідненості",
+    "openInView": "Відкрити в розділі «Спорідненість»",
+    "showDiagram": "Показати схему спорідненості",
+    "commonAncestor_one": "Спільний предок",
+    "commonAncestor_few": "Спільні предки",
+    "commonAncestor_many": "Спільні предки",
+    "commonAncestor_other": "Спільні предки",
+    "pathLabel": "Шлях спорідненості",
+    "lines": "Лінії",
+    "lineOf": "Лінія {{index}} із {{count}}",
+    "previousLine": "Попередня лінія",
+    "nextLine": "Наступна лінія",
+    "allLines": "Усі лінії",
+    "steps_one": "{{count}} крок",
+    "steps_few": "{{count}} кроки",
+    "steps_many": "{{count}} кроків",
+    "steps_other": "{{count}} кроків",
+    "through": "Через: {{names}}",
+    "suggestions": "Пропоновані люди",
+    "pickTitle": "Виберіть другу людину",
+    "pickBody": "Виберіть будь-кого в цьому проєкті, щоб побачити, ким ця людина доводиться першій.",
+    "samePersonTitle": "Це та сама людина",
+    "samePersonBody": "Виберіть двох різних людей.",
+    "notRelatedShort": "Не споріднені",
+    "notRelated": "{{from}} і {{to}}: у цьому проєкті між ними немає родинних зв’язків."
+  },
+  "biography": {
+    "title": "Біографія",
+    "write": "Написати",
+    "formatting": "Форматування біографії",
+    "empty": "Короткі факти, посилання або спогади про цю людину.",
+    "notWritten": "Ще нічого не написано",
+    "openProfile": "Відкрити профіль"
+  }
+}
