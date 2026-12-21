@@ -1,6 +1,6 @@
 # Interface text glossary
 
-Approved wording for the interface in English, Russian and Ukrainian. Ukrainian terms marked * do not appear in the catalogs yet, and all Ukrainian still needs a native speaker's check.
+Approved wording for the interface in English, Russian and Ukrainian. The Ukrainian catalogs are complete, but all Ukrainian still needs a native speaker's check, so the language stays marked as partial.
 
 It covers interface text in `locales/`. It does not cover people's own records or the Whiskerfield sample.
 
@@ -10,7 +10,7 @@ It covers interface text in `locales/`. It does not cover people's own records o
 | --- | --- | --- | --- |
 | The product | GeneoGraph | GeneoGraph | GeneoGraph |
 | The canvas module | Geneograph | Генеограф | Генеограф |
-| Module | Projects | Проекты | Проєкти* |
+| Module | Projects | Проекты | Проєкти |
 | Module | Family Tree | Семейное древо | Родинне дерево |
 | Module | People | Люди | Люди |
 | Module | Albums | Альбомы | Альбоми |
@@ -33,19 +33,38 @@ It covers interface text in `locales/`. It does not cover people's own records o
 | photo | фото (one), фотографии (several) | фото, фотографії | avatar, picture, снимок in labels |
 | place | место | місце | |
 | source | источник | джерело | |
-| source citation | ссылка на источник | посилання на джерело* | цитата |
+| source citation | ссылка на источник | посилання на джерело | цитата |
 | file | файл | файл | |
 | link (between records) | связь | зв’язок | |
-| connection line (on a canvas) | линия связи | лінія зв’язку* | |
-| relationship (kinship) | родство, родственная связь | родинний зв’язок* | |
-| partner / spouse | партнёр / супруг(а) | партнер / подружжя* | |
-| default person | основной человек | основна людина* | |
-| focus person | человек в фокусе | людина у фокусі* | |
-| branch reference person | опорный человек | опорна людина* | исходная персона |
-| starting person (Routes) | исходный человек | початкова людина* | |
-| last name (forms) | фамилия | прізвище* | |
-| maiden name | девичья фамилия | дівоче прізвище* | maiden surname |
+| connection line (on a canvas) | линия связи | лінія зв’язку | |
+| relationship (kinship) | родство, родственная связь | родинний зв’язок | |
+| partner / spouse | партнёр / супруг(а) | партнер / подружжя | |
+| default person | основной человек | основна людина | |
+| focus person | человек в фокусе | людина у фокусі | |
+| branch reference person | опорный человек | опорна людина | исходная персона |
+| starting person (Routes) | исходный человек | початкова людина | |
+| last name (forms) | фамилия | прізвище | |
+| maiden name | девичья фамилия | дівоче прізвище | maiden surname |
 | details | сведения | відомості | подробности |
+
+### More Ukrainian terms
+
+| English | Ukrainian |
+| --- | --- |
+| Relationships (People view) | Спорідненість |
+| relationship type / parentage type | Тип зв’язку / Тип спорідненості |
+| Insights | Підказки |
+| Review center / Needs review | Центр перевірки / Потрібна перевірка |
+| Dismiss | Відхилити |
+| inspector | Панель відомостей |
+| product tour | ознайомлення |
+| transcript | Розшифровка |
+| favorites | Вибране |
+| connection point (on a canvas) | точка з’єднання |
+| adoptive / foster / step relative | названий / прийомний / зведений |
+| half sibling | єдинокровний (same father) / єдиноутробний (same mother) / неповнорідний (unknown) |
+
+Names inside sentences with a placeholder stay uninflected: put them after a colon or in «…».
 
 ## Actions
 
@@ -53,11 +72,11 @@ It covers interface text in `locales/`. It does not cover people's own records o
 | --- | --- | --- | --- |
 | Edit, Change | Изменить | Змінити | Existing «Редактировать» buttons can stay for now |
 | Delete | Удалить | Видалити | The record is gone |
-| Remove | Убрать | Прибрати* | It leaves this list or place but still exists |
-| Remove link | Удалить связь | Видалити зв’язок* | The approved shared dialog wording |
-| Upload / Download | Загрузить / Скачать | Завантажити / Скачати* | Never «загрузить» for a download |
-| Clear | Очистить | Очистити* | Search and filters |
-| Cancel / Undo | Отмена / Отменить | Скасувати / Відмінити* | |
+| Remove | Убрать | Прибрати | It leaves this list or place but still exists |
+| Remove link | Удалить связь | Видалити зв’язок | The approved shared dialog wording |
+| Upload / Download | Загрузить / Скачать | Завантажити / Скачати | Never «загрузить» for a download |
+| Clear | Очистить | Очистити | Search and filters |
+| Cancel / Undo | Отмена / Отменить | Скасувати / Відмінити | |
 
 ## Writing rules
 
