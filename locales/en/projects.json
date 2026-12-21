@@ -438,6 +438,7 @@
     }
   },
   "settings": {
+    "sectionsNav": "Project settings sections",
     "identity": {
       "title": "Project identity"
     },

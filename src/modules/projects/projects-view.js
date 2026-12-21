@@ -470,6 +470,7 @@ function renderOpenProjectWithDiagnosticsBody()
     }
 
     projectSettingsDraft = null;
+    projectSettingsSection = 'identity';
 
     main.innerHTML = `
         <div class="page-grid open-project-page project-wide-hero-page">
@@ -587,6 +588,47 @@ function renderOpenProjectBody()
 }
 
 let projectSettingsDraft = null;
+
+// Phones show one Project settings section at a time, picked from a folding menu.
+const PROJECT_SETTINGS_SECTIONS = [
+    ['identity', 'settings.identity.title', 'edit'],
+    ['cover', 'cover.title', 'image'],
+    ['location', 'settings.location.title', 'folder'],
+    ['cloud', 'settings.cloud.title', 'sync'],
+    ['privacy', 'settings.privacy.title', 'lock']
+];
+let projectSettingsSection = 'identity';
+
+function renderProjectSettingsNav()
+{
+    const [, activeLabel, activeGlyph] = PROJECT_SETTINGS_SECTIONS.find(([key]) => key === projectSettingsSection);
+    return `<nav class="global-settings-nav project-settings-nav" aria-label="${escapeHtml(projectsText('settings.sectionsNav'))}">
+        ${settingsNavToggleMarkup(icon[activeGlyph], projectsText(activeLabel))}
+        ${PROJECT_SETTINGS_SECTIONS.map(([key, label, glyph]) => `<button class="global-settings-nav-button${key === projectSettingsSection ? ' active' : ''}" type="button" data-project-settings-nav="${key}" ${key === projectSettingsSection ? 'aria-current="true"' : ''} aria-controls="project-settings-${key}"><span class="global-settings-nav-icon" aria-hidden="true">${icon[glyph]}</span><span class="global-settings-nav-label">${escapeHtml(projectsText(label))}</span></button>`).join('')}
+      </nav>`;
+}
+
+// The section's id and phone visibility; wider screens show every section.
+function projectSettingsSectionAttributes(key)
+{
+    return `id="project-settings-${key}" data-project-settings-section="${key}"${key === projectSettingsSection ? ' data-current' : ''}`;
+}
+
+function showProjectSettingsSection(key)
+{
+    projectSettingsSection = key;
+    const nav = main.querySelector('.project-settings-nav');
+    nav?.querySelectorAll('[data-project-settings-nav]').forEach(button =>
+    {
+        const active = button.dataset.projectSettingsNav === key;
+        button.classList.toggle('active', active);
+        if (active) button.setAttribute('aria-current', 'true');
+        else button.removeAttribute('aria-current');
+    });
+    main.querySelectorAll('[data-project-settings-section]').forEach(section =>
+        section.toggleAttribute('data-current', section.dataset.projectSettingsSection === key));
+    syncSettingsNavToggle(nav);
+}
 
 function getProjectSettingsDraft(project)
 {
@@ -731,8 +773,9 @@ function renderProjectSettings(project)
     const comingLater = `<span class="project-settings-coming-later">${text('comingLater')}</span>`;
     return `<div class="project-settings-page">
         <div class="title"><h1 class="app-page-title">${text('sidebar.settings')}</h1><p data-user-content>${escapeHtml(projectDisplayField(project, 'name'))}</p></div>
+        ${renderProjectSettingsNav()}
         <div class="project-settings-section-one">
-          <section class="project-settings-section project-settings-card project-settings-identity-card">
+          <section class="project-settings-section project-settings-card project-settings-identity-card" ${projectSettingsSectionAttributes('identity')}>
             <h3>${text('settings.identity.title')}</h3>
             <div class="project-settings-section-body project-settings-identity-body">
               <div class="project-settings-form project-settings-identity-form">
@@ -745,7 +788,7 @@ function renderProjectSettings(project)
               </div>
             </div>
           </section>
-          <section class="project-settings-section project-settings-card project-settings-cover-card">
+          <section class="project-settings-section project-settings-card project-settings-cover-card" ${projectSettingsSectionAttributes('cover')}>
             <div class="project-settings-cover-heading"><h3>${text('cover.title')}</h3><button class="project-cover-reset" type="button" id="projectCoverReset" hidden>${text('cover.resetPosition')}</button></div>
             <div class="project-settings-section-body">
               <div class="project-cover-preview ${coverStyle === 'tree' ? 'tree' : 'has-image-cover'}" id="projectCoverPreview" style="${coverStyleAttr}" role="group" aria-label="${text('cover.positionHint')}"></div>
@@ -754,7 +797,7 @@ function renderProjectSettings(project)
           </section>
         </div>
         <div class="project-settings-section-two">
-          <section class="project-settings-section project-settings-local-card">
+          <section class="project-settings-section project-settings-local-card" ${projectSettingsSectionAttributes('location')}>
             <h3>${text('settings.location.title')}</h3>
             <div class="project-settings-section-body project-location-body">
               <div class="project-location-summary">
@@ -772,14 +815,14 @@ function renderProjectSettings(project)
               </div>
             </div>
           </section>
-          <section class="project-settings-section project-settings-cloud-card">
+          <section class="project-settings-section project-settings-cloud-card" ${projectSettingsSectionAttributes('cloud')}>
             <div class="project-settings-section-heading"><h3>${text('settings.cloud.title')}</h3>${comingLater}</div>
             <div class="project-settings-section-body project-cloud-body">
               ${renderProjectCloudSyncStatus()}
             </div>
           </section>
         </div>
-        <section class="project-settings-section project-settings-full-card">
+        <section class="project-settings-section project-settings-full-card" ${projectSettingsSectionAttributes('privacy')}>
           <div class="project-settings-section-heading"><h3>${text('settings.privacy.title')}</h3>${comingLater}</div>
           <div class="project-settings-section-body">
             <div class="project-privacy-grid">
@@ -799,6 +842,13 @@ function bindProjectSettingsControls()
 {
     if (state.openSide !== 'settings') return;
     main.querySelector('#saveProjectSettings')?.addEventListener('click', saveProjectSettings);
+    const nav = main.querySelector('.project-settings-nav');
+    if (nav)
+    {
+        nav.querySelectorAll('[data-project-settings-nav]').forEach(button =>
+            button.addEventListener('click', () => showProjectSettingsSection(button.dataset.projectSettingsNav)));
+        bindSettingsNavMenu(nav);
+    }
     main.querySelector('#resetProjectSettings')?.addEventListener('click', () => { projectSettingsDraft = null; updateProjectSettingsDirtyState(); renderOpenProject(); });
     main.querySelectorAll('#settingsProjectName, #settingsProjectDescription').forEach(control =>
         control.addEventListener('input', updateProjectSettingsDirtyState));
@@ -876,6 +926,7 @@ function saveProjectSettings()
     if (!name)
     {
         showToast(projectsText('toasts.nameEmpty'));
+        showProjectSettingsSection('identity');
         nameControl?.focus();
         return false;
     }
@@ -887,6 +938,7 @@ function saveProjectSettings()
         if (!commitProjectCoverSelection(project.id, draft.coverSelection, { changes }))
         {
             showToast(projectsText('toasts.chooseCoverPhoto'));
+            showProjectSettingsSection('cover');
             main.querySelector('[data-project-cover-choice="photo"]')?.focus();
             return false;
         }

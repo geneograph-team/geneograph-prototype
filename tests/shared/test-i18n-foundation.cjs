@@ -672,7 +672,8 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
             if (sel === '#settingsProjectDescription') return this.controls.desc || null;
             if (sel === '.project-settings-page-actions') return this.controls.actions || null;
             return null;
-        }
+        },
+        querySelectorAll: () => []
     };
     const appendedPopovers = [];
     const projCtx = vm.createContext({
@@ -728,6 +729,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         markPrototypeProjectsEdited: changes => { projCtx.projectSettingsCommits.push([...changes].map(([id, domains]) => [id, [...domains]])); },
         projectSettingsCommits: [],
         updateProjectSettingsDirtyState() {},
+        syncSettingsNavToggle() {},
         updatePrototypeSessionUnloadGuard() {},
         renderOpenProject() {},
         renderStartup() {},
