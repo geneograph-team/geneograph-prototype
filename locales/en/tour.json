@@ -122,7 +122,7 @@
     },
     "tree-focus-switch": {
       "title": "Explore another branch",
-      "body": "Focus on a different person to see their branch of the tree.",
+      "body": "Every person in the tree can be the focus. Choose Focus above a card to rebuild the tree around that person and see their ancestors and descendants. The person in focus has a badge on the card instead of the button.",
       "cardBody": "Every person in the tree can be the focus. Tap a card and choose Focus person to rebuild the tree around that person and see their ancestors and descendants."
     },
     "tree-toolbar": {
@@ -131,7 +131,7 @@
     },
     "tree-sidebar": {
       "title": "More about this person",
-      "body": "The right panel gives you more information about the selected person without taking you away from the tree."
+      "body": "This panel follows the card you select. It shows the person’s key details and how they are related to the default person. View profile opens the full profile. The buttons edit the person or add and connect relatives, and the sections below hold everything linked to them."
     },
     "tree-quick-edit-button": {
       "title": "Quick edit",
@@ -243,19 +243,19 @@
     },
     "geneograph-sockets-intro": {
       "title": "Understand connections",
-      "body": "Each object has four connection sockets: top, right, bottom, and left. Lines attach to these points so objects stay connected as you arrange the canvas."
+      "body": "Every object has four sockets, one on each side. They appear when you point at an object, or on all objects when you choose Connect in the toolbar. Click a socket to start a line, then click a socket on another object to finish it. Press Esc to cancel. Partners share one more socket on the line between them."
     },
     "geneograph-sockets-partners": {
       "title": "Connect partners",
-      "body": "Use the left and right sockets to connect partners. The sockets determine how the relationship is recorded, so using different connection points creates a different type of relationship."
+      "body": "Connect the right socket of one person to the left socket of another to make them partners. The sockets you choose decide which relationship is created. Before you finish the line, a hint tells you what it will be."
     },
     "geneograph-sockets-children": {
       "title": "Connect parents and children",
-      "body": "Connect from a person’s bottom socket to another person’s top socket to create a parent-child relationship. The person at the top becomes the parent. The same rule applies when connecting from a couple’s socket."
+      "body": "Connect a parent’s bottom socket to a child’s top socket. The person whose bottom socket you use becomes the parent. To add a child to both partners, start from the socket between them. Connecting two top sockets makes people siblings."
     },
     "geneograph-sockets-context": {
       "title": "Connect research context",
-      "body": "Images, notes and other objects can connect through any of their sockets."
+      "body": "Connect images, notes, and other objects to each other or to people, using any socket. The arrow beside Connect sets the connection type. Automatic records a family relationship between people and keeps all other lines visual. Visual only never records a relationship, even between people."
     },
     "geneograph-inspector": {
       "title": "Adjust the canvas and objects",
