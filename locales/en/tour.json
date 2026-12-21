@@ -110,7 +110,8 @@
     },
     "projects-tabs": {
       "title": "Move between modules",
-      "body": "The top tabs open the project's connected modules. The tour continues in Family Tree."
+      "body": "The top tabs open the project's connected modules. The tour continues in Family Tree.",
+      "menuBody": "The navigation menu opens the project's connected modules. The tour continues in Family Tree."
     },
     "tree-welcome": {
       "title": "Welcome to Family Tree",

@@ -73,6 +73,18 @@ The detailed tour SHALL open from Help with its own intro card, which starts the
 - **AND** Back on that first step returns to the intro card
 - **AND** Explore on my own closes the tour without starting it
 
+### Requirement: Module tab steps on narrow screens
+
+A detailed tour step about the module tabs SHALL open the navigation menu where the top bar has no tabs.
+
+#### Scenario: Show the tabs in the menu
+
+- **WHEN** the tour reaches a step about the module tabs at a width where the top bar hides them
+- **THEN** the navigation menu opens and the step highlights the next module in it, or the menu's module list on Move between modules
+- **AND** the menu closes when the person moves to another step or leaves the tour
+- **AND** the menu and the tabs replace each other when the window is resized across that width
+- **AND** the Quick overview, which highlights nothing, does not open the menu
+
 ### Requirement: Return to the starting screen
 
 Every tour SHALL end where it was started, whichever tour it was, wherever it was started from and however it is closed.

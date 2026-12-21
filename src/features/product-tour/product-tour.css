@@ -16,6 +16,11 @@
     background: color-mix(in srgb, var(--gg-scrim) 32%, transparent);
 }
 
+/* The tour dims the screen itself, also behind a menu it opened. */
+.geneo-tour-open .mobile-surface-backdrop {
+    background: transparent;
+}
+
 .geneo-tour-target-block {
     position: absolute;
     border: 1px solid var(--gg-outline);
@@ -835,20 +840,6 @@ body.geneo-tour-geneo-toolbar .geneo-editor-toolbar :is([data-geneo-toolbar-grou
         box-shadow: var(--shadow-soft);
     }
 
-    body.geneo-tour-notes-tabs .topnav {
-        display: flex;
-        flex: 1 1 auto;
-        min-width: 0;
-    }
-
-    body.geneo-tour-notes-tabs .topbar .top-actions {
-        display: none;
-    }
-
-    body.geneo-tour-notes-tabs .topnav .tab {
-        padding: 0 var(--space-3);
-    }
-
     body.geneo-tour-archive-sidebar .workspace .sidebar {
         display: block;
         position: fixed;
@@ -859,20 +850,6 @@ body.geneo-tour-geneo-toolbar .geneo-editor-toolbar :is([data-geneo-toolbar-grou
         height: calc(100vh - 60px);
         overflow-y: auto;
         box-shadow: var(--shadow-soft);
-    }
-
-    body.geneo-tour-archive-tabs .topnav {
-        display: flex;
-        flex: 1 1 auto;
-        min-width: 0;
-    }
-
-    body.geneo-tour-archive-tabs .topbar .top-actions {
-        display: none;
-    }
-
-    body.geneo-tour-archive-tabs .topnav .tab {
-        padding: 0 var(--space-3);
     }
 
     body.geneo-tour-albums-sidebar .workspace .sidebar {
@@ -887,20 +864,6 @@ body.geneo-tour-geneo-toolbar .geneo-editor-toolbar :is([data-geneo-toolbar-grou
         box-shadow: var(--shadow-soft);
     }
 
-    body.geneo-tour-albums-tabs .topnav {
-        display: flex;
-        flex: 1 1 auto;
-        min-width: 0;
-    }
-
-    body.geneo-tour-albums-tabs .topbar .top-actions {
-        display: none;
-    }
-
-    body.geneo-tour-albums-tabs .topnav .tab {
-        padding: 0 var(--space-3);
-    }
-
     body.geneo-tour-geneo-sidebar .workspace .sidebar {
         display: block;
         position: fixed;
@@ -911,20 +874,6 @@ body.geneo-tour-geneo-toolbar .geneo-editor-toolbar :is([data-geneo-toolbar-grou
         height: calc(100vh - 60px);
         overflow-y: auto;
         box-shadow: var(--shadow-soft);
-    }
-
-    body.geneo-tour-geneo-tabs .topnav {
-        display: flex;
-        flex: 1 1 auto;
-        min-width: 0;
-    }
-
-    body.geneo-tour-geneo-tabs .topbar .top-actions {
-        display: none;
-    }
-
-    body.geneo-tour-geneo-tabs .topnav .tab {
-        padding: 0 var(--space-3);
     }
 
     body.geneo-tour-people-sidebar .workspace .sidebar {
@@ -939,20 +888,6 @@ body.geneo-tour-geneo-toolbar .geneo-editor-toolbar :is([data-geneo-toolbar-grou
         box-shadow: var(--shadow-soft);
     }
 
-    body.geneo-tour-people-tabs .topnav {
-        display: flex;
-        flex: 1 1 auto;
-        min-width: 0;
-    }
-
-    body.geneo-tour-people-tabs .topbar .top-actions {
-        display: none;
-    }
-
-    body.geneo-tour-people-tabs .topnav .tab {
-        padding: 0 var(--space-3);
-    }
-
     body.geneo-tour-tree-sidebar:not(.mobile-details-open) .tree-workspace .tree-inspector {
         display: block;
         position: absolute;
@@ -961,20 +896,6 @@ body.geneo-tour-geneo-toolbar .geneo-editor-toolbar :is([data-geneo-toolbar-grou
         width: min(360px, 100vw);
         min-width: 0;
         box-shadow: var(--shadow-soft);
-    }
-
-    body.geneo-tour-tree-tabs .topnav {
-        display: flex;
-        flex: 1 1 auto;
-        min-width: 0;
-    }
-
-    body.geneo-tour-tree-tabs .topbar .top-actions {
-        display: none;
-    }
-
-    body.geneo-tour-tree-tabs .topnav .tab {
-        padding: 0 var(--space-3);
     }
 }
 

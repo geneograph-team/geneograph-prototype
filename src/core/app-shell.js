@@ -206,7 +206,7 @@ function openMobileSurface(kind)
     closeMobileSurface(false);
     mobileSurface = kind;
     mobileSurfaceReturnFocus = document.activeElement;
-    mobileSurfaceReturnFocus?.setAttribute?.('aria-expanded', 'true');
+    if (mobileSurfaceReturnFocus !== document.body) mobileSurfaceReturnFocus?.setAttribute('aria-expanded', 'true');
     mobileBodyOverflow = document.body.style.overflow;
     document.body.classList.add('mobile-surface-open');
     document.body.style.overflow = 'hidden';
