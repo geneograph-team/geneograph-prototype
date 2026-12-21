@@ -1039,13 +1039,14 @@ function geneoTourDestroyOverlay({ keepInert = false } = {})
     geneoTourRuntime.positionFrame = 0;
     geneoTourRuntime.root?.remove();
     geneoTourRuntime.root = null;
-    // Side panels show pinned while the tour points into them (#911).
-    document.documentElement.classList.remove('geneo-tour-open');
     geneoTourRuntime.secondaryTarget = null;
     geneoTourRuntime.tertiaryTarget = null;
     geneoTourRuntime.quaternaryTarget = null;
+    // Side panels show pinned while the tour points into them (#911), also between two
+    // slides: a folded panel hides the section the next slide waits for.
     if (!keepInert)
     {
+        document.documentElement.classList.remove('geneo-tour-open');
         document.querySelector('.app').inert = false;
         modalBackdrop.inert = false;
     }
