@@ -953,7 +953,7 @@ function geneoTourTarget(index)
         'geneograph-create-actions': '.geneo-home-page .module-toolbar-actions',
         'geneograph-card': '[data-geneo-board-id="wf-board-tree"]',
         'geneograph-all-boards': '[data-geneo-all-boards]',
-        'geneograph-layers': '.geneo-board-panel .geneo-layers',
+        'geneograph-layers': '.geneo-board-panel',
         'geneograph-objects': geneoTourMarkerSelector('panel'),
         'geneograph-topbar': '.geneo-editor-toolbar',
         'geneograph-modes': '.geneo-editor-toolbar .geneo-tool-group',
@@ -2504,15 +2504,18 @@ function geneoTourTargetRect(target)
             top: Math.min(rect.top, last.top), right: Math.min(last.right, tools.right),
             bottom: Math.max(rect.bottom, last.bottom) };
     }
-    if (stepId === 'geneograph-layers')
+    if (stepId === 'geneograph-navigation' || stepId === 'geneograph-layers')
     {
-        const search = sidebar.querySelector('.geneo-layer-tools')?.getBoundingClientRect();
-        const rows = [...sidebar.querySelectorAll('.geneo-layer-list .geneo-layer-row')];
-        const last = rows[Math.min(2, rows.length - 1)]?.getBoundingClientRect();
+        // The library's navigation with its collections, or the editor's whole left panel.
         const panel = sidebar.getBoundingClientRect();
-        if (search && last) return { left: Math.max(search.left, panel.left),
-            top: Math.max(search.top - 8, panel.top), right: Math.min(last.right, panel.right),
-            bottom: Math.min(last.bottom + 8, panel.bottom) };
+        const collections = sidebar.querySelector('[data-geneo-tour-target="library-collections"]')
+            ?.getBoundingClientRect();
+        const sheetHeight = innerWidth <= BREAKPOINTS.narrow
+            ? geneoTourRuntime.root?.querySelector('.geneo-tour-card')?.offsetHeight || 0 : 0;
+        const end = Math.min(panel.bottom, innerHeight - sheetHeight) - 16;
+        return stepId === 'geneograph-layers'
+            ? { left: panel.left + 16, top: panel.top + 16, right: panel.right - 16, bottom: end }
+            : { ...rect.toJSON(), bottom: Math.min(collections?.bottom || rect.bottom, end) };
     }
     if (stepId === 'geneograph-objects' && innerWidth > BREAKPOINTS.narrow && innerWidth <= BREAKPOINTS.laptop)
     {
@@ -2527,11 +2530,9 @@ function geneoTourTargetRect(target)
                 bottom: Math.min(rect.bottom, viewport.bottom, top + focusHeight) };
         }
     }
-    if (stepId === 'geneograph-objects' || stepId === 'geneograph-layers')
+    if (stepId === 'geneograph-objects')
     {
-        const viewport = stepId === 'geneograph-objects'
-            ? main.querySelector('.geneo-canvas-viewport')?.getBoundingClientRect()
-            : main.querySelector('.geneo-board-panel')?.getBoundingClientRect();
+        const viewport = main.querySelector('.geneo-canvas-viewport')?.getBoundingClientRect();
         if (viewport) return { left: Math.max(rect.left, viewport.left),
             top: Math.max(rect.top, viewport.top), right: Math.min(rect.right, viewport.right),
             bottom: Math.min(rect.bottom, viewport.bottom) };
@@ -2750,12 +2751,7 @@ async function geneoTourMoveTo(index)
         else if (geneoTourSteps[index].id === 'archive-inspector')
             main.querySelector('.archive-inspector-scroll')?.scrollTo(0, 0);
         else if (geneoTourSteps[index].id === 'geneograph-layers')
-        {
-            const search = sidebar.querySelector('#geneoLayerSearch');
-            if (search)
-                sidebar.scrollTop += search.getBoundingClientRect().top
-                    - sidebar.getBoundingClientRect().top - 88;
-        }
+            sidebar.scrollTo(0, 0);
         else if (['geneograph-sockets-intro', 'geneograph-sockets-partners', 'geneograph-sockets-children'].includes(geneoTourSteps[index].id))
             geneoTourAlignSocketFocus(geneoTourSteps[index].id, target);
         else if (geneoTourSteps[index].id === 'geneograph-sockets-context')

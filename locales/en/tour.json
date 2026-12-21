@@ -199,7 +199,7 @@
     },
     "geneograph-navigation": {
       "title": "Canvas navigation",
-      "body": "Use the navigation menu to view all canvases, favourites, canvases not in collection, or archived canvases."
+      "body": "Use the navigation menu to view all canvases, favourites, canvases not in collection, or archived canvases. Collections group related canvases without changing what is on them."
     },
     "geneograph-create-actions": {
       "title": "Create a canvas",
