@@ -176,6 +176,11 @@ When a parent or child is added or connected in Family Tree, People or Geneograp
 - **WHEN** an Add parent window opens or its gender changes, and no type was picked
 - **THEN** the type shows Unknown parentage while a recorded parent prevents Biological, and Biological otherwise
 
+#### Scenario: A parent was deleted from the canvas
+
+- **WHEN** the last card of a parent, or the line from that parent to the child, is deleted on the canvas
+- **THEN** that parent no longer counts for the child on that canvas, and a new parent added there is Biological unless a remaining parent prevents it. A person who still has another card or line there keeps the link, Family Tree is unchanged, and Undo brings the link back
+
 ### Requirement: Edit the parentage of a canvas line
 
 The inspector of a single selected Geneograph parent-child line SHALL show Relationship details above Appearance, with one relationship type control for the parent or couple the line comes from, labelled with their names. A change SHALL apply to that child and every parent of the line's canvas family, as one undo step on the canvas, and SHALL NOT change Family Tree until the researcher applies it in Sync.

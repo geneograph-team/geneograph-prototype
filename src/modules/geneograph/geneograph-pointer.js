@@ -419,13 +419,13 @@ function openGeneographSelectionContextMenu()
     return true;
 }
 
-function deleteGeneographSelection({ detachFamilies = false } = {})
+function deleteGeneographSelection()
 {
-    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return deleteGeneographSelectionWithDiagnosticsBody({ detachFamilies });
-    return appPerf.geneoAction('delete', () => deleteGeneographSelectionWithDiagnosticsBody({ detachFamilies }));
+    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return deleteGeneographSelectionWithDiagnosticsBody();
+    return appPerf.geneoAction('delete', () => deleteGeneographSelectionWithDiagnosticsBody());
 }
 
-function deleteGeneographSelectionWithDiagnosticsBody({ detachFamilies = false } = {})
+function deleteGeneographSelectionWithDiagnosticsBody()
 {
     const diagram = selectedGeneographDiagram();
     const connections = selectedGeneographConnections();
@@ -437,8 +437,6 @@ function deleteGeneographSelectionWithDiagnosticsBody({ detachFamilies = false }
         return;
     }
     geneoPushHistory();
-    if (detachFamilies)
-        geneoDetachCutPeople(new Set(nodes.filter(node => node.type === 'person').map(node => node.personId)));
     connections.map(connection => connection.id).forEach(connectionId =>
     {
         if (getGeneographConnection(connectionId)) removeGeneographRelationship(connectionId);
@@ -449,8 +447,14 @@ function deleteGeneographSelectionWithDiagnosticsBody({ detachFamilies = false }
     {
         if (node.parentPanelId && deletedIds.has(node.parentPanelId) && !deletedIds.has(node.id)) node.parentPanelId = null;
     });
+    const childLines = diagram.connections.filter(item => item.kind === 'family-child'
+        && (deletedIds.has(item.source.nodeId) || deletedIds.has(item.target.nodeId)))
+        .map(item => [item.familyId, geneoPersonIdForNode(item.target.nodeId)]);
     diagram.connections = diagram.connections.filter(item => !deletedIds.has(item.source.nodeId) && !deletedIds.has(item.target.nodeId));
     diagram.nodes = diagram.nodes.filter(item => !deletedIds.has(item.id));
+    // The canvas families follow what is left on it, so a deleted parent no longer counts as one.
+    geneoDetachPeopleWithoutCards(diagram, nodes.filter(node => node.type === 'person').map(node => node.personId));
+    childLines.forEach(([familyId, childId]) => geneoDetachUnlinkedChild(diagram, familyId, childId));
     pruneGeneographBoardAssets(diagram);
     siblingFamilyIds.forEach(rebuildGeneographSiblingFamily);
     const attachedCount = geneoRemoveUnattachedLines(diagram);

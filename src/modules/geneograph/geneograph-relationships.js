@@ -582,6 +582,15 @@ function geneoRemoveUnattachedLines(diagram)
     return total - diagram.connections.length;
 }
 
+// A child whose last line to the family is gone leaves it. Another card of the child may keep one.
+function geneoDetachUnlinkedChild(diagram, familyId, childId)
+{
+    const family = diagram.families.find(item => item.id === familyId);
+    if (!family || diagram.connections.some(item => item.kind === 'family-child' && item.familyId === familyId
+        && geneoPersonIdForNode(item.target.nodeId) === childId)) return;
+    family.children = family.children.filter(child => child.personId !== childId);
+}
+
 function removeGeneographRelationship(connectionId)
 {
     const diagram = selectedGeneographDiagram(); const connection = getGeneographConnection(connectionId); if (!connection) return;
@@ -595,7 +604,7 @@ function removeGeneographRelationship(connectionId)
     else if (connection.kind === 'family-child' && connection.familyId)
     {
         const family = getGeneographFamily(connection.familyId); const childId = geneoPersonIdForNode(connection.target.nodeId);
-        if (family && childId) family.children = family.children.filter(child => child.personId !== childId);
+        if (family && childId) geneoDetachUnlinkedChild(diagram, family.id, childId);
         if (family && !family.partnerIds.length && !family.children.length) diagram.families = diagram.families.filter(item => item.id !== family.id);
     }
     else if (connection.kind === 'family-sibling' && connection.familyId)
@@ -727,10 +736,12 @@ function geneoFamilyStands(family)
     return family.partnerIds.length > 0 || family.relationshipType === 'Sibling relationship' && family.children.length > 0;
 }
 
-function geneoDetachCutPeople(personIds)
+// People whose last card was deleted leave their families; a person with another card stays.
+function geneoDetachPeopleWithoutCards(diagram, deletedPersonIds)
 {
+    const personIds = new Set(deletedPersonIds);
+    diagram.nodes.forEach(node => { if (node.type === 'person') personIds.delete(node.personId); });
     if (!personIds.size) return;
-    const diagram = selectedGeneographDiagram();
     diagram.families = diagram.families.filter(family =>
         geneoFamilyStands(geneoKeepFamilyMembers(family, personId => !personIds.has(personId))));
     const familyIds = new Set(diagram.families.map(family => family.id));
@@ -750,7 +761,7 @@ function cutGeneographSelection()
     }
     geneoObjectClipboard = { ...snapshot, mode: 'cut' };
     setGeneographNodeSelection(nodes.map(node => node.id));
-    deleteGeneographSelection({ detachFamilies: true });
+    deleteGeneographSelection();
     return true;
 }
 

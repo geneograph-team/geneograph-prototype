@@ -110,9 +110,9 @@ const removeGeneographRelationship = id => { diagram.connections = diagram.conne
 const geneoObjectSnapshot = nodes => nodes.length ? structuredClone({ nodes }) : null;
 const geneoPushHistory = () => { undo++; };
 const geneoToast = key => { toasts.push(key); };
-const geneoDetachCutPeople = () => {}, pruneGeneographBoardAssets = () => {}, rebuildGeneographSiblingFamily = () => {};
+const geneoDetachPeopleWithoutCards = () => {}, geneoPersonIdForNode = () => null, pruneGeneographBoardAssets = () => {}, rebuildGeneographSiblingFamily = () => {};
 const touchGeneographBoard = () => {}, renderGeneographEditorPreserveScroll = () => {};
-const deleteGeneographSelection = options => deleteGeneographSelectionWithDiagnosticsBody(options);
+const deleteGeneographSelection = () => deleteGeneographSelectionWithDiagnosticsBody();
 const hit = (...ids) => geneoGroupSelectionIds(ids.map(getGeneographNode));
 const left = () => diagram.nodes.map(node => node.id);
 

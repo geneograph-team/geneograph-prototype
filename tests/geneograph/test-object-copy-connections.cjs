@@ -73,7 +73,7 @@ const geneoContentCenter = () => ({ x: 0, y: 0 });
 const geneoPushHistory = () => { undo++; };
 const geneoToast = () => {};
 const touchGeneographBoard = () => {}, renderGeneographEditorPreserveScroll = () => {}, pruneGeneographBoardAssets = () => {};
-const deleteGeneographSelection = options => deleteGeneographSelectionWithDiagnosticsBody(options);
+const deleteGeneographSelection = () => deleteGeneographSelectionWithDiagnosticsBody();
 const byId = (items, id) => items.find(item => item.id === id);
 
 // Every saved reference resolves and partner and child lines agree with their families.
@@ -177,6 +177,43 @@ const restored = diagram.families.find(item => item.relationshipType === 'Marrie
 assert.deepEqual(restored.partnerIds, ['p-mother', 'p-father'], 'cut people keep their IDs');
 assert.deepEqual(diagram.connections.map(item => item.kind), ['family-partner', 'family-child', 'visual']);
 assert.equal(diagram.people.length, 5, 'cut makes no new people');
+assertWhole();
+
+// Deleted parents leave the child's family, so they no longer count as recorded parents.
+const parentsOf = personId => diagram.families.filter(item => item.children.some(child => child.personId === personId)).flatMap(item => item.partnerIds);
+const remove = (...nodeIds) => { selected = nodeIds; deleteGeneographSelection(); assertWhole(); };
+reset();
+remove('mother', 'father');
+assert.deepEqual(parentsOf('p-child'), []);
+assert.deepEqual(parentsOf('p-kid'), []);
+assert.ok(!diagram.connections.some(item => item.kind === 'family-child'));
+
+// The other parent stays with the child, the line and their own parentage.
+reset();
+remove('mother');
+assert.deepEqual(parentsOf('p-child'), ['p-father']);
+assert.deepEqual(getGeneographFamily('couple').children, [{ personId: 'p-child', parentageType: 'Adopted' }]);
+assert.ok(getGeneographConnection('childLine'));
+remove('child');
+assert.deepEqual(getGeneographFamily('couple').children, [], 'a deleted child leaves too');
+
+// A person with another card keeps the families its lines still show.
+reset();
+diagram.nodes.push({ ...card('father2', 900, 0), personId: 'p-father' }, { ...card('child2', 0, 600), personId: 'p-child' });
+remove('father');
+assert.deepEqual(parentsOf('p-child'), ['p-mother', 'p-father']);
+assert.deepEqual(parentsOf('p-kid'), [], 'the only line to this child went with the card');
+remove('child');
+assert.deepEqual(parentsOf('p-child'), [], 'the other card of the child has no line');
+
+// Deleting one of two lines to the same child keeps the relationship until the last one goes.
+reset();
+diagram.nodes.push({ ...card('kid2', 1200, 300), personId: 'p-kid' });
+diagram.connections.push(line('kidLine2', 'family-child', { nodeId: 'father', port: 'bottom' }, { nodeId: 'kid2', port: 'top' }, { familyId: 'single' }));
+removeGeneographRelationship('kidLine');
+assert.deepEqual(parentsOf('p-kid'), ['p-father']);
+removeGeneographRelationship('kidLine2');
+assert.deepEqual(parentsOf('p-kid'), []);
 assertWhole();
 `)(assert);
 
