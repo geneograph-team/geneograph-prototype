@@ -72,8 +72,7 @@
   "resume": "Resume tour",
   "places": {
     "mapUnavailable": "Interactive mapping is unavailable here. Use the place editor to enter coordinates manually.",
-    "mapLoading": "Loading interactive map…",
-    "createUnavailable": "Create place saves a new record. Map placement was unavailable, so the tour will not create one; manual coordinates remain available."
+    "mapLoading": "Loading interactive map…"
   },
   "steps": {
     "welcome": {
@@ -367,35 +366,15 @@
     },
     "places-navigation": {
       "title": "Place navigation",
-      "body": "Switch between all project places and those records that need your attention."
-    },
-    "places-countries": {
-      "title": "Browse recorded places",
-      "body": "Places are grouped by country. Expand or collapse each group to browse the locations recorded there."
+      "body": "Switch between all project places and those records that need your attention. Below, places are grouped by country. Expand or collapse each group to browse the locations recorded there."
     },
     "places-map": {
       "title": "Explore places on the map",
       "body": "See where your family story unfolded and open a location to view its details."
     },
-    "places-routes": {
-      "title": "See where the family came from",
-      "body": "Turn on Routes to map where a person's ancestors were born, with one colour for each grandparent's line."
-    },
     "places-list": {
       "title": "Switch to the list",
       "body": "Map and List show the same places. Use the list view to see the same places in a more structured format and review their details more easily."
-    },
-    "places-filters": {
-      "title": "Filter your places",
-      "body": "Narrow places by person, surname, event year and type, country or map status. Apply to see the result."
-    },
-    "places-save-filter": {
-      "title": "Save a filtered view",
-      "body": "Use Save filter to keep the current filtered list for quick access later."
-    },
-    "places-saved-filters": {
-      "title": "Open saved filters",
-      "body": "Your saved filters appear in the navigation panel, ready to open whenever you need them."
     },
     "places-add-button": {
       "title": "Add a new place",
@@ -413,17 +392,9 @@
       "title": "Place the marker",
       "body": "Click the map to set or move the marker, then choose Use position to return to the Add place window with the coordinates filled in."
     },
-    "places-add-create": {
-      "title": "Create the place",
-      "body": "Back in the Add place window, review the details and choose Create place to save the new location."
-    },
     "places-inspector": {
       "title": "Place details",
       "body": "Use the right panel to review the place information and make changes when needed."
-    },
-    "places-actions": {
-      "title": "Manage the place",
-      "body": "Edit the place details, or open More actions for useful options related to this location."
     },
     "places-outro": {
       "title": "Take the tour again",

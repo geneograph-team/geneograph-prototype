@@ -858,7 +858,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.equal(p1.name, 'Наследие Вискерфилдов');
     assert.equal(projCtx.getProjectSettingsDraft(p1).name, 'Наследие Вискерфилдов');
 
-    // Product Tour: places-filters opens the Filters modal inert; tour-help aborts the popover lifecycle.
+    // Product Tour: people-filters opens the Filters modal inert; tour-help aborts the popover lifecycle.
     const tourSrc = fs.readFileSync(path.join(root, 'src/features/product-tour/product-tour.js'), 'utf8');
     const tourPreviewSlice = tourSrc.slice(
         tourSrc.indexOf('function geneoTourClosePreview('),
@@ -868,7 +868,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     const tourClosedPopovers = [];
     const tourModal = { open: false, inert: false, opener: null };
     const tourPopovers = {
-        placesFilterButton: { id: 'placesFilterButton' },
+        peopleFilterButton: { id: 'peopleFilterButton' },
         helpButton: { id: 'helpButton' },
         topbarPopover: { id: 'topbarPopover', style: {}, inert: false }
     };
@@ -888,16 +888,16 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
             getElementById(id) { return tourPopovers[id] || null; },
             querySelector(sel) { return sel === '[data-topbar-help]' ? tourPopovers.helpButton : null; }
         },
-        openPlacesFilterModal(anchor) { tourModal.open = true; tourModal.opener = anchor.id; },
+        openPeopleFilterModal(anchor) { tourModal.open = true; tourModal.opener = anchor.id; },
         closeModal() { tourModal.open = false; tourClosedPopovers.push('modal'); },
         openTopbarPopover() {},
         closeTopbarPopover() { tourClosedPopovers.push('topbarPopover'); },
         abortPopoverDismissLifecycle(panel) { tourAbortedPanels.push(panel.id); }
     });
     vm.runInContext(tourPreviewSlice, tourCtx, { filename: 'product-tour-preview.js' });
-    tourCtx.geneoTourOpenPreview({ id: 'places-filters' });
+    tourCtx.geneoTourOpenPreview({ id: 'people-filters' });
     assert.equal(tourCtx.geneoTourRuntime.ownedPreview, 'modal');
-    assert.equal(tourModal.opener, 'placesFilterButton');
+    assert.equal(tourModal.opener, 'peopleFilterButton');
     assert.equal(tourModal.inert, true);
     tourCtx.geneoTourClosePreview();
     tourCtx.geneoTourOpenPreview({ id: 'tour-navigation-intro' });

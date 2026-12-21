@@ -73,20 +73,13 @@ const geneoTourSteps = [
     { id: 'notes-to-places', module: 'Notes' },
     { id: 'places-welcome', module: 'Places', presentation: 'centered' },
     { id: 'places-navigation', module: 'Places' },
-    { id: 'places-countries', module: 'Places' },
     { id: 'places-map', module: 'Places' },
-    { id: 'places-routes', module: 'Places' },
     { id: 'places-list', module: 'Places' },
-    { id: 'places-filters', module: 'Places' },
-    { id: 'places-save-filter', module: 'Places' },
-    { id: 'places-saved-filters', module: 'Places' },
     { id: 'places-add-button', module: 'Places' },
     { id: 'places-add-modal', module: 'Places' },
     { id: 'places-add-coordinates', module: 'Places' },
     { id: 'places-add-map', module: 'Places' },
-    { id: 'places-add-create', module: 'Places' },
     { id: 'places-inspector', module: 'Places' },
-    { id: 'places-actions', module: 'Places' },
     { id: 'places-outro', module: 'Places' }
 ];
 // The Quick overview (#907) plays one existing step per module, in top-bar order,
@@ -168,7 +161,8 @@ const geneoTourSidebarEnds = {
     'geneograph-navigation': '[data-geneo-tour-target="library-collections"]',
     'albums-navigation': '[data-albums-tour-target="albums"]',
     'archive-navigation': '.archive-sidebar-tree-section',
-    'notes-navigation': '[data-notes-tour-target="collections"]'
+    'notes-navigation': '[data-notes-tour-target="collections"]',
+    'places-navigation': '.places-country-tree'
 };
 // Steps framing a module's toolbar together with the content it works on.
 const geneoTourToolbarEnds = {
@@ -209,8 +203,7 @@ const geneoTourRuntime = {
     notesOrigin: null,
     notesOriginScroll: null,
     placesOrigin: null,
-    placesOriginScroll: null,
-    placesDraftCoordinates: null
+    placesOriginScroll: null
 };
 
 function geneoTourWriteStatus(status)
@@ -459,8 +452,7 @@ function geneoTourPrepare(index)
             'albumsDetailCollapsed', 'albumsDetailSections'
         ].map(key => [key, structuredClone(state[key])]));
     }
-    const placesMode = ['places-list', 'places-filters', 'places-save-filter',
-        'places-saved-filters'].includes(step.id) ? 'list' : 'map';
+    const placesMode = step.id === 'places-list' ? 'list' : 'map';
     const keepPlacesMap = step.module === 'Places' && geneoTourRuntime.placesOrigin
         && state.activeModule === 'Places' && currentProjectId() === GENEO_TOUR_PROJECT_ID
         && placesMode === 'map' && state.placesViewMode === 'map'
@@ -476,7 +468,11 @@ function geneoTourPrepare(index)
             ['.main', '.places-sidebar', '.places-inspector'].map(selector =>
                 [selector, document.querySelector(selector)?.scrollTop || 0]));
     }
-    if (keepPlacesMap) return;
+    if (keepPlacesMap)
+    {
+        geneoTourApplyTreeReveal(step);
+        return;
+    }
     activateProject(GENEO_TOUR_PROJECT_ID, { moduleName: step.module, renderNow: false });
     if (step.module === 'Archive' && !geneoTourRuntime.archiveOrigin)
     {
@@ -587,8 +583,7 @@ function geneoTourPrepare(index)
         state.placesSearch = '';
         state.selectedPlaceId = 'wf-place-meowbridge';
         state.placesInspectorCollapsed = false;
-        state.placesFilters = { ...defaultPlaceFilters,
-            ...(step.id === 'places-save-filter' ? { mapped: 'mapped' } : {}) };
+        state.placesFilters = { ...defaultPlaceFilters };
         state.placesSavedFilterId = '';
     }
     if (step.module === 'Geneograph')
@@ -779,7 +774,6 @@ function geneoTourRestoreNotesState({ renderNow = true } = {})
 
 function geneoTourRestorePlacesState({ renderNow = true } = {})
 {
-    geneoTourRuntime.placesDraftCoordinates = null;
     if (!geneoTourRuntime.placesOrigin) return;
     Object.entries(geneoTourRuntime.placesOrigin).forEach(([key, value]) =>
     {
@@ -805,9 +799,9 @@ function geneoTourApplyTreeReveal(step)
 {
     if (step.module === 'Places')
     {
-        if (['places-navigation', 'places-countries', 'places-saved-filters'].includes(step.id))
+        if (step.id === 'places-navigation')
             document.body.classList.add('geneo-tour-places-sidebar');
-        if (['places-inspector', 'places-actions'].includes(step.id))
+        if (step.id === 'places-inspector')
             document.body.classList.add('geneo-tour-places-inspector');
         return;
     }
@@ -924,19 +918,12 @@ function geneoTourTarget(index)
         'notes-checklist': '[data-note-editor-section="checklist"]',
         'notes-to-places': '.topnav [data-module="Places"]',
         'places-navigation': '.places-nav',
-        'places-countries': '.places-country-tree',
         'places-list': '.places-list-panel',
-        'places-filters': '#placesFilterModal',
-        'places-save-filter': '#placesSaveFilter',
-        'places-saved-filters': '.places-saved-filter-list',
         'places-add-button': '#placesAddPlace',
         'places-add-modal': '#modalBackdrop .place-editor-modal',
         'places-add-coordinates': '#modalBackdrop [data-place-choose-map]',
         'places-add-map': '.places-map-marker-icon.draft',
-        'places-add-create': '#modalBackdrop [data-place-editor] [type="submit"]',
-        'places-routes': '#placesRoutesButton',
         'places-inspector': '[data-places-inspector]',
-        'places-actions': '[data-places-inspector-edit]',
         'tour-navigation-intro': '#topbarPopover [data-help-tour]',
         'places-outro': '#topbarPopover [data-help-tour]',
         'places-map': '.places-map-panel',
@@ -970,8 +957,7 @@ function geneoTourTarget(index)
     if (id === 'places-add-map')
         return target || modalBackdrop.querySelector('[data-place-coordinate-details]')
             || main.querySelector('[data-places-map-status]:not([hidden])');
-    if (['places-navigation', 'places-countries', 'places-saved-filters'].includes(id))
-        return target?.closest('.places-sidebar-section') || target;
+    if (id === 'places-navigation') return target?.closest('.places-sidebar-section') || target;
     if (id === 'places-map' && (!placesMapReady() || !target || !target.getBoundingClientRect().width
         || document.querySelector('[data-places-map-status]:not([hidden])')))
         return document.querySelector('[data-places-inspector] .places-inspector-summary');
@@ -1047,14 +1033,6 @@ function geneoTourClosePreview()
     geneoTourRuntime.ownedPreview = null;
 }
 
-function geneoTourExamplePlaceCoordinates()
-{
-    if (geneoTourRuntime.placesDraftCoordinates)
-        return { ...geneoTourRuntime.placesDraftCoordinates };
-    const coordinates = getPlace('wf-place-meowbridge')?.coordinates;
-    return coordinates ? { lat: coordinates.lat + .015, lng: coordinates.lng + .015 } : null;
-}
-
 function geneoTourOpenPreview(step)
 {
     if (innerWidth <= BREAKPOINTS.tablet && ['geneograph-person', 'geneograph-other-objects'].includes(step.id))
@@ -1070,24 +1048,19 @@ function geneoTourOpenPreview(step)
             geneoTourRuntime.ownedPreview = 'geneograph-toolbar-overflow';
         }
     }
-    if (['places-add-modal', 'places-add-coordinates', 'places-add-create'].includes(step.id))
+    if (['places-add-modal', 'places-add-coordinates'].includes(step.id))
     {
         geneoTourRuntime.openingPreview = true;
         try
         {
-            if (step.id === 'places-add-create')
-                openPlaceModal(null, { initialCoordinates: placesMapReady()
-                    ? geneoTourExamplePlaceCoordinates() : null });
-            else openPlaceModal(null);
+            openPlaceModal(null);
             if (modalBackdrop.classList.contains('open'))
             {
-                if (step.id === 'places-add-coordinates'
-                    || step.id === 'places-add-create' && placesMapReady())
-                    modalBackdrop.querySelector('[data-place-coordinate-details]').open = true;
                 if (step.id === 'places-add-coordinates')
                 {
                     const body = modalBackdrop.querySelector('.place-editor-body');
                     const details = modalBackdrop.querySelector('[data-place-coordinate-details]');
+                    details.open = true;
                     body.scrollTop += Math.max(0,
                         details.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom + 8);
                 }
@@ -1105,7 +1078,6 @@ function geneoTourOpenPreview(step)
         geneoTourRuntime.openingPreview = true;
         try
         {
-            geneoTourRuntime.placesDraftCoordinates = null;
             openPlaceModal();
             modalBackdrop.inert = true;
             const token = geneoTourRuntime.token;
@@ -1139,13 +1111,6 @@ function geneoTourOpenPreview(step)
                     handlePlacesMapClick({ latlng: map.unproject([
                         mapRect.width * .55, markerY
                     ]) });
-                    const pending = placesMapRuntime.pendingLatLng;
-                    if (pending)
-                    {
-                        geneoTourRuntime.placesDraftCoordinates = {
-                            lat: pending.lat, lng: pending.lng
-                        };
-                    }
                     geneoTourQueuePosition();
                 }));
             }).catch(error =>
@@ -1188,19 +1153,14 @@ function geneoTourOpenPreview(step)
             geneoTourRuntime.openingPreview = false;
         }
     }
-    const filterModalOpeners = {
-        'people-filters': ['peopleFilterButton', anchor => openPeopleFilterModal(anchor)],
-        'places-filters': ['placesFilterButton', anchor => openPlacesFilterModal(anchor)]
-    };
-    if (filterModalOpeners[step.id])
+    if (step.id === 'people-filters')
     {
-        const [anchorId, openFilters] = filterModalOpeners[step.id];
-        const anchor = document.getElementById(anchorId);
+        const anchor = document.getElementById('peopleFilterButton');
         if (!anchor) return;
         geneoTourRuntime.openingPreview = true;
         try
         {
-            openFilters(anchor);
+            openPeopleFilterModal(anchor);
             modalBackdrop.inert = true;
             geneoTourRuntime.ownedPreview = 'modal';
         }
@@ -1255,7 +1215,6 @@ function geneoTourClose({ completed = false, restore = true, offerResume = !comp
     geneoTourRuntime.token += 1;
     geneoTourRuntime.transitioning = false;
     geneoTourClosePreview();
-    geneoTourRuntime.placesDraftCoordinates = null;
     geneoTourRestorePeopleState();
     geneoTourRestoreAlbumsState();
     geneoTourRestoreArchiveState();
@@ -1371,8 +1330,6 @@ function geneoTourCardCopy()
     if (step?.id === 'places-add-map' && placesMapRuntime.mode !== 'add')
         body = tourText(!placesMapAdapter.supportedProtocol() || placesMapRuntime.status === 'unavailable'
             ? 'places.mapUnavailable' : 'places.mapLoading');
-    if (step?.id === 'places-add-create' && (!placesMapReady()))
-        body = tourText('places.createUnavailable');
     return { title, body };
 }
 
@@ -1680,7 +1637,7 @@ function geneoTourRenderOverlay(target = null, { modulesExpanded = false } = {})
     const actions = geneoTourCardActions();
     const arrow = '<span class="geneo-tour-arrow" aria-hidden="true">' + icon.arrow + '</span>';
     const root = document.createElement('div');
-    root.className = `geneo-tour${centered ? ' is-centered' : ''}${index < 0 ? ' is-welcome' : ''}${index >= geneoTourSteps.length ? ' is-finish' : ''}${projectIntro ? ' is-project-intro' : ''}${overview ? ' is-overview' : ''}${geneoTourSteps[index]?.id === 'tour-navigation-intro' ? ' is-navigation-intro' : ''}${geneoTourSteps[index]?.id === 'places-routes' ? ' is-places-routes' : ''}${geneoTourSteps[index]?.id === 'places-filters' ? ' is-places-filters' : ''}${geneoTourSteps[index]?.id === 'places-add-map' ? ' is-places-add-map' : ''}${geneoTourSteps[index]?.id === 'places-add-modal' ? ' is-places-add-modal' : ''}${['tree-quick-edit-modal', 'albums-tag-person-modal', 'places-add-modal', 'places-add-coordinates', 'places-add-create'].includes(geneoTourSteps[index]?.id) ? ' is-modal-stop' : ''}`;
+    root.className = `geneo-tour${centered ? ' is-centered' : ''}${index < 0 ? ' is-welcome' : ''}${index >= geneoTourSteps.length ? ' is-finish' : ''}${projectIntro ? ' is-project-intro' : ''}${overview ? ' is-overview' : ''}${geneoTourSteps[index]?.id === 'tour-navigation-intro' ? ' is-navigation-intro' : ''}${geneoTourSteps[index]?.id === 'places-add-map' ? ' is-places-add-map' : ''}${geneoTourSteps[index]?.id === 'places-add-modal' ? ' is-places-add-modal' : ''}${['tree-quick-edit-modal', 'albums-tag-person-modal', 'places-add-modal', 'places-add-coordinates'].includes(geneoTourSteps[index]?.id) ? ' is-modal-stop' : ''}`;
     root.dataset.geneoTour = '';
     root.innerHTML = `
         <div class="geneo-tour-scrim" data-geneo-tour-scrim></div>
@@ -1968,8 +1925,7 @@ function geneoTourPosition()
     const rect = geneoTourTargetRect(target);
     const inMenu = geneoTourStepUsesMenu(geneoTourSteps[geneoTourRuntime.index]);
     const padding = inMenu ? 2 : stepId === 'tree-toolbar' ? 4
-        : stepId === 'places-add-modal' ? 2 : ['people-filters', 'places-filters', 'places-routes', 'places-actions',
-        'places-add-coordinates'].includes(stepId) ? 2 : 8;
+        : ['people-filters', 'places-add-modal', 'places-add-coordinates'].includes(stepId) ? 2 : 8;
     const toHole = (bounds, space = padding) => ({
         left: Math.max(8, Math.min(innerWidth - 8, bounds.left - space)),
         top: Math.max(8, Math.min(innerHeight - 8, bounds.top - space)),
@@ -2027,8 +1983,7 @@ function geneoTourPosition()
             if (rect.bottom + downward <= innerHeight - 8 && geneoTourScrollTarget(target, -downward)) return;
         }
         root.classList.toggle('is-top-sheet', topOverlap < bottomOverlap);
-        if (geneoTourSteps[geneoTourRuntime.index]?.id === 'places-add-coordinates')
-            root.classList.add('is-top-sheet');
+        if (['places-add-coordinates', 'places-add-map'].includes(stepId)) root.classList.add('is-top-sheet');
         if (['notes-editor-overview', 'notes-sections', 'notes-checklist'].includes(geneoTourSteps[geneoTourRuntime.index]?.id))
             root.classList.remove('is-top-sheet');
         card.style.left = '';
@@ -2048,10 +2003,6 @@ function geneoTourPosition()
     if (stepId === 'tree-add-relative' && innerWidth > BREAKPOINTS.laptop)
         preferred.push([Math.min(...holes.map(hole => hole.left)) - width - 12,
             Math.max(12, Math.min(y, innerHeight - height - 12))]);
-    if (stepId === 'places-filters' && innerWidth > BREAKPOINTS.narrow)
-        preferred.push([x - width - 12, Math.max(12, Math.min(y, innerHeight - height - 12))]);
-    if (stepId === 'places-routes' && innerWidth > BREAKPOINTS.narrow)
-        preferred.push([x - width - 12, Math.max(12, Math.min(y, innerHeight - height - 12))]);
     if (stepId === 'places-add-coordinates' && innerWidth > BREAKPOINTS.narrow)
     {
         preferred.push([Math.max(right, secondary?.right || 0) + 8,
@@ -2216,20 +2167,6 @@ function geneoTourTargetRect(target)
                 top: buttonTop, bottom: buttonBottom };
         }
     }
-    if (stepId === 'places-actions')
-    {
-        const more = target.closest('.places-inspector-toolbar')
-            ?.querySelector('[data-place-menu="wf-place-meowbridge"]')?.getBoundingClientRect();
-        if (more) return { left: Math.min(rect.left, more.left), top: Math.min(rect.top, more.top),
-            right: Math.max(rect.right, more.right), bottom: Math.max(rect.bottom, more.bottom) };
-    }
-    if (typeof innerWidth !== 'undefined' && innerWidth <= BREAKPOINTS.narrow
-        && ['places-countries', 'places-list'].includes(stepId))
-    {
-        const top = Math.max(64, rect.top);
-        return { left: rect.left, right: rect.right, top,
-            bottom: Math.min(rect.bottom, top + 210) };
-    }
     if (['notes-editor-overview', 'notes-sections', 'notes-checklist'].includes(stepId))
     {
         const pane = main.querySelector('.notes-right-pane')?.getBoundingClientRect();
@@ -2267,8 +2204,9 @@ function geneoTourTargetRect(target)
             return { left: rect.left + 8, right: rect.right - 8, top: rect.top + 8,
                 bottom: Math.min(details.bottom, scroll.bottom, innerHeight - sheetHeight - 16) };
     }
-    if (stepId === 'archive-table')
+    if (stepId === 'archive-table' || ['places-map', 'places-list'].includes(stepId) && innerWidth <= BREAKPOINTS.tablet)
     {
+        // Content as wide as the screen leaves room for the card below it.
         const cardHeight = geneoTourRuntime.root?.querySelector('.geneo-tour-card')?.offsetHeight || 240;
         return { left: rect.left, right: rect.right, top: Math.max(rect.top, 64),
             bottom: Math.min(rect.bottom, innerWidth > BREAKPOINTS.laptop ? innerHeight - 64 : innerHeight - cardHeight - 40) };
