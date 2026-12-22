@@ -84,12 +84,15 @@ assert.deepEqual(cardDates(null, null, 'Deceased', 'en'), ['Deceased']);
 assert.deepEqual(cardDates({ first: { year: 1868, month: 7, day: 24 } }, null, 'Deceased', 'en'), ['24 Jul 1868 – ?']);
 assert.deepEqual(cardDates({ first: { year: 1879 } }, { first: { year: 1952 } }, 'Deceased', 'en'), ['1879 – 1952']);
 assert.deepEqual(cardDates({ first: { year: 1868, month: 7, day: 24 } }, null, 'Living', 'en', true), ['1868']);
-// Lists use the card's wording on one line; a living person without a birth date shows "?".
+// Lists use the card's wording on one line; a living person without a birth date shows nothing.
 context.i18nLanguage = () => 'en';
 const listDates = (birth, death, livingStatus, compact) => context.personLifeDates({ birth, death, livingStatus }, compact);
 const fullBirth = { first: { year: 1868, month: 7, day: 24 } }, deathYear = { first: { year: 1952 } };
 assert.equal(listDates(fullBirth, null, 'Living'), '24 Jul 1868');
-assert.equal(listDates(null, null, 'Living'), '?');
+assert.equal(listDates(null, null, 'Living'), '');
+context.escapeHtml = value => value;
+assert.equal(context.personLifeDatesLine({ livingStatus: 'Living' }), '');
+assert.equal(context.personLifeDatesLine({ livingStatus: 'Living', birth: fullBirth }, { compact: true, tag: 'span' }), '<span>1868</span>');
 assert.equal(listDates(fullBirth, deathYear, 'Deceased'), '24 Jul 1868 – 1952');
 assert.equal(listDates(fullBirth, deathYear, 'Deceased', true), '1868 – 1952');
 assert.equal(listDates(null, deathYear, 'Deceased'), '? – 1952');

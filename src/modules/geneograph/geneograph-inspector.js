@@ -1585,7 +1585,7 @@ function renderGeneographPersonInspectorContent(
               <strong>${escapeHtml(geneoPersonDisplayName(person))}</strong>${maiden ? ` <span class="geneo-person-inspector-maiden">(${escapeHtml(maiden)})</span>` : ''}
             </div>
             <span>${escapeHtml(subtitle)}</span>
-            ${dates === status ? '' : `<span>${escapeHtml(dates)}</span>`}
+            ${!dates || dates === status ? '' : `<span>${escapeHtml(dates)}</span>`}
           </div>
         </div>
         ${details.length ? `<dl class="geneo-person-summary">
@@ -1635,7 +1635,7 @@ function renderGeneographPersonTreeLinkSection(
                 const meta = [
                     geneoText('inspector.familyTreePerson'),
                     personLifeDates(linkedPerson)
-                ].join(' · ');
+                ].filter(Boolean).join(' · ');
 
                 return `
                 <div

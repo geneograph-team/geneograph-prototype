@@ -169,15 +169,16 @@ function reviewPrimaryActionForFinding(finding)
 function reviewProfileLink(person, { shared = false } = {})
 {
     const name = peopleDisplayPersonName(person);
+    const dates = personLifeDatesLine(person, { compact: true, tag: 'span' });
     return `<button type="button" class="review-profile" data-review-open-profile="${escapeHtml(person.id)}"
         title="${escapeHtml(peopleText('review.openProfile'))}">
         ${renderPersonAvatar(person, 'small-avatar')}
         <span class="people-review-person-card-info">
             <strong data-user-content>${escapeHtml(name)}</strong>
-            <span class="review-profile-meta">
-                <span>${escapeHtml(personLifeDates(person, true))}</span>
+            ${dates || shared ? `<span class="review-profile-meta">
+                ${dates}
                 ${shared ? `<span class="review-shared">${icon.link}${escapeHtml(peopleText('review.sharedRelative'))}</span>` : ''}
-            </span>
+            </span>` : ''}
         </span>
     </button>`;
 }

@@ -319,7 +319,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
             : `<button type="button" class="media-viewer-person-main" data-mv-${action}="${escapeHtml(id)}"${action === 'target' ? ` aria-pressed="${session.link?.targetId === id}"` : ''}>`;
         return `<div class="media-viewer-person${id === session.selectedId && action === 'select' ? ' is-selected' : ''}${action === 'target' && session.link?.targetId === id ? ' is-selected' : ''}" data-mv-row="${escapeHtml(id)}">
             ${main}${renderPersonAvatar(entry, 'small-avatar', { element: 'span' })}
-              <span class="media-viewer-person-copy"><strong data-user-content>${escapeHtml(name)}</strong><small>${escapeHtml(personLifeDates(entry))}</small></span>
+              <span class="media-viewer-person-copy"><strong data-user-content>${escapeHtml(name)}</strong>${personLifeDatesLine(entry)}</span>
               ${action === 'select' && !linked ? `<span class="media-viewer-pill">${escapeHtml(mediaViewerText('notLinked'))}</span>` : ''}
               ${action === 'target' ? '<span class="media-viewer-radio" aria-hidden="true"></span>' : ''}
             </button>
@@ -452,7 +452,7 @@ function openMediaViewer({ items, index = 0, start = 'view', personId = '', onCl
             valid = connectPersonSelectedValidation().ok;
         }
         const chip = (entry, placeholder = '') => entry
-            ? `<div class="media-viewer-link-person">${renderPersonAvatar(entry, 'small-avatar', { element: 'span' })}<span class="media-viewer-person-copy"><strong data-user-content>${escapeHtml(personDisplayName(entry))}</strong><small>${escapeHtml(personLifeDates(entry))}</small></span></div>`
+            ? `<div class="media-viewer-link-person">${renderPersonAvatar(entry, 'small-avatar', { element: 'span' })}<span class="media-viewer-person-copy"><strong data-user-content>${escapeHtml(personDisplayName(entry))}</strong>${personLifeDatesLine(entry)}</span></div>`
             : `<div class="media-viewer-link-person is-empty"><span class="media-viewer-link-placeholder" aria-hidden="true">?</span><span class="media-viewer-person-copy"><strong>${escapeHtml(mediaViewerText('choosePerson'))}</strong><small>${escapeHtml(placeholder)}</small></span></div>`;
         panel.innerHTML = `${created ? `<p class="media-viewer-success" role="status">${icon.check}<span>${escapeHtml(mediaViewerText('createdTagged', { name }))}</span></p>` : ''}
             <div class="media-viewer-panel-title">${created ? `<span class="media-viewer-step">${escapeHtml(mediaViewerText('stepTwo'))}</span>` : ''}<h3>${escapeHtml(mediaViewerText('linkTitle', { name }))}</h3><p>${escapeHtml(mediaViewerText('linkHint', { name, ...personGenderContext(subject.gender) }))}</p></div>

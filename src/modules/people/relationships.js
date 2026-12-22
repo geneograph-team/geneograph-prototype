@@ -733,7 +733,7 @@ function renderConnectPersonResult(person, connectedTypes = null)
         ${renderPersonAvatar(person, 'connect-person-avatar')}
         <span class="connect-person-result-copy">
           <strong data-user-content>${escapeHtml(personDisplayName(person))}</strong>
-          <span>${escapeHtml(personLifeDates(person))}</span>
+          ${personLifeDatesLine(person, { tag: 'span' })}
           ${place ? `<span>${escapeHtml(place)}</span>` : ''}
           ${connectedLabel ? `<span class="connect-person-related-status">${escapeHtml(connectedLabel)}</span>` : ''}
         </span>

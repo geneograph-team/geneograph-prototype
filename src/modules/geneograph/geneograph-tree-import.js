@@ -9,8 +9,7 @@ function geneoReviewIdentity(person, boardPerson = false)
 {
     if (!person) return `<span class="gr-muted">${escapeHtml(geneoReviewText('unavailable'))}</span>`;
     const name = boardPerson ? geneoPersonDisplayName(person) : personDisplayName(person);
-    const dates = personLifeDates(person);
-    return `<div class="gr-identity">${geneoReviewAvatar(person, boardPerson)}<span><strong title="${escapeHtml(name)}">${escapeHtml(name)}</strong><small>${escapeHtml(dates)}</small></span></div>`;
+    return `<div class="gr-identity">${geneoReviewAvatar(person, boardPerson)}<span><strong title="${escapeHtml(name)}">${escapeHtml(name)}</strong>${personLifeDatesLine(person)}</span></div>`;
 }
 
 function geneoReviewStatus(draft, person, plan)
@@ -415,7 +414,7 @@ function geneoReviewFindCard(draft, person, canCreate)
     const match = geneoTreeImportMatches(person, draft.projectId, draft, { eligibleOnly: true })[0];
     const matchName = match ? personDisplayName(match.person) : '';
     const matchHtml = match ? `<div class="gr-match">${geneoReviewAvatar(match.person)}<span class="gr-match-text"><small>${escapeHtml(geneoReviewText(match.strong ? 'strongMatch' : 'possibleMatch'))}</small>
-        <strong>${escapeHtml(matchName)}</strong><small>${escapeHtml(personLifeDates(match.person))}</small></span>
+        <strong>${escapeHtml(matchName)}</strong>${personLifeDatesLine(match.person)}</span>
         <button type="button" class="button primary" data-gr-link-match="${escapeHtml(match.person.id)}">${escapeHtml(geneoReviewText('linkToName', { name: matchName }))}</button></div>` : '';
     const hint = canCreate && !named ? `<p class="gr-hint">${escapeHtml(geneoText('sync.createNeedsName'))}</p>` : '';
     return matchHtml || hint ? `<section class="gr-find">${matchHtml}${hint}</section>` : '';

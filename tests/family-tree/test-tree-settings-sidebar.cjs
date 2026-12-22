@@ -69,7 +69,7 @@ const dependencies = {
     renderFamilyTree: () => { renders++; }, refreshTreeColors: () => { repaints++; },
     TREE_BRANCH_PRESETS: [2, 4, 8, 16],
     peopleDisplayPersonName: person => 'Shown ' + person.name,
-    personLifeDates: person => [person.birth, person.death].filter(Boolean).map(value => value.slice(-4)).join(' – ') || '?',
+    personLifeDates: person => [person.birth, person.death].filter(Boolean).map(value => value.slice(-4)).join(' – '),
     sharedFilterPersonIdentity: (person, name, note = '') => person ? `[avatar ${person.id}] ${name}${note ? ' / ' + note : ''}` : name
 };
 const run = new Function(...Object.keys(dependencies), settingsSource + '\nreturn { openTreeSettingsModal };')(...Object.values(dependencies));
@@ -110,7 +110,7 @@ for (const prefix of ['tree-default-person', 'tree-branch-person'])
     assert.equal(field.personSearch, true);
     const [first, second] = field.getOptions();
     assert.deepEqual([first.value, first.label], ['a', 'Person A']);
-    assert.equal(field.renderOptionIdentity(first), '[avatar a] Shown Person A / ?');
+    assert.equal(field.renderOptionIdentity(first), '[avatar a] Shown Person A');
     assert.equal(field.renderOptionIdentity({ ...second, person: { ...second.person, birth: '12 MAR 1890', death: '1961' } }),
         '[avatar b] Shown Focus B / 1890 – 1961');
     assert.equal(field.renderOptionIdentity({ value: 'x', label: 'Plain' }), 'Plain');

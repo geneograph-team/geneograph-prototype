@@ -500,7 +500,7 @@ function renderRelationshipViewOption({ person })
 {
     const name = relationshipDiagramName(person);
     return `${renderPersonAvatar(person, 'relationship-identity-avatar', { element: 'span', attrs: 'aria-hidden="true"' })}
-        <span class="relationship-card-copy"><strong title="${escapeHtml(name)}" data-user-content>${escapeHtml(name)}</strong><small>${escapeHtml(personLifeDates(person, true))}</small></span>`;
+        <span class="relationship-card-copy"><strong title="${escapeHtml(name)}" data-user-content>${escapeHtml(name)}</strong>${personLifeDatesLine(person, { compact: true })}</span>`;
 }
 
 function relationshipViewPicker(key, label, value, options)

@@ -2190,7 +2190,7 @@ function renderPeopleMobileList(rows)
                 <span class="people-mobile-copy">
                     <strong data-user-content>${escapeHtml(person.name)}</strong>
                     <span>${escapeHtml(relationText)}</span>
-                    <small>${escapeHtml(personLifeDates(getPerson(person.id)))}</small>
+                    ${personLifeDatesLine(getPerson(person.id))}
                 </span>
             </button>
             <button class="more-button people-row-action" type="button" data-people-row-menu="${escapeHtml(person.id)}" aria-label="${escapeHtml(`${peopleText('common.actionsFor')} ${person.name}`)}" aria-haspopup="menu">${icon.more}</button>

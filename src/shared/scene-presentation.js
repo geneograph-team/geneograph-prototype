@@ -89,10 +89,17 @@ function scenePersonCardDates(birth, death, status, language, compact = false, g
 }
 
 // A person's dates on one line for lists and side panels, worded as on the Family Tree card.
-// A living person without a birth date shows "?". `compact` keeps only the years.
+// A living person without a birth date has none (''). `compact` keeps only the years.
 function personLifeDates(person, compact = false)
 {
-    return scenePersonCardDates(person?.birth, person?.death, person?.livingStatus, i18nLanguage(), compact, person?.gender).join(' ') || '?';
+    return scenePersonCardDates(person?.birth, person?.death, person?.livingStatus, i18nLanguage(), compact, person?.gender).join(' ');
+}
+
+// The same dates as a line under the name; no line at all when there is nothing to show.
+function personLifeDatesLine(person, { compact = false, tag = 'small', className = '' } = {})
+{
+    const dates = personLifeDates(person, compact);
+    return dates ? `<${tag}${className ? ` class="${className}"` : ''}>${escapeHtml(dates)}</${tag}>` : '';
 }
 
 const SCENE_COMPACT_DATE_QUALIFIERS = Object.freeze({

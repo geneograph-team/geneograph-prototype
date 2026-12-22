@@ -86,7 +86,7 @@ Names inside sentences with a placeholder stay uninflected: put them after a col
 - **Address:** Russian «вы» and Ukrainian «ви», lowercase.
 - **English:** American spelling: favorite, color, center, organize.
 - **Gender:** in Russian, Ukrainian and other languages that need it, use the full form for the person's recorded gender: «Умер» or «Умерла», never «Умер(ла)». Add `_male` and `_female` keys as described in the [localization architecture](localization-architecture.md#2-minimal-translation-api--conventions). When the gender is unknown, never guess from the name. Living status uses the male form: «Жив» and «Умер», Ukrainian «Живий» and «Помер»; never «Здравствует» or «Нет в живых». Other text stays neutral. «Супруг(а)» is the only shortened form, for unknown gender or a choice that covers both. A label for many people is plural: «Живые», «Умершие».
-- **Life dates in lists:** worded as on the Family Tree card, without “Born” or “Died”: “1950 – 2001”, “? – 2001”, “1950 – ?” for a person who died or whose status is unknown, and only the birth date for a living person (“?” when it is unknown). Use `personLifeDates`.
+- **Life dates in lists:** worded as on the Family Tree card, without “Born” or “Died”: “1950 – 2001”, “? – 2001”, “1950 – ?” for a person who died or whose status is unknown, and only the birth date for a living person (nothing when it is unknown, never “?”). Use `personLifeDates` or `personLifeDatesLine`.
 - **Punctuation:** one ellipsis character (…), curly apostrophes (’), «ёлочки» in Russian and Ukrainian, “ ” in English. Keep the letter «ё».
 - **Non-breaking spaces:** do not add them to catalogs. The ru-text and humanizer-uk skills suggest them, but this app's text is also searched and compared in tests.
 

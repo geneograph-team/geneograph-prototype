@@ -168,7 +168,7 @@ function renderConnectedPersonRow({ person, openAttributes, openLabel,
     return `<div class="relation-row"${rowAttributes ? ` ${rowAttributes}` : ''}>
         <button class="relation-row-main" type="button" ${openAttributes} aria-label="${escapeHtml(openLabel(name))}">
           ${renderPersonAvatar(person, 'small-avatar', { element: 'span' })}
-          <span class="relation-row-copy"><strong data-user-content>${escapeHtml(name)}</strong><span>${escapeHtml(personLifeDates(person))}</span></span>
+          <span class="relation-row-copy"><strong data-user-content>${escapeHtml(name)}</strong>${personLifeDatesLine(person, { tag: 'span' })}</span>
         </button>${action ? `<div class="relation-actions">${action(name)}</div>` : ''}
       </div>`;
 }

@@ -716,7 +716,8 @@ Lists, pickers, side panels and dialogs that show a person's dates under the nam
 #### Scenario: Show a living person
 
 - **WHEN** a list shows a living person
-- **THEN** it shows only the birth date, or `?` when no birth date is recorded
+- **THEN** it shows only the birth date
+- **AND** when no birth date is recorded it shows no dates, no `?` and no empty line
 
 #### Scenario: Show a person who is not recorded as living
 

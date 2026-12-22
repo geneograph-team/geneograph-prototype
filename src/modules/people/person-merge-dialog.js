@@ -132,7 +132,7 @@ function openPersonMergeModal(projectId, leftId, rightId)
             const place = personMergePlaceText(person, person.birth, 'birth');
             return `<span class="person-merge-card">${renderPersonAvatar(person, 'small-avatar')}<span>
                 <strong data-user-content>${escapeHtml(peopleDisplayPersonName(person))}</strong>
-                <small>${escapeHtml(personLifeDates(person, true))}</small>
+                ${personLifeDatesLine(person, { compact: true })}
                 ${place ? `<small data-user-content>${escapeHtml(place)}</small>` : ''}
             </span></span>`;
         },
