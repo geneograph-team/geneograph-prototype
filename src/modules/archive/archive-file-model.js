@@ -197,10 +197,7 @@ function archiveEntityConfig(type)
         person: {
             records: () => (sampleData.people || []).filter(person => !person.deleted && person.projectId === projectId),
             label: record => peopleDisplayPersonName(record) || archiveText('entities.person.fallback'),
-            meta: record =>
-                archiveFilePersonMeta(
-                    record
-                )
+            meta: record => personLifeDates(record)
         },
         event: {
             records: () => (sampleData.events || []).filter(event => event.projectId === projectId),
