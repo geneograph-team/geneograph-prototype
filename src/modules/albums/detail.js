@@ -219,36 +219,6 @@ function saveAlbumsPhotoEdit(photo, draft, modal, onSaved = null)
     showToast(albumsText('detail.photoUpdated'));
 }
 
-function knownPersonDateLabel(value)
-{
-    const label =
-        cleanGenealogyDateText(
-            formatGenealogyDateLabel(value)
-        );
-
-    if (
-        !label
-        || /^unknown/i.test(label)
-    )
-    {
-        return '';
-    }
-
-    return label;
-}
-
-function albumPhotoPersonDates(person)
-{
-    const birth = knownPersonDateLabel(person?.birth);
-    const death = knownPersonDateLabel(person?.death);
-    const status = normalizeLivingStatus(person?.livingStatus);
-    if (birth && death) return `${birth} – ${death}`;
-    if (birth && status === 'Living') return albumsText('people.bornLiving', { birth, ...personGenderContext(person?.gender) });
-    if (birth) return albumsText('people.born', { date: birth });
-    if (death) return albumsText('people.died', { date: death });
-    return albumsText('people.datesUnknown');
-}
-
 function formatMediaFileType(photo)
 {
     const subtype = String(photo?.mimeType || '').split('/').pop().toLowerCase();

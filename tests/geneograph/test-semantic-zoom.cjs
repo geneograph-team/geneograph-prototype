@@ -84,6 +84,17 @@ assert.deepEqual(cardDates(null, null, 'Deceased', 'en'), ['Deceased']);
 assert.deepEqual(cardDates({ first: { year: 1868, month: 7, day: 24 } }, null, 'Deceased', 'en'), ['24 Jul 1868 – ?']);
 assert.deepEqual(cardDates({ first: { year: 1879 } }, { first: { year: 1952 } }, 'Deceased', 'en'), ['1879 – 1952']);
 assert.deepEqual(cardDates({ first: { year: 1868, month: 7, day: 24 } }, null, 'Living', 'en', true), ['1868']);
+// Lists use the card's wording on one line; a living person without a birth date shows "?".
+context.i18nLanguage = () => 'en';
+const listDates = (birth, death, livingStatus, compact) => context.personLifeDates({ birth, death, livingStatus }, compact);
+const fullBirth = { first: { year: 1868, month: 7, day: 24 } }, deathYear = { first: { year: 1952 } };
+assert.equal(listDates(fullBirth, null, 'Living'), '24 Jul 1868');
+assert.equal(listDates(null, null, 'Living'), '?');
+assert.equal(listDates(fullBirth, deathYear, 'Deceased'), '24 Jul 1868 – 1952');
+assert.equal(listDates(fullBirth, deathYear, 'Deceased', true), '1868 – 1952');
+assert.equal(listDates(null, deathYear, 'Deceased'), '? – 1952');
+assert.equal(listDates(fullBirth, null, 'Unknown', true), '1868 – ?');
+assert.equal(listDates(null, null, 'Deceased'), 'Deceased');
 
 vm.runInContext(read('let geneoChartMeasureContext;', 'function geneoFallbackPersonDescriptor'), context);
 context.state = { language: 'en' };

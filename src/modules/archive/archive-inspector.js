@@ -684,47 +684,12 @@ function renderArchiveFileTranscriptRow(file)
         : `<dd class="archive-file-read-description">${escapeHtml(archiveText('details.noTranscript'))}</dd>`}</div>`;
 }
 
-function archiveFilePersonMeta(
-    person
-)
-{
-    const birth =
-        formatGenealogyDateLabel(
-            person?.birth
-        );
-
-    const death =
-        formatGenealogyDateLabel(
-            person?.death
-        );
-
-    if (
-        birth
-        && death
-    )
-    {
-        return `${birth} – ${death}`;
-    }
-
-    if (birth)
-    {
-        return archiveText('connections.born', { date: birth, ...personGenderContext(person?.gender) });
-    }
-
-    if (death)
-    {
-        return archiveText('connections.died', { date: death, ...personGenderContext(person?.gender) });
-    }
-
-    return archiveText('connections.personProfile');
-}
-
 function renderArchiveFilePeople(file)
 {
     const people = (file.linkedPersonIds || []).map(id => getPerson(id)).filter(Boolean);
     if (!people.length) return renderInspectorSectionEmpty(archiveText('fileSections.noPeople'));
     const unlink = id => `data-archive-unlink-owner-type="file" data-archive-unlink-owner-id="${escapeHtml(file.id)}" data-archive-unlink-type="person" data-archive-unlink-id="${escapeHtml(id)}"`;
-    return `<div class="relationship-list">${people.map(person => renderConnectedPersonRow({ person, meta: archiveFilePersonMeta(person),
+    return `<div class="relationship-list">${people.map(person => renderConnectedPersonRow({ person,
         openAttributes: `data-archive-open-connection="person" data-archive-connection-id="${escapeHtml(person.id)}"`,
         openLabel: name => archiveText('connections.openNamed', { name }),
         rowAttributes: normalizeFaceRegion(file.personRegions?.[person.id]) ? `data-archive-person-region="${escapeHtml(person.id)}"` : '',
@@ -1239,7 +1204,7 @@ function renderArchiveSourceConnectionContent(
     if (entityType === 'person')
     {
         return `<div class="relationship-list notes-people-list">${visibleRecords.map(person => renderConnectedPersonRow({ person,
-            meta: albumPhotoPersonDates(person) || config.meta(person), openAttributes: openAttributes(person.id),
+            openAttributes: openAttributes(person.id),
             openLabel: name => archiveText('connections.openProfileFor', { name }),
             action: name => renderConnectedRemoveButton(removeAttributes(person.id), name) })).join('')}</div>`;
     }

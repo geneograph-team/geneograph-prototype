@@ -156,7 +156,7 @@ function geneoReviewRelations(draft, person, plan, shown = null)
         const first = geneoReviewPersonById(draft, subjects[0]);
         const gender = first?.gender;
         const role = { parents: gender === 'female' ? 'mother' : gender === 'male' ? 'father' : 'parent', partners: 'partner', children: 'child', siblings: 'sibling' }[group];
-        const dates = subjects.length === 1 ? geneoPersonLifeDates(first) : '';
+        const dates = subjects.length === 1 ? personLifeDates(first) : '';
         const head = (sub, action = '') => `<div class="gr-relation-head">${geneoReviewAvatar(first, true)}<span class="gr-relation-name"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(sub)}</small></span>${action}</div>`;
         const fields = plan.relationshipFields.get(relation.id);
         if (fields)

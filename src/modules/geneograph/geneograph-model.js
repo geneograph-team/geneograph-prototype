@@ -2017,16 +2017,6 @@ function geneoPersonInitials(person)
     return (parts.map(value => value[0]).join('').slice(0, 2) || 'U').toUpperCase();
 }
 
-function geneoPersonLifeDates(person)
-{
-    const birth = formatGenealogyDateLabel(person?.birth);
-    const death = person?.livingStatus === 'Deceased' ? formatGenealogyDateLabel(person?.death) : '';
-    if (birth && death) return `${birth} – ${death}`;
-    if (birth) return geneoText('person.bornOn', { date: genealogyDateMidSentence(birth) });
-    if (death) return geneoText('person.diedOn', { date: genealogyDateMidSentence(death) });
-    return geneoText('person.datesUnknown');
-}
-
 // Displayed place of a board person's vital: the linked place through its
 // display owner, otherwise the free text through the board's sample
 // provenance when the person and vital key are known.

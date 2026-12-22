@@ -94,11 +94,7 @@
     "needsRelationship": "Select a relationship and a person to connect.",
     "needsPerson": "Select a person to connect.",
     "connect": "Connect",
-    "alreadyConnectedAs": "Already connected as: {{types}}",
-    "died": "Died {{date}}",
-    "died_male": "Died {{date}}",
-    "died_female": "Died {{date}}",
-    "datesUnknown": "Dates unknown"
+    "alreadyConnectedAs": "Already connected as: {{types}}"
   },
   "relative": {
     "newRelative": "New relative",

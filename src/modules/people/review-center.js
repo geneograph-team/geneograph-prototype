@@ -168,18 +168,16 @@ function reviewPrimaryActionForFinding(finding)
 
 function reviewProfileLink(person, { shared = false } = {})
 {
-    const years = [timelineYearFromValue(person.birth), timelineYearFromValue(person.death)];
     const name = peopleDisplayPersonName(person);
-    const lifespan = years.filter(Boolean).join(' – ');
     return `<button type="button" class="review-profile" data-review-open-profile="${escapeHtml(person.id)}"
         title="${escapeHtml(peopleText('review.openProfile'))}">
         ${renderPersonAvatar(person, 'small-avatar')}
         <span class="people-review-person-card-info">
             <strong data-user-content>${escapeHtml(name)}</strong>
-            ${lifespan || shared ? `<span class="review-profile-meta">
-                ${lifespan ? `<span>${escapeHtml(lifespan)}</span>` : ''}
+            <span class="review-profile-meta">
+                <span>${escapeHtml(personLifeDates(person, true))}</span>
                 ${shared ? `<span class="review-shared">${icon.link}${escapeHtml(peopleText('review.sharedRelative'))}</span>` : ''}
-            </span>` : ''}
+            </span>
         </span>
     </button>`;
 }

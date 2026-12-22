@@ -41,7 +41,7 @@ const context = installI18n(vm.createContext({
     getPeople: () => people,
     peopleDisplayPersonName: person => person.name, personSearchHaystack: person => person.name,
     eventParticipantLabel: () => 'Bo', peopleDisplayPlaceEvent: () => '', timelineDateLabel: () => '',
-    formatGenealogyDateLabel: () => '1900', genealogyDateSortValue: () => 0,
+    formatGenealogyDateLabel: () => '1900', personLifeDates: () => '1900', genealogyDateSortValue: () => 0,
     normalizeCentralNoteIdArray: ids => [...new Set(ids || [])], archiveUniqueIds: ids => [...new Set(ids || [])],
     sourceLinksForProject: () => [], sourceIdsForTarget: () => [],
     connectedSourceFilterOptions: () => [],

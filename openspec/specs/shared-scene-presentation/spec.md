@@ -708,3 +708,18 @@ Formatted stickies and text items on the canvas SHALL be drawn as text in the bo
 
 - **WHEN** the note's content, size, theme or language changes
 - **THEN** the note SHALL be laid out again, and it SHALL show its page copy until the new layout is ready
+
+### Requirement: Life dates in lists
+
+Lists, pickers, side panels and dialogs that show a person's dates under the name SHALL word them as the Family Tree card does, on one line, through `personLifeDates`. They SHALL NOT add words such as “Born”, “Died” or “Living” to a date. Compact lists show only the years.
+
+#### Scenario: Show a living person
+
+- **WHEN** a list shows a living person
+- **THEN** it shows only the birth date, or `?` when no birth date is recorded
+
+#### Scenario: Show a person who is not recorded as living
+
+- **WHEN** a list shows a deceased person or one whose living status is unknown
+- **THEN** it shows `birth – death` with `?` for the side that is not recorded
+- **AND** it shows the living status when neither date is recorded

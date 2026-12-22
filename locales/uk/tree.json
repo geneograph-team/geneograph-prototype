@@ -96,11 +96,7 @@
     "needsRelationship": "Виберіть спорідненість і людину.",
     "needsPerson": "Виберіть людину, яку треба пов’язати.",
     "connect": "Пов’язати",
-    "alreadyConnectedAs": "Уже пов’язано як: {{types}}",
-    "died": "Пом. {{date}}",
-    "died_male": "Помер {{date}}",
-    "died_female": "Померла {{date}}",
-    "datesUnknown": "Дати невідомі"
+    "alreadyConnectedAs": "Уже пов’язано як: {{types}}"
   },
   "relative": {
     "newRelative": "Новий родич",

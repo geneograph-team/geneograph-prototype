@@ -119,11 +119,6 @@ function relationshipDiagramCousins(cards, couples)
     return cousins;
 }
 
-function relationshipDiagramDates(person)
-{
-    return scenePersonCardDates(person.birth, person.death, person.livingStatus, state.language, true, person.gender).join(' ');
-}
-
 // A Family Tree card without its actions and badges. The line's two ends look selected.
 function renderRelationshipDiagramCard(personId, { end = false, extra = '' } = {})
 {
@@ -500,15 +495,12 @@ function syncRelationshipViewState(projectId)
         if (relationshipViewState[key] && !relationshipDiagramPerson(relationshipViewState[key], projectId)) relationshipViewState[key] = '';
 }
 
-// A search result: the avatar, the full name and the years. Without a
-// recorded birth or death there is only the name.
+// A search result: the avatar, the full name and the years.
 function renderRelationshipViewOption({ person })
 {
     const name = relationshipDiagramName(person);
-    const dated = [person.birth, person.death].some(date => ['known', 'unparsed'].includes(normalizeGenealogyDateInput(date).state));
-    const years = dated ? relationshipDiagramDates(person) : '';
     return `${renderPersonAvatar(person, 'relationship-identity-avatar', { element: 'span', attrs: 'aria-hidden="true"' })}
-        <span class="relationship-card-copy"><strong title="${escapeHtml(name)}" data-user-content>${escapeHtml(name)}</strong>${years ? `<small>${escapeHtml(years)}</small>` : ''}</span>`;
+        <span class="relationship-card-copy"><strong title="${escapeHtml(name)}" data-user-content>${escapeHtml(name)}</strong><small>${escapeHtml(personLifeDates(person, true))}</small></span>`;
 }
 
 function relationshipViewPicker(key, label, value, options)

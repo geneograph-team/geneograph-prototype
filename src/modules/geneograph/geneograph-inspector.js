@@ -1571,7 +1571,10 @@ function renderGeneographPersonInspectorContent(
     ].filter(Boolean);
 
     const avatar = geneoPersonAvatarModel(person);
-    const subtitle = [geneoGenderLabel(person?.gender), geneoLivingStatusLabel(person?.livingStatus || 'Unknown', person?.gender)].join(' · ');
+    const status = geneoLivingStatusLabel(person?.livingStatus || 'Unknown', person?.gender);
+    const subtitle = [geneoGenderLabel(person?.gender), status].join(' · ');
+    // Without any date the dates would only repeat the status above them.
+    const dates = personLifeDates(person);
     return `
         <div class="geneo-person-inspector-hero${details.length ? ' has-places' : ''}">
           ${renderPersonAvatar(avatar, 'geneo-inspector-person-avatar', {
@@ -1582,7 +1585,7 @@ function renderGeneographPersonInspectorContent(
               <strong>${escapeHtml(geneoPersonDisplayName(person))}</strong>${maiden ? ` <span class="geneo-person-inspector-maiden">(${escapeHtml(maiden)})</span>` : ''}
             </div>
             <span>${escapeHtml(subtitle)}</span>
-            <span>${escapeHtml(geneoPersonLifeDates(person))}</span>
+            ${dates === status ? '' : `<span>${escapeHtml(dates)}</span>`}
           </div>
         </div>
         ${details.length ? `<dl class="geneo-person-summary">
@@ -1629,14 +1632,9 @@ function renderGeneographPersonTreeLinkSection(
                         linkedPerson.id
                     );
 
-                const birth = formatGenealogyDateLabel(linkedPerson.birth);
-
                 const meta = [
                     geneoText('inspector.familyTreePerson'),
-
-                    birth
-                        ? geneoText('inspector.bornDate', { date: birth })
-                        : geneoText('inspector.datesUnknown')
+                    personLifeDates(linkedPerson)
                 ].join(' · ');
 
                 return `

@@ -264,8 +264,7 @@ const peopleFilterSchema =
             renderOptionIdentity: option =>
             {
                 if (!option.person) return escapeHtml(option.label);
-                const years = [timelineYearFromValue(option.person.birth), timelineYearFromValue(option.person.death)].filter(Boolean);
-                const note = [years.join(' – '), option.value === PEOPLE_RELATIVES_DEFAULT ? peopleText('filters.defaultTag') : ''].filter(Boolean).join(', ');
+                const note = [personLifeDates(option.person, true), option.value === PEOPLE_RELATIVES_DEFAULT ? peopleText('filters.defaultTag') : ''].filter(Boolean).join(', ');
                 return sharedFilterPersonIdentity(option.person, peopleDisplayPersonName(option.person), note);
             },
             // One person, shown as in the Tree settings branch picker.
@@ -2184,7 +2183,6 @@ function renderPeopleMobileList(rows)
         ${rows.map(person =>
         {
             const relationText = formatKinshipLabel(person.relation);
-            const livingText = peopleLivingStatusLabel(person.living, person.gender) || person.living;
             return `<article class="people-mobile-row ${person.id === state.selectedPeopleId ? 'is-previewed' : ''} ${selectedIds.has(person.id) ? 'is-selected' : ''}" data-people-row="${escapeHtml(person.id)}" ${person.id === state.selectedPeopleId ? 'aria-current="true"' : ''}>
             <label class="people-mobile-select"><input class="people-select-checkbox" type="checkbox" data-people-select-id="${escapeHtml(person.id)}" aria-label="${escapeHtml(`${peopleText('directory.select')} ${person.name}`)}" ${selectedIds.has(person.id) ? 'checked' : ''}></label>
             <button class="people-mobile-open" type="button" data-people-open-profile="${escapeHtml(person.id)}">
@@ -2192,7 +2190,7 @@ function renderPeopleMobileList(rows)
                 <span class="people-mobile-copy">
                     <strong data-user-content>${escapeHtml(person.name)}</strong>
                     <span>${escapeHtml(relationText)}</span>
-                    <small>${escapeHtml([livingText, [person.birth, person.death].filter(Boolean).join(' – ')].filter(Boolean).join(' · '))}</small>
+                    <small>${escapeHtml(personLifeDates(getPerson(person.id)))}</small>
                 </span>
             </button>
             <button class="more-button people-row-action" type="button" data-people-row-menu="${escapeHtml(person.id)}" aria-label="${escapeHtml(`${peopleText('common.actionsFor')} ${person.name}`)}" aria-haspopup="menu">${icon.more}</button>

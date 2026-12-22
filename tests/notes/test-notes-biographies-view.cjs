@@ -36,7 +36,7 @@ const context = installI18n(vm.createContext({
     escapeHtml: value => String(value ?? '').replace(/[&<>"]/g, ch => `&#${ch.charCodeAt(0)};`),
     peopleDisplayPersonName: person => person.name,
     placeLocalizedDisplayText: place => place.name,
-    formatGenealogyDateLabel: () => '',
+    formatGenealogyDateLabel: () => '', personLifeDates: () => '?',
     personSearchHaystack: person => person.name.toLowerCase(),
     personSearchTokens: query => [query],
     personSearchMatches: (tokens, text) => tokens.every(token => String(text).includes(token)),

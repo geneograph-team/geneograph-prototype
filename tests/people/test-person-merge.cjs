@@ -275,7 +275,7 @@ let opened = '';
 Object.assign(context, {
     openRecordMergeModal: options => { dialog = options; }, renderPersonAvatar: () => '', showToast() {}, closeModal() {},
     openPeopleProfileFromRow: id => { opened = id; }, photoDisplayTitle: photo => photo?.title || '',
-    i18nLanguage: () => 'en', timelineYearFromValue: value => value?.first?.year ? String(value.first.year) : ''
+    i18nLanguage: () => 'en', personLifeDates: () => '?'
 });
 vm.runInContext(read('modules/people/person-repeatable-facts.js'), context, { filename: 'person-repeatable-facts' });
 vm.runInContext(read('modules/people/biography.js'), context, { filename: 'biography' });

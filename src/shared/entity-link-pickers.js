@@ -31,7 +31,7 @@ function openSinglePersonPicker({ subtitle, candidates, onSelect, currentId = ''
             }
             return scores;
         },
-        describe: item => ({ title: detail(item).name, description: detail(item).dates || i18nT('shared:linkModals.datesUnknown'),
+        describe: item => ({ title: detail(item).name, description: detail(item).dates,
             imageHtml: renderPersonAvatar(detail(item).avatar, 'rp-person-avatar', { element: 'span' }) }),
         unavailable: item => item.unavailable || '',
         commit: ids => { chosen = ids[0] || ''; return Boolean(chosen && byId.has(chosen) && !byId.get(chosen).unavailable); },
@@ -219,7 +219,7 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
     };
 
     const personSearchText = person => personSearchHaystack(person, [personName(person),
-        albumPhotoPersonDates(person), getPlaceEventDisplay(person?.birth), getPlaceEventDisplay(person?.death)]);
+        personLifeDates(person), getPlaceEventDisplay(person?.birth), getPlaceEventDisplay(person?.death)]);
     const eventSearchText = (event, personId) =>
     {
         const presentation = placeInspectorEventPresentation(event, personId);
@@ -303,7 +303,7 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
             linkedCount ? i18nT('shared:linkModals.linkedCount', { count: linkedCount }) : ''].filter(Boolean).join(' · ');
             const name = personName(person);
             return entryHtml({ id: person.id, avatar: renderPersonAvatar(person, 'notes-event-person-avatar', { element: 'span' }), name,
-                dates: albumPhotoPersonDates(person) || i18nT('shared:linkModals.datesUnknown'), count,
+                dates: personLifeDates(person), count,
                 label: i18nT('shared:linkModals.viewEventsFor', { name }) });
         }).join('');
     };
@@ -355,7 +355,7 @@ function openEventLinkModal({ projectId, subtitle = '', initiallyLinkedEventIds 
         const all = personEvents(person.id);
         const visible = visibleEventsForPerson(person);
         return timelineHtml({ avatar: renderPersonAvatar(person, 'notes-event-active-avatar', { element: 'span' }), name,
-            dates: albumPhotoPersonDates(person) || i18nT('shared:linkModals.datesUnknown'),
+            dates: personLifeDates(person),
             meta: visible.length === all.length ? i18nT('shared:linkModals.recordedEventCount', { count: all.length })
                 : i18nT('shared:linkModals.matchingOfRecordedEvents', { matched: visible.length, count: all.length }),
             rows: visible.map(event => renderEventRow(event, person.id, false)).join(''),

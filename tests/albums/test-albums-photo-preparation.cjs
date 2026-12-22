@@ -26,7 +26,7 @@ const context = vm.createContext({
     connectPersonName: person => person.name, formatPersonFullName: person => person.name,
     peopleDisplayPersonName: person => person.name, photoDisplayPlace: () => '',
     albumDisplayField: (record, field) => record?.[field] || '', photoDisplayField: (record, field) => record?.[field] || '',
-    albumPhotoPersonDates: () => '',
+    personLifeDates: () => '',
     personSearchTokens: value => normalize(value).split(' ').filter(Boolean),
     normalizePersonSearch: normalize,
     personSearchHaystack: person => normalize(person.name),

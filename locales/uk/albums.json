@@ -135,12 +135,6 @@
     "close": "Закрити"
   },
   "people": {
-    "born": "Нар. {{date}}",
-    "bornLiving": "{{birth}} – живий",
-    "bornLiving_male": "{{birth}} – живий",
-    "bornLiving_female": "{{birth}} – жива",
-    "died": "Пом. {{date}}",
-    "datesUnknown": "Дати невідомі",
     "openProfile": "Відкрити профіль: {{name}}"
   },
   "metadata": {

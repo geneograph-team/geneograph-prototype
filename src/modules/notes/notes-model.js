@@ -302,24 +302,7 @@ const NOTE_ENTITY_TYPES =
 
             meta:
             record =>
-            {
-                const dates = [
-                    formatGenealogyDateLabel(
-                        record.birth
-                    ),
-
-                    formatGenealogyDateLabel(
-                        record.death
-                    )
-                ]
-                    .filter(Boolean)
-                    .join(' – ');
-
-                return (
-                    dates
-                || noteEntityText('person', 'record')
-                );
-            },
+                personLifeDates(record),
 
             open:
             record =>

@@ -37,7 +37,7 @@ const deps = {
     },
     getPeople: id => people.filter(person => person.projectId === id),
     acquireProjectReadModel: projectId => ({ read: (key, domains, build) => build(projectId) }), readOnlyProjectMap: map => map,
-    prepareProjectPersonSearch: () => {}, albumPhotoPersonDates: () => '', getPlaceEventDisplay: () => '',
+    prepareProjectPersonSearch: () => {}, personLifeDates: () => '', getPlaceEventDisplay: () => '',
     i18nT: key => key,
     currentFamilyTreeProjectId: () => 'p1', treeRecentPeople: () => [luna],
     connectPersonName: person => [person.names.first, person.names.middle, person.names.last].filter(Boolean).join(' '),

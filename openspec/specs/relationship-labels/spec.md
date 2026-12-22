@@ -169,7 +169,7 @@ People SHALL offer a Relationships view under Review center comparing any two pe
 
 #### Scenario: Recognize a search result
 - **WHEN** the user types in either person search
-- **THEN** each result shows the avatar or initials, the full name and the years, and a person with no recorded dates shows only the name
+- **THEN** each result shows the avatar or initials, the full name and the years, worded as in [Life dates in lists](../shared-scene-presentation/spec.md)
 
 #### Scenario: Not connected
 - **WHEN** the two people have no family connection

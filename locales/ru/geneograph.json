@@ -2,7 +2,6 @@
   "person": {
     "unknown": "Неизвестно",
     "unknownFather": "Неизвестный отец",
-    "datesUnknown": "Даты неизвестны",
     "bornOn": "Род. {{date}}",
     "diedOn": "Ум. {{date}}"
   },
@@ -445,8 +444,6 @@
     "selection": "Выбор",
     "deleteSelected": "Удалить выбранное",
     "familyTreePerson": "Человек из семейного древа",
-    "bornDate": "Рождение: {{date}}",
-    "datesUnknown": "Даты неизвестны",
     "treeLinkActions": "Действия со связью с семейным древом",
     "changeLink": "Изменить связь",
     "linkToTree": "Связать человека на холсте с семейным древом",

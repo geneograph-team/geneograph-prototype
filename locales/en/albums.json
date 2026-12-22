@@ -133,12 +133,6 @@
     "close": "Close"
   },
   "people": {
-    "born": "Born {{date}}",
-    "bornLiving": "{{birth}} – Living",
-    "bornLiving_male": "{{birth}} – Living",
-    "bornLiving_female": "{{birth}} – Living",
-    "died": "Died {{date}}",
-    "datesUnknown": "Dates unknown",
     "openProfile": "Open profile for {{name}}"
   },
   "metadata": {

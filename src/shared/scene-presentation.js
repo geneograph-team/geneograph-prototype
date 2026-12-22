@@ -88,6 +88,13 @@ function scenePersonCardDates(birth, death, status, language, compact = false, g
     return [i18nT(living === 'Deceased' ? 'shared:dates.cardStatus.deceased' : 'shared:dates.cardStatus.unknown', { lng: language, ...personGenderContext(gender) })];
 }
 
+// A person's dates on one line for lists and side panels, worded as on the Family Tree card.
+// A living person without a birth date shows "?". `compact` keeps only the years.
+function personLifeDates(person, compact = false)
+{
+    return scenePersonCardDates(person?.birth, person?.death, person?.livingStatus, i18nLanguage(), compact, person?.gender).join(' ') || '?';
+}
+
 const SCENE_COMPACT_DATE_QUALIFIERS = Object.freeze({
     'About / Circa': 'about', Calculated: 'calculated', Before: 'before', After: 'after'
 });

@@ -49,6 +49,7 @@ function createInsightsContext()
         escapeHtml: value => String(value ?? ''),
         formatProjectDate: value => String(value || '').slice(0, 10),
         timelineYearFromValue: date => date?.first?.year ? String(date.first.year) : '',
+        personLifeDates: person => String(person.birth?.first?.year || '?'),
         cleanEditFieldValue: value => String(value ?? ''),
         sourceIdsForTarget: () => [],
         getPlaceDisplay: () => '',

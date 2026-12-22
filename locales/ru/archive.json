@@ -363,18 +363,11 @@
     "deleteSelected": "Удалить выбранное"
   },
   "connections": {
-    "born": "Род. {{date}}",
-    "born_male": "Родился {{date}}",
-    "born_female": "Родилась {{date}}",
-    "died": "Ум. {{date}}",
-    "died_male": "Умер {{date}}",
-    "died_female": "Умерла {{date}}",
     "noBroaderPlace": "Более крупное место не указано",
     "openInAlbums": "Открыть {{name}} в альбомах",
     "openNamed": "Открыть {{name}}",
     "openPlaceNamed": "Открыть {{name}} в разделе «Места»",
     "openProfileFor": "Открыть профиль: {{name}}",
-    "personProfile": "Профиль человека",
     "unnamedPlace": "Место без названия"
   },
   "deleteDialog": {

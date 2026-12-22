@@ -40,7 +40,7 @@ function fillPersonSearchEntry(entry)
     if (entry.text !== null) return;
     const { person, name } = entry;
     // People are found by name and dates; places are shown beside them as evidence but never matched.
-    entry.text = personSearchHaystack(person, [name, albumPhotoPersonDates(person)], { places: false });
+    entry.text = personSearchHaystack(person, [name, personLifeDates(person)], { places: false });
     entry.normalizedName = normalizePersonSearch(name);
     entry.nameParts = [person.names?.first, person.names?.middle, person.names?.last, person.names?.maiden]
         .filter(Boolean).map(normalizePersonSearch);

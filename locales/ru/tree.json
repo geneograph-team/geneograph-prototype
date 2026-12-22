@@ -96,11 +96,7 @@
     "needsRelationship": "Выберите родство и человека, чтобы их связать.",
     "needsPerson": "Выберите человека, чтобы его связать.",
     "connect": "Связать",
-    "alreadyConnectedAs": "Указанное родство: {{types}}",
-    "died": "Ум. {{date}}",
-    "died_male": "Умер {{date}}",
-    "died_female": "Умерла {{date}}",
-    "datesUnknown": "Даты неизвестны"
+    "alreadyConnectedAs": "Указанное родство: {{types}}"
   },
   "relative": {
     "newRelative": "Новый родственник",

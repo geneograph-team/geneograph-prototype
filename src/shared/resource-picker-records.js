@@ -396,7 +396,7 @@ function rpPersonPreview(person)
         [i18nT('people:relationships.parents'), names(getParents(person.id))],
         [i18nT('people:relationships.partners'), names(getPartnerRelationships(person.id).map(relationship => getRelationshipPartner(relationship, person.id)).filter(Boolean))]]
         .filter(([, value]) => value).map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd data-user-content>${escapeHtml(value)}</dd>`).join('');
-    return `<article class="rp-source-preview rp-person-preview"><header>${renderPersonAvatar(person, 'rp-person-avatar', { element: 'span' })}<div><h3 data-user-content>${escapeHtml(name)}</h3><p>${escapeHtml(albumPhotoPersonDates(person) || i18nT('shared:linkModals.datesUnknown'))}</p></div></header>${rows ? `<dl>${rows}</dl>` : ''}</article>`;
+    return `<article class="rp-source-preview rp-person-preview"><header>${renderPersonAvatar(person, 'rp-person-avatar', { element: 'span' })}<div><h3 data-user-content>${escapeHtml(name)}</h3><p>${escapeHtml(personLifeDates(person))}</p></div></header>${rows ? `<dl>${rows}</dl>` : ''}</article>`;
 }
 
 /* People for notes, Archive files and sources (#986). Search ranks through the cached person
@@ -440,7 +440,7 @@ function rpOpenPeoplePicker(options = {})
             lastSearch = { query, entries, scores };
             return scores;
         },
-        describe: person => ({ title: nameOf(person), description: albumPhotoPersonDates(person) || i18nT('shared:linkModals.datesUnknown'),
+        describe: person => ({ title: nameOf(person), description: personLifeDates(person),
             imageHtml: renderPersonAvatar(person, 'rp-person-avatar', { element: 'span' }) }),
         preview: rpPersonPreview,
         validate: () => (rpRecordProjectValid(projectId) && (!options.validate || options.validate() === true)) || rpRecordUnavailable(),

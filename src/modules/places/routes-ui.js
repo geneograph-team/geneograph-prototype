@@ -135,8 +135,8 @@ function placesRoutesPersonCandidates(projectId = currentProjectId())
         .sort((a, b) => collator.compare(a.name, b.name))
         .map(({ person, name }) => ({
             id: person.id,
-            describe: () => ({ name, dates: connectPersonLifeLine(person), avatar: person }),
-            searchFields: () => ({ name, dates: connectPersonLifeLine(person), avatar: person })
+            describe: () => ({ name, dates: personLifeDates(person), avatar: person }),
+            searchFields: () => ({ name, dates: personLifeDates(person), avatar: person })
         }));
 }
 

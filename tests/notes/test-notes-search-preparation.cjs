@@ -25,7 +25,7 @@ const context = installI18n(vm.createContext({
     getPeople: id => sampleData.people.filter(person => person.projectId === id),
     peopleDisplayPersonName: person => state.language === 'ru' ? 'РУ ' + person.name : person.name,
     personSearchHaystack: person => { prepared++; return person.name.toLowerCase(); },
-    formatGenealogyDateLabel: () => '', placeLocalizedDisplayText: place => place.name,
+    formatGenealogyDateLabel: () => '', personLifeDates: () => '?', placeLocalizedDisplayText: place => place.name,
     rpRecordPickerLabel: (kind, record) => record.title || record.name || '',
     sourceLinksForProject: () => sampleData.sourceLinks, sourceIdsForTarget: () => [],
     normalizeCentralNoteIdArray: ids => [...new Set(ids || [])],

@@ -129,11 +129,10 @@ function openPersonMergeModal(projectId, leftId, rightId)
         renderCard: id =>
         {
             const person = getPerson(id);
-            const years = [timelineYearFromValue(person.birth), timelineYearFromValue(person.death)].filter(Boolean).join(' – ');
             const place = personMergePlaceText(person, person.birth, 'birth');
             return `<span class="person-merge-card">${renderPersonAvatar(person, 'small-avatar')}<span>
                 <strong data-user-content>${escapeHtml(peopleDisplayPersonName(person))}</strong>
-                ${years ? `<small>${escapeHtml(years)}</small>` : ''}
+                <small>${escapeHtml(personLifeDates(person, true))}</small>
                 ${place ? `<small data-user-content>${escapeHtml(place)}</small>` : ''}
             </span></span>`;
         },

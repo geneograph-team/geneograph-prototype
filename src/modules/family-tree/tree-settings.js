@@ -16,8 +16,7 @@ function treeSettingsPersonPreview(person, fallback = '')
 function treeSettingsPersonOption({ person, label })
 {
     if (!person) return escapeHtml(label);
-    const years = [timelineYearFromValue(person.birth), timelineYearFromValue(person.death)].filter(Boolean);
-    return sharedFilterPersonIdentity(person, treeSettingsPersonName(person), years.join(' – '));
+    return sharedFilterPersonIdentity(person, treeSettingsPersonName(person), personLifeDates(person, true));
 }
 
 function treePaletteRowsMarkup(palette, preset, origins, originIds, peopleById)

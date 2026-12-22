@@ -327,18 +327,11 @@
     "deleteSelected": "Delete selected"
   },
   "connections": {
-    "born": "Born {{date}}",
-    "born_male": "Born {{date}}",
-    "born_female": "Born {{date}}",
-    "died": "Died {{date}}",
-    "died_male": "Died {{date}}",
-    "died_female": "Died {{date}}",
     "noBroaderPlace": "No broader place recorded",
     "openInAlbums": "Open {{name}} in Albums",
     "openNamed": "Open {{name}}",
     "openPlaceNamed": "Open {{name}} in Places",
     "openProfileFor": "Open profile for {{name}}",
-    "personProfile": "Person profile",
     "unnamedPlace": "Unnamed place"
   },
   "deleteDialog": {

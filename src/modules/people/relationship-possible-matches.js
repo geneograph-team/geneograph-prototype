@@ -120,7 +120,7 @@ function renderPersonPossibleMatchRow(item)
           aria-pressed="${selected ? 'true' : 'false'}">
           ${renderPersonAvatar(person, 'small-avatar', { element: 'span' })}
           <strong title="${escapeHtml(name)}" data-user-content>${escapeHtml(name)}</strong>
-          <span class="add-person-match-dates">${escapeHtml(connectPersonLifeLine(person))}</span>
+          <span class="add-person-match-dates">${escapeHtml(personLifeDates(person))}</span>
         </button>
         <button
           class="control-icon-button add-person-match-preview"
@@ -203,7 +203,7 @@ function openPersonPossibleMatchPreview(personId)
           ${renderPersonAvatar(item.person, 'small-avatar')}
           <div>
             <h2 id="personMatchPreviewTitle" data-user-content>${escapeHtml(peopleDisplayPersonName(item.person))}</h2>
-            <p>${escapeHtml(connectPersonLifeLine(item.person))}</p>
+            <p>${escapeHtml(personLifeDates(item.person))}</p>
           </div>
         </header>
         <div class="modal-body">${renderRecordPreviewDetails(personMatchPreviewRows(item, draft))}</div>

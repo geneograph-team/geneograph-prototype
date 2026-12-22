@@ -91,11 +91,11 @@ function removeParentChildRelationshipType(
     family.parentChildTypes = next;
 }
 
-// A relative's label and birth date: the label is worded like the People Relationship
+// A relative's label and dates: the label is worded like the People Relationship
 // labels (formatKinshipLabel) from the relative's own link to the person.
 function relationMeta(descriptor, person)
 {
-    return [formatKinshipLabel(descriptor), formatGenealogyDateLabel(person?.birth)].filter(Boolean).join(' · ');
+    return [formatKinshipLabel(descriptor), personLifeDates(person)].filter(Boolean).join(' · ');
 }
 
 function partnerRelationshipDateSummary(family)
@@ -482,18 +482,6 @@ function connectPersonName(person)
     return !name || isUnnamedFatherPlaceholder(person) ? unknownPersonName(person) : name;
 }
 
-function connectPersonLifeLine(person)
-{
-    const birth = formatGenealogyDateLabel(person?.birth);
-    const death = formatGenealogyDateLabel(person?.death);
-
-    if (birth && death) return `${birth} – ${death}`;
-    if (birth) return birth;
-    if (death) return i18nT('tree:connect.died', { date: death, ...personGenderContext(person?.gender) });
-
-    return i18nT('tree:connect.datesUnknown');
-}
-
 function connectPersonPlaceLine(person)
 {
     return personEventPlaceDisplay(person, 'birth') || personEventPlaceDisplay(person, 'death');
@@ -745,7 +733,7 @@ function renderConnectPersonResult(person, connectedTypes = null)
         ${renderPersonAvatar(person, 'connect-person-avatar')}
         <span class="connect-person-result-copy">
           <strong data-user-content>${escapeHtml(personDisplayName(person))}</strong>
-          <span>${escapeHtml(connectPersonLifeLine(person))}</span>
+          <span>${escapeHtml(personLifeDates(person))}</span>
           ${place ? `<span>${escapeHtml(place)}</span>` : ''}
           ${connectedLabel ? `<span class="connect-person-related-status">${escapeHtml(connectedLabel)}</span>` : ''}
         </span>

@@ -2,7 +2,6 @@
   "person": {
     "unknown": "Невідомо",
     "unknownFather": "Невідомий батько",
-    "datesUnknown": "Дати невідомі",
     "bornOn": "Народження: {{date}}",
     "diedOn": "Смерть: {{date}}"
   },
@@ -445,8 +444,6 @@
     "selection": "Вибране",
     "deleteSelected": "Видалити вибрані",
     "familyTreePerson": "Людина з родинного дерева",
-    "bornDate": "Народження: {{date}}",
-    "datesUnknown": "Дати невідомі",
     "treeLinkActions": "Дії зі зв’язком із родинним деревом",
     "changeLink": "Змінити зв’язок",
     "linkToTree": "Пов’язати цю людину на полотні з родинним деревом",

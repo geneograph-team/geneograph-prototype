@@ -93,7 +93,7 @@ assert.deepEqual(toasts, ['profile.connectedRecordUnavailable', 'profile.connect
 `);
 
 // Albums: an Edit photo save from another module calls back instead of drawing Albums.
-run(slice(read('modules/albums/detail.js'), 'function saveAlbumsPhotoEdit(', 'function knownPersonDateLabel('), String.raw`
+run(slice(read('modules/albums/detail.js'), 'function saveAlbumsPhotoEdit(', 'function formatMediaFileType('), String.raw`
 const calls = [];
 let photos = [];
 const getPhoto = id => photos.find(photo => photo.id === id) || null;

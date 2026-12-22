@@ -9,8 +9,8 @@ function geneoReviewIdentity(person, boardPerson = false)
 {
     if (!person) return `<span class="gr-muted">${escapeHtml(geneoReviewText('unavailable'))}</span>`;
     const name = boardPerson ? geneoPersonDisplayName(person) : personDisplayName(person);
-    const dates = geneoPersonLifeDates(person);
-    return `<div class="gr-identity">${geneoReviewAvatar(person, boardPerson)}<span><strong title="${escapeHtml(name)}">${escapeHtml(name)}</strong><small>${escapeHtml(dates || '')}</small></span></div>`;
+    const dates = personLifeDates(person);
+    return `<div class="gr-identity">${geneoReviewAvatar(person, boardPerson)}<span><strong title="${escapeHtml(name)}">${escapeHtml(name)}</strong><small>${escapeHtml(dates)}</small></span></div>`;
 }
 
 function geneoReviewStatus(draft, person, plan)
@@ -115,7 +115,7 @@ function geneoReviewVisibleObjects(draft, plan, objects = geneoReviewObjects(dra
     return objects.filter(entry => (draft.type === 'all' || draft.type === entry.type)
         && (!branch || entry.kind !== 'person' || branch.has(entry.id))
         && (!tokens.length || (entry.kind === 'person'
-            ? personSearchMatches(tokens, personSearchHaystack(entry.person, [entry.name, geneoPersonLifeDates(entry.person)]))
+            ? personSearchMatches(tokens, personSearchHaystack(entry.person, [entry.name, personLifeDates(entry.person)]))
             : personSearchMatches(tokens, entry.name.toLocaleLowerCase()))));
 }
 
@@ -415,7 +415,7 @@ function geneoReviewFindCard(draft, person, canCreate)
     const match = geneoTreeImportMatches(person, draft.projectId, draft, { eligibleOnly: true })[0];
     const matchName = match ? personDisplayName(match.person) : '';
     const matchHtml = match ? `<div class="gr-match">${geneoReviewAvatar(match.person)}<span class="gr-match-text"><small>${escapeHtml(geneoReviewText(match.strong ? 'strongMatch' : 'possibleMatch'))}</small>
-        <strong>${escapeHtml(matchName)}</strong><small>${escapeHtml(connectPersonLifeLine(match.person) || '')}</small></span>
+        <strong>${escapeHtml(matchName)}</strong><small>${escapeHtml(personLifeDates(match.person))}</small></span>
         <button type="button" class="button primary" data-gr-link-match="${escapeHtml(match.person.id)}">${escapeHtml(geneoReviewText('linkToName', { name: matchName }))}</button></div>` : '';
     const hint = canCreate && !named ? `<p class="gr-hint">${escapeHtml(geneoText('sync.createNeedsName'))}</p>` : '';
     return matchHtml || hint ? `<section class="gr-find">${matchHtml}${hint}</section>` : '';
@@ -453,7 +453,7 @@ function geneoReviewPersonDetail(draft, plan)
             canvasEnabled: options.canvasEnabled, projectEnabled: options.projectEnabled });
     return `<div class="gr-detail"><button type="button" class="gr-text gr-back-list" data-gr-list>${escapeHtml(geneoReviewText('backToPeople'))}</button>
         ${quick}
-        ${geneoReviewHead(geneoReviewAvatar(person, true), geneoPersonDisplayName(person), geneoPersonLifeDates(person), status,
+        ${geneoReviewHead(geneoReviewAvatar(person, true), geneoPersonDisplayName(person), personLifeDates(person), status,
             tree && !move && choice !== 'unlink' ? geneoReviewPersonMenu(draft, person) : '')}
         ${move ? `<p class="gr-notice">${escapeHtml(geneoReviewText('moveNameSFamilyTreeLink', {
             name: personDisplayName(getPerson(move.treeId)), from: geneoPersonDisplayName(geneoReviewPersonById(draft, move.from)),
@@ -1041,14 +1041,14 @@ function geneoRenderReviewPersonPicker(modal, draft, person, mode, anchor, relat
     }
     const candidates = board ? draft.people.filter(item => item.id !== person.id).map(item => ({
         id: item.id,
-        describe: () => ({ name: geneoPersonDisplayName(item), dates: geneoPersonLifeDates(item), avatar: geneoPersonAvatarModel(item) }),
-        searchFields: () => ({ name: geneoPersonDisplayName(item), dates: geneoPersonLifeDates(item),
+        describe: () => ({ name: geneoPersonDisplayName(item), dates: personLifeDates(item), avatar: geneoPersonAvatarModel(item) }),
+        searchFields: () => ({ name: geneoPersonDisplayName(item), dates: personLifeDates(item),
             avatar: { names: { ...normalizeGeneographPersonNames(item), display: geneoPersonDisplayName(item) } } }),
         unavailable: item.treePersonId || draft.choices.get(item.id) !== 'skip' ? geneoReviewText('alreadyLinked') : ''
     })) : geneoTreeImportMatches(person, draft.projectId, draft, { evaluateEligibility: false }).map(({ person: item, context, displayName }) => ({
         id: item.id,
-        describe: () => ({ name: personDisplayName(item), dates: connectPersonLifeLine(item), avatar: item }),
-        searchFields: () => ({ name: personDisplayName(item), dates: connectPersonLifeLine(item), avatar: item,
+        describe: () => ({ name: personDisplayName(item), dates: personLifeDates(item), avatar: item }),
+        searchFields: () => ({ name: personDisplayName(item), dates: personLifeDates(item), avatar: item,
             searchText: [displayName, getPlaceEventDisplay(item.birth), ...context].filter(Boolean).join(' ') }),
         unavailable: unavailableTreeIds.has(item.id) ? geneoReviewText('alreadyLinked') : ''
     }));

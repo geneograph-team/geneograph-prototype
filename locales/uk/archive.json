@@ -363,18 +363,11 @@
     "deleteSelected": "Видалити вибране"
   },
   "connections": {
-    "born": "Нар. {{date}}",
-    "born_male": "Народився {{date}}",
-    "born_female": "Народилася {{date}}",
-    "died": "Пом. {{date}}",
-    "died_male": "Помер {{date}}",
-    "died_female": "Померла {{date}}",
     "noBroaderPlace": "Більше місце, до якого воно належить, не вказано",
     "openInAlbums": "Відкрити «{{name}}» в альбомах",
     "openNamed": "Відкрити: {{name}}",
     "openPlaceNamed": "Відкрити «{{name}}» у розділі «Місця»",
     "openProfileFor": "Відкрити профіль: {{name}}",
-    "personProfile": "Профіль людини",
     "unnamedPlace": "Місце без назви"
   },
   "deleteDialog": {
