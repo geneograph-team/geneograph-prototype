@@ -531,7 +531,7 @@
     "similarPeopleInProject": "Схожі люди в цьому проєкті",
     "enterNameToCheck": "Введіть ім’я, щоб перевірити, чи немає вже такої людини.",
     "noConvincingMatches": "Переконливих збігів поки що немає. Уточніть ім’я або додайте інші дані.",
-    "attachToThisPerson": "Вибрати цю людину",
+    "attachToThisPerson": "Зв’язати з цією людиною",
     "childrenThroughRelationship": "Діти в цьому партнерстві",
     "removeConfirmTitle": "Видалити зв’язок?",
     "removeConfirmBody": "Зміниться лише зв’язок. Записи людей залишаться в проєкті.",
