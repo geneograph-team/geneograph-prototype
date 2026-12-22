@@ -10,7 +10,7 @@ temp
 
 # Agent files
 /.agents
-/.claude/skills
+/.claude
 
 # NPM cache
 /.npm
