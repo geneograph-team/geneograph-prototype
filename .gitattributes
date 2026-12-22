@@ -39,3 +39,7 @@
 
 # EditorConfig files
 .editorconfig text eol=crlf encoding=utf-8
+
+# Sample project documents: the sample records store their exact file sizes,
+# so checkouts must keep them byte for byte
+src/assets/documents/** -text
