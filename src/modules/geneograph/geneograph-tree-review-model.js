@@ -88,7 +88,7 @@ function geneoReviewFactText(person, key, side = 'tree')
     if (key.endsWith('.date')) return formatGenealogyDateLabel(person[key.split('.')[0]]) || geneoReviewText('empty');
     if (key.endsWith('.place')) return geneoPersonPlaceLabel(person[key.split('.')[0]], person, key.split('.')[0]) || geneoReviewText('empty');
     if (key === 'gender') return ['male', 'female', 'unknown'].includes(value) ? geneoGenderLabel(value) : String(value);
-    if (key === 'livingStatus') return geneoLivingStatusLabel(value);
+    if (key === 'livingStatus') return geneoLivingStatusLabel(value, person.gender);
     return String(value);
 }
 

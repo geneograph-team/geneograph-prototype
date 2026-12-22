@@ -425,7 +425,7 @@
       "between": "між {{first}} – {{second}}"
     },
     "cardStatus": {
-      "deceased": "Немає в живих",
+      "deceased": "Помер",
       "deceased_male": "Помер",
       "deceased_female": "Померла",
       "unknown": "Невідомо"

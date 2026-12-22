@@ -45,7 +45,7 @@ const metadata = [
     'Pawford, North Yorkshire, England',
     'Поуфорд, Северный Йоркшир, Англия',
     'Daughter', 'Дочь',
-    'Deceased', 'Нет в живых',
+    'Deceased', 'Умерла',
     '25 sources linked', '25 источников'
 ];
 const snapshot = JSON.stringify(luna);

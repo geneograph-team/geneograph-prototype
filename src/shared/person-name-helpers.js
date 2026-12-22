@@ -321,7 +321,7 @@ function peopleText(key, options = undefined)
     return String(i18nT(`people:${key}`, options));
 }
 
-// Grammatical gender for a person's words, such as "Умер" or "Умерла"; unknown keeps the neutral form.
+// Grammatical gender for a person's words, such as "Умер" or "Умерла"; unknown uses the base key.
 function personGenderContext(gender)
 {
     return ['male', 'female'].includes(gender) ? { context: gender } : {};

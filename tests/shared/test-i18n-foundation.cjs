@@ -1185,7 +1185,13 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     const stickyDelta = bundleCtx.geneoNodeDisplayDelta(boardNode(boardNoteId));
     assert.equal(stickyDelta.ops.map(op => op.insert).join(''),
         'Пока неизвестно: кто написал вторую строку?\n');
-    assert.equal(bundleCtx.geneoLivingStatusLabel('Deceased'), loadJsonResources().ru.people.common.deceased);
+    // Living status follows the person's gender; an unknown gender uses the male form.
+    for (const [status, male, female] of [['Living', 'Жив', 'Жива'], ['Deceased', 'Умер', 'Умерла']])
+    {
+        assert.equal(bundleCtx.geneoLivingStatusLabel(status, 'male'), male);
+        assert.equal(bundleCtx.geneoLivingStatusLabel(status, 'female'), female);
+        assert.equal(bundleCtx.geneoLivingStatusLabel(status, 'unknown'), male);
+    }
     // CR-061: the board placeholder father is recognized by its role, not by name text.
     const boardFather = { id: 'board-only', placeholderRole: 'father', names: { first: '', middle: '', last: '', maiden: '' } };
     assert.equal(bundleCtx.geneoPersonDisplayName(boardFather), 'Неизвестный отец');

@@ -136,7 +136,7 @@
   },
   "people": {
     "born": "Род. {{date}}",
-    "bornLiving": "Род. {{birth}}",
+    "bornLiving": "{{birth}} – жив",
     "bornLiving_male": "{{birth}} – жив",
     "bornLiving_female": "{{birth}} – жива",
     "died": "Ум. {{date}}",

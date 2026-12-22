@@ -49,13 +49,18 @@ The name prefix and suffix fields SHALL suggest common titles and suffixes in th
 
 ### Requirement: Full grammatical gender forms
 
-Text about one person in a language with gendered forms SHALL use the full form for that person's recorded gender. For an unknown gender it SHALL use neutral wording and SHALL NOT guess from the name. A shortened form is allowed only for «Супруг(а)», when the gender is unknown or the label covers both.
+Text about one person in a language with gendered forms SHALL use the full form for that person's recorded gender. For an unknown gender it SHALL NOT guess from the name: living status SHALL use the male form and other text SHALL use neutral wording. A shortened form is allowed only for «Супруг(а)», when the gender is unknown or the label covers both.
 
 #### Scenario: Show a deceased person in Russian
 
 - **WHEN** a deceased person's status is shown in Russian
 - **THEN** it reads «Умер» for a man and «Умерла» for a woman
-- **AND** it reads «Нет в живых» when the gender is unknown
+- **AND** it reads «Умер» when the gender is unknown
+
+#### Scenario: Change the gender in a person window
+
+- **WHEN** the user picks another gender while editing or adding a person
+- **THEN** the living status and its choices show that gender's words, such as «Жива» and «Умерла»
 
 ### Requirement: Canonical and localized genealogy dates
 

@@ -1202,7 +1202,6 @@ function bindPersonBasicFields()
     {
         const status = button.dataset.statusValue;
         modalBackdrop.querySelector('#addPersonLivingStatus').value = status;
-        modalBackdrop.querySelector('#addPersonStatusLabel').textContent = peopleLivingStatusLabel(status);
         const dot = modalBackdrop.querySelector('.add-person-status-current .add-person-status-dot');
         if (dot) dot.className = `add-person-status-dot ${statusDotClass(status)}`;
         statusMenu.hidden = true;
@@ -1252,6 +1251,17 @@ function setDefaultParentageOption(select, biologicalBlocked)
     if (select && !select.dataset.chosen) select.value = biologicalBlocked ? 'Unknown parentage' : 'Biological';
 }
 
+// The status words follow the gender chosen in the form.
+function updateAddPersonStatusWords(gender, status)
+{
+    const label = modalBackdrop.querySelector('#addPersonStatusLabel');
+    if (label) label.textContent = peopleLivingStatusLabel(status, gender);
+    modalBackdrop.querySelectorAll('#addPersonStatusMenu [data-status-value]').forEach(option =>
+    {
+        option.querySelector('[data-status-text]').textContent = peopleLivingStatusLabel(option.dataset.statusValue, gender);
+    });
+}
+
 function updateAddPersonConditionalFields()
 {
     const gender = modalBackdrop.querySelector('#addPersonGender')?.value || 'Unknown';
@@ -1261,6 +1271,7 @@ function updateAddPersonConditionalFields()
     // A recorded or typed maiden name stays visible, so it is never saved or lost out of sight.
     if (maiden) maiden.hidden = gender === 'Male' && !readAddPersonModalValue('#addPersonMaidenName').trim();
     if (death) death.hidden = status !== 'Deceased';
+    updateAddPersonStatusWords(gender.toLowerCase(), status);
     updateBiologicalParentNote(gender);
     updateDeceasedOnlyFactButtons();
 }
