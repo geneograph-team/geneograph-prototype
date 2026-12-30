@@ -17,7 +17,9 @@
     "peopleInProjectCount": "People in project: {{label}}",
     "displaySettings": "Tree display settings",
     "peopleCount_one": "{{count}} person",
-    "peopleCount_other": "{{count}} people"
+    "peopleCount_other": "{{count}} people",
+    "timeline": "Timeline",
+    "notInDemo": "Not available in this demo"
   },
   "canvas": {
     "label": "Family tree canvas",

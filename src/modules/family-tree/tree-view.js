@@ -265,6 +265,7 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
     const treeLayout = treeElkLayoutForProjection(treeProjectId, projection, treeViewState, trace);
     const selectedName = selected ? treePersonDisplayNames(selected).displayName : '';
     const fullscreenLabel = i18nT(treeFullscreenRuntime.requested ? 'tree:canvas.exitFullScreen' : 'tree:canvas.enterFullScreen');
+    const notInDemo = i18nT('tree:toolbar.notInDemo');
     const shellMarkup = () => `
         <div
           class="tree-shell"
@@ -311,12 +312,12 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
                 <span class="tree-control-chevron" aria-hidden="true">${icon.chevron}</span>
               </button>
               <div class="view-modes" role="tablist" aria-label="${escapeHtml(i18nT('tree:toolbar.viewMode'))}">
-                ${['vertical', 'horizontal', 'fan'].map((mode, index) =>
-                    `<button class="view-mode" type="button" role="tab" data-tree-view="${mode}" ${mode === 'fan' ? 'disabled' : ''}>${[icon.tree, icon.pedigreeView, icon.fanView][index]}<span>${escapeHtml(i18nT(`tree:toolbar.${mode}`))}</span></button>`).join('')}
+                ${['vertical', 'horizontal', 'fan', 'timeline'].map((mode, index) =>
+                    `<button class="view-mode" type="button" role="tab" data-tree-view="${mode}" ${index > 1 ? 'disabled' : ''}>${[icon.tree, icon.pedigreeView, icon.fanView, icon.timelineView][index]}<span>${escapeHtml(i18nT(`tree:toolbar.${mode}`))}</span></button>`).join('')}
               </div>
             </div>
             <div class="tree-toolbar-right">
-              <label class="tree-view-mobile">${icon.tree}<select data-tree-orientation aria-label="${escapeHtml(i18nT('tree:toolbar.viewMode'))}"><option value="vertical">${escapeHtml(i18nT('tree:toolbar.vertical'))}</option><option value="horizontal">${escapeHtml(i18nT('tree:toolbar.horizontal'))}</option><option disabled>${escapeHtml(i18nT('tree:toolbar.fan'))}</option></select>${icon.chevron}</label>
+              <label class="tree-view-mobile">${icon.tree}<select data-tree-orientation aria-label="${escapeHtml(i18nT('tree:toolbar.viewMode'))}"><option value="vertical">${escapeHtml(i18nT('tree:toolbar.vertical'))}</option><option value="horizontal">${escapeHtml(i18nT('tree:toolbar.horizontal'))}</option>${['fan', 'timeline'].map(mode => `<option disabled>${escapeHtml(`${i18nT(`tree:toolbar.${mode}`)}: ${notInDemo}`)}</option>`).join('')}</select>${icon.chevron}</label>
               <span class="tree-people-status" role="status" aria-label="${escapeHtml(i18nT('tree:toolbar.peopleInProjectCount', { label: familyPeopleCountLabel }))}" title="${escapeHtml(i18nT('tree:toolbar.peopleInProject'))}">${escapeHtml(familyPeopleCountLabel)}</span>
               <button class="tree-icon-button tree-display-settings" type="button" data-tree-settings aria-label="${escapeHtml(i18nT('tree:toolbar.displaySettings'))}" title="${escapeHtml(i18nT('tree:toolbar.displaySettings'))}">${icon.slidersHorizontal}</button>
             </div>
@@ -366,9 +367,10 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
         const active = button.dataset.treeView === treeViewState.orientation;
         button.classList.toggle('active', active);
         button.setAttribute('aria-selected', String(active));
-        const label = i18nT({ vertical: 'tree:toolbar.verticalTree', horizontal: 'tree:toolbar.horizontalTree', fan: 'tree:toolbar.fan' }[button.dataset.treeView]);
-        button.setAttribute('aria-label', label);
-        button.title = label;
+        const label = i18nT({ vertical: 'tree:toolbar.verticalTree', horizontal: 'tree:toolbar.horizontalTree', fan: 'tree:toolbar.fan', timeline: 'tree:toolbar.timeline' }[button.dataset.treeView]);
+        const hint = button.disabled ? `${label}: ${i18nT('tree:toolbar.notInDemo')}` : label;
+        button.setAttribute('aria-label', hint);
+        button.title = hint;
     }
     runtime.shell.querySelector('[data-tree-orientation]').value = treeViewState.orientation;
     runtime.shell.querySelector('.tree-people-status').textContent = familyPeopleCountLabel;

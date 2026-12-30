@@ -19,7 +19,9 @@
     "peopleCount_one": "{{count}} людина",
     "peopleCount_few": "{{count}} людини",
     "peopleCount_many": "{{count}} людей",
-    "peopleCount_other": "{{count}} людей"
+    "peopleCount_other": "{{count}} людей",
+    "timeline": "Хронологія",
+    "notInDemo": "Недоступно в цій демоверсії"
   },
   "canvas": {
     "label": "Поле родинного дерева",

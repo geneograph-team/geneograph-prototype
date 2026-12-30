@@ -19,7 +19,9 @@
     "peopleCount_one": "{{count}} человек",
     "peopleCount_few": "{{count}} человека",
     "peopleCount_many": "{{count}} человек",
-    "peopleCount_other": "{{count}} человека"
+    "peopleCount_other": "{{count}} человека",
+    "timeline": "Хронология",
+    "notInDemo": "Недоступно в этой демоверсии"
   },
   "canvas": {
     "label": "Холст семейного древа",
