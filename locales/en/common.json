@@ -64,7 +64,6 @@
     "help": "Help",
     "notifications": "Notifications",
     "settings": "Settings",
-    "userProfile": "User profile",
     "stopRecordingDiagnostics": "Stop recording and open Diagnostics"
   },
   "helpPopover": {
@@ -107,27 +106,6 @@
         "meta": "Archive · Sources"
       }
     }
-  },
-  "profilePopover": {
-    "ariaLabel": "Profile menu",
-    "accountTitle": "GeneoGraph account",
-    "notSignedIn": "You are not signed in.",
-    "signIn": "Sign in",
-    "connectAccount": "Connect your GeneoGraph account.",
-    "createAccount": "Create account",
-    "createVisualOnly": "Account creation is visual only.",
-    "signedInStatus": "Demo account",
-    "myAccount": "My account",
-    "myAccountDescription": "Profile, subscription, and account details.",
-    "accountSettings": "Account settings",
-    "accountSettingsDescription": "Manage account preferences.",
-    "signOut": "Sign out",
-    "visualActionOnly": "Visual account action only.",
-    "signedOutToast": "Signed out visually for this prototype.",
-    "signedInToast": "Signed in visually for this prototype.",
-    "myAccountUnavailable": "My account is not available yet.",
-    "createAccountUnavailable": "Creating an account is not available yet.",
-    "sampleUserName": "Silver Whiskerfield"
   },
   "publish": {
     "placeholderTitle": "Publish",

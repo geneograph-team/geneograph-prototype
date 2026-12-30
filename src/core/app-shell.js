@@ -1028,7 +1028,6 @@ function renderTopbar()
         && !(state.activeModule === 'People' && !peopleProjectHasPeople())
         && !(state.activeModule === 'People' && state.peopleView === 'profile')
         && !(state.activeModule === 'Geneograph' && state.geneoView !== 'board');
-    const signedLabel = state.userSignedIn ? 'SW' : 'IN';
     const currentModuleLabel = appShellModuleLabel(state.activeModule);
     topbar.innerHTML = `
         <div class="topbar-navigation${showModules ? ' has-project' : ''}">
@@ -1062,7 +1061,6 @@ function renderTopbar()
           <button class="top-icon" type="button" data-topbar-help aria-haspopup="dialog" aria-label="${escapeHtml(i18nT('common:topbar.help'))}">${icon.help}</button>
           ${showModules ? `<button class="top-icon has-dot" type="button" data-topbar-notifications aria-haspopup="dialog" aria-label="${escapeHtml(i18nT('common:topbar.notifications'))}">${icon.bell}${state.unreadNotifications ? '<span class="topbar-dot" aria-hidden="true"></span>' : ''}</button>` : ''}
           <button class="top-icon" type="button" data-topbar-settings aria-haspopup="dialog" aria-label="${escapeHtml(i18nT('common:topbar.settings'))}">${icon.settings}</button>
-          <button class="avatar" type="button" data-topbar-profile aria-haspopup="dialog" aria-label="${escapeHtml(i18nT('common:topbar.userProfile'))}">${signedLabel}</button>
         </div>
       `;
     topbar.querySelector('[data-home]')?.addEventListener('click', () =>
@@ -1105,10 +1103,6 @@ function renderTopbar()
     {
         event.stopPropagation(); closeTopbarPopover(); openGlobalSettingsModal();
     });
-    topbar.querySelector('[data-topbar-profile]')?.addEventListener('click', event =>
-    {
-        event.stopPropagation(); openTopbarPopover('profile', event.currentTarget);
-    });
 }
 
 
@@ -1116,12 +1110,12 @@ function openTopbarPopover(type, anchor)
 {
     closeMenu();
     closeTopbarPopover();
-    const html = type === 'help' ? renderHelpPopover() : type === 'notifications' ? renderNotificationsPopover() : renderProfilePopover();
+    const html = type === 'help' ? renderHelpPopover() : renderNotificationsPopover();
     const popover = document.createElement('div');
     popover.className = `topbar-popover ${type === 'notifications' ? 'wide' : ''}`;
     popover.id = 'topbarPopover';
     popover.setAttribute('role', 'dialog');
-    popover.setAttribute('aria-label', i18nT(type === 'help' ? 'common:helpPopover.ariaLabel' : type === 'notifications' ? 'common:notificationsPopover.ariaLabel' : 'common:profilePopover.ariaLabel'));
+    popover.setAttribute('aria-label', i18nT(type === 'help' ? 'common:helpPopover.ariaLabel' : 'common:notificationsPopover.ariaLabel'));
     popover.innerHTML = html;
     document.body.appendChild(popover);
     const rect = anchor.getBoundingClientRect();
@@ -1134,7 +1128,7 @@ function openTopbarPopover(type, anchor)
         anchor,
         closeTopbarPopover,
         {
-            triggerSelector: '[data-topbar-help], [data-topbar-notifications], [data-topbar-settings], [data-topbar-profile]'
+            triggerSelector: '[data-topbar-help], [data-topbar-notifications], [data-topbar-settings]'
         }
     );
 }
@@ -1151,10 +1145,10 @@ function geneographLandingUrl(path = '')
     return `https://geneograph.com/${i18nLanguageConfig().websitePath}${path}`;
 }
 
-// Help, Notifications and Profile share one header, row and footer (#783).
-function renderTopbarPopoverHeader(title, lines, lead = '')
+// Help and Notifications share one header, row and footer (#783).
+function renderTopbarPopoverHeader(title, lines)
 {
-    return `<div class="topbar-popover-header">${lead}<div><h2>${escapeHtml(title)}</h2>${lines.map(line => `<p>${escapeHtml(line)}</p>`).join('')}</div></div>`;
+    return `<div class="topbar-popover-header"><div><h2>${escapeHtml(title)}</h2>${lines.map(line => `<p>${escapeHtml(line)}</p>`).join('')}</div></div>`;
 }
 
 // tone: the row shows the coloured icon tile Recent activity uses. href: the row is an external link.
@@ -1199,27 +1193,6 @@ function renderNotificationsPopover()
         </div>`;
 }
 
-function renderProfilePopover()
-{
-    const text = key => i18nT(`common:profilePopover.${key}`);
-    const avatar = initials => `<div class="profile-popover-avatar" aria-hidden="true">${initials}</div>`;
-    if (!state.userSignedIn)
-    {
-        return `${renderTopbarPopoverHeader(text('accountTitle'), [text('notSignedIn')], avatar('IN'))}
-        <div class="topbar-popover-list">
-            ${renderTopbarPopoverRow({ iconSvg: icon.profile, title: text('signIn'), description: text('connectAccount'), attributes: 'data-profile-action="sign-in"' })}
-            ${renderTopbarPopoverRow({ iconSvg: icon.plus, title: text('createAccount'), description: text('createVisualOnly'), attributes: unavailableActionAttributes(text('createAccountUnavailable')) })}
-        </div>`;
-    }
-
-    return `${renderTopbarPopoverHeader(text('sampleUserName'), ['silver@example.com', text('signedInStatus')], avatar('SW'))}
-        <div class="topbar-popover-list">
-            ${renderTopbarPopoverRow({ iconSvg: icon.profile, title: text('myAccount'), description: text('myAccountDescription'), attributes: unavailableActionAttributes(text('myAccountUnavailable')) })}
-            ${renderTopbarPopoverRow({ iconSvg: icon.settings, title: text('accountSettings'), description: text('accountSettingsDescription'), attributes: 'data-profile-action="account-settings"' })}
-            ${renderTopbarPopoverRow({ iconSvg: icon.signOut, title: text('signOut'), description: text('visualActionOnly'), attributes: 'data-profile-action="sign-out"', arrow: false })}
-        </div>`;
-}
-
 function bindTopbarPopover(popover, type)
 {
     popover.querySelector('[data-help-tour]')?.addEventListener('click', () =>
@@ -1232,7 +1205,6 @@ function bindTopbarPopover(popover, type)
     {
         state.unreadNotifications = 0; closeTopbarPopover(); renderTopbar(); showToast(i18nT('common:notificationsPopover.markedReadToast'));
     });
-    popover.querySelectorAll('[data-profile-action]').forEach(button => button.addEventListener('click', () => handleProfileAction(button.dataset.profileAction)));
 }
 
 // A notification is shown only while its live data still applies; counts use
@@ -1303,32 +1275,6 @@ function activateTopbarNotification(id)
             navigateToProjectModuleCommit(item.projectId, 'Places');
         }
     });
-}
-
-function handleProfileAction(action)
-{
-    if (action === 'sign-out')
-    {
-        state.userSignedIn = false;
-        closeTopbarPopover();
-        renderTopbar();
-        showToast(i18nT('common:profilePopover.signedOutToast'));
-        return;
-    }
-    if (action === 'sign-in')
-    {
-        state.userSignedIn = true;
-        closeTopbarPopover();
-        renderTopbar();
-        showToast(i18nT('common:profilePopover.signedInToast'));
-        return;
-    }
-    if (action === 'account-settings')
-    {
-        closeTopbarPopover();
-        openGlobalSettingsModal('general');
-        return;
-    }
 }
 
 function normalizeGlobalSettingsSection(section)

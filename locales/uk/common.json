@@ -66,7 +66,6 @@
     "help": "Довідка",
     "notifications": "Сповіщення",
     "settings": "Налаштування",
-    "userProfile": "Профіль користувача",
     "stopRecordingDiagnostics": "Зупинити запис і відкрити діагностику"
   },
   "helpPopover": {
@@ -115,27 +114,6 @@
         "meta": "Архів · Джерела"
       }
     }
-  },
-  "profilePopover": {
-    "ariaLabel": "Меню профілю",
-    "accountTitle": "Обліковий запис GeneoGraph",
-    "notSignedIn": "Ви не ввійшли в обліковий запис.",
-    "signIn": "Увійти",
-    "connectAccount": "Підключіть обліковий запис GeneoGraph.",
-    "createAccount": "Створити обліковий запис",
-    "createVisualOnly": "У прототипі обліковий запис створюється лише для вигляду.",
-    "signedInStatus": "Демонстраційний обліковий запис",
-    "myAccount": "Мій обліковий запис",
-    "myAccountDescription": "Профіль, підписка та дані облікового запису.",
-    "accountSettings": "Налаштування облікового запису",
-    "accountSettingsDescription": "Керування параметрами облікового запису.",
-    "signOut": "Вийти",
-    "visualActionOnly": "У прототипі ця дія нічого не змінює.",
-    "signedOutToast": "У прототипі показано вихід з облікового запису.",
-    "signedInToast": "У прототипі показано вхід в обліковий запис.",
-    "myAccountUnavailable": "Мій обліковий запис ще не готовий.",
-    "createAccountUnavailable": "Створити обліковий запис поки що не можна.",
-    "sampleUserName": "Сільвер Віскерфілд"
   },
   "publish": {
     "placeholderTitle": "Публікація",

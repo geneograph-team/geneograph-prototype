@@ -359,7 +359,6 @@ const state = {
     placesSort: 'name',
     placesSortDirection: 'ascending',
     topbarPopover: null,
-    userSignedIn: true,
     unreadNotifications: 5,
     globalSettingsSection: 'general',
     language: initialLanguage()
