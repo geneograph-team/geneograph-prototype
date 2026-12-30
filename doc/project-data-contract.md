@@ -44,7 +44,7 @@ Owning mutation paths notify once at a successful logical commit with the projec
 
 ## Implemented detached validation
 
-`prepareProjectDraft()` accepts project metadata and authored collections as JSON-compatible data. Collections may be omitted for an empty project. Supplied collections must be arrays. The input excludes derived events, activity, and notifications. Record IDs are unique within each collection, and project-owned records identify the input project.
+`prepareProjectDraft()` accepts project metadata and authored collections as JSON-compatible data. Collections may be omitted for an empty project. Supplied collections must be arrays. The input excludes derived events and activity. Record IDs are unique within each collection, and project-owned records identify the input project.
 
 Preparation clones the input and validates record shapes and references before rebuilding the timeline. References to timeline rows are resolved in a second pass. An invalid draft returns errors without prepared records. Diagnostics identify collections, records, and fields, with row indexes when a usable ID is unavailable.
 
@@ -66,11 +66,11 @@ V1 retains project metadata and the collections below. The metadata-only Whisker
 | Notes | `noteCollections`, `notes` |
 | Geneograph | `boardCollections`, `boards` |
 
-Exclude generated timeline rows and counters, activity, notifications, active filters and selections, scroll and viewport state, and media bytes and session locators. Never persist computed consistency findings, indexes, scan timestamps, status, or scheduler queues (#312); only authored `project.reviewSettings` and `reviewDismissals` belong in the backup boundary. Saved Places filters are project records.
+Exclude generated timeline rows and counters, activity, active filters and selections, scroll and viewport state, and media bytes and session locators. Never persist computed consistency findings, indexes, scan timestamps, status, or scheduler queues (#312); only authored `project.reviewSettings` and `reviewDismissals` belong in the backup boundary. Saved Places filters are project records.
 
 People review settings store independent `biological-parent-under-14` and `biological-parent-over-50` warning IDs. Reading a disabled `unusual-biological-parent-age` disables both until settings are edited. Existing age dismissals match by target, version and unchanged evidence. Marking duplicate candidates as different people records a reversible dismissal and leaves both records intact.
 
-`prepareProjectDraft(project, records)` accepts project metadata separately from the collections. Missing collections are treated as empty. Unknown collections and input containing `events`, `activity`, or `notifications` are rejected. The input must be JSON-compatible, without circular references, and at most 64 nested levels deep. The number of values is not limited, so a large import depends only on the device. The function validates on a detached copy and returns either diagnostics or the detached project and records with regenerated events. It does not commit the project. The backup serializer is responsible for excluding binary locators before producing the backup.
+`prepareProjectDraft(project, records)` accepts project metadata separately from the collections. Missing collections are treated as empty. Unknown collections and input containing `events` or `activity` are rejected. The input must be JSON-compatible, without circular references, and at most 64 nested levels deep. The number of values is not limited, so a large import depends only on the device. The function validates on a detached copy and returns either diagnostics or the detached project and records with regenerated events. It does not commit the project. The backup serializer is responsible for excluding binary locators before producing the backup.
 
 ### File envelope and limits
 

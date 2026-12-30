@@ -158,6 +158,16 @@ Project activity SHALL preserve committed session-only events with project-scope
 - **AND** deleting a project removes all associated activity rows
 - **AND** deleted individual targets render with preserved labels as non-clickable unavailable entries instead of broken links
 
+### Requirement: Notifications of new problems
+
+The bell in the top bar SHALL tell only what still needs the user, from real data.
+
+#### Scenario: New problems in the open project
+
+- **WHEN** the consistency check of the open project has found active problems that the Review center has not shown in this session
+- **THEN** the bell SHALL have a dot until its list was opened, and the list SHALL have one line with their number that opens the Review center
+- **AND** the line SHALL go once the Review center was shown, without any way to mark it as read, and an empty list SHALL say that nothing needs the user
+
 ### Requirement: Session-derived genealogical insights and persistent review decisions
 
 Computed consistency findings and scan state SHALL remain session-derived and bound to `projectReadGeneration` (`shared/project-insights.js`), while authored per-project warning rule toggles (`project.reviewSettings`) and evidence-fingerprinted dismissal decisions (`sampleData.reviewDismissals`) SHALL persist as project-owned data validated by `prepareProjectDraft` without emitting Recent activity rows.

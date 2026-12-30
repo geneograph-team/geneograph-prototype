@@ -82,38 +82,14 @@
   "notificationsPopover": {
     "ariaLabel": "Уведомления",
     "heading": "Уведомления",
-    "unreadCount_one": "{{count}} уведомление требует внимания",
-    "unreadCount_few": "{{count}} уведомления требуют внимания",
-    "unreadCount_many": "{{count}} уведомлений требуют внимания",
-    "unreadCount_other": "{{count}} уведомлений требуют внимания",
-    "noUnread": "Нет непрочитанных уведомлений",
-    "markAllRead": "Прочитать все",
-    "viewAll": "Все уведомления",
-    "markedReadToast": "Уведомления отмечены как прочитанные.",
-    "centerUnavailable": "Полный центр уведомлений пока недоступен.",
-    "items": {
-      "unsortedPhotos": {
-        "title_one": "{{count}} фотография не добавлена в альбом",
-        "title_few": "{{count}} фотографии не добавлены в альбом",
-        "title_many": "{{count}} фотографий не добавлены в альбом",
-        "title_other": "{{count}} фотографии не добавлены в альбом",
-        "meta": "Альбомы · Без альбома"
-      },
-      "placesReview": {
-        "title_one": "{{count}} место требует проверки",
-        "title_few": "{{count}} места требуют проверки",
-        "title_many": "{{count}} мест требуют проверки",
-        "title_other": "{{count}} места требуют проверки",
-        "meta": "Места · Нужна проверка"
-      },
-      "noteNextStep": {
-        "title": "Следующий шаг: {{task}}",
-        "meta": "Заметки · {{note}}"
-      },
-      "newSource": {
-        "title": "Новый источник: {{source}}",
-        "meta": "Архив · Источники"
-      }
+    "none": "Сейчас ничего не требует внимания.",
+    "new": "Новые уведомления",
+    "problems": {
+        "title_one": "Найдена {{count}} новая проблема",
+        "title_few": "Найдены {{count}} новые проблемы",
+        "title_many": "Найдено {{count}} новых проблем",
+        "title_other": "Найдено {{count}} новой проблемы",
+      "about": "Открыть Центр проверки"
     }
   },
   "publish": {

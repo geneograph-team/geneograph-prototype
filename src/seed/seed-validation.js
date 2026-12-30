@@ -966,7 +966,6 @@ function validateSampleSources(sampleCheck)
         'notes',
         'noteCollections',
         'boards',
-        'notifications',
         'activity'
     ].forEach(seen);
 

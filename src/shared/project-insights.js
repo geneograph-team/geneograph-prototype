@@ -1365,6 +1365,7 @@ function buildProjectedSnapshot(projectId, generation, rawFindings, status, erro
 function refreshInsightsConsumersUi()
 {
     if (typeof state === 'undefined' || typeof render !== 'function') return;
+    refreshNotifications();
     if (state.projectOpen && state.activeModule === 'Projects' && state.openSide === 'overview')
     {
         if (typeof renderOpenProject === 'function') renderOpenProject();

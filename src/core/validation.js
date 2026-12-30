@@ -17,12 +17,11 @@ const PROJECT_OWNED_COLLECTIONS = Object.freeze([
     'boardCollections',
     'boards',
     'links',
-    'activity',
-    'notifications'
+    'activity'
 ]);
 
 const PROJECT_DRAFT_COLLECTIONS = Object.freeze(PROJECT_OWNED_COLLECTIONS.filter(key =>
-    !['events', 'activity', 'notifications'].includes(key)));
+    !['events', 'activity'].includes(key)));
 
 const PROJECT_VALIDATION_WARNING_RULE_IDS = Object.freeze([
     'unusual-biological-parent-age',

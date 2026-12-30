@@ -656,6 +656,12 @@
     stroke-linejoin: round;
 }
 
+.project-activity-icon.warning {
+    --activity-accent: var(--gg-status-warning-accent);
+    --activity-container: var(--gg-status-warning-subtle-container);
+    --activity-outline: var(--gg-status-warning-outline);
+}
+
 :is(.startup-action-icon, .project-activity-icon).photos {
     --activity-accent: var(--gg-accent-rose-sepia-accent);
     --activity-container: var(--gg-accent-rose-sepia-subtle-container);

@@ -359,7 +359,6 @@ const state = {
     placesSort: 'name',
     placesSortDirection: 'ascending',
     topbarPopover: null,
-    unreadNotifications: 5,
     globalSettingsSection: 'general',
     language: initialLanguage()
 };
@@ -1162,15 +1161,6 @@ const main = document.getElementById('main');
 const modalBackdrop = document.getElementById('modalBackdrop');
 const toast = document.getElementById('toast');
 const workspace = document.querySelector('.workspace');
-
-// Sample notifications name what to check; the shell reads their counts and
-// labels from live project data and hides any that no longer apply.
-sampleData.notifications = [
-    { id: 'wf-unsorted-photos', kind: 'unsortedPhotos', icon: icon.image },
-    { id: 'wf-places-review', kind: 'placesReview', icon: icon.mapPin },
-    { id: 'wf-note-next-step', kind: 'noteNextStep', noteId: 'wf-note-mum-born', icon: icon.checklist },
-    { id: 'wf-new-source', kind: 'newSource', sourceId: 'wf-source-nora', icon: icon.archive }
-].map(notification => ({ ...notification, projectId: 'whiskerfield' }));
 
 // Authored Whiskerfield sample research history (session-only metadata, not historical evidence).
 sampleData.activity = [

@@ -114,6 +114,14 @@
     flex: 0 0 auto;
 }
 
+.topbar-popover-empty {
+    margin: 0;
+    padding: var(--space-6) var(--space-4);
+    color: var(--text-tertiary);
+    font-size: 13px;
+    text-align: center;
+}
+
 .topbar-popover-icon svg,
 .global-settings-nav-icon svg {
     width: 16px;

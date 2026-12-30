@@ -82,38 +82,14 @@
   "notificationsPopover": {
     "ariaLabel": "Сповіщення",
     "heading": "Сповіщення",
-    "unreadCount_one": "{{count}} елемент потребує уваги",
-    "unreadCount_few": "{{count}} елементи потребують уваги",
-    "unreadCount_many": "{{count}} елементів потребують уваги",
-    "unreadCount_other": "{{count}} елементів потребують уваги",
-    "noUnread": "Немає непрочитаних сповіщень",
-    "markAllRead": "Позначити все прочитаним",
-    "viewAll": "Усі сповіщення",
-    "markedReadToast": "Сповіщення позначено як прочитані.",
-    "centerUnavailable": "Центр сповіщень ще не готовий.",
-    "items": {
-      "unsortedPhotos": {
-        "title_one": "{{count}} фотографію не додано до альбому",
-        "title_few": "{{count}} фотографії не додано до альбому",
-        "title_many": "{{count}} фотографій не додано до альбому",
-        "title_other": "{{count}} фотографій не додано до альбому",
-        "meta": "Альбоми · Без альбому"
-      },
-      "placesReview": {
-        "title_one": "{{count}} місце потребує перевірки",
-        "title_few": "{{count}} місця потребують перевірки",
-        "title_many": "{{count}} місць потребують перевірки",
-        "title_other": "{{count}} місць потребують перевірки",
-        "meta": "Місця · Потрібна перевірка"
-      },
-      "noteNextStep": {
-        "title": "Наступний крок: {{task}}",
-        "meta": "Нотатки · {{note}}"
-      },
-      "newSource": {
-        "title": "Нове джерело: {{source}}",
-        "meta": "Архів · Джерела"
-      }
+    "none": "Зараз ніщо не потребує уваги.",
+    "new": "Нові сповіщення",
+    "problems": {
+        "title_one": "Знайдено {{count}} нову проблему",
+        "title_few": "Знайдено {{count}} нові проблеми",
+        "title_many": "Знайдено {{count}} нових проблем",
+        "title_other": "Знайдено {{count}} нової проблеми",
+      "about": "Відкрити Центр перевірки"
     }
   },
   "publish": {

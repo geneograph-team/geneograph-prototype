@@ -739,6 +739,7 @@ function renderPeopleReviewCenter(perfTrace = null)
 {
     const projectId = currentProjectId();
     syncPeopleReviewUiProject(projectId);
+    seeProblems(projectId);
     const prevList = main.querySelector('.app-review-list-panel');
     if (prevList) peopleReviewUiState.listScrollTop = prevList.scrollTop;
 

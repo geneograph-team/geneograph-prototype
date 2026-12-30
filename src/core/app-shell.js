@@ -259,6 +259,7 @@ function openMobileSurface(kind)
         drawer.setAttribute('aria-label', i18nT('common:modules.menu'));
         // On a phone, an open project's menu offers its settings instead of new projects.
         const projectActions = state.projectOpen && window.innerWidth <= BREAKPOINTS.narrow;
+        const newProblems = newProblemCount();
         const icons = { 'Family Tree': icon.tree, People: icon.people, Geneograph: icon.whiteboard, Albums: icon.image, Archive: icon.archive, Notes: icon.note, Places: icon.mapPin };
         drawer.innerHTML = `<div class="mobile-drawer-heading"><strong>${escapeHtml(i18nT('common:modules.menu'))}</strong><button type="button" data-mobile-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
             <nav aria-label="${escapeHtml(i18nT('common:modules.modules'))}">
@@ -271,8 +272,7 @@ function openMobileSurface(kind)
                     ? `<button type="button" data-mobile-action="project-settings">${icon.settings}<span>${escapeHtml(i18nT('projects:sidebar.settings'))}</span></button>`
                     : `<button type="button" data-mobile-action="create">${icon.plus}<span>${escapeHtml(i18nT('projects:library.createTree'))}</span></button>
                 <button type="button" data-mobile-action="import">${icon.import}<span>${escapeHtml(i18nT('projects:library.importGedcom'))}</span></button>`}
-                ${state.projectOpen ? `<button type="button" data-mobile-action="notifications">${icon.bell}<span>${escapeHtml(i18nT('common:topbar.notifications'))}</span>${state.unreadNotifications
-                    ? `<span class="nav-count">${escapeHtml(i18nT('common:notificationsPopover.unreadCount', { count: state.unreadNotifications }))}</span>` : ''}</button>` : ''}
+                ${state.projectOpen ? `<button type="button" data-mobile-action="notifications">${icon.bell}<span>${escapeHtml(i18nT('common:topbar.notifications'))}</span>${newProblems ? `<span class="nav-count">${newProblems}</span>` : ''}</button>` : ''}
                 <button type="button" data-mobile-action="help">${icon.help}<span>${escapeHtml(i18nT('common:topbar.help'))}</span></button>
             </div>`;
         document.body.appendChild(drawer);
@@ -1038,7 +1038,7 @@ function renderTopbar()
     const currentModuleLabel = appShellModuleLabel(state.activeModule);
     topbar.innerHTML = `
         <div class="topbar-navigation${showModules ? ' has-project' : ''}">
-        <button class="mobile-menu-trigger" type="button" data-mobile-menu aria-label="${escapeHtml(i18nT('common:modules.menu'))}" title="${escapeHtml(i18nT('common:modules.menu'))}" aria-haspopup="dialog" aria-expanded="false">${icon.menu}<span class="topbar-navigation-label">${escapeHtml(i18nT('common:modules.menu'))}</span>${showModules && state.unreadNotifications ? '<span class="topbar-dot" aria-hidden="true"></span>' : ''}</button>
+        <button class="mobile-menu-trigger" type="button" data-mobile-menu aria-label="${escapeHtml(i18nT('common:modules.menu'))}" title="${escapeHtml(i18nT('common:modules.menu'))}" aria-haspopup="dialog" aria-expanded="false">${icon.menu}<span class="topbar-navigation-label">${escapeHtml(i18nT('common:modules.menu'))}</span></button>
         ${showModules ? `<div class="app-navigation-controls" role="group" aria-label="${escapeHtml(i18nT('common:nav.appNavigation'))}">
           <button type="button" data-app-navigation="back" aria-label="${escapeHtml(i18nT('common:nav.back'))}" title="${escapeHtml(i18nT('common:nav.back'))}" disabled>${icon.arrow}<span class="topbar-navigation-label">${escapeHtml(i18nT('common:nav.back'))}</span></button>
           <button type="button" data-app-navigation="forward" aria-label="${escapeHtml(i18nT('common:nav.forward'))}" title="${escapeHtml(i18nT('common:nav.forward'))}" disabled>${icon.arrow}<span class="topbar-navigation-label">${escapeHtml(i18nT('common:nav.forward'))}</span></button>
@@ -1067,7 +1067,7 @@ function renderTopbar()
           <button class="topbar-session" type="button" data-topbar-session aria-haspopup="dialog" aria-label="${escapeHtml(i18nT('common:topbar.changesNotKept'))}" title="${escapeHtml(i18nT('common:topbar.changesNotKept'))}">${icon.info}<span>${escapeHtml(i18nT('common:topbar.changesNotKept'))}</span></button>
           <button class="top-icon topbar-recording" type="button" data-topbar-recording ${appPerf.status().active ? '' : 'hidden'} aria-label="${escapeHtml(i18nT('common:topbar.stopRecordingDiagnostics'))}" title="${escapeHtml(i18nT('common:topbar.stopRecordingDiagnostics'))}">${icon.recording}</button>
           <button class="top-icon" type="button" data-topbar-help aria-haspopup="dialog" aria-label="${escapeHtml(i18nT('common:topbar.help'))}">${icon.help}</button>
-          ${showModules ? `<button class="top-icon has-dot" type="button" data-topbar-notifications aria-haspopup="dialog" aria-label="${escapeHtml(i18nT('common:topbar.notifications'))}">${icon.bell}${state.unreadNotifications ? '<span class="topbar-dot" aria-hidden="true"></span>' : ''}</button>` : ''}
+          ${showModules ? `<button class="top-icon" type="button" data-topbar-notifications aria-haspopup="dialog" aria-label="${escapeHtml(i18nT('common:topbar.notifications'))}">${icon.bell}</button>` : ''}
           <button class="top-icon" type="button" data-topbar-settings aria-haspopup="dialog" aria-label="${escapeHtml(i18nT('common:topbar.settings'))}">${icon.settings}</button>
         </div>
       `;
@@ -1115,6 +1115,7 @@ function renderTopbar()
     {
         event.stopPropagation(); closeTopbarPopover(); openGlobalSettingsModal();
     });
+    refreshNotifications();
 }
 
 
@@ -1136,9 +1137,12 @@ function openTopbarPopover(type, anchor)
     document.body.appendChild(popover);
     const rect = anchor.getBoundingClientRect();
     const width = popover.offsetWidth || (type === 'notifications' ? 404 : 360);
-    popover.style.top = `${rect.bottom + 8}px`;
     popover.style.left = `${Math.min(window.innerWidth - width - 12, Math.max(12, rect.right - width))}px`;
     bindTopbarPopover(popover, type);
+    // On phones the menu button is at the bottom of the screen, so its popover opens above it.
+    if (rect.bottom + 8 + popover.offsetHeight > window.innerHeight && rect.top > window.innerHeight / 2)
+        popover.style.bottom = `${window.innerHeight - rect.top + 8}px`;
+    else popover.style.top = `${rect.bottom + 8}px`;
     bindPopoverDismissLifecycle(
         popover,
         anchor,
@@ -1197,24 +1201,6 @@ function renderHelpPopover()
         </div>`;
 }
 
-function renderNotificationsPopover()
-{
-    const text = (key, values) => i18nT(`common:notificationsPopover.${key}`, values);
-    const rows = projectNotifications().map(item => renderTopbarPopoverRow({
-        iconSvg: item.icon,
-        title: appShellNotificationText(item, 'title'),
-        description: appShellNotificationText(item, 'meta'),
-        attributes: `data-notification-id="${escapeHtml(item.id)}"`
-    })).join('');
-    const summary = state.unreadNotifications ? text('unreadCount', { count: state.unreadNotifications }) : text('noUnread');
-    return `${renderTopbarPopoverHeader(text('heading'), [summary])}
-        <div class="topbar-popover-list">${rows}</div>
-        <div class="topbar-popover-footer">
-            <button class="topbar-text-button" type="button" data-notifications-read>${escapeHtml(text('markAllRead'))}</button>
-            <button class="topbar-text-button" type="button" ${unavailableActionAttributes(text('centerUnavailable'))}>${escapeHtml(text('viewAll'))}</button>
-        </div>`;
-}
-
 function bindTopbarPopover(popover, type)
 {
     popover.querySelector('[data-help-tour]')?.addEventListener('click', () =>
@@ -1222,81 +1208,7 @@ function bindTopbarPopover(popover, type)
         closeTopbarPopover();
         startGeneoProductTour();
     });
-    popover.querySelectorAll('[data-notification-id]').forEach(button => button.addEventListener('click', () => activateTopbarNotification(button.dataset.notificationId)));
-    popover.querySelector('[data-notifications-read]')?.addEventListener('click', () =>
-    {
-        state.unreadNotifications = 0; closeTopbarPopover(); renderTopbar(); showToast(i18nT('common:notificationsPopover.markedReadToast'));
-    });
-}
-
-// A notification is shown only while its live data still applies; counts use
-// the same sources as Project insights and the module each one opens.
-function projectNotificationValues(item)
-{
-    if (item.kind === 'unsortedPhotos')
-    {
-        const count = getProjectPhotos(item.projectId).filter(photo => !(photo.albumIds || []).length).length;
-        return count ? { count } : null;
-    }
-    if (item.kind === 'placesReview')
-    {
-        const count = placeReviewPlaceCount(item.projectId);
-        return count ? { count } : null;
-    }
-    if (item.kind === 'noteNextStep')
-    {
-        const note = getNote(item.noteId);
-        const open = (note?.checklist || []).filter(task => !task.done);
-        return open.length ? { task: noteChecklistItemDisplayText(note, open[0]), note: noteDisplayTitle(note) } : null;
-    }
-    if (item.kind === 'newSource')
-    {
-        const source = archiveSourceById(item.sourceId, item.projectId);
-        return source ? { source: archiveSourceDisplayTitle(source) } : null;
-    }
-    return null;
-}
-
-function projectNotifications(projectId = currentProjectId())
-{
-    if (!projectId) return [];
-    return (sampleData.notifications || [])
-        .filter(notification => notification.projectId === projectId)
-        .map(notification => ({ ...notification, values: projectNotificationValues(notification) }))
-        .filter(notification => notification.values);
-}
-
-function appShellNotificationText(item, field)
-{
-    return i18nT(`common:notificationsPopover.items.${item.kind}.${field}`, item.values);
-}
-
-function activateTopbarNotification(id)
-{
-    const item = projectNotifications().find(notification => notification.id === id);
-    if (!item) return;
-    closeTopbarPopover();
-    runAfterWorkspaceLeaveGuard(() =>
-    {
-        if (item.kind === 'noteNextStep') executeProjectActivityTarget(item.projectId, 'note', item.noteId);
-        else if (item.kind === 'newSource') executeProjectActivityTarget(item.projectId, 'source', item.sourceId);
-        else if (item.kind === 'unsortedPhotos')
-        {
-            state.albumsView = 'unassigned';
-            state.activeAlbumId = null;
-            state.albumsFilters = { ...defaultAlbumFilters };
-            state.albumsSearch = '';
-            state.selectedPhotoIds = [];
-            resetAlbumsPage();
-            navigateToProjectModuleCommit(item.projectId, 'Albums');
-        }
-        else if (item.kind === 'placesReview')
-        {
-            state.placesView = 'review';
-            state.placesSearch = '';
-            navigateToProjectModuleCommit(item.projectId, 'Places');
-        }
-    });
+    if (type === 'notifications') bindNotificationsPopover(popover);
 }
 
 function normalizeGlobalSettingsSection(section)

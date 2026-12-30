@@ -232,8 +232,6 @@ function resetProjectModuleState(projectId)
         userMoved: false,
         lastFitKey: ''
     };
-
-    state.unreadNotifications = projectNotifications(projectId).length;
 }
 
 function activateProject(projectId, options)

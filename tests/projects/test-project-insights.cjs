@@ -638,12 +638,23 @@ function largeProjectGedcom(blocks = 926)
     load('shared/side-panels.js');
     load('modules/people/review-center.js');
     load('modules/people/directory.js');
+    // The bell tells about problems until the Review center has shown them.
+    let bellLabel = '';
+    context.topbar = { querySelectorAll: () => [], querySelector: () => ({ setAttribute(_name, value) { bellLabel = value; } }) };
+    context.state.projectOpen = true;
+    context.document.querySelector ??= () => null;
+    load('core/notifications.js');
+    assert.equal(context.newProblemCount(), largeSnap.counts.active);
+    context.refreshNotifications();
+    assert.equal(bellLabel, 'New notifications');
     context.peopleProjectHasPeople = () => true;
     context.state.peopleView = 'directory';
     context.state.peopleSide = 'review';
     context.renderPersonAvatar = (_person, className) => `<div class="${className}"></div>`;
     context.renderPeople('render');
     assert.match(context.main.innerHTML, /app-review-shell/, 'Review Center should render .app-review-shell');
+    assert.equal(context.newProblemCount(), 0);
+    assert.equal(bellLabel, 'Notifications');
     assert.doesNotMatch(context.main.innerHTML, /id="peopleReviewFilterButton"/, 'Review Center should omit shared Filters trigger');
     assert.doesNotMatch(context.main.innerHTML, /data-review-rule-filter/, 'Toolbar rule dropdown must be removed');
     assert.match(context.main.innerHTML, /data-review-group="__dismissed__"/, 'Dismissed group must be present by default');

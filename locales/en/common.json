@@ -80,32 +80,12 @@
   "notificationsPopover": {
     "ariaLabel": "Notifications",
     "heading": "Notifications",
-    "unreadCount_one": "{{count}} item needs attention",
-    "unreadCount_other": "{{count}} items need attention",
-    "noUnread": "No unread notifications",
-    "markAllRead": "Mark all read",
-    "viewAll": "View all notifications",
-    "markedReadToast": "Notifications marked as read.",
-    "centerUnavailable": "The full notifications center is not available yet.",
-    "items": {
-      "unsortedPhotos": {
-        "title_one": "{{count}} photo is not in an album",
-        "title_other": "{{count}} photos are not in an album",
-        "meta": "Albums · Not in an album"
-      },
-      "placesReview": {
-        "title_one": "{{count}} place needs review",
-        "title_other": "{{count}} places need review",
-        "meta": "Places · Needs review"
-      },
-      "noteNextStep": {
-        "title": "Next step: {{task}}",
-        "meta": "Notes · {{note}}"
-      },
-      "newSource": {
-        "title": "New source: {{source}}",
-        "meta": "Archive · Sources"
-      }
+    "none": "Nothing needs you right now.",
+    "new": "New notifications",
+    "problems": {
+        "title_one": "{{count}} new problem found",
+        "title_other": "{{count}} new problems found",
+      "about": "Open Review center"
     }
   },
   "publish": {
