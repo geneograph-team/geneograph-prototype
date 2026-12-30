@@ -1235,17 +1235,19 @@ function bindOpenProjectRightColumn()
     main.querySelectorAll('[data-recent-activity]').forEach(button => button.addEventListener('click', () => openProjectActivity(button.dataset.recentActivity)));
 }
 
-// One row of Recent activity on the start page. The day is on the left, and the project under what was done.
+// One row of Recent activity on the start page. The day and the project are under what was done.
 function renderProjectActivityGroup(group, lookupKey, projectName)
 {
     const copy = formatActivityGroupCopy(group);
     const opens = copy.isClickable;
     const tag = opens ? 'button' : 'div';
-    return `<${tag} class="recent-activity-row is-new-day${opens ? '' : ' is-unavailable'}" ${opens ? `type="button" data-activity-exec="${escapeHtml(lookupKey)}"` : 'aria-disabled="true"'}>
-            <time datetime="${escapeHtml(group.occurredAt)}">${escapeHtml(activityDay(group.occurredAt, true))}</time>${renderActivityIcon(copy)}
+    const day = activityDay(group.occurredAt, true);
+    const place = projectName === copy.detail ? '' : projectName;
+    return `<${tag} class="recent-activity-row${opens ? '' : ' is-unavailable'}" ${opens ? `type="button" data-activity-exec="${escapeHtml(lookupKey)}"` : 'aria-disabled="true"'}>
+            ${renderActivityIcon(copy)}
             <span class="activity-copy"><strong data-user-content>${escapeHtml(copy.title)}</strong>
               <span data-user-content title="${escapeHtml(copy.detail)}">${escapeHtml(copy.detail)}</span>
-              ${projectName && projectName !== copy.detail ? `<span class="activity-project" data-user-content title="${escapeHtml(projectName)}">${escapeHtml(projectName)}</span>` : ''}</span></${tag}>`;
+              <span class="activity-project"><time datetime="${escapeHtml(group.occurredAt)}">${escapeHtml(day)}</time>${place ? `, <span data-user-content title="${escapeHtml(place)}">${escapeHtml(place)}</span>` : ''}</span></span></${tag}>`;
 }
 
 function bindProjectActivityOpenRows()

@@ -493,7 +493,7 @@ function showActivityPage(context)
 
     context.state.currentProjectId = 'whiskerfield';
     const overviewHtml = context.renderRecentActivity();
-    assert.equal((overviewHtml.match(/class="recent-activity-row/g) || []).length, 4, 'Overview must render at most 4 groups');
+    assert.equal((overviewHtml.match(/class="activity-row/g) || []).length, 4, 'Overview must render at most 4 groups');
     assert.equal((showActivityPage(context).list.innerHTML.match(/class="activity-row"/g) || []).length, 15);
     // A row of the overview opens the page on its details, and another project starts without them.
     context.openProjectActivity(overviewHtml.match(/data-recent-activity="([^"]+)"/)[1]);

@@ -119,17 +119,17 @@
 .activity-records li > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .activity-records small { flex: none; color: var(--text-secondary); font-size: 13px; }
 
-/* Recent activity on the overview and the start page. */
-.recent-activity { display: grid; }
+/* Recent activity on the overview has the rows of the page, from edge to edge of its card. */
+.activity-panel .recent-activity { margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0; }
 
+/* Recent activity on the start page. */
 .recent-activity-row {
     display: grid;
-    grid-template-columns: 92px 20px minmax(0, 1fr);
+    grid-template-columns: 20px minmax(0, 1fr);
     column-gap: var(--space-3);
     width: 100%;
-    padding: 11px var(--space-2);
+    padding: 11px var(--space-4);
     border: 0;
-    border-top: 1px solid transparent;
     background: none;
     color: var(--text-secondary);
     font: inherit;
@@ -138,14 +138,9 @@
 
 button.recent-activity-row { cursor: pointer; }
 button.recent-activity-row:hover { background: var(--surface-hover); }
-.recent-activity-row.is-new-day:not(:first-child) { border-color: var(--border-default); }
+.recent-activity-row + .recent-activity-row { border-top: 1px solid var(--border-default); }
 .recent-activity-row.is-unavailable { opacity: 0.72; }
-.recent-activity-row > time { grid-column: 1; font-size: 13px; line-height: 20px; }
-.recent-activity-row > .is-repeated { visibility: hidden; }
-.recent-activity-row > .project-activity-icon { grid-column: 2; }
-.recent-activity-row > .activity-copy { grid-column: 3; }
-.recent-activity .activity-copy > span:not(.activity-project) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
-.right-card .recent-activity-row { padding-inline: var(--space-4); }
+.recent-activity-row .activity-copy > span:not(.activity-project) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
 
 @media (max-width: 900px) {
     .main:has(> .activity-page) { overflow: visible; }

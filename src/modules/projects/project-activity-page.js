@@ -98,12 +98,16 @@ function renderActivityDays(groups)
         const own = activityDay(group.occurredAt);
         const heading = own === day ? '' : `<h2 class="activity-day">${escapeHtml(own)}</h2>`;
         day = own;
-        const { title, detail, ...look } = formatActivityGroupCopy(group);
-        return `${heading}
-            <button class="activity-row" type="button" data-activity-row="${escapeHtml(group.id)}">
+        return heading + renderActivityRow(group, 'data-activity-row');
+    }).join('');
+}
+
+function renderActivityRow(group, attribute)
+{
+    const { title, detail, ...look } = formatActivityGroupCopy(group);
+    return `<button class="activity-row" type="button" ${attribute}="${escapeHtml(group.id)}">
               <time datetime="${escapeHtml(group.occurredAt)}">${escapeHtml(activityTime(group.occurredAt))}</time>${renderActivityIcon(look)}
               <span class="activity-copy"><strong data-user-content>${escapeHtml(title)}</strong><span data-user-content>${escapeHtml(detail)}</span></span></button>`;
-    }).join('');
 }
 
 function renderActivityDetails(group)
@@ -132,10 +136,8 @@ function renderRecentActivity()
     return `<div class="recent-activity">${groups.map(group =>
     {
         const own = activityDay(group.occurredAt, true);
-        const isNew = own !== day;
+        const heading = own === day ? '' : `<h3 class="activity-day">${escapeHtml(own)}</h3>`;
         day = own;
-        const { title, detail, ...look } = formatActivityGroupCopy(group);
-        return `<button class="recent-activity-row${isNew ? ' is-new-day' : ''}" type="button" data-recent-activity="${escapeHtml(group.id)}"><time datetime="${escapeHtml(group.occurredAt)}"${isNew ? '' : ' class="is-repeated"'}>${escapeHtml(own)}</time>${renderActivityIcon(look)}
-            <span class="activity-copy"><strong data-user-content>${escapeHtml(title)}</strong><span data-user-content>${escapeHtml(detail)}</span></span></button>`;
+        return heading + renderActivityRow(group, 'data-recent-activity');
     }).join('')}</div>`;
 }
