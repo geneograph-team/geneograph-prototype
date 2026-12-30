@@ -1057,6 +1057,7 @@ function renderTopbar()
           `).join('')}
           </nav>` : '<div style="flex:1"></div>'}
         <div class="top-actions">
+          <button class="topbar-session" type="button" data-topbar-session aria-haspopup="dialog" aria-label="${escapeHtml(i18nT('common:topbar.changesNotKept'))}" title="${escapeHtml(i18nT('common:topbar.changesNotKept'))}">${icon.info}<span>${escapeHtml(i18nT('common:topbar.changesNotKept'))}</span></button>
           <button class="top-icon topbar-recording" type="button" data-topbar-recording ${appPerf.status().active ? '' : 'hidden'} aria-label="${escapeHtml(i18nT('common:topbar.stopRecordingDiagnostics'))}" title="${escapeHtml(i18nT('common:topbar.stopRecordingDiagnostics'))}">${icon.recording}</button>
           <button class="top-icon" type="button" data-topbar-help aria-haspopup="dialog" aria-label="${escapeHtml(i18nT('common:topbar.help'))}">${icon.help}</button>
           ${showModules ? `<button class="top-icon has-dot" type="button" data-topbar-notifications aria-haspopup="dialog" aria-label="${escapeHtml(i18nT('common:topbar.notifications'))}">${icon.bell}${state.unreadNotifications ? '<span class="topbar-dot" aria-hidden="true"></span>' : ''}</button>` : ''}
@@ -1091,6 +1092,10 @@ function renderTopbar()
         topbar.querySelector('[data-topbar-settings]')?.focus();
         openGlobalSettingsModal('diagnostics');
     });
+    topbar.querySelector('[data-topbar-session]')?.addEventListener('click', event =>
+    {
+        event.stopPropagation(); openTopbarPopover('session', event.currentTarget);
+    });
     topbar.querySelector('[data-topbar-help]')?.addEventListener('click', event =>
     {
         event.stopPropagation(); openTopbarPopover('help', event.currentTarget);
@@ -1110,12 +1115,16 @@ function openTopbarPopover(type, anchor)
 {
     closeMenu();
     closeTopbarPopover();
-    const html = type === 'help' ? renderHelpPopover() : renderNotificationsPopover();
+    const [html, label] = {
+        session: () => [renderSessionPopover(), 'projects:sync.localTitle'],
+        help: () => [renderHelpPopover(), 'common:helpPopover.ariaLabel'],
+        notifications: () => [renderNotificationsPopover(), 'common:notificationsPopover.ariaLabel']
+    }[type]();
     const popover = document.createElement('div');
     popover.className = `topbar-popover ${type === 'notifications' ? 'wide' : ''}`;
     popover.id = 'topbarPopover';
     popover.setAttribute('role', 'dialog');
-    popover.setAttribute('aria-label', i18nT(type === 'help' ? 'common:helpPopover.ariaLabel' : 'common:notificationsPopover.ariaLabel'));
+    popover.setAttribute('aria-label', i18nT(label));
     popover.innerHTML = html;
     document.body.appendChild(popover);
     const rect = anchor.getBoundingClientRect();
@@ -1128,7 +1137,7 @@ function openTopbarPopover(type, anchor)
         anchor,
         closeTopbarPopover,
         {
-            triggerSelector: '[data-topbar-help], [data-topbar-notifications], [data-topbar-settings]'
+            triggerSelector: '[data-topbar-session], [data-topbar-help], [data-topbar-notifications], [data-topbar-settings]'
         }
     );
 }
@@ -1160,6 +1169,12 @@ function renderTopbarPopoverRow({ iconSvg, title, description, attributes = '', 
             <span class="topbar-popover-copy"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(description)}</span></span>
             ${arrow ? `<span class="topbar-popover-arrow" aria-hidden="true">${href ? icon.openlink : icon.chevron}</span>` : ''}
         </${tag}>`;
+}
+
+// The demo has no storage of its own: its top bar says so in every module.
+function renderSessionPopover()
+{
+    return renderTopbarPopoverHeader(i18nT('projects:sync.localTitle'), [i18nT('projects:sync.localMessage')]);
 }
 
 function renderHelpPopover()

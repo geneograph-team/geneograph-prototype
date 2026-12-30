@@ -64,7 +64,8 @@
     "help": "Help",
     "notifications": "Notifications",
     "settings": "Settings",
-    "stopRecordingDiagnostics": "Stop recording and open Diagnostics"
+    "stopRecordingDiagnostics": "Stop recording and open Diagnostics",
+    "changesNotKept": "Changes are not kept"
   },
   "helpPopover": {
     "ariaLabel": "Help center",

@@ -66,7 +66,8 @@
     "help": "Справка",
     "notifications": "Уведомления",
     "settings": "Настройки",
-    "stopRecordingDiagnostics": "Остановить запись и открыть диагностику"
+    "stopRecordingDiagnostics": "Остановить запись и открыть диагностику",
+    "changesNotKept": "Изменения не сохраняются"
   },
   "helpPopover": {
     "ariaLabel": "Справочный центр",

@@ -35,6 +35,15 @@ The prototype SHALL provide accessible localized links to legal notices and reta
 - **THEN** `bin/LICENSE.txt` matches repository and source-tree `LICENSE.txt` byte-for-byte
 - **AND** `bin/THIRD-PARTY-NOTICES.txt` includes both bundled Rollup packages and supplemental runtime/header notices (`maplibre-gl` with bundled sub-notices, `pdfjs-dist`, `elkjs`, and `quill` header attribution).
 
+### Requirement: Visible notice that changes are not kept
+
+The top bar SHALL show the notice "Changes are not kept" at all times, on the start page and in every module of every project. Activating it SHALL explain that projects and changes last only until the browser tab is reloaded or closed. Where the module tabs or a phone leave little room, the notice SHALL fold to its icon and keep its accessible name.
+
+#### Scenario: Read what happens to changes
+
+- **WHEN** a user activates the notice in any module
+- **THEN** a popover SHALL say that reloading or closing the tab deletes projects and changes
+
 ### Requirement: Cookieless visit counting on the hosted demo
 
 The hosted demo SHALL count page loads with Cloudflare Web Analytics on `https://demo.geneograph.com` only, without cookies, browser storage or a consent step. It SHALL NOT send workspace actions, entered text, file contents, place searches or names, and SHALL NOT send an address or referrer that carries a query string or fragment.
