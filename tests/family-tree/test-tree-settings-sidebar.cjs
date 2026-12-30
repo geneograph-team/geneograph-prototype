@@ -9,7 +9,7 @@ const source = fs.readFileSync(path.join(__dirname, '../../src/core/state-tree-c
 const settingsSource = source.slice(source.indexOf('const TREE_ANCESTOR_GENERATION_MIN'), source.indexOf('function setTreeOrientation'))
     + '\n' + fs.readFileSync(path.join(__dirname, '../../src/modules/family-tree/tree-settings.js'), 'utf8');
 
-const view = { focusPersonId: 'b', ancestorGenerations: 5, descendantGenerations: 3,
+const view = { orientation: 'vertical', focusPersonId: 'b', ancestorGenerations: 5, descendantGenerations: 3,
     showCousins: true, colors: { reference: 'a', preset: 4, fill: 'gender', outline: 'gender', connectors: 'neutral' } };
 const original = JSON.stringify(view);
 const controls = new Map();
@@ -19,26 +19,47 @@ const make = (dataset = {}) => ({
     removeAttribute(key) { delete this.attrs[key]; }, addEventListener(name, fn) { this.events[name] = fn; },
     querySelectorAll() { return []; }, closest() { return null; }
 });
-const buttons = ['visibility', 'coloring', 'palette'].map(key => make({ treeSettingsSection: key }));
-const panels = ['visibility', 'coloring', 'palette'].map(key => make({ treeSettingsPanel: key }));
-panels[1].hidden = panels[2].hidden = true;
-const get = key => { if (!controls.has(key)) controls.set(key, make()); return controls.get(key); };
+const buttons = ['people', 'colors'].map(key => make({ treeSettingsSection: key }));
+const panels = ['people', 'colors'].map(key => make({ treeSettingsPanel: key }));
+panels[1].hidden = true;
+// Radio buttons: the chosen value of each group.
+const chosen = {};
+const get = key =>
+{
+    const [, name, value] = key.match(/^\[name="(\w+)"\](?:\[value="(\w+)"\]|:checked)$/) || [];
+    if (value) return { set checked(isChecked) { chosen[name] = value; } };
+    if (name) return { value: String(chosen[name]) };
+    if (!controls.has(key))
+    {
+        const control = make();
+        control.parentElement = make();
+        controls.set(key, control);
+    }
+    return controls.get(key);
+};
+controls.set('#tree-settings-colors', panels[1]);
+const choose = (name, value) =>
+{
+    chosen[name] = value;
+    form.events.change({ target: { name, value } });
+};
 const form = make();
 form.querySelector = get;
 form.querySelectorAll = key => key === '[data-tree-settings-section]' ? buttons : panels;
 let navBindings = 0, navSyncs = 0;
 let picked = null, touches = 0, toast = '', pickerFocus = 0;
-const pickerChanges = {}, pickerFields = {};
-let saves = 0, renders = 0, repaints = 0, closes = 0, html = '', currentProject = 'p1';
+const pickerChanges = {}, pickerFields = {}, resetTo = {}, previews = [];
+let turns = 0, saves = 0, renders = 0, repaints = 0, closes = 0, html = '', currentProject = 'p1';
 const setup = () =>
 {
     get('#treeAncestorGenerations').valueAsNumber = view.ancestorGenerations;
     get('#treeDescendantGenerations').valueAsNumber = view.descendantGenerations;
     get('#treeShowCousins').checked = view.showCousins;
     get('#treePreferAdoptiveParents').checked = Boolean(view.preferAdoptiveParents);
-    get('#treeBranchPreset').value = String(view.colors.preset);
     get('#treeBranchCollateral').checked = Boolean(view.colors.collateral);
-    for (const key of ['fill', 'outline', 'connectors']) get('#tree-color-' + key).value = view.colors[key];
+    Object.assign(chosen, { treeFill: view.colors.fill, treeOutline: view.colors.outline, treeConnectors: view.colors.connectors, treeBranchPreset: view.colors.preset,
+        treePreviewView: view.orientation });
+    panels.forEach((panel, index) => { panel.hidden = index > 0; });
 };
 const submit = () => form.events.submit({ preventDefault() {} });
 const dependencies = {
@@ -60,12 +81,14 @@ const dependencies = {
         pickerFields[options.prefix] = field;
         return field.label + ' ' + (field.helpText || '') + ' ' + (options.values[field.key] === 'a' ? 'Person A' : '');
     }).join(' '),
-    bindSharedFilterFields: (_form, options) => { pickerChanges[options.prefix] = options.onChange; return { focusFirst() { pickerFocus++; } }; },
+    bindSharedFilterFields: (_form, options) => { pickerChanges[options.prefix] = options.onChange; return { focusFirst() { pickerFocus++; }, reset() { const [field] = options.schema; resetTo[options.prefix] = field.defaultValue; options.onChange({ [field.key]: field.defaultValue }); } }; },
     touchProjectModified: () => { touches++; }, showToast: value => { toast = value; },
     centralFamilyRecords: () => [], treeBranchGraph: () => ({ parents: new Map() }), treeShownParentalFamilies: () => new Map(), treeParentalFamilyOptions: () => ({}),
-    treeBranchPaths: () => ({ origins: Array(16).fill('F') }), treeBranchOriginIds: () => Array(16).fill(''),
+    treeBranchPaths: () => ({ origins: Array(16).fill('F') }), treeBranchOriginIds: () => Array(16).fill(''), treePaletteLabelInk: () => '#000000',
+    treeSettingsPreviewMarkup: (draft, orientation) => { previews.push([orientation, draft.showCousins, draft.colors.fill]); return ''; }, treeFillPicture: () => '',
     closeModal: () => { closes++; }, localStorage: { setItem() { saves++; } },
     state: {}, treeRenderRuntime: {}, treePerf: { begin: () => null },
+    setTreeOrientation: value => { view.orientation = value; turns++; },
     renderFamilyTree: () => { renders++; }, refreshTreeColors: () => { repaints++; },
     TREE_BRANCH_PRESETS: [2, 4, 8, 16],
     peopleDisplayPersonName: person => 'Shown ' + person.name,
@@ -75,32 +98,24 @@ const dependencies = {
 const run = new Function(...Object.keys(dependencies), settingsSource + '\nreturn { openTreeSettingsModal };')(...Object.values(dependencies));
 run.openTreeSettingsModal();
 assert.ok(html.includes('data-modal-initial-focus'));
-assert.ok(html.includes('<toggle>Visibility</toggle>'));
+assert.ok(html.includes('<toggle>People</toggle>'));
 assert.equal(navBindings, 1);
 buttons[1].events.click();
 assert.equal(navSyncs, 1);
 buttons[0].events.click();
-assert.ok(html.indexOf('data-tree-settings-section="visibility"') < html.indexOf('data-tree-settings-section="coloring"'));
-assert.ok(html.includes('Show extended family'));
-assert.ok(html.includes('<h3>Default person</h3>'));
-assert.ok(html.includes('<h3>Visible generations</h3>'));
-assert.equal(html.includes('id="tree-settings-visibility-title"'), false);
-assert.ok(html.includes('data-tree-settings-panel="visibility" aria-label="Visibility"'));
-assert.ok(html.indexOf('The person used as the initial tree focus.') < html.indexOf('Visible generations'));
-assert.ok(html.indexOf('Visible generations') < html.indexOf('id="treeAncestorGenerations"'));
-assert.ok(html.includes('class="tree-settings-control-grid tree-settings-generation-grid"'));
-assert.ok(html.includes('class="tree-settings-control-grid tree-color-channels"'));
-assert.ok(html.includes('class="tree-settings-control-grid tree-branch-options"'));
-assert.ok(html.indexOf('Color channels') < html.indexOf('Branch coloring'));
-assert.ok(html.indexOf('Branch reference person') < html.indexOf('id="treeBranchPreset"'));
-assert.ok(html.indexOf('id="treeBranchPreset"') < html.indexOf('id="treeBranchCollateral"'));
-assert.ok(html.includes('Extend branch colors to collateral relatives without changing who is shown in the tree.'));
+assert.deepEqual([...html.matchAll(/data-tree-settings-section="(\w+)"/g)].map(found => found[1]), ['people', 'colors']);
+// Every setting has one page.
+const pageOf = text => [...html.slice(0, html.indexOf(text)).matchAll(/data-tree-settings-panel="(\w+)"/g)].at(-1)?.[1];
+for (const [page, ...parts] of [['people', 'Person A', 'id="treeAncestorGenerations"', 'id="treeDescendantGenerations"', 'id="treeShowCousins"', 'id="treePreferAdoptiveParents"'],
+    ['colors', 'name="treeFill"', 'name="treeOutline"', 'name="treeConnectors"', 'data-tree-basic-colors', 'Branches start from', 'name="treeBranchPreset"', 'id="treeBranchCollateral"', 'data-tree-branch-colors']])
+    for (const part of parts)
+    {
+        assert.ok(html.includes(part), part);
+        assert.equal(pageOf(part), page, part);
+    }
 assert.ok(html.includes('type="number"'));
-assert.ok(html.includes('Default person'));
-assert.ok(html.includes('Person A'));
+assert.equal((html.match(/role="switch"/g) || []).length, 3);
 assert.equal(html.includes('Focus B'), false);
-assert.equal(html.includes('data-tree-palette-reference'), false);
-assert.ok(html.includes('Branch colors follow the ancestors of this person.'));
 assert.ok(typeof pickerChanges['tree-default-person'] === 'function');
 // #1084: both person pickers draw search results with the shared person identity (photo or
 // initials), the displayed name and the life years, like the selected person.
@@ -120,62 +135,67 @@ const swatches = ['light', 'dark'].flatMap(theme => ['16', 'male'].map(key => ({
     dataset: { treePaletteColor: key, treePaletteTheme: theme, treePaletteLabel: key + ' · ' + theme },
     style: { setProperty(name, value) { this[name] = value; } }
 })));
-get('[data-tree-palette-rows]').querySelectorAll = selector => selector === '[data-tree-palette-color]' ? swatches : [];
+const colorsPanel = get('#tree-settings-colors');
+colorsPanel.querySelectorAll = selector => selector === '[data-tree-palette-color]' ? swatches : [];
 const swatch = (theme, key = '16') => swatches.find(button => button.dataset.treePaletteTheme === theme && button.dataset.treePaletteColor === key);
 const expectSwatch = (theme, color, key = '16') => {
     assert.equal(swatch(theme, key).dataset.colorValue, color);
     assert.equal(swatch(theme, key).style['--geneo-paint-rendered'], color);
 };
+const clickInColors = (wanted, button) => colorsPanel.events.click({ target: { closest: selector => selector === wanted ? button : null } });
 const pickColor = (theme, color, key = '16') => {
-    const button = swatch(theme, key);
-    get('[data-tree-palette-rows]').events.click({ target: { closest: selector => selector === '[data-tree-palette-color]' ? button : null } });
+    clickInColors('[data-tree-palette-color]', swatch(theme, key));
     assert.equal(picked.id, theme + '-' + key);
     picked.onChange(color);
 };
-buttons[2].events.click();
-assert.equal(panels[2].hidden, false);
-assert.equal(panels[0].hidden, true);
-assert.equal(html.includes('treePaletteTheme'), false);
-assert.ok(html.includes('data-tree-palette-reset-theme="light"'));
-assert.ok(html.includes('data-tree-palette-reset-theme="dark"'));
-assert.ok(html.includes('data-tree-palette-reset-all'));
-pickColor('light', '#112233');
-pickColor('dark', '#445566');
-const resetColor = theme => {
-    const button = { dataset: { treePaletteReset: '16', treePaletteTheme: theme } };
-    get('[data-tree-palette-rows]').events.click({ target: { closest: selector => selector === '[data-tree-palette-reset]' ? button : null } });
-};
-const resetTheme = theme => get('[data-tree-palette-reset-theme="' + theme + '"]').events.click();
-pickColor('light', '#123456', 'male');
-pickColor('dark', '#654321', 'male');
-expectSwatch('light', '#112233');
-expectSwatch('dark', '#445566');
-resetColor('light');
-expectSwatch('light', '#efe8fe');
-expectSwatch('dark', '#445566');
-expectSwatch('light', '#123456', 'male');
-pickColor('light', '#112233');
-resetTheme('dark');
-expectSwatch('dark', '#dccbf4');
-expectSwatch('dark', '#8bbceb', 'male');
-expectSwatch('light', '#112233');
-expectSwatch('light', '#123456', 'male');
-resetTheme('light');
-expectSwatch('light', '#efe8fe');
-expectSwatch('light', '#c1ddf8', 'male');
-expectSwatch('dark', '#dccbf4');
-pickColor('light', '#112233');
-pickColor('dark', '#445566');
+const restorePage = () => get('[data-tree-restore-page]').events.click();
+const message = () => get('[data-tree-settings-message]').textContent;
+get('#tree-palette-light-16').focus = () => {};
 buttons[1].events.click();
-get('#treeBranchPreset').value = '2';
-get('#tree-color-fill').value = 'branch';
+assert.equal(panels[1].hidden, false);
+assert.equal(panels[0].hidden, true);
+// Branch settings show only when something has branch colors.
+assert.equal(get('[data-tree-branch-settings]').hidden, true);
+pickColor('light', '#112233');
+pickColor('dark', '#445566');
+pickColor('light', '#123456', 'male');
+expectSwatch('light', '#112233');
+expectSwatch('dark', '#445566');
+// The restore arrow brings back both themes of its color only.
+clickInColors('[data-tree-palette-reset]', { dataset: { treePaletteReset: '16' } });
+expectSwatch('light', '#efe8fe');
+expectSwatch('dark', '#dccbf4');
+expectSwatch('light', '#123456', 'male');
+pickColor('light', '#112233');
+pickColor('dark', '#445566');
+choose('treeFill', 'branch');
+assert.equal(get('[data-tree-branch-settings]').hidden, false);
+assert.equal((get('[data-tree-branch-colors]').innerHTML.match(/data-tree-palette-number/g) || []).length, 4);
+choose('treeBranchPreset', '2');
+assert.equal((get('[data-tree-branch-colors]').innerHTML.match(/data-tree-palette-number/g) || []).length, 2);
+get('[data-tree-all-branches]').events.click();
+assert.equal((get('[data-tree-branch-colors]').innerHTML.match(/data-tree-palette-number/g) || []).length, 16);
+assert.ok(get('[data-tree-branch-colors]').innerHTML.includes('data-color-value="#445566"'));
+// The preview follows each choice, also its own view.
+assert.deepEqual(previews.at(-1), ['vertical', true, 'branch']);
+choose('treePreviewView', 'horizontal');
+assert.equal(previews.at(-1)[0], 'horizontal');
+choose('treePreviewView', 'vertical');
+buttons[0].events.click();
+get('#treeShowCousins').checked = false;
+form.events.change({ target: { id: 'treeShowCousins' } });
+assert.deepEqual(previews.at(-1), ['vertical', false, 'branch']);
+restorePage();
+assert.equal(get('#treeShowCousins').checked, true);
+assert.equal(message(), 'The defaults of this page are back. Apply to keep them.');
+assert.equal(chosen.treeFill, 'branch');
 assert.equal(JSON.stringify(view), original);
 assert.equal(saves, 0);
+buttons[1].events.click();
 form.events.invalid({ target: { closest: () => panels[0] } });
 assert.equal(panels[0].hidden, false);
 assert.equal(panels[1].hidden, true);
-buttons[2].events.click();
-assert.ok(get('[data-tree-palette-rows]').innerHTML.includes('data-color-value="#445566"'));
+assert.equal(message(), '');
 submit();
 assert.equal(view.colors.palette.light['16'], '#112233');
 assert.equal(view.colors.palette.dark['16'], '#445566');
@@ -188,13 +208,18 @@ assert.equal(closes, 1);
 const committed = JSON.stringify(view);
 run.openTreeSettingsModal();
 get('#treeAncestorGenerations').valueAsNumber = 7;
-buttons[2].events.click();
+buttons[1].events.click();
+pickerChanges['tree-branch-person']({ reference: 'c' });
 pickColor('light', '#abcdef');
-get('[data-tree-palette-reset-all]').events.click();
+// The defaults of Colors: every color, and branches from the default person. The other pages stay.
+restorePage();
 expectSwatch('light', '#efe8fe');
 expectSwatch('dark', '#dccbf4');
 expectSwatch('light', '#c1ddf8', 'male');
-expectSwatch('dark', '#8bbceb', 'male');
+assert.deepEqual([chosen.treeFill, chosen.treeConnectors, String(chosen.treeBranchPreset)], ['gender', 'neutral', '4']);
+assert.equal(resetTo['tree-branch-person'], 'a');
+assert.equal(pickerFields['tree-branch-person'].defaultValue, '');
+assert.equal(get('#treeAncestorGenerations').valueAsNumber, 7);
 // No submit: shared close discards the form/draft. Reopening reads the committed view.
 dependencies.closeModal();
 assert.equal(JSON.stringify(view), committed);
@@ -248,4 +273,15 @@ submit();
 assert.equal(view.preferAdoptiveParents, true);
 assert.equal(view.temporaryParentalFamilies.size, 0);
 assert.equal(view.focusPersonId, 'b');
+// Apply opens the tree in the view shown in the preview, together with the other changes; closing without it does not.
+const counts = [renders, repaints];
+run.openTreeSettingsModal();
+choose('treePreviewView', 'horizontal');
+dependencies.closeModal();
+assert.deepEqual([view.orientation, turns], ['vertical', 0]);
+run.openTreeSettingsModal();
+choose('treePreviewView', 'horizontal');
+get('#treeAncestorGenerations').valueAsNumber = 4;
+submit();
+assert.deepEqual([view.orientation, view.ancestorGenerations, turns, renders, repaints], ['horizontal', 4, 1, ...counts]);
 console.log('Tree settings staged section/theme edits, default person selection, validation navigation, Apply and discard paths passed.');

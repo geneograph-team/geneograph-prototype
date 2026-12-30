@@ -1099,7 +1099,8 @@ function bindSharedFilterFields(
                 else renderOptions();
                 notifyChange();
 
-                if (definition.renderSelectedIdentity && container.closest('.shared-filter-modal, .people-saved-view-modal'))
+                // The card of one chosen person takes the place of the search.
+                if (definition.renderSelectedIdentity)
                     selectedRoot.querySelector('button')?.focus({ preventScroll: true });
                 else input.focus({ preventScroll: true });
             };

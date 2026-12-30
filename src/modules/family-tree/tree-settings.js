@@ -1,5 +1,5 @@
-// Tree Settings dialog: staged Visibility, Coloring and Palette choices for the
-// current project's Tree view. The settings shapes live in core/state-tree-core.js.
+// Tree Settings dialog: staged People and Colors choices for the current
+// project's Tree view, with a preview beside them (tree-settings-preview.js). The settings shapes live in core/state-tree-core.js.
 
 function treeSettingsText(key, options = undefined)
 {
@@ -19,49 +19,118 @@ function treeSettingsPersonOption({ person, label })
     return sharedFilterPersonIdentity(person, treeSettingsPersonName(person), personLifeDates(person, true));
 }
 
-function treePaletteRowsMarkup(palette, preset, origins, originIds, peopleById)
+// The ancestor a branch starts from: the father, the mother or, further up, always a grandmother of one side.
+// A path has one letter for each generation, such as FMM for the father's mother's mother.
+function treeBranchOriginLabel(path)
 {
-    const row = (key, label, path = '', originId = '') =>
+    if (path.length === 1) return treeSettingsText(path === 'F' ? 'father' : 'mother');
+    const side = path[0] === 'F' ? 'paternal' : 'maternal';
+    return treeSettingsText(`${side}.${['grandmother', 'greatGrandmother', 'greatGreatGrandmother'][path.length - 2]}`);
+}
+
+const treePaletteColorChanged = (palette, key) =>
+    ['light', 'dark'].some(theme => palette[theme][key] !== TREE_PALETTE_DEFAULTS[theme][key]);
+
+// One color with its Light and Dark swatch. A branch also has its number, as in the preview, and the name of its first ancestor.
+function treePaletteRowMarkup(palette, { key, label, branch = 0, note = '' })
+{
+    const name = branch ? `${i18nT('tree:branch.slot', { slot: branch })}, ${label}` : label;
+    const swatches = ['light', 'dark'].map(theme =>
     {
-        const slot = Number(key);
-        const isBranch = Number.isInteger(slot) && slot >= 1 && slot <= 16;
-        const enabled = isBranch && slot <= preset;
-        const origin = peopleById.get(originId);
-        const roles = Array.from(path, role => treeSettingsText(role === 'F' ? 'father' : 'mother')).join(' › ');
-        const originName = origin ? treeSettingsPersonName(origin) : treeSettingsText('vacantOrigin');
-        const status = enabled ? treeSettingsText('includedInCount') : treeSettingsText('notIncludedInCount');
-        const cells = ['light', 'dark'].map(theme =>
-        {
-            const colorLabel = escapeHtml(label + ' · ' + treeSettingsText(theme));
-            const resetLabel = escapeHtml(treeSettingsText('resetColor') + ' · ' + label + ' · ' + treeSettingsText(theme));
-            return `<div class="tree-palette-theme-cell">
-                <button class="geneo-paint-swatch tree-palette-color" id="tree-palette-${theme}-${key}" type="button" data-tree-palette-color="${key}" data-tree-palette-theme="${theme}" data-tree-palette-label="${colorLabel}" data-color-value="${palette[theme][key]}" style="--geneo-paint-rendered:${palette[theme][key]}" aria-label="${colorLabel}" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true"></span></button>
-                <button class="tree-palette-reset" type="button" data-tree-palette-reset="${key}" data-tree-palette-theme="${theme}" title="${resetLabel}" aria-label="${resetLabel}">${icon.undo}</button>
-            </div>`;
-        }).join('');
-        return `<div class="tree-palette-row ${isBranch ? 'tree-palette-branch-row' : 'tree-palette-category-row'}">
-            <div class="tree-palette-identity">
-                ${isBranch ? `<span class="tree-palette-slot-status ${enabled ? '' : 'inactive'}" role="img" aria-label="${escapeHtml(status)}" title="${escapeHtml(status)}">${enabled ? icon.eye : icon.eyeOff}</span>` : ''}
-                <div class="tree-palette-label">
-                    <strong>${escapeHtml(label)}</strong>
-                    ${isBranch ? `<small>${escapeHtml(roles)} · <span>${escapeHtml(originName)}</span></small>` : ''}
-                </div>
-            </div>
-            ${cells}
-        </div>`;
-    };
-    const hint = treeSettingsText('eyeHint');
-    return `<div class="tree-palette-column-headings"><span></span><span>${escapeHtml(treeSettingsText('light'))}</span><span>${escapeHtml(treeSettingsText('dark'))}</span></div>
-        <h4>${escapeHtml(treeSettingsText('categoryColors'))}</h4>`
-        + [['male', 'settings.male'], ['female', 'settings.female'], ['unknown', 'settings.unknownGender'], ['neutral', 'branch.neutral'], ['descendants', 'branch.referenceDescendants']]
-            .map(([key, labelKey]) => row(key, i18nT('tree:' + labelKey))).join('')
-        + `<h4 class="tree-palette-branch-heading">${escapeHtml(treeSettingsText('branchColors'))}<span class="tree-palette-info-wrap"><span class="tree-palette-info" tabindex="0" aria-describedby="treePaletteEyeHint" aria-label="${escapeHtml(treeSettingsText('branchColors'))}">${icon.info}</span><span class="tree-palette-tooltip" id="treePaletteEyeHint" role="tooltip">${escapeHtml(hint)}</span></span></h4>`
-        + origins.map((path, index) => row(String(index + 1), i18nT('tree:branch.slot', { slot: index + 1 }), path, originIds[index])).join('');
+        const colorLabel = escapeHtml(`${name} · ${treeSettingsText(theme)}`);
+        return `<button class="geneo-paint-swatch tree-palette-color" id="tree-palette-${theme}-${key}" type="button" data-tree-palette-color="${key}" data-tree-palette-theme="${theme}" data-tree-palette-label="${colorLabel}" data-color-value="${palette[theme][key]}" style="--geneo-paint-rendered:${palette[theme][key]}" aria-label="${colorLabel}" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true"></span></button>`;
+    }).join('');
+    const resetLabel = escapeHtml(`${treeSettingsText('resetColor')}: ${name}`);
+    return `<div class="tree-palette-row">
+        <div class="tree-palette-identity">
+            ${branch ? `<span class="tree-palette-number" data-tree-palette-number="${key}" aria-hidden="true">${branch}</span>` : ''}
+            <div class="tree-palette-label"><strong>${escapeHtml(label)}</strong>${note ? `<small>${note}</small>` : ''}</div>
+        </div>
+        ${swatches}
+        <button class="tree-palette-reset" type="button" data-tree-palette-reset="${key}" title="${resetLabel}" aria-label="${resetLabel}" ${treePaletteColorChanged(palette, key) ? '' : 'hidden'}>${icon.undo}</button>
+    </div>`;
+}
+
+function treePaletteGroupMarkup(title, rows)
+{
+    return `<div class="tree-palette-row tree-palette-heading"><h3>${escapeHtml(title)}</h3><span>${escapeHtml(treeSettingsText('light'))}</span><span>${escapeHtml(treeSettingsText('dark'))}</span><span></span></div>${rows.join('')}`;
+}
+
+const treeColorsUse = (colors, mode) => [colors.fill, colors.outline, colors.connectors].includes(mode);
+
+// Only the colors that the chosen coloring uses.
+function treeBasicColorsMarkup(colors)
+{
+    const byBranch = treeColorsUse(colors, 'branch');
+    const row = (key, label) => treePaletteRowMarkup(colors.palette, { key, label });
+    return treePaletteGroupMarkup(treeSettingsText('basicColors'), [
+        ...treeColorsUse(colors, 'gender') ? [row('male', treeSettingsText('male')), row('female', treeSettingsText('female')),
+            row('unknown', treeSettingsText('unknownGender'))] : [],
+        ...byBranch ? [row('descendants', i18nT('tree:branch.referenceDescendants'))] : [],
+        // Whoever belongs to no single branch is neutral.
+        ...byBranch || treeColorsUse(colors, 'neutral') ? [row('neutral', i18nT('tree:branch.neutral'))] : []]);
+}
+
+function treeBranchColorsMarkup(colors, { origins, originIds, peopleById, showsAll })
+{
+    return treePaletteGroupMarkup(treeSettingsText('branchColors'), origins.slice(0, showsAll ? 16 : colors.preset).map((path, index) =>
+    {
+        const person = peopleById.get(originIds[index]);
+        const name = person ? `<span data-user-content>${escapeHtml(treeSettingsPersonName(person))}</span>` : escapeHtml(treeSettingsText('vacantOrigin'));
+        return treePaletteRowMarkup(colors.palette, { key: String(index + 1), label: treeBranchOriginLabel(path), branch: index + 1,
+            note: index < colors.preset ? name : `${name} · ${escapeHtml(treeSettingsText('notUsedNow'))}` });
+    }));
 }
 
 function treeSettingsPersonName(person)
 {
     return peopleDisplayPersonName(person);
+}
+
+// A few short choices in one row. They are radio buttons, so the arrow keys work.
+function treeSettingsSegments(name, label, choices, selected)
+{
+    return `<div class="tree-settings-segments" role="radiogroup" aria-label="${escapeHtml(label)}">${choices.map(([value, text]) =>
+        `<label><input type="radio" name="${name}" value="${value}" ${value === selected ? 'checked' : ''}><span>${escapeHtml(text)}</span></label>`).join('')}</div>`;
+}
+
+function treeSettingsStepper(id, label, help, { value, min, max })
+{
+    const button = (step, glyph, text) => `<button type="button" data-tree-step="${step}" aria-controls="${id}" title="${escapeHtml(text)}" aria-label="${escapeHtml(text)}">${glyph}</button>`;
+    return `<div class="tree-settings-row">
+        <div><label for="${id}">${escapeHtml(label)}</label>${help ? `<small id="${id}Help">${escapeHtml(help)}</small>` : ''}</div>
+        <div class="tree-settings-stepper">${button(-1, icon.minus, treeSettingsText('fewerGenerations'))}
+            <input id="${id}" type="number" min="${min}" max="${max}" step="1" value="${value}"${help ? ` aria-describedby="${id}Help"` : ''}>${button(1, icon.plus, treeSettingsText('moreGenerations'))}</div>
+    </div>`;
+}
+
+// The buttons at the limits are off, also after a limit changes.
+function syncTreeSettingsStepper(input)
+{
+    for (const button of input.parentElement.querySelectorAll('[data-tree-step]'))
+        button.disabled = input.value !== '' && input.value === (button.dataset.treeStep === '1' ? input.max : input.min);
+}
+
+function bindTreeSettingsStepper(input, onStep)
+{
+    input.addEventListener('input', () => syncTreeSettingsStepper(input));
+    input.parentElement.addEventListener('click', event =>
+    {
+        const button = event.target.closest('[data-tree-step]');
+        if (!button) return;
+        if (button.dataset.treeStep === '1') input.stepUp();
+        else input.stepDown();
+        syncTreeSettingsStepper(input);
+        // A disabled button would lose the focus.
+        if (button.disabled) input.focus({ preventScroll: true });
+        onStep?.();
+    });
+}
+
+function treeSettingsSwitch(id, label, help, isOn)
+{
+    return `<label class="tree-settings-row tree-settings-switch"><span><strong>${escapeHtml(label)}</strong><small id="${id}Help">${escapeHtml(help)}</small></span>
+        <input id="${id}" type="checkbox" role="switch" aria-label="${escapeHtml(label)}" aria-describedby="${id}Help" ${isOn ? 'checked' : ''}></label>`;
 }
 
 function openTreeSettingsModal()
@@ -73,16 +142,16 @@ function openTreeSettingsModal()
     let defaultPersonId = treeDefaultPersonId(projectId);
     const draft = treeDisplaySettings(projectId, view);
     const colors = draft.colors;
-    let reference = colors.reference;
     let paletteGraph = null, palettePeople = null, referenceOptions = null;
+    let showsAllBranches = false;
     const personOptions = () => referenceOptions ||= getPeople(projectId).filter(person => !person.deleted).map(person =>
     {
         const fullName = formatPersonFullName(person);
         return { value: person.id, label: fullName || unknownPersonName(person), person,
             recordKind: 'person', records: [person] };
     });
-    const personField = (key, label, helpText = '') => ({
-        key, label, helpText, control: 'combobox', layout: 'full', searchOnly: true, personSearch: true,
+    const personField = (key, label) => ({
+        key, label, control: 'combobox', layout: 'full', searchOnly: true, personSearch: true,
         placeholder: treeSettingsText('searchPeople'), defaultValue: '',
         getOptions: personOptions,
         renderOptionIdentity: treeSettingsPersonOption,
@@ -90,19 +159,11 @@ function openTreeSettingsModal()
     });
     const defaultPicker = { schema: [personField('defaultPerson', treeSettingsText('defaultPerson'))],
         values: { defaultPerson: defaultPersonId }, prefix: 'tree-default-person' };
-    const referencePicker = { schema: [personField('reference', treeSettingsText('referencePerson'),
-        treeSettingsText('referencePersonHelp'))],
-        values: { reference }, prefix: 'tree-branch-person' };
-    const option = (value, selected, label = value) =>
-        `<option value="${value}" ${value === selected ? 'selected' : ''}>${escapeHtml(label)}</option>`;
-    const select = (id, options) => `<span class="common-select-shell"><select class="common-select" id="${id}">${options}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></span>`;
-    const channel = (key, allowGender) => `<div class="field">
-        <label for="tree-color-${key}">${escapeHtml(treeSettingsText(key))}</label>
-        ${select('tree-color-' + key, option('neutral', colors[key], i18nT('tree:branch.neutral'))
-            + (allowGender ? option('gender', colors[key], treeSettingsText('gender')) : '') + option('branch', colors[key], treeSettingsText('branch')))}
-    </div>`;
-    const sections = ['visibility', 'coloring', 'palette'];
-    const sectionIcons = { visibility: icon.eye, coloring: icon.tree, palette: icon.palette };
+    const referencePicker = { schema: [personField('reference', treeSettingsText('referencePerson'))],
+        values: { reference: colors.reference }, prefix: 'tree-branch-person' };
+    const sections = ['people', 'colors'];
+    const sectionIcons = { people: icon.people, colors: icon.palette };
+    const modes = { gender: treeSettingsText('gender'), branch: treeSettingsText('branch'), neutral: treeSettingsText('oneColor') };
 
     openModal(`<div class="modal tree-settings-modal" role="dialog" aria-modal="true" aria-labelledby="treeSettingsTitle">
         <div class="modal-header">
@@ -113,72 +174,63 @@ function openTreeSettingsModal()
         <form id="treeSettingsForm">
           <div class="modal-body tree-settings-body global-settings-layout">
             <nav class="global-settings-nav tree-settings-nav" aria-label="${escapeHtml(treeSettingsText('sections'))}">
-              ${settingsNavToggleMarkup(sectionIcons.visibility, treeSettingsText('visibility'))}
+              ${settingsNavToggleMarkup(sectionIcons.people, treeSettingsText('people'))}
               ${sections.map((key, index) => `<button class="global-settings-nav-button ${index === 0 ? 'active' : ''}" type="button" data-tree-settings-section="${key}" ${index === 0 ? 'aria-current="true" data-modal-initial-focus' : ''} aria-controls="tree-settings-${key}"><span class="global-settings-nav-icon" aria-hidden="true">${sectionIcons[key]}</span><span class="global-settings-nav-label">${escapeHtml(treeSettingsText(key))}</span></button>`).join('')}
             </nav>
             <div class="global-settings-panel tree-settings-panel">
-              <section id="tree-settings-visibility" data-tree-settings-panel="visibility" aria-label="${escapeHtml(treeSettingsText('visibility'))}">
-                <h3>${escapeHtml(treeSettingsText('defaultPerson'))}</h3>
-                <div class="tree-branch-reference tree-settings-default">
+              <section id="tree-settings-people" data-tree-settings-panel="people" aria-label="${escapeHtml(treeSettingsText('people'))}">
+                <div class="tree-settings-person">
                   ${renderSharedFilterFields(defaultPicker)}
                   <p class="tree-settings-help">${escapeHtml(treeSettingsText('defaultPersonHelp'))}</p>
                 </div>
-                <h3>${escapeHtml(treeSettingsText('visibleGenerations'))}</h3>
-                <div class="tree-settings-control-grid tree-settings-generation-grid">
-                  <div class="field">
-                    <label for="treeAncestorGenerations">${escapeHtml(treeSettingsText('ancestorGenerations'))}</label>
-                    <input id="treeAncestorGenerations" type="number" min="${TREE_ANCESTOR_GENERATION_MIN}" max="${TREE_ANCESTOR_GENERATION_MAX}" step="1" value="${draft.ancestorGenerations}">
-                    <span class="field-help">${escapeHtml(treeSettingsText('generationRange', { min: TREE_ANCESTOR_GENERATION_MIN, max: TREE_ANCESTOR_GENERATION_MAX }))}</span>
-                  </div>
-                  <div class="field">
-                    <label for="treeDescendantGenerations">${escapeHtml(treeSettingsText('descendantGenerations'))}</label>
-                    <input id="treeDescendantGenerations" type="number" min="${TREE_DESCENDANT_GENERATION_MIN}" max="${TREE_DESCENDANT_GENERATION_MAX}" step="1" value="${draft.descendantGenerations}">
-                    <span class="field-help">${escapeHtml(treeSettingsText('generationRange', { min: TREE_DESCENDANT_GENERATION_MIN, max: TREE_DESCENDANT_GENERATION_MAX }))}</span>
-                  </div>
+                <div class="tree-settings-group">
+                  ${treeSettingsStepper('treeAncestorGenerations', treeSettingsText('ancestorGenerations'),
+                    treeSettingsText('ancestorGenerationsHelp', { max: TREE_ANCESTOR_GENERATION_MAX }),
+                    { value: draft.ancestorGenerations, min: TREE_ANCESTOR_GENERATION_MIN, max: TREE_ANCESTOR_GENERATION_MAX })}
+                  ${treeSettingsStepper('treeDescendantGenerations', treeSettingsText('descendantGenerations'),
+                    treeSettingsText('descendantGenerationsHelp', { max: TREE_DESCENDANT_GENERATION_MAX }),
+                    { value: draft.descendantGenerations, min: TREE_DESCENDANT_GENERATION_MIN, max: TREE_DESCENDANT_GENERATION_MAX })}
                 </div>
-                <label class="tree-settings-check">
-                  <input id="treePreferAdoptiveParents" type="checkbox" ${draft.preferAdoptiveParents ? 'checked' : ''}>
-                  <span><strong>${escapeHtml(treeSettingsText('preferAdoptive'))}</strong></span>
-                </label>
-                <label class="tree-settings-check">
-                  <input id="treeShowCousins" type="checkbox" ${draft.showCousins ? 'checked' : ''}>
-                  <span><strong>${escapeHtml(treeSettingsText('showExtended'))}</strong>
-                    <small>${escapeHtml(treeSettingsText('showExtendedHelp'))}</small></span>
-                </label>
-              </section>
-              <section id="tree-settings-coloring" data-tree-settings-panel="coloring" aria-labelledby="tree-settings-coloring-title" hidden>
-                <h3 id="tree-settings-coloring-title">${escapeHtml(treeSettingsText('colorChannels'))}</h3>
-                <div class="tree-settings-control-grid tree-color-channels">${channel('fill', true)}${channel('outline', true)}
-                  ${channel('connectors', false)}</div>
-                <fieldset class="tree-branch-settings">
-                  <legend>${escapeHtml(treeSettingsText('branchColoring'))}</legend>
-                  <div class="tree-branch-reference">${renderSharedFilterFields(referencePicker)}</div>
-                  <div class="tree-settings-control-grid tree-branch-options">
-                    <div class="field">
-                      <label for="treeBranchPreset">${escapeHtml(treeSettingsText('branchCount'))}</label>
-                      ${select('treeBranchPreset', TREE_BRANCH_PRESETS.map(value => option(value, colors.preset, String(value))).join(''))}
-                    </div>
-                    <label class="tree-settings-check"><input id="treeBranchCollateral" type="checkbox" ${colors.collateral ? 'checked' : ''}>
-                      <span><strong>${escapeHtml(treeSettingsText('collateral'))}</strong>
-                        <small>${escapeHtml(treeSettingsText('collateralHelp'))}</small></span>
-                    </label>
-                  </div>
-                </fieldset>
-              </section>
-              <section id="tree-settings-palette" data-tree-settings-panel="palette" aria-labelledby="tree-settings-palette-title" hidden>
-                <div class="tree-palette-toolbar">
-                  <h3 id="tree-settings-palette-title">${escapeHtml(treeSettingsText('palette'))}</h3>
-                  <div class="tree-palette-toolbar-actions">
-                    <button class="button secondary tree-palette-toolbar-action" type="button" data-tree-palette-reset-theme="light">${escapeHtml(treeSettingsText('resetLight'))}</button>
-                    <button class="button secondary tree-palette-toolbar-action" type="button" data-tree-palette-reset-theme="dark">${escapeHtml(treeSettingsText('resetDark'))}</button>
-                    <button class="button secondary tree-palette-toolbar-action" type="button" data-tree-palette-reset-all title="${escapeHtml(treeSettingsText('resetPalette'))}" aria-label="${escapeHtml(treeSettingsText('resetPalette'))}">${escapeHtml(treeSettingsText('resetAll'))}</button>
-                  </div>
+                <div class="tree-settings-group">
+                  ${treeSettingsSwitch('treeShowCousins', treeSettingsText('showExtended'), treeSettingsText('showExtendedHelp'), draft.showCousins)}
+                  ${treeSettingsSwitch('treePreferAdoptiveParents', treeSettingsText('preferAdoptive'), treeSettingsText('preferAdoptiveHelp'), draft.preferAdoptiveParents)}
                 </div>
-                <div data-tree-palette-rows></div>
               </section>
+              <section id="tree-settings-colors" data-tree-settings-panel="colors" aria-label="${escapeHtml(treeSettingsText('colors'))}" hidden>
+                <fieldset class="tree-fill-group"><legend>${escapeHtml(treeSettingsText('fill'))}</legend>
+                  ${Object.entries({ ...modes, branch: treeSettingsText('familyBranch') }).map(([mode, text]) => `<label class="tree-fill-option">
+                    <input type="radio" name="treeFill" value="${mode}" ${mode === colors.fill ? 'checked' : ''}>
+                    <span class="tree-fill-picture" data-tree-fill-picture="${mode}" aria-hidden="true"></span><span class="tree-fill-check" aria-hidden="true">${icon.check}</span><span>${escapeHtml(text)}</span>
+                  </label>`).join('')}</fieldset>
+                <div class="tree-settings-row"><strong>${escapeHtml(treeSettingsText('outline'))}</strong>
+                  ${treeSettingsSegments('treeOutline', treeSettingsText('outline'), Object.entries(modes), colors.outline)}</div>
+                <div class="tree-settings-row"><strong>${escapeHtml(treeSettingsText('connectors'))}</strong>
+                  ${treeSettingsSegments('treeConnectors', treeSettingsText('connectors'), [['branch', modes.branch], ['neutral', modes.neutral]], colors.connectors)}</div>
+                <div class="tree-settings-group" data-tree-palette-rows>
+                  <div class="tree-palette" data-tree-basic-colors></div>
+                </div>
+                <div class="tree-settings-group" data-tree-branch-settings>
+                  <div class="tree-branch-line">
+                    ${renderSharedFilterFields(referencePicker)}
+                    <div class="tree-branch-count"><strong>${escapeHtml(treeSettingsText('branchCount'))}</strong>
+                      ${treeSettingsSegments('treeBranchPreset', treeSettingsText('branchCount'), TREE_BRANCH_PRESETS.map(value => [value, value]), colors.preset)}</div>
+                    <p class="tree-settings-help">${escapeHtml(treeSettingsText('referencePersonHelp'))}</p>
+                  </div>
+                  ${treeSettingsSwitch('treeBranchCollateral', treeSettingsText('collateral'), treeSettingsText('collateralHelp'), colors.collateral)}
+                  <div class="tree-palette" data-tree-branch-colors></div>
+                  <button class="tree-settings-link" type="button" data-tree-all-branches></button>
+                </div>
+              </section>
+            </div>
+            <div class="tree-settings-preview">
+              ${treeSettingsSegments('treePreviewView', treeSettingsText('previewView'), ['vertical', 'horizontal'].map(value => [value, i18nT(`tree:toolbar.${value}`)]), view.orientation)}
+              <div class="tree-settings-preview-picture" data-tree-settings-preview></div>
+              <strong>${escapeHtml(treeSettingsText('preview'))}</strong>
             </div>
           </div>
           <div class="modal-footer">
+            <button class="tree-settings-link" type="button" data-tree-restore-page>${escapeHtml(treeSettingsText('restorePage'))}</button>
+            <small class="tree-settings-message" data-tree-settings-message role="status"></small>
             <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
             <button class="button primary" type="submit">${escapeHtml(treeSettingsText('apply'))}</button>
           </div>
@@ -186,25 +238,107 @@ function openTreeSettingsModal()
       </div>`);
 
     const form = modalBackdrop.querySelector('#treeSettingsForm');
-    const presetInput = form.querySelector('#treeBranchPreset');
-    const rows = form.querySelector('[data-tree-palette-rows]');
-    const renderPalette = () =>
+    const find = selector => form.querySelector(selector);
+    const chosen = name => find(`[name="${name}"]:checked`).value;
+    const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+    const colorsPanel = find('#tree-settings-colors');
+    const preview = find('[data-tree-settings-preview]');
+    const generationInputs = [find('#treeAncestorGenerations'), find('#treeDescendantGenerations')];
+
+    const readForm = () =>
     {
-        // Lazily prepare the reference graph once for this modal; only follow
-        // the sixteen existing origin paths, not the full ancestry projection.
-        if (!paletteGraph)
-        {
-            const people = getPeople(projectId);
-            palettePeople = new Map(people.map(person => [person.id, person]));
-            paletteGraph = treeBranchGraph(people, centralFamilyRecords().filter(family => family.projectId === projectId),
-                { shown: treeShownParentalFamilies(treeRenderRuntime?.scene), ...treeParentalFamilyOptions(view) });
-        }
-        const { origins } = treeBranchPaths(16);
-        const originIds = treeBranchOriginIds(paletteGraph, reference, origins);
-        rows.innerHTML = treePaletteRowsMarkup(colors.palette, Number(presetInput.value), origins, originIds, palettePeople);
+        const generations = (input, before) => Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : before;
+        draft.ancestorGenerations = generations(generationInputs[0], view.ancestorGenerations);
+        draft.descendantGenerations = generations(generationInputs[1], view.descendantGenerations);
+        const preferAdoptiveParents = find('#treePreferAdoptiveParents').checked;
+        if (draft.preferAdoptiveParents !== preferAdoptiveParents) paletteGraph = null;
+        draft.preferAdoptiveParents = preferAdoptiveParents;
+        draft.showCousins = find('#treeShowCousins').checked;
+        colors.fill = chosen('treeFill');
+        colors.outline = chosen('treeOutline');
+        colors.connectors = chosen('treeConnectors');
+        colors.preset = Number(chosen('treeBranchPreset'));
+        colors.collateral = find('#treeBranchCollateral').checked;
     };
+    const renderPreview = () =>
+    {
+        preview.innerHTML = treeSettingsPreviewMarkup(draft, chosen('treePreviewView'), theme);
+    };
+    const renderColorRows = () =>
+    {
+        const byBranch = treeColorsUse(colors, 'branch');
+        find('[data-tree-basic-colors]').innerHTML = treeBasicColorsMarkup(colors);
+        find('[data-tree-branch-settings]').hidden = !byBranch;
+        if (byBranch)
+        {
+            // Read the ancestors only once they are shown, and again after another person or other parents are chosen;
+            // only the sixteen existing origin paths are followed, not the full ancestry projection.
+            if (!paletteGraph)
+            {
+                const people = getPeople(projectId);
+                palettePeople = new Map(people.map(person => [person.id, person]));
+                paletteGraph = treeBranchGraph(people, centralFamilyRecords().filter(family => family.projectId === projectId),
+                    { shown: treeShownParentalFamilies(treeRenderRuntime?.scene), ...treeParentalFamilyOptions(view),
+                        preferAdoptiveParents: draft.preferAdoptiveParents });
+            }
+            const { origins } = treeBranchPaths(16);
+            find('[data-tree-branch-colors]').innerHTML = treeBranchColorsMarkup(colors, { origins,
+                originIds: treeBranchOriginIds(paletteGraph, colors.reference, origins), peopleById: palettePeople, showsAll: showsAllBranches });
+            const more = find('[data-tree-all-branches]');
+            more.hidden = colors.preset === 16;
+            more.textContent = treeSettingsText(showsAllBranches ? 'onlyUsedBranches' : 'allBranches');
+        }
+        updateColors();
+    };
+    // Keeps the rows, so the color picker stays at its swatch.
+    const updateColors = () =>
+    {
+        for (const button of colorsPanel.querySelectorAll('[data-tree-palette-color]'))
+        {
+            const color = colors.palette[button.dataset.treePaletteTheme][button.dataset.treePaletteColor];
+            button.dataset.colorValue = color;
+            button.style.setProperty('--geneo-paint-rendered', color);
+        }
+        for (const button of colorsPanel.querySelectorAll('[data-tree-palette-reset]'))
+            button.hidden = !treePaletteColorChanged(colors.palette, button.dataset.treePaletteReset);
+        for (const number of colorsPanel.querySelectorAll('[data-tree-palette-number]'))
+        {
+            const color = colors.palette[theme][number.dataset.treePaletteNumber];
+            number.style.background = color;
+            number.style.color = treePaletteLabelInk(color);
+        }
+        for (const picture of colorsPanel.querySelectorAll('[data-tree-fill-picture]'))
+            picture.innerHTML = treeFillPicture(picture.dataset.treeFillPicture, colors.palette[theme], theme);
+        renderPreview();
+    };
+    // The color rows are drawn when their page opens.
+    const refresh = () => (colorsPanel.hidden ? renderPreview : renderColorRows)();
+    const say = text => { find('[data-tree-settings-message]').textContent = text; };
+    const syncSteppers = () => generationInputs.forEach(syncTreeSettingsStepper);
+    for (const input of generationInputs) bindTreeSettingsStepper(input);
+    form.addEventListener('change', event =>
+    {
+        say('');
+        readForm();
+        const name = event.target.name || event.target.id;
+        // Apply opens the tree in the view chosen here.
+        if (name === 'treePreviewView') draft.orientation = event.target.value;
+        if (['treeFill', 'treeOutline', 'treeConnectors', 'treeBranchPreset'].includes(name)) refresh();
+        else renderPreview();
+    });
     const defaultBinding = bindSharedFilterFields(form, { ...defaultPicker, onChange: next => { defaultPersonId = next.defaultPerson; } });
-    bindSharedFilterFields(form, { ...referencePicker, onChange: next => { reference = next.reference; } });
+    const referenceBinding = bindSharedFilterFields(form, { ...referencePicker, onChange: next =>
+    {
+        colors.reference = next.reference;
+        paletteGraph = null;
+        renderColorRows();
+    } });
+    find('[data-tree-all-branches]').addEventListener('click', () =>
+    {
+        closeGeneoDraftColorPicker({ restoreFocus: false });
+        showsAllBranches = !showsAllBranches;
+        renderColorRows();
+    });
     const nav = form.querySelector('.tree-settings-nav');
     bindSettingsNavMenu(nav);
     const navButtons = [...form.querySelectorAll('[data-tree-settings-section]')];
@@ -215,7 +349,8 @@ function openTreeSettingsModal()
         const button = navButtons.find(candidate => candidate.dataset.treeSettingsSection === section);
         if (!button) return;
         closeGeneoDraftColorPicker({ restoreFocus: false });
-        if (section === 'palette') renderPalette();
+        say('');
+        if (section === 'colors') renderColorRows();
         for (const candidate of navButtons)
         {
             const active = candidate === button;
@@ -235,54 +370,69 @@ function openTreeSettingsModal()
         const section = event.target.closest('[data-tree-settings-panel]');
         if (section?.hidden) selectSection(section.dataset.treeSettingsPanel);
     }, true);
-    const updateColorInputs = () =>
-    {
-        rows.querySelectorAll('[data-tree-palette-color]').forEach(button =>
-        {
-            const color = colors.palette[button.dataset.treePaletteTheme][button.dataset.treePaletteColor];
-            button.dataset.colorValue = color;
-            button.style.setProperty('--geneo-paint-rendered', color);
-        });
-    };
-    rows.addEventListener('click', event =>
+    colorsPanel.addEventListener('click', event =>
     {
         const reset = event.target.closest('[data-tree-palette-reset]');
         if (reset)
         {
             closeGeneoDraftColorPicker({ restoreFocus: false });
-            resetTreePaletteColor(colors.palette, reset.dataset.treePaletteTheme, reset.dataset.treePaletteReset);
-            updateColorInputs();
+            for (const paletteTheme of ['light', 'dark']) resetTreePaletteColor(colors.palette, paletteTheme, reset.dataset.treePaletteReset);
+            updateColors();
+            // The arrow is gone now, so its row keeps the focus.
+            find(`#tree-palette-${theme}-${reset.dataset.treePaletteReset}`)?.focus({ preventScroll: true });
             return;
         }
         const button = event.target.closest('[data-tree-palette-color]');
         if (!button) return;
-        const key = button.dataset.treePaletteColor;
-        const theme = button.dataset.treePaletteTheme;
+        const { treePaletteColor: key, treePaletteTheme: paletteTheme } = button.dataset;
         openGeneoDraftColorPicker({
-            id: theme + '-' + key, label: button.dataset.treePaletteLabel,
-            color: colors.palette[theme][key], defaultColor: TREE_PALETTE_DEFAULTS[theme][key],
+            id: paletteTheme + '-' + key, label: button.dataset.treePaletteLabel,
+            color: colors.palette[paletteTheme][key], defaultColor: TREE_PALETTE_DEFAULTS[paletteTheme][key],
             onChange: color =>
             {
-                colors.palette[theme][key] = color.toLowerCase();
-                updateColorInputs();
+                colors.palette[paletteTheme][key] = color.toLowerCase();
+                updateColors();
             }
         }, button);
     });
-    for (const theme of ['light', 'dark'])
-    {
-        form.querySelector('[data-tree-palette-reset-theme="' + theme + '"]').addEventListener('click', () =>
+    const check = (name, value) => { find(`[name="${name}"][value="${value}"]`).checked = true; };
+    const usual = treeDisplaySettings(projectId);
+    const restoreDefaults = {
+        // The default person has no usual value, so they stay.
+        people: () =>
         {
-            closeGeneoDraftColorPicker({ restoreFocus: false });
-            resetTreePaletteTheme(colors.palette, theme);
-            updateColorInputs();
-        });
-    }
-    form.querySelector('[data-tree-palette-reset-all]').addEventListener('click', () =>
+            generationInputs[0].value = usual.ancestorGenerations;
+            generationInputs[1].value = usual.descendantGenerations;
+            find('#treeShowCousins').checked = usual.showCousins;
+            find('#treePreferAdoptiveParents').checked = usual.preferAdoptiveParents;
+            syncSteppers();
+        },
+        colors: () =>
+        {
+            check('treeFill', usual.colors.fill);
+            check('treeOutline', usual.colors.outline);
+            check('treeConnectors', usual.colors.connectors);
+            check('treeBranchPreset', usual.colors.preset);
+            find('#treeBranchCollateral').checked = usual.colors.collateral;
+            colors.palette = normalizeTreePalette();
+            // Branches start from the default person until another one is chosen.
+            const [field] = referencePicker.schema;
+            field.defaultValue = defaultPersonId;
+            referenceBinding?.reset();
+            // The cross still removes the person.
+            field.defaultValue = '';
+        }
+    };
+    find('[data-tree-restore-page]').addEventListener('click', () =>
     {
         closeGeneoDraftColorPicker({ restoreFocus: false });
-        colors.palette = normalizeTreePalette();
-        updateColorInputs();
+        restoreDefaults[panels.find(candidate => !candidate.hidden).dataset.treeSettingsPanel]();
+        readForm();
+        refresh();
+        say(treeSettingsText('pageRestored'));
     });
+    syncSteppers();
+    renderPreview();
     form.addEventListener('submit', event =>
     {
         event.preventDefault();
@@ -292,32 +442,24 @@ function openTreeSettingsModal()
         if ((!selectedDefault || selectedDefault.deleted || selectedDefault.projectId !== projectId)
             && (defaultPersonId || getPeople(projectId).some(person => !person.deleted)))
         {
-            selectSection('visibility');
+            selectSection('people');
             showToast(treeSettingsText('chooseDefaultPerson'));
             defaultBinding?.focusFirst();
             return;
         }
         const previousStructure = [view.ancestorGenerations, view.descendantGenerations, view.showCousins, Boolean(view.preferAdoptiveParents)];
-        const ancestorValue = form.querySelector('#treeAncestorGenerations').valueAsNumber;
-        const descendantValue = form.querySelector('#treeDescendantGenerations').valueAsNumber;
-        draft.ancestorGenerations = Number.isFinite(ancestorValue) ? ancestorValue : view.ancestorGenerations;
-        draft.descendantGenerations = Number.isFinite(descendantValue) ? descendantValue : view.descendantGenerations;
-        draft.preferAdoptiveParents = Boolean(form.querySelector('#treePreferAdoptiveParents').checked);
-        draft.showCousins = form.querySelector('#treeShowCousins').checked;
-        colors.reference = reference;
-        colors.preset = Number(presetInput.value);
-        colors.collateral = form.querySelector('#treeBranchCollateral').checked;
-        for (const key of ['fill', 'outline', 'connectors']) colors[key] = form.querySelector('#tree-color-' + key).value;
+        readForm();
         const defaultChanged = Boolean(selectedDefault && project.defaultPersonId !== selectedDefault.id);
         if (defaultChanged)
         {
             project.defaultPersonId = selectedDefault.id;
             touchProjectModified(project);
         }
-        Object.assign(view, treeDisplaySettings(projectId, draft));
+        Object.assign(view, treeDisplaySettings(projectId, draft), { orientation: view.orientation });
         if (view.preferAdoptiveParents !== previousStructure[3]) view.temporaryParentalFamilies?.clear();
         closeModal();
-        if (view.ancestorGenerations !== previousStructure[0] || view.descendantGenerations !== previousStructure[1]
+        if (draft.orientation !== view.orientation) setTreeOrientation(draft.orientation);
+        else if (view.ancestorGenerations !== previousStructure[0] || view.descendantGenerations !== previousStructure[1]
             || view.showCousins !== previousStructure[2] || view.preferAdoptiveParents !== previousStructure[3])
         {
             state.treeCenterTargetId = view.focusPersonId;

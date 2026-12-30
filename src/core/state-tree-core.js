@@ -508,11 +508,6 @@ function resetTreePaletteColor(palette, theme, key)
     palette[theme][key] = TREE_PALETTE_DEFAULTS[theme][key];
 }
 
-function resetTreePaletteTheme(palette, theme)
-{
-    if (Object.hasOwn(TREE_PALETTE_DEFAULTS, theme)) palette[theme] = { ...TREE_PALETTE_DEFAULTS[theme] };
-}
-
 function treeDisplaySettings(projectId, raw = {})
 {
     if (!raw || typeof raw !== 'object') raw = {};

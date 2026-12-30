@@ -371,18 +371,15 @@
     transition: transform var(--ease);
 }
 
-/* A one-person picker: the chosen person as a card beside the search, as in Tree settings. */
-.shared-filter-combobox.has-identity {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-}
-
+/* A one-person picker: the chosen person as a card in place of the search, which returns when they are removed. */
 .shared-filter-combobox.has-identity .shared-filter-selected {
     display: flex;
-    flex: 0 1 40%;
     min-width: 0;
     margin: 0;
+}
+
+.shared-filter-combobox.has-identity .shared-filter-selected:not([hidden]) + .shared-filter-combobox-input {
+    display: none;
 }
 
 .shared-filter-combobox.has-identity .shared-filter-selected[hidden] {
@@ -413,8 +410,6 @@
 
 .shared-filter-combobox.has-identity .shared-filter-combobox-input {
     box-sizing: border-box;
-    flex: 1 1 0;
-    min-width: 0;
     min-height: 0;
     height: var(--control-height);
     padding-block: 0;
@@ -1055,21 +1050,6 @@
     cursor: pointer;
 }
 
-/* On a phone the chosen person sits above the search. */
-@media (max-width: 600px) {
-    .shared-filter-combobox.has-identity {
-        flex-wrap: wrap;
-    }
-
-    .shared-filter-combobox.has-identity .shared-filter-selected {
-        flex: 1 1 100%;
-    }
-
-    .shared-filter-combobox.has-identity .shared-filter-combobox-input {
-        flex-basis: 100%;
-    }
-}
-
 /* The active-filter chip bar above Albums and Archive results. */
 .module-active-filterbar {
     display: flex;
@@ -1271,13 +1251,6 @@ details.people-saved-view-filters:not([open]) > summary {
     & .shared-filter-boolean-field { align-content: end; }
     & .shared-filter-boolean-control { min-height: var(--control-height); }
 
-    & .has-identity .shared-filter-selected:not([hidden]) {
-        flex: 1 1 100%;
-        width: 100%;
-    }
-    & .has-identity .shared-filter-selected:not([hidden]) + .shared-filter-combobox-input {
-        display: none;
-    }
     & .shared-filter-person { width: 100%; }
     & .shared-filter-person small {
         white-space: nowrap;
