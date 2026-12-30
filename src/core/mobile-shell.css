@@ -452,13 +452,6 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
         gap: var(--space-5);
     }
 
-    .project-hero-layout {
-        grid-template-columns:
-            minmax(0, 1fr) 172px;
-
-        gap: var(--space-5);
-    }
-
     .module-shortcuts {
         grid-template-columns:
             repeat(2, minmax(0, 1fr));
@@ -557,20 +550,6 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
         margin-bottom: var(--space-5);
     }
 
-    .project-hero-layout {
-        grid-template-columns: 1fr;
-    }
-
-    /* Below the hero copy the actions sit in one compact row. */
-    .project-hero-actions {
-        display: flex;
-        flex-wrap: wrap;
-    }
-
-    .project-hero-action-button {
-        width: auto;
-    }
-
     .select {
         width: 100%;
     }
@@ -648,8 +627,15 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
         margin-right: var(--space-2);
     }
 
+    /* The buttons go below a long name. */
+    .project-hero-heading {
+        flex-wrap: wrap;
+        margin-bottom: var(--space-3);
+    }
+
     .project-hero-action-button {
         width: 44px;
+        min-height: 44px;
         padding: 0;
         justify-content: center;
     }

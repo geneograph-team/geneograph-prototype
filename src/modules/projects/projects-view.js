@@ -12,12 +12,6 @@ function projectDisplayField(project, field)
     return localizedBuiltInSampleField('project', project, field, { projectId: project.id }) || project[field] || '';
 }
 
-// Canonical generated project status values have keys; anything else is shown as stored.
-function projectStatusLabel(status)
-{
-    return status === 'Local project' ? projectsText('status.localProject') : String(status || '');
-}
-
 function renderProjectsLogoLockup()
 {
     return `
@@ -456,7 +450,6 @@ function renderOpenProjectWithDiagnosticsBody()
     }
 
     projectSettingsDraft = null;
-    projectSettingsSection = 'identity';
 
     if (state.openSide === 'activity') return void renderProjectActivityPage();
 
@@ -467,17 +460,14 @@ function renderOpenProjectWithDiagnosticsBody()
               ${projectCoverImageSource(project) ? `style="${projectHeroCoverStyleAttribute(project)}"` : ''}>
               <div class="project-hero-layout">
                 <div class="hero-content">
-                  <div class="project-title-row-open">
+                  <div class="project-hero-heading"><div class="project-title-row-open">
                     <h1 data-user-content>${escapeHtml(projectTitle)}</h1>
                     <button class="project-title-edit" type="button" id="editProjectTitle" aria-label="${text('nameEditor.title')}">${icon.edit}</button>
                   </div>
-                  <div class="project-hero-meta-clip">
-                    <div class="meta-row project-hero-meta">
-                      <span>${escapeHtml(projectStatusLabel(project.status))}</span>
-                      <span>${escapeHtml(formatProjectCreated(project))}</span>
-                      <span>${escapeHtml(formatProjectModified(project, 'lastModified'))}</span>
-                    </div>
-                  </div>
+                  <div class="project-hero-actions" role="group" aria-label="${text('hero.actions')}">
+                    <button class="project-hero-action-button" type="button" ${unavailableActionAttributes(projectsText('hero.exportUnavailable'))}>${icon.export}<span>${text('hero.export')}</span></button>
+                    <button class="project-hero-action-button project-hero-more" type="button" id="projectHeroMore" aria-haspopup="menu" aria-expanded="false" aria-label="${escapeHtml(projectsText('card.moreActions', { name: projectTitle }))}">${icon.more}</button>
+                  </div></div>
                   <div class="project-desc" id="projectDescription" data-user-content>${escapeHtml(projectDisplayField(project, 'desc'))}</div>
                   <button class="text-action project-desc-toggle" type="button" data-project-desc-toggle aria-controls="projectDescription" aria-expanded="false" hidden>${text('hero.showFullDescription')}</button>
                   <div
@@ -501,10 +491,9 @@ function renderOpenProjectWithDiagnosticsBody()
                     </button>
                   </div>
                 </div>
-                <div class="project-hero-actions" aria-label="${text('hero.actions')}">
-                  <button class="project-hero-action-button" type="button" ${unavailableActionAttributes(projectsText('hero.importUnavailable'))}>${icon.import}<span>${text('library.importGedcom')}</span></button>
-                  <button class="project-hero-action-button" type="button" ${unavailableActionAttributes(projectsText('hero.exportUnavailable'))}>${icon.export}<span>${text('hero.export')}</span></button>
-                  <button class="project-hero-action-button danger" type="button" id="deleteProject">${icon.trash}<span>${text('hero.delete')}</span></button>
+                <div class="project-hero-dates">
+                  <span>${icon.calendar}${escapeHtml(formatProjectCreated(project))}</span>
+                  <span>${icon.clock}${escapeHtml(formatProjectModified(project, 'lastModified'))}</span>
                 </div>
               </div>
             </div>
@@ -521,7 +510,12 @@ function renderOpenProjectWithDiagnosticsBody()
         projectCoverPreviewRatio = hero.clientWidth / hero.clientHeight;
     main.querySelectorAll('[data-gedcom-activity-report]').forEach(button =>
         button.addEventListener('click', () => showGedcomImportResult(gedcomImportReports.get(project.id))));
-    document.getElementById('deleteProject')?.addEventListener('click', () => openDeleteProjectConfirm(project.id));
+    document.getElementById('projectHeroMore')?.addEventListener('click', event =>
+    {
+        event.stopPropagation();
+        if (event.currentTarget.getAttribute('aria-expanded') === 'true') closeMenu();
+        else openProjectMenu(project.id, event.currentTarget);
+    });
     bindProjectDescriptionToggle();
     document.getElementById('editProjectTitle')?.addEventListener('click', event => openProjectNameOverlay(event.currentTarget, project));
     bindOpenProjectRightColumn();
@@ -571,47 +565,6 @@ function renderOpenProjectBody()
 }
 
 let projectSettingsDraft = null;
-
-// Phones show one Project settings section at a time, picked from a folding menu.
-const PROJECT_SETTINGS_SECTIONS = [
-    ['identity', 'settings.identity.title', 'edit'],
-    ['cover', 'cover.title', 'image'],
-    ['location', 'settings.location.title', 'folder'],
-    ['cloud', 'settings.cloud.title', 'sync'],
-    ['privacy', 'settings.privacy.title', 'lock']
-];
-let projectSettingsSection = 'identity';
-
-function renderProjectSettingsNav()
-{
-    const [, activeLabel, activeGlyph] = PROJECT_SETTINGS_SECTIONS.find(([key]) => key === projectSettingsSection);
-    return `<nav class="global-settings-nav project-settings-nav" aria-label="${escapeHtml(projectsText('settings.sectionsNav'))}">
-        ${settingsNavToggleMarkup(icon[activeGlyph], projectsText(activeLabel))}
-        ${PROJECT_SETTINGS_SECTIONS.map(([key, label, glyph]) => `<button class="global-settings-nav-button${key === projectSettingsSection ? ' active' : ''}" type="button" data-project-settings-nav="${key}" ${key === projectSettingsSection ? 'aria-current="true"' : ''} aria-controls="project-settings-${key}"><span class="global-settings-nav-icon" aria-hidden="true">${icon[glyph]}</span><span class="global-settings-nav-label">${escapeHtml(projectsText(label))}</span></button>`).join('')}
-      </nav>`;
-}
-
-// The section's id and phone visibility; wider screens show every section.
-function projectSettingsSectionAttributes(key)
-{
-    return `id="project-settings-${key}" data-project-settings-section="${key}"${key === projectSettingsSection ? ' data-current' : ''}`;
-}
-
-function showProjectSettingsSection(key)
-{
-    projectSettingsSection = key;
-    const nav = main.querySelector('.project-settings-nav');
-    nav?.querySelectorAll('[data-project-settings-nav]').forEach(button =>
-    {
-        const active = button.dataset.projectSettingsNav === key;
-        button.classList.toggle('active', active);
-        if (active) button.setAttribute('aria-current', 'true');
-        else button.removeAttribute('aria-current');
-    });
-    main.querySelectorAll('[data-project-settings-section]').forEach(section =>
-        section.toggleAttribute('data-current', section.dataset.projectSettingsSection === key));
-    syncSettingsNavToggle(nav);
-}
 
 function getProjectSettingsDraft(project)
 {
@@ -731,18 +684,6 @@ function projectExamplePath(project)
     return { safeTitle, path: project.projectPath || `C:\\Users\\Username\\Documents\\GeneoGraph\\${safeTitle}.ggproj` };
 }
 
-// options: catalog keys, or { raw } for literal values such as date patterns.
-function renderProjectSettingsSelect(id, labelKey, options)
-{
-    return `<div class="field project-settings-field project-settings-select-field">
-                <label for="${id}">${escapeHtml(projectsText(labelKey))}</label>
-                <select class="common-select" id="${id}" disabled>
-                  ${options.map((option, index) => `<option${index ? '' : ' selected'}>${escapeHtml(option.raw ?? projectsText(option))}</option>`).join('')}
-                </select>
-                <span class="project-settings-select-chevron" aria-hidden="true">${icon.chevron}</span>
-              </div>`;
-}
-
 function renderProjectSettings(project)
 {
     const draft = getProjectSettingsDraft(project);
@@ -753,44 +694,32 @@ function renderProjectSettings(project)
         ? formatProjectDate(project.lastBackupAt)
         : projectsText('settings.location.noBackup');
     const coverStyleAttr = projectHeroPreviewStyleAttribute(coverStyle, projectSettingsCoverSource(draft), draft.coverSelection.position);
-    const comingLater = `<span class="project-settings-coming-later">${text('comingLater')}</span>`;
     return `<div class="project-settings-page">
-        <div class="title"><h1 class="app-page-title">${text('sidebar.settings')}</h1><p data-user-content>${escapeHtml(projectDisplayField(project, 'name'))}</p></div>
-        ${renderProjectSettingsNav()}
-        <div class="project-settings-section-one">
-          <section class="project-settings-section project-settings-card project-settings-identity-card" ${projectSettingsSectionAttributes('identity')}>
-            <h3>${text('settings.identity.title')}</h3>
-            <div class="project-settings-section-body project-settings-identity-body">
-              <div class="project-settings-form project-settings-identity-form">
-                <div class="field project-settings-field"><label for="settingsProjectName">${text('fields.name')}</label>
-                <input id="settingsProjectName" value="${escapeHtml(draft.name)}">
-                </div>
-                <div class="field project-settings-field project-settings-description-field"><label for="settingsProjectDescription">${text('fields.description')}</label>
-                <textarea id="settingsProjectDescription">${escapeHtml(draft.description)}</textarea>
-                </div>
-              </div>
+        <header class="project-settings-header"><h1 class="app-page-title">${text('sidebar.settings')}</h1>
+          <div class="project-settings-page-actions" hidden><button class="button secondary" type="button" id="resetProjectSettings">${text('settings.reset')}</button><button class="button primary" type="button" id="saveProjectSettings">${text('settings.save')}</button></div>
+        </header>
+        <div class="right-card project-settings-project">
+          <div class="project-settings-fields">
+            <div class="field project-settings-field"><label for="settingsProjectName">${text('fields.name')}</label>
+              <input id="settingsProjectName" value="${escapeHtml(draft.name)}">
             </div>
-          </section>
-          <section class="project-settings-section project-settings-card project-settings-cover-card" ${projectSettingsSectionAttributes('cover')}>
-            <div class="project-settings-cover-heading"><h3>${text('cover.title')}</h3><button class="project-cover-reset" type="button" id="projectCoverReset" hidden>${text('cover.resetPosition')}</button></div>
-            <div class="project-settings-section-body">
-              <div class="project-cover-preview ${coverStyle === 'tree' ? 'tree' : 'has-image-cover'}" id="projectCoverPreview" style="${coverStyleAttr}" role="group" aria-label="${text('cover.positionHint')}"></div>
-              ${renderProjectCoverOptions(coverStyle, projectSettingsPhotoSource(draft))}
+            <div class="field project-settings-field"><label for="settingsProjectDescription">${text('fields.description')}</label>
+              <textarea id="settingsProjectDescription">${escapeHtml(draft.description)}</textarea>
             </div>
-          </section>
+          </div>
+          <div class="project-settings-cover" role="group" aria-labelledby="settingsCoverTitle">
+            <div class="project-settings-cover-heading"><strong id="settingsCoverTitle">${text('cover.title')}</strong><span class="project-settings-cover-hint">${text('cover.dragHint')}</span><button class="project-cover-reset" type="button" id="projectCoverReset" hidden>${text('cover.resetPosition')}</button></div>
+            <div class="project-cover-preview ${coverStyle === 'tree' ? 'tree' : 'has-image-cover'}" id="projectCoverPreview" style="${coverStyleAttr}" role="group" aria-label="${text('cover.positionHint')}"></div>
+            ${renderProjectCoverOptions(coverStyle, projectSettingsPhotoSource(draft))}
+          </div>
         </div>
-        <div class="project-settings-section-two">
-          <section class="project-settings-section project-settings-local-card" ${projectSettingsSectionAttributes('location')}>
-            <h3>${text('settings.location.title')}</h3>
-            <div class="project-settings-section-body project-location-body">
-              <div class="project-location-summary">
-                ${isBuiltInSampleProject(project.id) ? `<span class="project-location-status">${text('settings.location.sampleProject')}</span>` : ''}
-                <span class="project-settings-explainer">${text('settings.location.examplePath')}</span>
-              </div>
+        <div class="project-settings-columns">
+          <section class="right-card" aria-labelledby="projectSettingsLocation">
+            <div class="offline-card-titlebar"><h2 id="projectSettingsLocation">${text('settings.location.title')}</h2></div>
+            <div class="project-location-body">
+              <p class="project-settings-explainer">${text('settings.location.examplePath')}</p>
               <div class="project-location-path" data-user-content title="${escapeHtml(projectPath)}">${escapeHtml(projectPath)}</div>
-              <div class="project-location-meta">
-                <div class="project-settings-kv"><span>${text('settings.location.lastBackup')}</span><span>${escapeHtml(lastBackup)}</span></div>
-              </div>
+              <div class="project-settings-kv"><span>${text('settings.location.lastBackup')}</span><span>${escapeHtml(lastBackup)}</span></div>
               <div class="project-location-actions">
                 <button class="button secondary" type="button" ${unavailableActionAttributes(projectsText('settings.location.viewFolderUnavailable'))}>${icon.folder}<span class="project-location-action-label">${text('settings.location.viewFolder')}</span></button>
                 <button class="button secondary" type="button" ${unavailableActionAttributes(projectsText('settings.location.moveUnavailable'))}>${icon.movefolder}<span class="project-location-action-label">${text('move.title')}</span></button>
@@ -798,25 +727,11 @@ function renderProjectSettings(project)
               </div>
             </div>
           </section>
-          <section class="project-settings-section project-settings-cloud-card" ${projectSettingsSectionAttributes('cloud')}>
-            <div class="project-settings-section-heading"><h3>${text('settings.cloud.title')}</h3>${comingLater}</div>
-            <div class="project-settings-section-body project-cloud-body">
-              ${renderProjectCloudSyncStatus()}
-            </div>
+          <section class="right-card" aria-labelledby="projectSettingsCloud">
+            <div class="offline-card-titlebar"><h2 id="projectSettingsCloud">${text('settings.cloud.title')}</h2><span class="project-settings-coming-later">${text('comingLater')}</span></div>
+            <div class="offline-card-body">${renderProjectCloudSyncStatus()}</div>
           </section>
         </div>
-        <section class="project-settings-section project-settings-full-card" ${projectSettingsSectionAttributes('privacy')}>
-          <div class="project-settings-section-heading"><h3>${text('settings.privacy.title')}</h3>${comingLater}</div>
-          <div class="project-settings-section-body">
-            <div class="project-privacy-grid">
-              ${renderProjectSettingsSelect('settingsLivingProtection', 'settings.privacy.livingProtection', ['settings.privacy.on', 'settings.privacy.off'])}
-              ${renderProjectSettingsSelect('settingsPublishLiving', 'settings.privacy.publishLiving', ['settings.privacy.hideByDefault', 'settings.privacy.anonymizeNames', 'settings.privacy.includeWithWarning'])}
-              ${renderProjectSettingsSelect('settingsPrivateNotes', 'settings.privacy.privateNotes', ['settings.privacy.excludeByDefault', 'settings.privacy.includeWithWarning'])}
-              ${renderProjectSettingsSelect('settingsDateFormat', 'settings.privacy.dateFormat', [{ raw: 'DD MMM YYYY' }, { raw: 'DD.MM.YYYY' }, { raw: 'YYYY-MM-DD' }])}
-            </div>
-          </div>
-        </section>
-        <div class="project-settings-actions project-settings-page-actions" hidden><button class="button secondary" type="button" id="resetProjectSettings">${text('settings.reset')}</button><button class="button primary" type="button" id="saveProjectSettings">${text('settings.save')}</button></div>
       </div>`;
 }
 
@@ -825,18 +740,14 @@ function bindProjectSettingsControls()
 {
     if (state.openSide !== 'settings') return;
     main.querySelector('#saveProjectSettings')?.addEventListener('click', saveProjectSettings);
-    const nav = main.querySelector('.project-settings-nav');
-    if (nav)
-    {
-        nav.querySelectorAll('[data-project-settings-nav]').forEach(button =>
-            button.addEventListener('click', () => showProjectSettingsSection(button.dataset.projectSettingsNav)));
-        bindSettingsNavMenu(nav);
-    }
     main.querySelector('#resetProjectSettings')?.addEventListener('click', () => { projectSettingsDraft = null; updateProjectSettingsDirtyState(); renderOpenProject(); });
     main.querySelectorAll('#settingsProjectName, #settingsProjectDescription').forEach(control =>
         control.addEventListener('input', updateProjectSettingsDirtyState));
     updateProjectSettingsDirtyState();
     const coverPreview = main.querySelector('#projectCoverPreview');
+    const coverReset = main.querySelector('#projectCoverReset');
+    // The hint makes room for the reset button when there is a position to reset.
+    const markMovedCover = ({ x, y }) => coverReset.parentElement.toggleAttribute('data-moved', x !== 50 || y !== 50);
     bindProjectCoverPositioner(coverPreview, {
         getSource: () => projectSettingsCoverSource(projectSettingsDraft),
         getPosition: () => projectSettingsDraft?.coverSelection?.position,
@@ -845,10 +756,13 @@ function bindProjectSettingsControls()
             if (!projectSettingsDraft || !coverPreview?.isConnected) return;
             projectSettingsDraft.coverSelection.position = position;
             updateProjectCoverPreview(coverPreview, projectSettingsDraft.cover, projectSettingsCoverSource(projectSettingsDraft), position);
+            markMovedCover(position);
             updateProjectSettingsDirtyState();
         },
-        resetButton: main.querySelector('#projectCoverReset')
+        resetButton: coverReset
     });
+    markMovedCover(normalizeProjectCoverPosition(projectSettingsDraft.coverSelection.position));
+    coverReset.addEventListener('click', () => coverPreview.focus({ preventScroll: true }));
     main.querySelectorAll('[data-project-cover-choice]').forEach(button => button.addEventListener('click', () =>
     {
         const cover = button.dataset.projectCoverChoice;
@@ -909,7 +823,6 @@ function saveProjectSettings()
     if (!name)
     {
         showToast(projectsText('toasts.nameEmpty'));
-        showProjectSettingsSection('identity');
         nameControl?.focus();
         return false;
     }
@@ -921,7 +834,6 @@ function saveProjectSettings()
         if (!commitProjectCoverSelection(project.id, draft.coverSelection, { changes }))
         {
             showToast(projectsText('toasts.chooseCoverPhoto'));
-            showProjectSettingsSection('cover');
             main.querySelector('[data-project-cover-choice="photo"]')?.focus();
             return false;
         }

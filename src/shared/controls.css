@@ -360,7 +360,7 @@
     transition: transform var(--ease);
 }
 
-:is(.common-select-shell, .add-person-select-field, .project-settings-select-field):has(select:open) :is(.common-select-chevron, .add-person-select-chevron, .project-settings-select-chevron) svg {
+:is(.common-select-shell, .add-person-select-field):has(select:open) :is(.common-select-chevron, .add-person-select-chevron) svg {
     transform: rotate(-90deg);
 }
 

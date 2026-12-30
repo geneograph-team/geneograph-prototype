@@ -225,8 +225,6 @@
     }
 }
 
-
-
 .project-list {
     display: grid;
     gap: var(--space-3);
@@ -595,9 +593,6 @@
     height: 26px;
 }
 
-
-
-
 .startup-action-list {
     display: grid;
 }
@@ -875,51 +870,6 @@
     color: var(--text-primary);
 }
 
-.project-hero-actions {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    gap: var(--space-2);
-    align-content: start;
-    justify-items: stretch;
-}
-
-.project-hero-action-button {
-    width: 100%;
-    min-height: 44px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-default);
-    background: color-mix(in srgb, var(--gg-panel) 68%, transparent);
-    color: var(--text-primary);
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: var(--space-2);
-    padding: 0 var(--space-3);
-    text-align: left;
-    font-weight: 850;
-    letter-spacing: .01em;
-    transition: background var(--ease), border-color var(--ease), color var(--ease), transform var(--ease);
-}
-
-.project-hero-action-button svg {
-    width: 18px;
-    height: 18px;
-    flex: 0 0 auto;
-}
-
-.project-hero-action-button:enabled:hover {
-    background: var(--surface-card-hover);
-    border-color: var(--border-strong);
-    transform: translateY(-1px);
-}
-
-.project-hero-action-button.danger {
-    color: var(--gg-status-error-accent);
-    border-color: color-mix(in srgb, var(--gg-status-error-accent) 28%, transparent);
-    background: color-mix(in srgb, var(--gg-accent-rose-sepia-subtle-container) 38%, transparent);
-}
-
 .project-name-popover {
     position: fixed;
     z-index: 90;
@@ -1044,7 +994,13 @@
 .hero-content {
     position: relative;
     z-index: 1;
-    max-width: 830px;
+}
+
+.project-hero-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
 }
 
 .project-hero h1 {
@@ -1057,9 +1013,7 @@
     position: relative;
     z-index: 1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 188px;
-    gap: var(--space-8);
-    align-items: start;
+    gap: var(--space-6);
 }
 
 .project-title-row-open {
@@ -1076,9 +1030,11 @@
 
 .project-hero .project-title-row-open h1 {
     margin: 0;
+    overflow-wrap: anywhere;
 }
 
 .project-hero .project-title-row-open {
+    min-width: 0;
     margin-bottom: var(--space-3);
 }
 
@@ -1109,29 +1065,45 @@
     color: var(--text-primary);
 }
 
-.project-hero-actions {
-    display: grid;
+.project-hero-dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-5);
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 22px;
+}
+
+.project-hero-dates > span {
+    display: inline-flex;
+    align-items: center;
     gap: var(--space-2);
-    align-self: stretch;
-    justify-items: stretch;
+}
+
+.project-hero-dates svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+.project-hero-actions {
+    display: flex;
+    flex: none;
+    gap: var(--space-2);
 }
 
 .project-hero-action-button {
-    width: 100%;
-    min-height: 44px;
+    min-height: 40px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border-default);
     background: color-mix(in srgb, var(--gg-panel) 86%, transparent);
-    color: var(--text-secondary);
+    color: var(--text-primary);
     display: inline-flex;
     align-items: center;
-    justify-content: flex-start;
     gap: var(--space-2);
     padding: 0 var(--space-3);
-    text-align: left;
-    font-weight: 800;
-    letter-spacing: .01em;
-    transition: background var(--ease), border-color var(--ease), color var(--ease), transform var(--ease);
+    font-weight: 700;
+    transition: background var(--ease), border-color var(--ease);
 }
 
 .project-hero-action-button svg {
@@ -1141,23 +1113,17 @@
 }
 
 .project-hero-action-button:enabled:hover,
-.project-hero-action-button:enabled:focus-visible {
+.project-hero-action-button:enabled:focus-visible,
+.project-hero-action-button[aria-expanded="true"] {
     background: var(--surface-card-hover);
-    color: var(--text-primary);
     border-color: var(--border-strong);
-    transform: translateY(-1px);
 }
 
-.project-hero-action-button.danger {
-    color: var(--gg-status-error-accent);
-    border-color: color-mix(in srgb, var(--gg-status-error-accent) 34%, transparent);
-    background: color-mix(in srgb, var(--gg-details) 85%, transparent);
-}
-
-.project-hero-action-button.danger:hover,
-.project-hero-action-button.danger:focus-visible {
-    background: color-mix(in srgb, var(--gg-status-error-accent) 14%, transparent);
-    border-color: color-mix(in srgb, var(--gg-status-error-accent) 48%, transparent);
+.project-hero-more {
+    flex: none;
+    width: 40px;
+    padding: 0;
+    justify-content: center;
 }
 
 .project-name-popover {
@@ -1209,49 +1175,6 @@
     gap: var(--space-2);
 }
 
-.meta-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-5);
-    color: var(--text-secondary);
-    margin-bottom: var(--space-4);
-}
-
-/* Project metadata separators sit before each item, inside its left
-   padding. The row is pulled left by that padding and the clip hides it,
-   so whichever item starts a line shows no leading dot (#788). */
-.project-hero-meta-clip {
-    overflow: hidden;
-    margin-bottom: var(--space-4);
-}
-
-.project-hero-meta {
-    --project-hero-meta-space: 22px;
-    align-items: center;
-    gap: 0;
-    margin: 0 0 0 calc(-1 * var(--project-hero-meta-space));
-}
-
-.project-hero-meta>span {
-    position: relative;
-    padding-left: var(--project-hero-meta-space);
-    line-height: 22px;
-    white-space: nowrap;
-}
-
-.project-hero-meta>span::before {
-    content: "";
-    position: absolute;
-    left: calc(var(--project-hero-meta-space) / 2 - 2px);
-    top: 50%;
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: currentColor;
-    opacity: .72;
-    transform: translateY(-50%);
-}
-
 /* Inline chips with balanced lines, so a wrap splits them evenly instead
    of leaving one chip alone on the last row. The chips are written with no
    whitespace between them, so the margins alone set the gap. */
@@ -1289,18 +1212,8 @@
         line-height: 1.1;
     }
 
-    .project-wide-hero-page .project-hero-layout,
-    .project-wide-hero-page .project-hero-actions {
-        gap: 12px;
-    }
-
-    .project-wide-hero-page .project-hero-meta {
-        --project-hero-meta-space: 16px;
-        row-gap: 6px;
-    }
-
-    .project-wide-hero-page .project-hero-meta-clip {
-        margin-bottom: 10px;
+    .project-wide-hero-page .project-hero-layout {
+        gap: var(--space-4);
     }
 }
 
@@ -1348,8 +1261,6 @@
 
 /* Project overview refinements */
 
-
-
 .project-activity-footer {
     display: flex;
     justify-content: flex-end;
@@ -1363,44 +1274,6 @@
 
 .overview-grid .module-shortcuts {
     margin-top: 0;
-}
-
-.project-settings-section {
-    border: 1px solid var(--border-default);
-    background: var(--surface-card);
-    border-radius: var(--radius-sm);
-    overflow: hidden;
-}
-
-
-
-
-.project-settings-form {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-}
-
-.project-settings-form .field.full {
-    grid-column: 1 / -1;
-}
-
-.project-settings-form .field textarea {
-    min-height: 92px;
-    resize: vertical;
-}
-
-.project-settings-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-}
-
-@media (max-width: 900px) {
-    .project-settings-form {
-        grid-template-columns: 1fr;
-    }
 }
 
 
@@ -1429,44 +1302,6 @@
     margin-top: 0;
 }
 
-.project-settings {
-    display: grid;
-    gap: var(--space-4);
-}
-
-
-
-.project-settings-section {
-    border: 1px solid var(--border-default);
-    background: var(--surface-card);
-    border-radius: var(--radius-sm);
-    overflow: hidden;
-    min-width: 0;
-}
-
-.project-settings-section h3 {
-    margin: 0;
-    min-height: 52px;
-    padding: 0 var(--space-4);
-    border-bottom: 1px solid var(--border-default);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    font-size: 15px;
-}
-
-.project-settings-section-body {
-    padding: var(--space-4);
-    display: grid;
-    gap: var(--space-4);
-}
-
-.project-settings-form {
-    display: grid;
-    gap: var(--space-4);
-}
-
 .project-settings-field {
     display: grid;
     gap: var(--space-2);
@@ -1482,38 +1317,6 @@
 .project-settings-field :is(input:not(:disabled), textarea:not(:disabled), select:not(:disabled)) {
     background-color: var(--surface-input);
     border-color: var(--control-field-border);
-}
-
-.project-settings-select-field {
-    position: relative;
-}
-
-.project-settings-select-chevron {
-    position: absolute;
-    right: 14px;
-    bottom: 11px;
-    width: 18px;
-    height: 18px;
-    display: inline-grid;
-    place-items: center;
-    color: var(--text-tertiary);
-    pointer-events: none;
-}
-
-.project-settings-select-chevron svg {
-    width: 15px;
-    height: 15px;
-    display: block;
-    transform: rotate(90deg);
-    transition: transform var(--ease);
-}
-
-.project-settings-select-field:focus-within .project-settings-select-chevron {
-    color: var(--text-primary);
-}
-
-.project-settings-select-field:hover .project-settings-select-chevron {
-    color: var(--text-primary);
 }
 
 .project-settings-field textarea {
@@ -1715,25 +1518,6 @@
     overflow-wrap: anywhere;
 }
 
-.project-settings-section-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    min-height: 52px;
-    padding: var(--space-2) var(--space-4);
-    border-bottom: 1px solid var(--border-default);
-    gap: var(--space-2);
-}
-
-.project-settings-section-heading > h3 {
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: 0;
-    padding: 0;
-    border: 0;
-}
-
 .project-settings-coming-later {
     flex: none;
     white-space: nowrap;
@@ -1742,26 +1526,9 @@
     font-weight: 700;
 }
 
-.project-privacy-grid select:disabled {
-    opacity: .55;
-    cursor: not-allowed;
-}
-
-.project-privacy-grid .project-settings-select-field:has(select:disabled) .project-settings-select-chevron {
-    opacity: .45;
-}
-
-.project-settings-actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-}
-
-
-/* Project settings refined layout */
+/* Project settings: everything on one page. Its columns follow the room it has, not the window. */
 .project-settings-view {
+    container: project-settings / inline-size;
     height: 100%;
     min-width: 0;
     overflow: auto;
@@ -1770,89 +1537,187 @@
 }
 
 .project-settings-page {
-    width: 100%;
-    max-width: none;
-    margin: 0;
+    max-width: 1760px;
     display: grid;
     /* One column no wider than the view, so long labels wrap instead of widening it. */
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-5);
-    padding-bottom: 0;
 }
 
-.project-settings-page .app-page-title {
+.project-settings-header {
+    min-height: 44px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+}
+
+/* Unsaved changes stay in reach while the page scrolls. */
+.project-settings-header:has(> .project-settings-page-actions:not([hidden])) {
+    position: sticky;
+    top: calc(-1 * var(--space-6));
+    z-index: 5;
+    margin-block: calc(-1 * var(--space-2));
+    padding-block: var(--space-2);
+    background: var(--surface-workspace);
+}
+
+.project-settings-header .app-page-title {
     white-space: normal;
 }
 
-.project-settings-section-one {
-    display: grid;
-    grid-template-columns: minmax(420px, 1.25fr) minmax(340px, .75fr);
-    gap: var(--space-5);
-    align-items: stretch;
-    width: 100%;
-}
-
-.project-settings-section-two {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr);
-    align-items: start;
-    gap: var(--space-5);
-    width: 100%;
-}
-
-.project-settings-card {
-    height: 100%;
+.project-settings-page-actions {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
 }
 
-.project-settings-card .project-settings-section-body {
-    flex: 1 1 auto;
+.project-settings-page-actions[hidden] {
+    display: none;
 }
 
-.project-settings-identity-body {
-    min-height: 248px;
+.project-settings-project {
     display: grid;
+    gap: var(--space-5);
+    padding: var(--space-5);
 }
 
-.project-settings-identity-form {
-    height: 100%;
+.project-settings-fields {
+    min-width: 0;
     display: grid;
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(145px, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     gap: var(--space-4);
 }
 
-.project-settings-description-field {
-    min-height: 0;
-    display: grid;
+.project-settings-fields .field {
     grid-template-rows: auto minmax(0, 1fr);
+    margin: 0;
 }
 
-.project-settings-description-field textarea {
+.project-settings-fields .field label {
+    margin: 0;
+    line-height: 20px;
+}
+
+.project-settings-fields textarea {
     height: 100%;
-    min-height: 145px;
-    resize: vertical;
+}
+
+.project-settings-cover {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--space-2);
 }
 
 .project-settings-cover-heading {
-    min-height: 52px;
-    padding: 0 var(--space-4);
-    border-bottom: 1px solid var(--border-default);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 20px;
 }
 
-.project-settings-cover-heading h3 {
-    min-height: 0;
-    padding: 0;
-    border: 0;
+.project-settings-cover-heading strong {
+    font-weight: 600;
+}
+
+.project-settings-cover-hint {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .project-settings-cover-heading .project-cover-reset {
     flex: none;
+    padding: 0;
+}
+
+.project-settings-cover-heading[data-moved] .project-settings-cover-hint,
+.project-settings-cover-heading:has(> .project-cover-reset[hidden]) .project-settings-cover-hint,
+.project-settings-cover-heading:not([data-moved]) .project-cover-reset {
+    display: none;
+}
+
+.project-settings-cover .project-cover-options {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+}
+
+.project-settings-cover .project-cover-option {
+    font-size: 13px;
+}
+
+.project-settings-cover .project-cover-option.active {
+    color: var(--text-primary);
+}
+
+.project-settings-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+}
+
+/* The whole window scrolls here, so the header sticks to it and not to the page. */
+@media (max-width: 900px) {
+    .main:has(> .project-settings-view) {
+        overflow: clip;
+    }
+
+    .project-settings-view {
+        overflow: visible;
+    }
+
+    .project-settings-view .project-settings-header:has(> .project-settings-page-actions:not([hidden])) {
+        top: 0;
+    }
+}
+
+@container project-settings (min-width: 760px) {
+    .project-settings-project {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* A tall cover would push the settings out of view. */
+    .project-settings-cover .project-cover-preview {
+        aspect-ratio: max(var(--cover-preview-aspect, 3), 6);
+    }
+}
+
+@container project-settings (min-width: 1280px) {
+    .project-settings-columns {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container project-settings (max-width: 640px) {
+    .project-settings-project {
+        padding: var(--space-4);
+    }
+
+    .project-settings-cover-heading {
+        flex-wrap: wrap;
+        gap: 0 var(--space-3);
+    }
+
+    .project-settings-cover-hint {
+        white-space: normal;
+    }
+
+    .project-settings-cover .project-cover-options {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.project-location-body {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-4);
 }
 
 .project-cover-modal-reset {
@@ -1861,67 +1726,6 @@
 
 .modal-footer:has(> .project-cover-modal-reset) {
     flex-wrap: wrap;
-}
-
-.project-settings-cover-card .project-settings-section-body {
-    grid-template-rows: auto minmax(0, 1fr);
-}
-
-.project-settings-cover-card .project-cover-options {
-    align-self: center;
-    width: 100%;
-}
-
-.project-settings-full-card,
-.project-settings-page-actions {
-    width: 100%;
-}
-
-/* Only phones pick one section at a time from the shared settings menu. */
-.project-settings-nav.global-settings-nav {
-    display: none;
-}
-
-.project-location-body {
-    grid-template-columns: minmax(0, 1fr);
-}
-
-.project-location-summary {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-}
-
-.project-location-summary .project-settings-explainer {
-    flex: 1 1 270px;
-    min-width: 0;
-}
-
-.project-location-status {
-    min-height: 28px;
-    display: inline-flex;
-    align-items: center;
-    border-radius: 999px;
-    padding: 0 10px;
-    font-size: 12px;
-    font-weight: 900;
-    color: var(--brand-green-300);
-    border: 1px solid color-mix(in srgb, var(--gg-primary) 22%, transparent);
-    background: color-mix(in srgb, var(--gg-primary) 11%, transparent);
-}
-
-.project-location-meta {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
-}
-
-.project-location-meta .project-settings-kv {
-    border: 1px solid color-mix(in srgb, var(--gg-text) 5.5%, transparent);
-    border-radius: var(--radius-sm);
-    padding: 10px 12px;
-    background: color-mix(in srgb, var(--gg-text) 2.5%, transparent);
 }
 
 /* Actions size to their labels; one that does not fit moves to the next row before it wraps. */
@@ -1952,11 +1756,6 @@
     white-space: normal;
 }
 
-.project-settings-cloud-card {
-    display: flex;
-    flex-direction: column;
-}
-
 .project-cloud-body {
     flex: 1 1 auto;
     align-content: center;
@@ -1973,32 +1772,6 @@
     color: var(--text-secondary);
     font-size: 13px;
     line-height: 1.5;
-}
-
-.project-privacy-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-}
-
-.project-settings-page-actions {
-    position: sticky;
-    bottom: 0;
-    z-index: 5;
-    width: max-content;
-    max-width: 100%;
-    min-height: 0;
-    margin-left: auto;
-    border: 1px solid var(--border-default);
-    background: var(--surface-card);
-    border-radius: var(--radius-sm);
-    padding: var(--space-2);
-    justify-content: flex-end;
-    box-shadow: var(--shadow-soft);
-}
-
-.project-settings-page-actions[hidden] {
-    display: none;
 }
 
 .project-settings-discard-modal .modal-body p {
@@ -2028,40 +1801,6 @@
         flex-direction: column;
         align-items: stretch;
         gap: var(--space-2);
-    }
-}
-
-@media (max-width: 600px) {
-    .project-settings-nav.global-settings-nav {
-        display: grid;
-        padding: 0;
-        border: 0;
-        background: transparent;
-    }
-
-    /* The save bar spans the phone and wraps long labels such as the Russian ones. */
-    .project-settings-page-actions {
-        width: 100%;
-    }
-
-    .project-settings-page-actions .button {
-        flex: 1 1 auto;
-    }
-
-    .project-settings-page [data-project-settings-section]:not([data-current]),
-    .project-settings-page :is(.project-settings-section-one, .project-settings-section-two):not(:has([data-current])) {
-        display: none;
-    }
-}
-
-@media (max-width: 1180px) {
-    .project-settings-section-one,
-    .project-settings-section-two {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .project-privacy-grid {
-        grid-template-columns: 1fr;
     }
 }
 

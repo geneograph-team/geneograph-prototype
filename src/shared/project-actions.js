@@ -338,11 +338,16 @@ function openProjectMenu(id, anchor)
     menu.className = 'menu-popover app-action-menu project-action-menu';
     menu.id = 'projectMenu';
     menu.setAttribute('role', 'menu');
-    menu.innerHTML = renderActionMenuGroups([{ items: [
-        { action: 'rename', icon: icon.edit, text: i18nT('projects:menu.rename') },
-        { action: 'cover', icon: icon.image, text: i18nT('projects:menu.updateCover') },
-        { action: 'delete', icon: icon.trash, text: i18nT('projects:menu.delete'), danger: true }
-    ] }], 'data-action');
+    // The page of an open project has the name and the cover itself, and only an open project takes another file.
+    menu.innerHTML = renderActionMenuGroups([
+        { items: state.projectOpen ? [
+            { action: 'import', icon: icon.import, text: i18nT('projects:library.importGedcom'), unavailable: i18nT('projects:hero.importUnavailable') }
+        ] : [
+            { action: 'rename', icon: icon.edit, text: i18nT('projects:menu.rename') },
+            { action: 'cover', icon: icon.image, text: i18nT('projects:menu.updateCover') }
+        ] },
+        { items: [{ action: 'delete', icon: icon.trash, text: i18nT('projects:menu.delete'), danger: true }] }
+    ], 'data-action');
     document.body.appendChild(menu);
     positionAnchoredActionMenu(menu, anchor);
     menu.addEventListener('click', e =>

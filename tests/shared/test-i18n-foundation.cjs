@@ -807,8 +807,6 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     // Projects display: sample name through provenance, generated status by key, authored values verbatim.
     assert.equal(projCtx.projectDisplayField(p1, 'name'), 'Семейное древо Вискерфильдов');
     assert.equal(projCtx.projectDisplayField(projCtx.sampleData.projects[1], 'name'), projCtx.sampleData.projects[1].name);
-    assert.equal(projCtx.projectStatusLabel('Local project'), 'Локальный проект');
-    assert.equal(projCtx.projectStatusLabel('Archive copy'), 'Archive copy');
 
     // Inline overlay on non-sample project preserves Tree verbatim (no Tree->History), and preserves localized p1 on unchanged save.
     const authoredProj = projCtx.sampleData.projects[1];

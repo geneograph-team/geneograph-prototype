@@ -291,9 +291,6 @@
     }
   },
   "comingLater": "Coming later",
-  "status": {
-    "localProject": "Local project"
-  },
   "fields": {
     "name": "Project name",
     "description": "Project description"
@@ -357,7 +354,6 @@
     "export": "Export project",
     "exportUnavailable": "Exporting projects is not available yet. Export options will come with the Publish module.",
     "importUnavailable": "Importing into an existing project is not available yet.",
-    "delete": "Delete project",
     "showFullDescription": "Show more",
     "showShortDescription": "Show less"
   },
@@ -436,10 +432,6 @@
     }
   },
   "settings": {
-    "sectionsNav": "Project settings sections",
-    "identity": {
-      "title": "Project identity"
-    },
     "location": {
       "title": "Project location",
       "sampleProject": "Sample project",
@@ -454,19 +446,6 @@
     },
     "cloud": {
       "title": "Cloud sync"
-    },
-    "privacy": {
-      "title": "Data and privacy",
-      "livingProtection": "Living-person protection",
-      "on": "On",
-      "off": "Off",
-      "publishLiving": "Publish living people",
-      "hideByDefault": "Hide by default",
-      "anonymizeNames": "Anonymize names",
-      "includeWithWarning": "Include with warning",
-      "privateNotes": "Private notes in exports",
-      "excludeByDefault": "Exclude by default",
-      "dateFormat": "Date format"
     },
     "reset": "Reset changes",
     "save": "Save changes",
@@ -492,7 +471,8 @@
     "modalDescription": "Choose the cover shown on this project card.",
     "tooLarge": "This image is too large for a project cover (maximum 40 megapixels or 12,000 pixels per side).",
     "cannotDisplay": "This image could not be displayed as a cover. Choose another photo.",
-    "invalidFile": "Choose a JPEG, PNG, or WebP image under 20 MB."
+    "invalidFile": "Choose a JPEG, PNG, or WebP image under 20 MB.",
+    "dragHint": "Drag the image to choose the part to show"
   },
   "coverPicker": {
     "title": "Choose cover photo",
