@@ -615,7 +615,7 @@ The Places toolbar SHALL offer a Routes toggle. While it is on, the Places map S
 
 ### Requirement: Place marker colours and styles
 
-Ordinary pins SHALL use the Map Cyan category colour, the selected pin SHALL be larger in Heritage Green with a focus ring, and approximate areas SHALL use a dashed Map Cyan outline. A place MAY store a marker style made of a shared graph palette slot and an optional icon. A map-level Colour by setting (None, Event type, Country) SHALL colour pins automatically, and a stored place colour SHALL always win.
+Ordinary pins SHALL use the Map Cyan category colour, the selected pin SHALL be larger in Heritage Green with a focus ring, and approximate areas SHALL use a dashed Map Cyan outline. A place MAY store a marker style made of a shared graph palette slot and an optional icon. A map-level Colour by setting (None, Event type, Country) SHALL colour pins automatically, and a stored place colour SHALL always win. Pins and Routes lines SHALL take the shade that the slot has in the effective theme, adjusted where needed so that it stays visible on the map.
 
 #### Scenario: Customize a place marker
 - **WHEN** a user chooses a colour and an icon for a place in the Place editor and saves

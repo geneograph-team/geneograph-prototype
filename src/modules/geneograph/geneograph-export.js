@@ -1708,7 +1708,7 @@ async function geneoSvgRenderDirectBoard({
                 }
                 else
                 {
-                    svg.append(makeAvatarShape({ fill: pi.avatarFill }));
+                    svg.append(makeAvatarShape({ fill: pi.avatarFill, stroke: pi.avatarLine, 'stroke-width': 1.5 }));
                     const initSize = /(\d+(?:\.\d+)?)px/.exec(pi.initialsFont)?.[1] || Math.max(10, Math.min(avatarW, avatarH) * 0.36);
                     svg.append(geneoSvgElement('text', {
                         x: pi.avatarX + avatarW / 2,
@@ -1726,7 +1726,7 @@ async function geneoSvgRenderDirectBoard({
             {
                 const badge = pi.occurrence;
                 svg.append(geneoSvgElement('rect', { x: badge.x, y: badge.y, width: badge.width, height: badge.height,
-                    rx: badge.height / 2, fill: badge.fill }));
+                    rx: badge.height / 2, fill: badge.fill, stroke: badge.line, 'stroke-width': 1.5 }));
                 svg.append(geneoSvgElement('text', { x: badge.x + badge.width / 2, y: badge.y + badge.height / 2,
                     fill: badge.ink, 'font-family': GENEO_EXPORT_FONT_STACK, 'font-size': badge.size,
                     'font-weight': 600, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, badge.text));

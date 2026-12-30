@@ -22,10 +22,28 @@ function treeBranchPaths(preset)
     return { origins, levels };
 }
 
-function treeBranchGraph(people, families)
+// The parents every card stands under, by person. A person with several cards
+// counts with the main one.
+function treeShownParentalFamilies(scene)
+{
+    const shown = new Map();
+    for (const family of scene?.colorFamilies || [])
+        for (const id of family.children)
+        {
+            const card = scene.byOccurrence.get(id);
+            const person = card?.canonicalPersonId || id;
+            if (card && (card.primary !== false || !shown.has(person))) shown.set(person, family.canonicalId);
+        }
+    return shown;
+}
+
+// Colors follow the parents the tree shows, whatever kind of parents they are:
+// those in `shown`, or the ones the tree would choose for a person out of view.
+function treeBranchGraph(people, families, { shown = new Map(), ...preferences } = {})
 {
     const ids = new Set(people.map(person => person.id));
     const candidates = new Map(), children = new Map(), childrenByFamily = new Map(), partners = new Map();
+    const parentalFamilies = new Map();
     let unsupported = 0, conflicts = 0;
     for (const family of families)
     {
@@ -43,33 +61,42 @@ function treeBranchGraph(people, families)
             if (!ids.has(child)) continue;
             if (!childrenByFamily.has(family.id)) childrenByFamily.set(family.id, new Set());
             childrenByFamily.get(family.id).add(child);
+            if (!parentalFamilies.has(child)) parentalFamilies.set(child, []);
+            parentalFamilies.get(child).push(family);
             for (const parent of parents)
             {
                 const role = familyPartnerRole(family, parent, { explicitOnly: true });
-                const kind = parentChildRelationshipType(family, parent, child);
-                if (!role || kind !== 'Biological' || child === parent)
+                if (!role || child === parent)
                 {
                     unsupported++;
                     continue;
                 }
                 if (!candidates.has(child)) candidates.set(child, [new Map(), new Map()]);
                 const side = candidates.get(child)[role === 'father' ? 0 : 1];
-                if (!side.has(parent)) side.set(parent, new Set());
-                side.get(parent).add(family.id);
+                if (!side.has(parent)) side.set(parent, { families: new Set(), isBiological: false });
+                side.get(parent).families.add(family.id);
+                if (parentChildRelationshipType(family, parent, child) === 'Biological') side.get(parent).isBiological = true;
             }
         }
     }
     const parents = new Map();
     for (const [child, sides] of candidates)
     {
+        const recorded = parentalFamilies.get(child);
+        const main = recorded.length < 2 ? recorded[0] : recorded.find(family => family.id === shown.get(child))
+            || selectTreeParentalFamily(recorded, child, preferences, null,
+                treeParentalFamilyCandidates(recorded, child, family => [familyPartnerAId(family), familyPartnerBId(family)]));
         parents.set(child, sides.map(side =>
         {
-            if (side.size !== 1)
+            const own = [...side].filter(([, { families }]) => families.has(main.id));
+            // Without a father or mother there, a biological one of another family counts.
+            const found = own.length ? own : [...side].filter(([, { isBiological }]) => isBiological);
+            if (found.length !== 1)
             {
-                if (side.size > 1) conflicts++;
+                if (found.length > 1) conflicts++;
                 return null;
             }
-            const [parent, families] = side.entries().next().value;
+            const [parent, { families }] = found[0];
             if (!children.has(parent)) children.set(parent, new Set());
             children.get(parent).add(child);
             return { parent, families };
@@ -78,7 +105,8 @@ function treeBranchGraph(people, families)
     const key = JSON.stringify([[...ids], [...parents].map(([child, sides]) => [child, sides.map(edge =>
         edge && [edge.parent, [...edge.families]])]), [...childrenByFamily].map(([id, members]) => [id, [...members]]),
         [...partners].map(([person, members]) => [person, [...members]]), unsupported, conflicts]);
-    return { ids, parents, children, childrenByFamily, partners, key, unsupported, conflicts };
+    const withSeveralFamilies = new Set([...parentalFamilies].filter(([, list]) => list.length > 1).map(([id]) => id));
+    return { ids, parents, children, childrenByFamily, partners, key, unsupported, conflicts, withSeveralFamilies };
 }
 
 function treeBranchOriginIds(graph, reference, origins)
@@ -392,52 +420,30 @@ function treePaletteTone(lab, lightness, chromaScale, chromaLimit)
     }).join('');
 }
 
+// The square with a person's initials, for tree cards and canvas cards alike:
+// a pale tint of the card, with a thin line in a darker shade of the card so
+// the square also shows on the palest cards. Black initials are always readable.
+function treePaletteInitialsSquare(color)
+{
+    const fill = '#' + [1, 3, 5].map(offset =>
+    {
+        const value = parseInt(color.slice(offset, offset + 2), 16);
+        return Math.round(value + (255 - value) * 0.65).toString(16).padStart(2, '0');
+    }).join('');
+    const lab = treePaletteLab(color);
+    const chromaLimit = Math.max(0.11, Math.hypot(lab[1], lab[2]));
+    let line = color;
+    for (let lightness = lab[0]; lightness > 0 && treePaletteContrast(line, color) < 1.5; lightness -= 0.01)
+        line = treePaletteTone(lab, lightness, 1.5, chromaLimit);
+    return { fill, line, ink: '#000000' };
+}
+
 // Shared exact-fill recipe; adapt ink and supporting tones, not the base RGB.
-function treePaletteTones(color, theme, category = '')
+function treePaletteTones(color, theme)
 {
     const ink = treePaletteLabelInk(color);
     const lab = treePaletteLab(color);
-    let avatar = color;
-    // In the light theme, prefer a darker, more chromatic placeholder.
-    // Keep neutral/unknown on the original recipe and let gamut mapping
-    // limit chroma without rotating hue. Custom colors may need a fallback.
-    if (theme === 'light' && category !== 'neutral' && category !== 'unknown')
-    {
-        for (let step = 0; step <= 100; step++)
-        {
-            const lightness = lab[0] - step * 0.01;
-            if (lightness < 0) break;
-            const candidate = treePaletteTone(lab, lightness, 1.5, 0.32);
-            if (treePaletteContrast(candidate, ink) < 4.5) break;
-            if (treePaletteContrast(candidate, color) >= 1.5)
-            {
-                avatar = candidate;
-                break;
-            }
-        }
-    }
-    // Preserve the original contrast-safe recipe for dark theme, neutral
-    // categories and custom bases that cannot support the preferred tone.
-    if (avatar === color)
-    {
-        const direction = ink === '#ffffff' ? -1 : 1;
-        for (const sign of [direction, -direction])
-        {
-            for (let step = 1; step <= 100; step++)
-            {
-                const lightness = lab[0] + sign * step * 0.01;
-                if (lightness < 0 || lightness > 1) break;
-                const candidate = treePaletteTone(lab, lightness, 1, 0.32);
-                if (treePaletteContrast(candidate, ink) < 4.5) break;
-                if (treePaletteContrast(candidate, color) >= 1.5)
-                {
-                    avatar = candidate;
-                    break;
-                }
-            }
-            if (avatar !== color) break;
-        }
-    }
+    const square = treePaletteInitialsSquare(color);
     const dark = theme === 'dark';
     const canvas = dark ? '#0b0f0e' : '#f1f2f3';
     let lightness = lab[0], outline = color;
@@ -447,7 +453,7 @@ function treePaletteTones(color, theme, category = '')
         outline = treePaletteTone(lab, lightness, 1, 0.32);
     }
     return { overview: color, detail: color, compact: color, actions: color,
-        avatar, outline, 'detail-outline': outline, connector: outline, ink };
+        avatar: square.fill, 'avatar-line': square.line, outline, 'detail-outline': outline, connector: outline, ink };
 }
 
 // Tree-only secondary text: use 80% of the contrasting ink when safe.
@@ -485,7 +491,7 @@ function setTreePaletteTones(element, palette, keys = Object.keys(palette.light)
         {
             const color = palette[theme][key];
             const prefix = '--tree-palette-' + theme + '-' + key;
-            const tones = treePaletteTones(color, theme, key);
+            const tones = treePaletteTones(color, theme);
             for (const [role, value] of Object.entries(tones))
                 element.style.setProperty(prefix + (role === 'overview' ? '' : '-' + role), value);
             element.style.setProperty(prefix + '-secondary-ink', treeCardSecondaryInk(color, tones.ink));
@@ -503,15 +509,21 @@ function refreshTreeColors(runtime)
     runtime.workspace.dataset.treeFill = settings.fill;
     runtime.workspace.classList.add('has-color-fill');
     let cache = treeBranchCache.get(view);
-    if (enabled && cache?.revision !== prototypeSessionEditRevision)
+    const preferences = treeParentalFamilyOptions(view);
+    const shown = enabled ? treeShownParentalFamilies(runtime.scene) : null;
+    const choices = known => JSON.stringify([preferences.preferAdoptiveParents, preferences.preferredParentalFamilies,
+        [...preferences.temporaryParentalFamilies || []], [...shown].filter(([id]) => known.withSeveralFamilies.has(id)).sort()]);
+    if (enabled && (cache?.revision !== prototypeSessionEditRevision || cache.choices !== choices(cache.graph)))
     {
-        const graph = treeBranchGraph(getPeople(projectId), centralFamilyRecords().filter(family => family.projectId === projectId));
+        const graph = treeBranchGraph(getPeople(projectId), centralFamilyRecords().filter(family => family.projectId === projectId),
+            { shown, ...preferences });
         if (!cache || graph.key !== cache.graph.key)
         {
             cache = { graph };
             treeBranchCache.set(view, cache);
         }
         cache.revision = prototypeSessionEditRevision;
+        cache.choices = choices(graph);
     }
     let result;
     if (enabled)
@@ -540,7 +552,7 @@ function paintTreeCardColors(card, { fill, outline }, slot = 0)
 {
     const category = (mode, role = '') => mode === 'gender' ? 'var(--tree-gender-tone' + role + ')'
         : treeBranchColor(mode === 'branch' ? slot : 0, role);
-    for (const role of ['', '-detail', '-compact', '-actions', '-avatar', '-ink', '-secondary-ink'])
+    for (const role of ['', '-detail', '-compact', '-actions', '-avatar', '-avatar-line', '-ink', '-secondary-ink'])
         card.style.setProperty('--tree-card-category' + role, category(fill, role));
     card.style.setProperty('--tree-outline-category', category(outline, '-outline'));
     card.style.setProperty('--tree-outline-detail-category', category(outline, '-detail-outline'));

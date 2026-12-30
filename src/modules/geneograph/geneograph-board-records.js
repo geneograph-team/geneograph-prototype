@@ -53,11 +53,9 @@ function geneoBoardColorGroups()
 {
     const theme = geneoSharedPaletteTheme();
     const palette = TREE_PALETTE_DEFAULTS[theme];
-    const names = theme === 'dark'
-        ? ['editorialBlue', 'burgundy', 'viridian', 'antiqueOchre', 'amethyst', 'terracotta', 'petrol', 'smokyQuartz',
-            'slateBlue', 'redwood', 'eucalyptus', 'agedBrass', 'heather', 'copper', 'steelTeal', 'mauve']
-        : ['blue', 'coralRose', 'viridian', 'gold', 'amethyst', 'terracotta', 'petrol', 'smokyQuartz',
-            'slateBlue', 'rose', 'eucalyptus', 'agedBrass', 'heather', 'peach', 'steelTeal', 'mauve'];
+    // By branch slot: eight colors, then a lighter shade of each.
+    const names = ['blue', 'orange', 'green', 'magenta', 'turquoise', 'yellow', 'pink', 'lilac', 'lightBlue', 'lightOrange',
+        'lightGreen', 'lightMagenta', 'lightTurquoise', 'lightYellow', 'lightPink', 'lightLilac'];
     const item = (key, color) => ({ name: geneoText('paint.colors.' + key), color: color.toUpperCase() });
     return [
         { name: geneoText('paint.groups.shared'), items: names.map((key, i) => item(key, palette[i + 1])) },

@@ -519,7 +519,7 @@ function geneoChartNativeRows(info, node, snapshot = false)
             'top:calc(' + (badge.y - node.y) + 'px - var(--geneo-chart-border-offset))',
             'width:' + badge.width + 'px', 'height:' + badge.height + 'px', 'line-height:' + badge.height + 'px',
             'border-radius:' + badge.height / 2 + 'px', 'font-size:' + badge.size + 'px',
-            'background:' + badge.fill, 'color:' + badge.ink
+            'background:' + badge.fill, 'color:' + badge.ink, 'box-shadow:inset 0 0 0 1.5px ' + badge.line
         ].join(';')) + '">' + escapeHtml(badge.text) + '</span>'
         : '';
     const dividerHtml = info.divider
@@ -1357,6 +1357,7 @@ function renderGeneographObject(node, { snapshot = false } = {})
         ...(avatarPaint ? [
             `--geneo-person-avatar-bg:${avatarPaint.fill}`,
             `--geneo-person-avatar-ink:${avatarPaint.ink}`,
+            `--geneo-person-avatar-line:${avatarPaint.line}`,
             `--geneo-person-secondary-ink:${geneoPersonSecondaryInk(visibleAppearance, diagram, geneoIsChartLayoutStyle(personSettings?.style))}`,
             `--geneo-person-action-ink:${actionInks.normal}`,
             `--geneo-person-action-hover-ink:${actionInks.hover}`

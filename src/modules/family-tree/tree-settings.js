@@ -196,7 +196,8 @@ function openTreeSettingsModal()
         {
             const people = getPeople(projectId);
             palettePeople = new Map(people.map(person => [person.id, person]));
-            paletteGraph = treeBranchGraph(people, centralFamilyRecords().filter(family => family.projectId === projectId));
+            paletteGraph = treeBranchGraph(people, centralFamilyRecords().filter(family => family.projectId === projectId),
+                { shown: treeShownParentalFamilies(treeRenderRuntime?.scene), ...treeParentalFamilyOptions(view) });
         }
         const { origins } = treeBranchPaths(16);
         const originIds = treeBranchOriginIds(paletteGraph, reference, origins);

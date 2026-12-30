@@ -767,6 +767,7 @@ var GeneoPixiRenderer = (function (global)
             tail = [
                 pInfo.showPhoto ? 1 : 0,
                 pInfo.avatarFill || '',
+                pInfo.avatarLine || '',
                 pInfo.avatarInk || '',
                 dx(pInfo.avatarX),
                 dy(pInfo.avatarY),
@@ -792,7 +793,7 @@ var GeneoPixiRenderer = (function (global)
                 pInfo.textColor || '',
                 pInfo.occurrence ? JSON.stringify([pInfo.occurrence.text, dx(pInfo.occurrence.x),
                     dy(pInfo.occurrence.y), pInfo.occurrence.width, pInfo.occurrence.height,
-                    pInfo.occurrence.fill, pInfo.occurrence.ink]) : ''
+                    pInfo.occurrence.fill, pInfo.occurrence.line, pInfo.occurrence.ink]) : ''
             ].join('|');
         }
         else if (node.type === 'drawing')
@@ -1670,7 +1671,7 @@ var GeneoPixiRenderer = (function (global)
     {
         const badge = descriptor.personInfo?.occurrence || descriptor.occurrence;
         const { node, container } = view;
-        const key = badge ? JSON.stringify([badge.text, badge.x - node.x, badge.y - node.y, badge.width, badge.height, badge.size, badge.fill, badge.ink]) : null;
+        const key = badge ? JSON.stringify([badge.text, badge.x - node.x, badge.y - node.y, badge.width, badge.height, badge.size, badge.fill, badge.line, badge.ink]) : null;
         if (view.occurrenceBadgeKey !== key)
         {
             view.occurrenceBadge?.destroy({ children: true });
@@ -1680,7 +1681,7 @@ var GeneoPixiRenderer = (function (global)
             const layer = new PIXI.Container();
             const x = badge.x - node.x, y = badge.y - node.y;
             layer.addChild(new PIXI.Graphics().roundRect(x, y, badge.width, badge.height, badge.height / 2)
-                .fill(parseCssColor(badge.fill)));
+                .fill(parseCssColor(badge.fill)).stroke({ ...parseCssColor(badge.line), width: 1.5, alignment: 1 }));
             layer.addChild(buildCardName(node, { nameText: badge.text, nameX: badge.x + badge.width / 2,
                 nameY: badge.y + badge.height / 2, nameFont: badge.size + 'px', weight: 600, chart: true,
                 align: 'center', available: badge.width }, parseCssColor(badge.ink)));
@@ -1745,7 +1746,7 @@ var GeneoPixiRenderer = (function (global)
             const fill = parseCssColor(info.avatarFill);
             view.avatarBackground = drawCorneredRect(
                 new PIXI.Graphics(), x, y, avatarW, avatarH, info.avatarCorners, info.avatarRadius
-            ).fill(fill);
+            ).fill(fill).stroke({ ...parseCssColor(info.avatarLine), width: 1.5, alignment: 1 });
             container.addChild(view.avatarBackground);
             view.initials = info.initials ? buildCardName(node, {
                 nameText: info.initials, nameX: info.avatarX + avatarW / 2, nameY: info.avatarY + avatarH / 2,

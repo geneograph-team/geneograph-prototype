@@ -889,20 +889,11 @@ function geneoPersonActionInks(appearance, diagram)
     return { normal: ink, hover: ink };
 }
 
+// The initials square follows the background that is actually visible, so
+// custom, disabled and translucent paints share the Family Tree's rule.
 function geneoPersonAvatarPaint(appearance, diagram)
 {
-    const background = geneoPersonEffectiveBackground(appearance.fill, diagram);
-    const category = appearance.gender || 'neutral';
-    const tones = geneoSharedPaletteTones(category);
-    if (background.toLowerCase() === tones.detail.toLowerCase())
-        return { fill: tones.avatar, ink: tones.ink };
-
-    // Custom, disabled or translucent paints are not rewritten. Derive a
-    // decorative tile from the actually visible background instead.
-    const lab = treePaletteLab(background);
-    const lightness = Math.max(0.12, Math.min(0.96, lab[0] + (lab[0] >= 0.58 ? -0.15 : 0.19)));
-    const fill = treePaletteTone(lab, lightness, 1, 0.16);
-    return { fill, ink: treePaletteLabelInk(fill) };
+    return treePaletteInitialsSquare(geneoPersonEffectiveBackground(appearance.fill, diagram));
 }
 
 function geneoPersonGenderAppearance(
@@ -1087,6 +1078,7 @@ function geneoUpdatePersonPaintVariables(element, visible, diagram)
     const avatar = geneoPersonAvatarPaint(visible, diagram);
     element.style.setProperty('--geneo-person-avatar-bg', avatar.fill);
     element.style.setProperty('--geneo-person-avatar-ink', avatar.ink);
+    element.style.setProperty('--geneo-person-avatar-line', avatar.line);
     element.style.setProperty('--geneo-person-secondary-ink', geneoPersonSecondaryInk(visible, diagram, geneoIsChartLayoutStyle(element.dataset.geneoPersonCardStyle)));
     const actionInks = geneoPersonActionInks(visible, diagram);
     element.style.setProperty('--geneo-person-action-ink', actionInks.normal);
@@ -2332,7 +2324,11 @@ function syncGeneoPaintPopover(reference, sourceInput = null)
     const target = geneoPaintPopoverTarget(reference);
     const draft = geneoPaintRuntime.draft;
     if (!popover || !target || geneoPaintTargetKey(target) !== geneoPaintTargetKey(geneoPaintRuntime.target)) return;
-    const hsv = geneoRgbToHsv(geneoHexToRgb(target.paint.color));
+    // A rounded color loses the hue near gray and black, so the picked values
+    // stay for as long as they still give the shown color.
+    const picked = geneoPaintRuntime.hsv;
+    const hsv = picked && geneoHsvToHex(picked) === normalizeGeneoHexColor(target.paint.color)
+        ? picked : geneoRgbToHsv(geneoHexToRgb(target.paint.color));
     geneoPaintRuntime.hsv = hsv;
     popover.classList.toggle('is-none', !target.paint.enabled);
     const sv = popover.querySelector('[data-geneo-paint-sv]');

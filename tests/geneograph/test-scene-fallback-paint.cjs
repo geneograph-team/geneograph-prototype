@@ -39,7 +39,7 @@ const geneoNodeLinkStatus = () => linkStatus;
 const geneoPersonCardEffectiveSettings = () => ({style:'details', fields:{photo:true},
     photoAlignment:'left', nameAlignment:'left', nameFontSize:16, detailsFontSize:16, nameFormat:'full'});
 const geneoPersonCardPhotoBaseSize = () => 64;
-const geneoPersonAvatarPaint = () => ({fill:'avatar', ink:'avatar-ink'});
+const geneoPersonAvatarPaint = () => ({fill:'avatar', line:'avatar-line', ink:'avatar-ink'});
 const geneoPersonInitials = () => 'AB';
 const geneoPersonCardDisplayName = () => 'Ada Brown';
 const shape = {type: 'shape', shapeKind: 'diamond', x: 0, y: 0, width: 100, height: 80};

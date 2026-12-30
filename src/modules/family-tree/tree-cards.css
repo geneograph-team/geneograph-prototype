@@ -55,6 +55,7 @@
     --tree-gender-tone-compact: var(--tree-gender-male-compact, var(--surface-card));
     --tree-gender-tone-actions: var(--tree-gender-male-actions, var(--surface-card));
     --tree-gender-tone-avatar: var(--tree-gender-male-avatar, var(--surface-card));
+    --tree-gender-tone-avatar-line: var(--tree-gender-male-avatar-line, transparent);
     --tree-gender-tone-outline: var(--tree-gender-male-outline, var(--gg-accent-creative-blue-outline));
     --tree-gender-tone-detail-outline: var(--tree-gender-male-detail-outline, var(--gg-accent-creative-blue-outline));
     --tree-gender-tone-ink: var(--tree-gender-male-ink, var(--text-primary));
@@ -66,6 +67,7 @@
     --tree-card-category-compact: var(--tree-gender-tone-compact);
     --tree-card-category-actions: var(--tree-gender-tone-actions);
     --tree-card-category-avatar: var(--tree-gender-tone-avatar);
+    --tree-card-category-avatar-line: var(--tree-gender-tone-avatar-line);
     --tree-card-category-ink: var(--tree-gender-tone-ink);
     --tree-card-category-secondary-ink: var(--tree-gender-tone-secondary-ink);
     --tree-card-fill: var(--tree-card-category-detail);
@@ -78,6 +80,7 @@
     --tree-action-pointer-events: auto;
     --tree-avatar-placeholder-fill: var(--surface-card);
     --tree-avatar-placeholder-ink: var(--text-primary);
+    --tree-avatar-placeholder-line: transparent;
     --tree-focus-size: 28px;
     --tree-occurrence-size: 30px;
     --tree-occurrence-font-size: calc(var(--tree-occurrence-size) * .44);
@@ -98,12 +101,14 @@
    currently displays a photo. Both card badges share these colors. */
 .has-color-fill .tree-person-card {
     --tree-avatar-placeholder-fill: var(--tree-card-category-avatar);
-    --tree-avatar-placeholder-ink: var(--tree-card-primary);
+    --tree-avatar-placeholder-ink: #000000;
+    --tree-avatar-placeholder-line: var(--tree-card-category-avatar-line);
 }
 
 .has-color-fill .tree-person-card.selected {
     --tree-avatar-placeholder-fill: #80c5a0;
     --tree-avatar-placeholder-ink: var(--gg-on-selected);
+    --tree-avatar-placeholder-line: transparent;
 }
 
 :root[data-theme="dark"] .has-color-fill .tree-person-card.selected {
@@ -173,6 +178,9 @@
 
 .tree-focus-badge-fill {
     fill: var(--tree-avatar-placeholder-fill);
+    stroke: var(--tree-avatar-placeholder-line);
+    /* The viewport cuts off the outer half. */
+    stroke-width: 3px;
 }
 
 .tree-card-content {
@@ -525,6 +533,7 @@
     --tree-gender-tone-compact: var(--tree-gender-female-compact, var(--surface-card));
     --tree-gender-tone-actions: var(--tree-gender-female-actions, var(--surface-card));
     --tree-gender-tone-avatar: var(--tree-gender-female-avatar, var(--surface-card));
+    --tree-gender-tone-avatar-line: var(--tree-gender-female-avatar-line, transparent);
     --tree-gender-tone-outline: var(--tree-gender-female-outline, var(--gg-accent-investigation-purple-outline));
     --tree-gender-tone-detail-outline: var(--tree-gender-female-detail-outline, var(--gg-accent-investigation-purple-outline));
     --tree-gender-tone-ink: var(--tree-gender-female-ink, var(--text-primary));
@@ -537,6 +546,7 @@
     --tree-gender-tone-compact: var(--tree-gender-unknown-compact, var(--surface-card));
     --tree-gender-tone-actions: var(--tree-gender-unknown-actions, var(--surface-card));
     --tree-gender-tone-avatar: var(--tree-gender-unknown-avatar, var(--surface-card));
+    --tree-gender-tone-avatar-line: var(--tree-gender-unknown-avatar-line, transparent);
     --tree-gender-tone-outline: var(--tree-gender-unknown-outline, var(--gg-status-offline-outline));
     --tree-gender-tone-detail-outline: var(--tree-gender-unknown-detail-outline, var(--gg-status-offline-outline));
     --tree-gender-tone-ink: var(--tree-gender-unknown-ink, var(--text-primary));
@@ -580,6 +590,7 @@
     border: 0;
     border-radius: 999px;
     background: var(--tree-avatar-placeholder-fill);
+    box-shadow: inset 0 0 0 1.5px var(--tree-avatar-placeholder-line);
     color: var(--tree-avatar-placeholder-ink);
     font-size: var(--tree-occurrence-font-size);
     font-weight: 800;
@@ -763,10 +774,12 @@
     font-size: 36px;
     font-weight: 700;
     background: var(--tree-avatar-placeholder-fill);
+    box-shadow: inset 0 0 0 2px var(--tree-avatar-placeholder-line);
 }
 
 .tree-card-avatar-stack > .tree-avatar.has-photo {
     background: var(--surface-card);
+    box-shadow: none;
 }
 
 .tree-card-avatar-stack > .tree-avatar:hover > .person-photo-edit-button,

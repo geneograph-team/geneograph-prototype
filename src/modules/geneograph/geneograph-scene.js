@@ -95,6 +95,7 @@ function geneoDrawFallbackPerson(context, node, person, paint, diagram, descript
         context.beginPath();
         context.roundRect(info.avatarX, info.avatarY, avatarW, avatarH, info.avatarCorners || info.avatarRadius);
         context.fill();
+        geneoStrokeSquareLine(context, info.avatarLine, info.avatarX, info.avatarY, avatarW, avatarH, info.avatarCorners || info.avatarRadius);
         context.fillStyle = info.avatarInk;
         setFont(info.initialsFont);
         context.textAlign = 'center';
@@ -139,6 +140,7 @@ function geneoDrawFallbackPerson(context, node, person, paint, diagram, descript
         context.beginPath();
         context.roundRect(badge.x, badge.y, badge.width, badge.height, badge.height / 2);
         context.fill();
+        geneoStrokeSquareLine(context, badge.line, badge.x, badge.y, badge.width, badge.height, badge.height / 2);
         context.fillStyle = badge.ink;
         setFont('600 ' + badge.size + 'px Inter, system-ui, sans-serif');
         context.textAlign = 'center';
@@ -146,6 +148,21 @@ function geneoDrawFallbackPerson(context, node, person, paint, diagram, descript
         context.fillText(badge.text, badge.x + badge.width / 2, badge.y + badge.height / 2);
     }
     return true;
+}
+
+// The thin line just inside the initials square and the duplicate-card count.
+function geneoStrokeSquareLine(context, color, x, y, width, height, radii)
+{
+    const inner = radius => Math.max(0, radius - .75);
+    context.save();
+    context.strokeStyle = color;
+    context.lineWidth = 1.5;
+    context.setLineDash([]);
+    context.beginPath();
+    context.roundRect(x + .75, y + .75, Math.max(0, width - 1.5), Math.max(0, height - 1.5),
+        Array.isArray(radii) ? radii.map(inner) : inner(radii));
+    context.stroke();
+    context.restore();
 }
 
 let geneoChartMeasureContext;
@@ -983,8 +1000,8 @@ function geneoPersonOccurrenceBadge(node, paint, diagram, linkIndicator, detail 
             : { short: 24, compact: 36, identity: 44, thumbnail: 56 }[detail] || 16;
     const size = Math.max(1, Math.round(height * (overview ? .6 : height > 16 ? .44 : .625)));
     const width = Math.max(height, Math.ceil(geneoChartMeasureText(text, size, 600)) + Math.round(height * .6));
-    const { fill, ink } = geneoPersonAvatarPaint(paint, diagram);
-    const badge = { count, text, size, width, height, fill, ink };
+    const { fill, line, ink } = geneoPersonAvatarPaint(paint, diagram);
+    const badge = { count, text, size, width, height, fill, line, ink };
     if (detail === 'marker') return { ...badge, x: node.x + (node.width - width) / 2, y: node.y + (node.height - height) / 2 };
     if (detail === 'label') return { ...badge, x: node.x + node.width - 14 - width, y: node.y + (node.height - height) / 2 };
     const inset = Math.max(6, Math.round(height * .2));
@@ -998,7 +1015,7 @@ function geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetric
     let left = x + 15, top = y + 15, available = Math.max(1, width - 30);
     let nameX = left, nameY = top;
     let align = settings.nameAlignment || settings.alignment || 'left';
-    let showPhoto = false, avatarX = 0, avatarY = 0, avatarSize = 0, avatarRadius = 0, avatarFill = '', avatarInk = '', initials = '', initialsFont = '';
+    let showPhoto = false, avatarX = 0, avatarY = 0, avatarSize = 0, avatarRadius = 0, avatarFill = '', avatarLine = '', avatarInk = '', initials = '', initialsFont = '';
     if (settings.fields.photo)
     {
         showPhoto = true;
@@ -1014,6 +1031,7 @@ function geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetric
         avatarRadius = Math.min(7, avatarSize / 2);
         const avatarPaint = geneoPersonAvatarPaint(paint, diagram);
         avatarFill = avatarPaint.fill;
+        avatarLine = avatarPaint.line;
         avatarInk = avatarPaint.ink;
         initials = geneoPersonInitials(person);
         initialsFont = `600 ${Math.max(1, avatarSize * .36)}px system-ui`;
@@ -1044,7 +1062,7 @@ function geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetric
         chart: isChartLayout,
         occurrence: geneoPersonOccurrenceBadge(node, paint, diagram, Boolean(linkStatus), detail || 'full',
             chartMetrics || (detail === 'label' ? sceneChartCardMetrics(width, height, detail) : null)),
-        showPhoto, avatarX, avatarY, avatarSize, avatarRadius, avatarFill, avatarInk, initials, initialsFont,
+        showPhoto, avatarX, avatarY, avatarSize, avatarRadius, avatarFill, avatarLine, avatarInk, initials, initialsFont,
         align, nameX, nameY, available,
         textColor: geneoPaintCssColor(paint.text),
         nameFont: `600 ${settings.nameFontSize}px Inter, system-ui, sans-serif`,

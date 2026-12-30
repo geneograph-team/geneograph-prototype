@@ -15,18 +15,16 @@ function placeMapPalette(projectId = currentProjectId())
     return treeColorSettings(projectId, treeProjectViewState(projectId)).palette;
 }
 
-// Line, badge and pin colours for a palette slot in one theme. The palette's
-// dark tones are made for card fills and vanish on a dark basemap, so on the
-// map both themes start from the slot's light tone: as is on the dark map, and
-// as its deeper outline tone on the light map. The slot keeps one hue in both.
+// Line, badge and pin colours for a palette slot in one theme. Each map takes its own
+// theme's shade as the outline tone, which stays visible also for a project's own colours.
 function placeMapTones(slot, theme, palette = placeMapPalette())
 {
-    const base = palette?.light?.[slot] || TREE_PALETTE_DEFAULTS.light[slot] || TREE_PALETTE_DEFAULTS.light.neutral;
-    const key = theme + base;
+    const color = palette?.[theme]?.[slot] || TREE_PALETTE_DEFAULTS[theme][slot] || TREE_PALETTE_DEFAULTS[theme].neutral;
+    const key = theme + color;
     if (!placeMapToneCache.has(key))
     {
-        const line = theme === 'dark' ? base : treePaletteTones(base, 'light', slot).outline;
-        placeMapToneCache.set(key, { base, line, ink: treePaletteLabelInk(line) });
+        const line = treePaletteTones(color, theme).outline;
+        placeMapToneCache.set(key, { line, ink: treePaletteLabelInk(line) });
     }
     return placeMapToneCache.get(key);
 }

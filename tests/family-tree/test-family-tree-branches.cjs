@@ -6,7 +6,9 @@ const path = require('node:path');
 const read = file => fs.readFileSync(path.join(__dirname, '../..', file), 'utf8');
 const roles = read('src/shared/relationships.js').split('function familyFatherId')[0];
 const parentage = read('src/modules/people/relationships.js').split('function parentChildRelationshipTypeFieldLabel')[0];
-vm.runInContext(roles + parentage + read('src/modules/family-tree/tree-branches.js'), context);
+const core = read('src/core/state-tree-core.js');
+const parentChoice = core.slice(core.indexOf('function treeParentalFamilyCandidates('), core.indexOf('function buildFamilyTreeProjection('));
+vm.runInContext(roles + parentage + parentChoice + read('src/modules/family-tree/tree-branches.js'), context);
 vm.runInContext('function normalizeParentChildRelationshipType(value) {return value || "Unknown parentage";}', context);
 vm.runInContext('(' + function ()
 {
@@ -122,7 +124,7 @@ vm.runInContext('(' + function ()
     assert.equal(unknown.ancestor.size, 0);
     const conflict = resolveTreeBranches(treeBranchGraph(people,
         [...families, family('rival', 'RFF', null, ['R'])]), 'R', 2, true);
-    assert.equal(conflict.originIds[0], '');
+    assert.equal(conflict.originIds[0], 'RF', 'of two fathers the one the tree shows counts');
     const people2 = ['R', 'E', 'G', 'C', 'D', 'A', 'B', 'L', 'W', 'J', 'X', 'Y'].map(person);
     const families2 = [family('root', 'E', 'G', ['R']), family('e', 'C', null, ['E']),
         family('g', 'D', null, ['G']), family('same', 'A', 'B', ['C', 'D']),
@@ -529,7 +531,7 @@ vm.runInContext('(' + function ()
     const ambigOnlySlots = treeBranchSceneSlots(ambigSceneOnly, directAmbigRes);
     assert.equal(ambigOnlySlots.size, 0, 'ambiguous shared ancestor focused without branch children stays neutral');
 
-    // Adoptive mother Q and unknown-role spouse above A: Q stays neutral while biological father P & GP keep slot
+    // An adoptive mother Q above A carries the branch like the biological father P & GP
     const altFamilies = deepFamilies.map(fam => fam.id === 'fam-p-q'
         ? makeFamily('fam-p-q', 'P', 'Q', ['A', 'S'], { motherType: 'Adoptive' })
         : fam);
@@ -542,7 +544,77 @@ vm.runInContext('(' + function ()
     const altGP = altProj.scene.cards.find(c => c.canonicalPersonId === 'GP');
     assert.equal(altSlots.get(altP.id), 1);
     assert.equal(altSlots.get(altGP.id), 1);
-    assert.equal(altSlots.has(altQ.id), false, 'adoptive parent Q remains neutral');
+    assert.equal(altSlots.get(altQ.id), 1, 'adoptive parent Q carries the branch');
+
+    // Every kind of parent passes the color on to the whole line above.
+    const kindPeople = ['R', 'F', 'M', 'FF', 'FM', 'FFF'].map(makePerson);
+    for (const fatherType of ['Unknown parentage', 'Adoptive', 'Step', 'Foster', 'Guardian'])
+    {
+        const kindFamilies = [makeFamily('home', 'F', 'M', ['R'], { fatherType }),
+            makeFamily('above', 'FF', 'FM', ['F'], { fatherType }), makeFamily('top', 'FFF', null, ['FF'])];
+        const kindSlots = treeBranchSceneSlots(projectSlots(kindPeople, kindFamilies, 'R', 4).scene,
+            resolveTreeBranches(treeBranchGraph(kindPeople, kindFamilies), 'R', 4, false));
+        for (const [id, slot] of [['F', 1], ['FF', 1], ['FM', 3], ['FFF', 1], ['M', 2]])
+            assert.equal(kindSlots.get(id), slot, fatherType + ' parentage above ' + id);
+        assert.equal(resolveTreeBranches(treeBranchGraph(kindPeople, kindFamilies), 'FF', 4, false).descendants.has('R'), true);
+    }
+
+    // With two sets of parents the colors follow the one the tree shows.
+    const twoPeople = ['R', 'B', 'M', 'BB', 'A', 'W', 'AA'].map(makePerson);
+    const twoFamilies = [makeFamily('adoptive', 'A', 'W', ['R'], { fatherType: 'Adoptive', motherType: 'Adoptive' }),
+        makeFamily('birth', 'B', 'M', ['R']), makeFamily('b', 'BB', null, ['B']), makeFamily('a', 'AA', null, ['A'])];
+    const line = (options, focusPersonId = 'R') =>
+    {
+        const projection = buildFamilyTreeProjection(twoPeople, twoFamilies.map(family => ({
+            ...family, left: family.partnerAId, right: family.partnerBId, children: family.childIds
+        })), { focusPersonId, ancestorGenerations: 3, descendantGenerations: 2, ...options });
+        const cards = projection.people;
+        const scene = { cards, byOccurrence: new Map(cards.map(card => [card.id, card])), colorFamilies: projection.families.map(family =>
+            ({ id: family.id, canonicalId: family.id, parents: [family.left, family.right].filter(Boolean), children: family.children })) };
+        const graph = treeBranchGraph(twoPeople, twoFamilies, { shown: treeShownParentalFamilies(scene), ...options });
+        const slots = treeBranchSceneSlots(scene, resolveTreeBranches(graph, 'R', 2, false));
+        return JSON.stringify(cards.filter(card => slots.has(card.id) && card.id !== 'R')
+            .map(card => card.id + slots.get(card.id)).sort());
+    };
+    assert.equal(line({}), JSON.stringify(['B1', 'BB1', 'M2']), 'the biological parents by default');
+    assert.equal(line({ preferAdoptiveParents: true }), JSON.stringify(['A1', 'AA1', 'W2']));
+    assert.equal(line({ preferredParentalFamilies: { R: 'adoptive' } }), JSON.stringify(['A1', 'AA1', 'W2']));
+    assert.equal(line({ temporaryParentalFamilies: new Map([['R', 'adoptive']]) }), JSON.stringify(['A1', 'AA1', 'W2']));
+    assert.equal(line({}, 'AA'), JSON.stringify(['A1', 'AA1', 'W2']), 'the line shown from the adoptive side');
+    // Choosing other parents recolors the tree without any change to the records.
+    const view = { colors: { reference: 'R', preset: 2, collateral: false, fill: 'branch', palette: {} },
+        preferredParentalFamilies: {}, temporaryParentalFamilies: new Map() };
+    treeProjectViewState = () => view;
+    treeColorSettings = () => view.colors;
+    applyTreePalette = () => {};
+    getPeople = () => twoPeople;
+    centralFamilyRecords = () => twoFamilies.map(family => ({ ...family, projectId: 'p' }));
+    prototypeSessionEditRevision = 1;
+    const sceneUnder = (familyId, parents) =>
+    {
+        const cards = ['R', ...parents].map(id => ({ id, primary: true, occurrenceCount: 1 }));
+        return { cards, byOccurrence: new Map(cards.map(card => [card.id, card])),
+            colorFamilies: [{ id: familyId, canonicalId: familyId, parents, children: ['R'] }] };
+    };
+    const runtime = { projectId: 'p', workspace: { dataset: {}, classList: { add() {} } }, cards: { children: [] }, lines: { children: [] } };
+    for (const [familyId, father, mother] of [['birth', 'B', 'M'], ['adoptive', 'A', 'W'], ['birth', 'B', 'M']])
+    {
+        view.temporaryParentalFamilies = new Map(familyId === 'adoptive' ? [['R', familyId]] : []);
+        runtime.scene = sceneUnder(familyId, [father, mother]);
+        refreshTreeColors(runtime);
+        assert.equal(runtime.branchSlots.get(father), 1, familyId);
+        assert.equal(runtime.branchSlots.get(mother), 2, familyId);
+        const { branchResult } = runtime;
+        refreshTreeColors(runtime);
+        assert.equal(runtime.branchResult, branchResult, 'the same choice is not worked out again');
+    }
+    // Out of view the tree's own choice counts, and a parent it leaves out stays neutral.
+    const outOfView = treeBranchGraph(twoPeople, twoFamilies);
+    assert.equal(outOfView.parents.get('R')[0].parent, 'B');
+    assert.equal(resolveTreeBranches(outOfView, 'R', 2, false).ancestor.has('A'), false);
+    // A father recorded in one family and a mother in another both count.
+    const apart = treeBranchGraph(twoPeople, [makeFamily('one', 'B', null, ['R']), makeFamily('two', null, 'M', ['R'])]);
+    assert.equal(JSON.stringify(apart.parents.get('R').map(edge => edge.parent)), JSON.stringify(['B', 'M']));
 
     console.log('Deep real-projection pedigree collapse, expansion transfer, same-slot collapse, neutral ambiguity and parentage rules passed.');
 }.toString() + ')()', elkContext);

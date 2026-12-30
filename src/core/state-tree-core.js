@@ -468,21 +468,21 @@ function treeDefaultPersonId(projectId = currentFamilyTreeProjectId())
 }
 
 
-// Tree-only palette defaults, independent of the application brand palette.
+// Tree-only palette defaults, independent of the application brand palette. Branch N + 8 is a lighter shade of branch N.
 const TREE_PALETTE_DEFAULTS = Object.freeze({
     light: Object.freeze({
-        '1': '#98bdeb', '2': '#e8a1b1', '3': '#97d0ad', '4': '#e5c47b',
-        '5': '#91ccd6', '6': '#c6b4bf', '7': '#efb099', '8': '#c6aee2',
-        '9': '#c0d8f5', '10': '#f4c8d1', '11': '#c0e3c5', '12': '#f1ddaa',
-        '13': '#b9e2e9', '14': '#e0d4dc', '15': '#f8d0ba', '16': '#dfd0f0',
-        'neutral': '#dfe3e8', 'descendants': '#f6e7cd', 'male': '#c1ddf8', 'female': '#ffdccb', 'unknown': '#dfe3e8'
+        '1': '#b3d8fe', '2': '#fbcea5', '3': '#c6e7b7', '4': '#f1c1de',
+        '5': '#aae5df', '6': '#f0e3a6', '7': '#fbc1bf', '8': '#d5c7f3',
+        '9': '#dceeff', '10': '#ffe8d3', '11': '#e4f5dc', '12': '#fde4f2',
+        '13': '#d7f3f0', '14': '#f5efd1', '15': '#ffe4e3', '16': '#efe8fe',
+        'neutral': '#dee2e8', 'descendants': '#fff8e1', 'male': '#c1ddf8', 'female': '#ffdccb', 'unknown': '#d4c8b9'
     }),
     dark: Object.freeze({
-        '1': '#334e76', '2': '#703545', '3': '#205e4f', '4': '#78591e',
-        '5': '#1d5968', '6': '#59464a', '7': '#a5442e', '8': '#65427b',
-        '9': '#536d94', '10': '#965367', '11': '#49795f', '12': '#88713d',
-        '13': '#467b85', '14': '#80666c', '15': '#a2644b', '16': '#84628b',
-        'neutral': '#656d76', 'descendants': '#c9beaa', 'male': '#8bbceb', 'female': '#f0af9d', 'unknown': '#656d76'
+        '1': '#7fb2ee', '2': '#eba55c', '3': '#a9cf6b', '4': '#de9acb',
+        '5': '#6ccbbc', '6': '#e6cf62', '7': '#e59aa4', '8': '#c4a6ea',
+        '9': '#bcd7f7', '10': '#f6d2ab', '11': '#d0e6ae', '12': '#f0c8e3',
+        '13': '#b2e4db', '14': '#f1e5a9', '15': '#f3c8cd', '16': '#dccbf4',
+        'neutral': '#b7bdc7', 'descendants': '#e8e0ce', 'male': '#8bbceb', 'female': '#f0af9d', 'unknown': '#a79e92'
     })
 });
 

@@ -293,7 +293,7 @@
 .person-avatar.geneo-person-avatar:not(.has-photo) {
     background: var(--geneo-person-avatar-bg, var(--surface-card));
     color: var(--geneo-person-avatar-ink, var(--text-primary));
-    border-color: transparent;
+    border: 1.5px solid var(--geneo-person-avatar-line, transparent);
 }
 
 .person-avatar > .geneo-avatar-action {

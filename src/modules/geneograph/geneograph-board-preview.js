@@ -222,7 +222,7 @@ function geneoPreviewNode(node, board, lookup)
         const photoSize = Math.min(height - 16, width * .27, 72);
         const avatar = geneoPersonAvatarPaint(appearance, board.diagram);
         const photo = geneoPreviewPersonPhoto(node, board, lookup, x + 8, y + 8, photoSize);
-        content = `<rect x="${x + 8}" y="${y + 8}" width="${photoSize}" height="${photoSize}" rx="5" fill="${escapeHtml(photo ? 'transparent' : avatar.fill)}"/>`
+        content = `<rect x="${x + 8}" y="${y + 8}" width="${photoSize}" height="${photoSize}" rx="5" fill="${escapeHtml(photo ? 'transparent' : avatar.fill)}" stroke="${escapeHtml(photo ? 'none' : avatar.line)}"/>`
             + photo
             + `<rect x="${x + photoSize + 17}" y="${y + 15}" width="${Math.max(8, width - photoSize - 31)}" height="8" rx="4" fill="${previewInk}" opacity=".40"/>`
             + `<rect x="${x + photoSize + 17}" y="${y + 33}" width="${Math.max(8, (width - photoSize - 31) * .63)}" height="6" rx="3" fill="${previewInk}" opacity=".27"/>`;

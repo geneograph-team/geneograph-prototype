@@ -62,7 +62,7 @@ const dependencies = {
     }).join(' '),
     bindSharedFilterFields: (_form, options) => { pickerChanges[options.prefix] = options.onChange; return { focusFirst() { pickerFocus++; } }; },
     touchProjectModified: () => { touches++; }, showToast: value => { toast = value; },
-    centralFamilyRecords: () => [], treeBranchGraph: () => ({ parents: new Map() }),
+    centralFamilyRecords: () => [], treeBranchGraph: () => ({ parents: new Map() }), treeShownParentalFamilies: () => new Map(), treeParentalFamilyOptions: () => ({}),
     treeBranchPaths: () => ({ origins: Array(16).fill('F') }), treeBranchOriginIds: () => Array(16).fill(''),
     closeModal: () => { closes++; }, localStorage: { setItem() { saves++; } },
     state: {}, treeRenderRuntime: {}, treePerf: { begin: () => null },
@@ -151,19 +151,19 @@ pickColor('dark', '#654321', 'male');
 expectSwatch('light', '#112233');
 expectSwatch('dark', '#445566');
 resetColor('light');
-expectSwatch('light', '#dfd0f0');
+expectSwatch('light', '#efe8fe');
 expectSwatch('dark', '#445566');
 expectSwatch('light', '#123456', 'male');
 pickColor('light', '#112233');
 resetTheme('dark');
-expectSwatch('dark', '#84628b');
+expectSwatch('dark', '#dccbf4');
 expectSwatch('dark', '#8bbceb', 'male');
 expectSwatch('light', '#112233');
 expectSwatch('light', '#123456', 'male');
 resetTheme('light');
-expectSwatch('light', '#dfd0f0');
+expectSwatch('light', '#efe8fe');
 expectSwatch('light', '#c1ddf8', 'male');
-expectSwatch('dark', '#84628b');
+expectSwatch('dark', '#dccbf4');
 pickColor('light', '#112233');
 pickColor('dark', '#445566');
 buttons[1].events.click();
@@ -191,8 +191,8 @@ get('#treeAncestorGenerations').valueAsNumber = 7;
 buttons[2].events.click();
 pickColor('light', '#abcdef');
 get('[data-tree-palette-reset-all]').events.click();
-expectSwatch('light', '#dfd0f0');
-expectSwatch('dark', '#84628b');
+expectSwatch('light', '#efe8fe');
+expectSwatch('dark', '#dccbf4');
 expectSwatch('light', '#c1ddf8', 'male');
 expectSwatch('dark', '#8bbceb', 'male');
 // No submit: shared close discards the form/draft. Reopening reads the committed view.

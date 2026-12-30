@@ -231,37 +231,43 @@ Project Tree display settings SHALL keep the approved independent coloring chann
 - **WHEN** a user edits or resets Tree coloring or palette settings
 - **THEN** the following rules apply:
 
-    Fill and outline independently support Gender, Branch and Neutral. Connectors support Branch and Neutral; normal and partner connectors use the chosen neutral color for unresolved or neutral paths. Preserve existing branch classification and selection/focus cues. Each project's editable light and dark palettes SHALL contain the same sixteen branch slots plus male, female, unknown, neutral and Reference & descendants colors (twenty-one independently editable category bases per theme). All slots remain stored and editable independent of the selected count. Invalid or absent values use the theme defaults. The following exact defaults SHALL apply: Watercolor Minerals (Light branch colors), Mineral & Velvet (Dark branch colors), Silver & Champagne (Light reference/neutral), and Watercolor Light and luminous Dark gender colors. Valid stored project colors remain attached to their original slots; missing/invalid entries and explicit resets use the current defaults.
+    Fill and outline independently support Gender, Branch and Neutral. Connectors support Branch and Neutral; normal and partner connectors use the chosen neutral color for unresolved or neutral paths. Preserve existing branch classification and selection/focus cues. Each project's editable light and dark palettes SHALL contain the same sixteen branch slots plus male, female, unknown, neutral and Reference & descendants colors (twenty-one independently editable category bases per theme). All slots remain stored and editable independent of the selected count. Invalid or absent values use the theme defaults. The following exact defaults SHALL apply. Branches 1–8 have eight hues, which run in tree order (1, 5, 3, 6, 2, 7, 4, 8) from blue on the father's side to lilac on the mother's side; branch N + 8 is a lighter shade of branch N. Neutral and Unknown gender are different colors. Valid stored project colors remain attached to their original slots; missing/invalid entries and explicit resets use the current defaults.
 
     | Category / branch | Dark default | Light default |
     | --- | --- | --- |
-    | 1 | #334e76 | #98bdeb |
-    | 2 | #703545 | #e8a1b1 |
-    | 3 | #205e4f | #97d0ad |
-    | 4 | #78591e | #e5c47b |
-    | 5 | #1d5968 | #91ccd6 |
-    | 6 | #59464a | #c6b4bf |
-    | 7 | #a5442e | #efb099 |
-    | 8 | #65427b | #c6aee2 |
-    | 9 | #536d94 | #c0d8f5 |
-    | 10 | #965367 | #f4c8d1 |
-    | 11 | #49795f | #c0e3c5 |
-    | 12 | #88713d | #f1ddaa |
-    | 13 | #467b85 | #b9e2e9 |
-    | 14 | #80666c | #e0d4dc |
-    | 15 | #a2644b | #f8d0ba |
-    | 16 | #84628b | #dfd0f0 |
-    | Reference & descendants | #c9beaa | #f6e7cd |
-    | Neutral | #656d76 | #dfe3e8 |
+    | 1 | #7fb2ee | #b3d8fe |
+    | 2 | #eba55c | #fbcea5 |
+    | 3 | #a9cf6b | #c6e7b7 |
+    | 4 | #de9acb | #f1c1de |
+    | 5 | #6ccbbc | #aae5df |
+    | 6 | #e6cf62 | #f0e3a6 |
+    | 7 | #e59aa4 | #fbc1bf |
+    | 8 | #c4a6ea | #d5c7f3 |
+    | 9 | #bcd7f7 | #dceeff |
+    | 10 | #f6d2ab | #ffe8d3 |
+    | 11 | #d0e6ae | #e4f5dc |
+    | 12 | #f0c8e3 | #fde4f2 |
+    | 13 | #b2e4db | #d7f3f0 |
+    | 14 | #f1e5a9 | #f5efd1 |
+    | 15 | #f3c8cd | #ffe4e3 |
+    | 16 | #dccbf4 | #efe8fe |
+    | Reference & descendants | #e8e0ce | #fff8e1 |
+    | Neutral | #b7bdc7 | #dee2e8 |
     | Male | #8bbceb | #c1ddf8 |
     | Female | #f0af9d | #ffdccb |
-    | Unknown gender | #656d76 | #dfe3e8 |
+    | Unknown gender | #a79e92 | #d4c8b9 |
 
-    Light-theme branch, gender and Reference & descendants avatar placeholders SHALL prefer a darker hue-preserving OKLab variant with 1.5 times base chroma, subject to the existing chroma cap and sRGB gamut mapping. Require at least 1.5:1 contrast against the card and 4.5:1 against the shared initials ink; use the original contrast-safe recipe if the preferred tone cannot meet both requirements. Neutral and unknown categories, dark-theme derivation and selected-person overrides SHALL retain their original behavior. Focus and occurrence badges inherit the same resolved placeholder fill and ink, even when a portrait is present. Exact card fills, outline/connector derivation and secondary ink remain unchanged.
+    The initials square of an unselected card SHALL follow one rule in both themes and for every category: its fill is the card color mixed 65% toward white, its initials are black, and a thin line in a darker hue-preserving OKLab shade of the card (the first with at least 1.5:1 contrast against the card, where the card is light enough for one) runs along its edge, so the square also shows on the palest cards. The initials keep at least 4.5:1 contrast. Selected-person overrides have no line and retain their own surface. Focus and occurrence badges inherit the same resolved fill, line and ink, even when a portrait is present. Exact card fills, outline/connector derivation and secondary ink remain unchanged.
 
-    Theme switching resolves the appropriate palette without changing layout or records. Gender mode distinguishes male, female and unknown in both themes. In Branch mode, all partner and descendant routes of a visual family share one connector slot. Use Reference & descendants for the household occurrence containing the reference as a child. Ordinary households retain canonical child evidence even when depth or focus hides those children. Split occurrences use their own child context. Otherwise inherit the uniquely evidenced biological father's occurrence slot. Without a unique colored paternal slot, use the sole non-neutral participating slot if present. Unresolved conflicts and invalid provenance use neutral.
+    Theme switching resolves the appropriate palette without changing layout or records. Gender mode distinguishes male, female and unknown in both themes. In Branch mode, all partner and descendant routes of a visual family share one connector slot. Use Reference & descendants for the household occurrence containing the reference as a child. Ordinary households retain canonical child evidence even when depth or focus hides those children. Split occurrences use their own child context. Otherwise inherit the slot of the unique father the children are colored through. Without a unique colored paternal slot, use the sole non-neutral participating slot if present. Unresolved conflicts and invalid provenance use neutral.
 
-    Presets 2/4/8/16 divide the reference ancestry through generations 1/2/3/4 in father-first order, with vacant slots for missing ancestry. Preserve the existing 2/4/8 numbering. At 16 branches the paternal continuation retains its 1–8 slot and the corresponding maternal origin uses that slot plus 8; palette paths and origin names follow the same mapping. The reference, its directly recorded partners (including childless partnerships), and its evidenced biological direct descendants share the independent Reference & descendants display category, unaffected by preset, collateral toggle or viewport. Direct partner coloring is a display override, not biological descendant membership or a traversal seed; it does not extend to partner-only relatives or spouses of descendants. Other unrelated spouses and unresolved branches stay neutral unless otherwise attributable. Optional collateral coloring follows uniquely attributable child paths without traversing the reference or direct ancestors. Appearance attribution uses actual visual context. Changing focus, orientation or depth does not renumber slots or write canonical color attributes. The Palette section lists reference-relative origins and relationship paths, distinguishes preset inclusion from missing origins, and replaces the standalone canvas legend. Individual color, theme palette and both-theme resets affect only the draft until Apply.
+    Colors SHALL follow the parents the tree shows for each person, whatever their parentage: biological, adoptive, step, foster, guardian or unknown. A person with several recorded sets of parents passes the color only to the set shown at the main card, so a temporary, saved or adoptive choice moves the color with the line; out of view, the set the tree would choose counts. If that set has no father or no mother, a unique biological one recorded in another family counts. A parent without a recorded father or mother role stays neutral.
+
+    Presets 2/4/8/16 divide the reference ancestry through generations 1/2/3/4 in father-first order, with vacant slots for missing ancestry. Preserve the existing 2/4/8 numbering. At 16 branches the paternal continuation retains its 1–8 slot and the corresponding maternal origin uses that slot plus 8; palette paths and origin names follow the same mapping. The reference, its directly recorded partners (including childless partnerships), and its direct descendants share the independent Reference & descendants display category, unaffected by preset, collateral toggle or viewport. Direct partner coloring is a display override, not descendant membership or a traversal seed; it does not extend to partner-only relatives or spouses of descendants. Other unrelated spouses and unresolved branches stay neutral unless otherwise attributable. Optional collateral coloring follows uniquely attributable child paths without traversing the reference or direct ancestors. Appearance attribution uses actual visual context. Changing focus, orientation or depth does not renumber slots or write canonical color attributes. The Palette section lists reference-relative origins and relationship paths, distinguishes preset inclusion from missing origins, and replaces the standalone canvas legend. Individual color, theme palette and both-theme resets affect only the draft until Apply.
+
+#### Scenario: Color a line of parents who are not biological
+- **WHEN** the tree shows a person under parents of any parentage, by default or after a parental family choice
+- **THEN** those parents and the ancestors above them have the color of their branch, and a set of parents that is not shown passes no color.
 
 #### Scenario: Edit and reset colors
 - **WHEN** the user changes or resets colors in the staged settings draft
@@ -276,7 +282,7 @@ Tree SHALL display the effective theme's editable base colors exactly on unselec
 - **WHEN** a category base color, theme or semantic detail changes
 - **THEN** the following rules apply:
 
-    Each independently editable category base color per theme SHALL be the exact unselected card fill at overview, intermediate and detailed tiers, including hover. Primary text and card action icons on that fill use contrast-appropriate black or white ink; Tree secondary text follows the Identity, dates and controls requirement. All Light default bases use black primary ink. Dark branch defaults, Neutral and Unknown gender use white primary ink; Dark Reference & descendants, Male and Female use black. Outline and connector tones remain hue-related, theme-aware and independent of fill, targeting 3.5:1 against the respective Tree canvas rather than guaranteeing contrast against every independently configured fill. Preserve the existing canvas and selected-card treatment. Geneograph uses the same shared exact-fill and readable-ink recipe for inherited person and shape appearances; authored board paints remain unchanged. Initials-only photo placeholders have a distinct hue-related surface with readable initials; selected placeholders use a dedicated heritage-green surface and readable ink. Loaded portraits retain their presentation. Fill, outline and connector channels remain independent. Theme or semantic zoom changes do not change slot assignment, stored base colors, geometry or selection. New defaults apply to missing/invalid values and explicit resets without overwriting valid stored colors.
+    Each independently editable category base color per theme SHALL be the exact unselected card fill at overview, intermediate and detailed tiers, including hover. Primary text and card action icons on that fill use contrast-appropriate black or white ink; Tree secondary text follows the Identity, dates and controls requirement. All default bases of both themes use black primary ink. Outline and connector tones remain hue-related, theme-aware and independent of fill, targeting 3.5:1 against the respective Tree canvas rather than guaranteeing contrast against every independently configured fill. Preserve the existing canvas and selected-card treatment. Geneograph uses the same shared exact-fill and readable-ink recipe for inherited person and shape appearances; authored board paints remain unchanged. Initials-only photo placeholders have a pale tint of the card with a thin darker line and black initials; selected placeholders use a dedicated heritage-green surface and readable ink. Loaded portraits retain their presentation. Fill, outline and connector channels remain independent. Theme or semantic zoom changes do not change slot assignment, stored base colors, geometry or selection. New defaults apply to missing/invalid values and explicit resets without overwriting valid stored colors.
 
     In Branch mode preserve ancestry slots and occurrence provenance. Explicit father/mother creation preserves the selected role independently of unknown gender, without guessing unspecified roles or creating conflicting biological role evidence. Relationship creation and validation remain separate from visual attribution.
 

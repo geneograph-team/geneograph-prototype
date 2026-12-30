@@ -139,3 +139,30 @@ assert.match(css, /\.geneo-paint-suggestions\s*\{[^}]*grid-template-columns: rep
 const popoverMarkup = slice(sidebar, 'renderGeneoPaintPopover(', 'positionGeneoPaintPopover(');
 assert.ok(popoverMarkup.indexOf('data-geneo-paint-toggle') < popoverMarkup.indexOf('class="geneo-paint-suggestions'));
 assert.ok(popoverMarkup.indexOf('class="geneo-paint-suggestions') < popoverMarkup.indexOf('data-geneo-paint-apply'));
+new Function('assert', slice(core, 'normalizeGeneoHexColor(', 'normalizeGeneoPaint(')
+    + slice(core, 'geneoNumber(', 'geneoEffectiveCanvasTool(') + slice(core, 'geneoHexToRgb(', 'geneoPaintCssColor(')
+    + slice(sidebar, 'geneoRgbToHsv(', 'geneoPaintTargetKey(')
+    + slice(sidebar, 'syncGeneoPaintPopover(', 'closeGeneoPaintPopover(')
+    + slice(sidebar, 'updateGeneoPaintFromSv(', 'bindGeneoPaintDraftInput(') + `
+const hue = { value: '' };
+const popover = { classList: { toggle() {} }, querySelectorAll: () => [],
+    querySelector: selector => selector === '[data-geneo-paint-hue]' ? hue : null };
+const paint = { color: '#2F6DB5', opacity: 100, enabled: true };
+const geneoPaintRuntime = { popover, target: {}, draft: null, hsv: null };
+const geneoPaintPopoverTarget = () => ({ paint });
+const geneoPaintTargetKey = () => 'target';
+const updateGeneoPaintDraft = (reference, changes) => { Object.assign(paint, changes); syncGeneoPaintPopover(reference); };
+const area = { getBoundingClientRect: () => ({ left: 0, bottom: 100, width: 100, height: 100 }) };
+syncGeneoPaintPopover({});
+const start = hue.value;
+assert.ok(start > 200 && start < 220);
+for (let x = 0; x <= 100; x += 5) for (let y = 0; y <= 100; y += 5)
+{
+    updateGeneoPaintFromSv({ clientX: x, clientY: y }, {}, area);
+    assert.equal(hue.value, start, 'the hue stays at ' + x + ', ' + y);
+}
+paint.color = '#00FF00';
+syncGeneoPaintPopover({});
+assert.equal(hue.value, 120, 'a color set elsewhere moves the hue');
+`)(assert);
+console.log('Moving in the color area keeps the hue, also at gray, white and black.');
