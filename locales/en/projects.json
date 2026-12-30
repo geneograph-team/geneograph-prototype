@@ -546,8 +546,6 @@
     "emptyHint": "Activity will appear as you add and edit project records.",
     "deleted": "Deleted",
     "unavailable": "Unavailable",
-    "showing": "Showing {{shown}} of {{total}}",
-    "showMore": "Show more",
     "labels": {
       "unknownFather": "Unknown father",
       "untitledNote": "Untitled note",
@@ -680,6 +678,9 @@
       "board_other": "{{count}} canvases",
       "boardCollection_one": "{{count}} canvas collection",
       "boardCollection_other": "{{count}} canvas collections"
-    }
+    },
+    "page": "Activity",
+    "details": "Details",
+    "back": "Back to the list"
   }
 }

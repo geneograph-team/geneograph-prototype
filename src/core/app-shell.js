@@ -1019,6 +1019,13 @@ function returnActiveModuleToList()
     return true;
 }
 
+// The page of the project that is open under Projects.
+function projectPageTitle()
+{
+    const title = { activity: 'projects:activity.page', settings: 'projects:sidebar.settings' }[state.openSide];
+    return i18nT(title || 'common:modules.projectOverview');
+}
+
 function renderTopbar()
 {
     const showModules = state.projectOpen;
@@ -1040,7 +1047,7 @@ function renderTopbar()
         <button class="mobile-sections-trigger" type="button" data-mobile-sections aria-label="${escapeHtml(i18nT('common:modules.sections'))}: ${escapeHtml(currentModuleLabel)}" title="${escapeHtml(i18nT('common:modules.sections'))}" aria-haspopup="dialog" aria-expanded="false" ${showSections ? '' : 'hidden'}>${icon.sidebar}<span class="topbar-navigation-label">${escapeHtml(i18nT('common:modules.sections'))}</span></button>
         <button class="mobile-details-trigger" type="button" data-mobile-details data-mobile-detail-module="${escapeHtml(state.activeModule)}" aria-label="${escapeHtml(i18nT('common:modules.details'))}: ${escapeHtml(currentModuleLabel)}" title="${escapeHtml(i18nT('common:modules.details'))}" aria-haspopup="dialog" aria-expanded="false" ${showDetails ? '' : 'hidden'}>${icon.inspector}<span class="topbar-navigation-label">${escapeHtml(i18nT('common:modules.details'))}</span></button>
         </div>
-        ${showModules ? `<span class="topbar-mobile-title">${escapeHtml(state.activeModule === 'Projects' ? i18nT('common:modules.projectOverview') : currentModuleLabel)}</span>` : ''}
+        ${showModules ? `<span class="topbar-mobile-title">${escapeHtml(state.activeModule === 'Projects' ? projectPageTitle() : currentModuleLabel)}</span>` : ''}
         ${showModules ? `<nav class="topnav" aria-label="${escapeHtml(i18nT('common:topbar.projectModules'))}">
           ${modules.map(module => `
             <button

@@ -592,7 +592,6 @@
     "emptyHint": "Действия появятся после добавления и изменения записей проекта.",
     "deleted": "Удалено",
     "unavailable": "Недоступно",
-    "showMore": "Показать ещё",
     "labels": {
       "unknownFather": "Неизвестный отец",
       "untitledNote": "Заметка без названия",
@@ -738,7 +737,6 @@
       "boardCollection_few": "{{count}} коллекции холстов",
       "boardCollection_many": "{{count}} коллекций холстов"
     },
-    "showing": "Показано {{shown}} из {{total}}",
     "verbs": {
       "added": "Добавлено {{items}}",
       "created": "Создано {{items}}",
@@ -750,6 +748,9 @@
       "duplicated": "Дублировано {{items}}",
       "imported": "Импортировано {{items}}",
       "deleted": "Удалено {{items}}"
-    }
+    },
+    "page": "Действия",
+    "details": "Подробности",
+    "back": "К списку"
   }
 }

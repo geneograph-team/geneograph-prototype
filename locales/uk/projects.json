@@ -592,7 +592,6 @@
     "emptyHint": "Дії з’являться тут, коли ви додаватимете й змінюватимете записи проєкту.",
     "deleted": "Видалено",
     "unavailable": "Недоступно",
-    "showMore": "Показати більше",
     "labels": {
       "unknownFather": "Невідомий батько",
       "untitledNote": "Нотатка без назви",
@@ -738,7 +737,6 @@
       "boardCollection_few": "{{count}} колекції полотен",
       "boardCollection_many": "{{count}} колекцій полотен"
     },
-    "showing": "Показано {{shown}} із {{total}}",
     "verbs": {
       "added": "Додано: {{items}}",
       "created": "Створено: {{items}}",
@@ -750,6 +748,9 @@
       "duplicated": "Продубльовано: {{items}}",
       "imported": "Імпортовано: {{items}}",
       "deleted": "Видалено: {{items}}"
-    }
+    },
+    "page": "Дії",
+    "details": "Подробиці",
+    "back": "До списку"
   }
 }

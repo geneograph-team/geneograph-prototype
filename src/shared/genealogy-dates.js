@@ -503,10 +503,15 @@ function normalizeGenealogyDateInput(input, fallbackType = 'Exact date')
 
 // A moment the app recorded (created, updated, modified) as a date in the interface language,
 // written like a genealogy date: "3 Mar 1998", "3 марта 1998" (#1000). '' when it is not a date.
-function formatCalendarDate(value, { withTime = false } = {})
+function formatCalendarDate(value, { withTime = false, hasShortMonth = false } = {})
 {
     const date = value instanceof Date ? value : new Date(typeof value === 'number' ? value : Date.parse(value || ''));
     if (!Number.isFinite(date.getTime())) return '';
+    if (hasShortMonth)
+    {
+        const month = new Intl.DateTimeFormat(i18nLocale(), { day: 'numeric', month: 'short' }).formatToParts(date).find(part => part.type === 'month').value;
+        return i18nT('shared:dates.display.dayMonthYear', { day: date.getDate(), month, year: date.getFullYear() });
+    }
     const text = dateLabelFromParts(date.getFullYear(), date.getMonth() + 1, date.getDate(), i18nLanguage());
     return withTime ? `${text}, ${new Intl.DateTimeFormat(i18nLocale(), { timeStyle: 'short' }).format(date)}` : text;
 }

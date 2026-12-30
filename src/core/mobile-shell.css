@@ -487,14 +487,9 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
             margin-bottom: 0;
         }
 
-        .project-wide-hero-page .overview-grid,
-        .project-wide-hero-page > .main-column > .activity-panel {
+        .project-wide-hero-page .overview-grid {
             grid-column: 1;
             grid-row: 2;
-        }
-
-        .project-wide-hero-page > .main-column > .activity-panel {
-            height: max-content;
         }
 
         .project-wide-hero-page .dropzone {

@@ -72,6 +72,7 @@ function createActivityTestContext(language = 'en')
         Set,
         JSON,
         Number,
+        Intl,
         String,
         Boolean,
         Array,
@@ -79,6 +80,7 @@ function createActivityTestContext(language = 'en')
         structuredClone,
         requestAnimationFrame: fn => fn(),
         CSS: { escape: value => String(value).replace(/[^a-zA-Z0-9_-]/g, '\\$&') },
+        BREAKPOINTS: { tablet: 900 },
         window: { GENEO_SEED_BOARD_ASSETS: seedBoardAssets, innerWidth: 1280, addEventListener() {} },
         document: {
             documentElement: { lang: language },
@@ -223,6 +225,30 @@ function createActivityTestContext(language = 'en')
     return { context, calls, load };
 }
 
+function loadActivityViews(context, load)
+{
+    load('shared/genealogy-dates.js');
+    load('modules/projects/projects-view.js');
+    load('modules/projects/project-activity-page.js');
+    context.persistProjectContinuation = () => {};
+    context.renderOpenProject = () => {};
+}
+
+// The Activity page of the current project: its list, its details and a click on it.
+function showActivityPage(context)
+{
+    const parts = { '[data-activity-list]': makeFakeElement(), '[data-activity-details]': makeFakeElement() };
+    const page = makeFakeElement();
+    let click = null;
+    page.classList.toggle = (name, isOn) => { page[name] = isOn; };
+    page.addEventListener = (type, listener) => { click = listener; };
+    page.querySelector = selector => parts[selector] || makeFakeElement();
+    context.main.querySelector = () => page;
+    context.renderProjectActivityPage();
+    return { page, list: parts['[data-activity-list]'], details: parts['[data-activity-details]'],
+        click: dataset => click({ target: { closest: () => ({ dataset }) } }) };
+}
+
 // 1. Verify index.html script load order includes shared/project-activity.js after core/state-tree-core.js
 {
     const indexHtml = readSrc('index.html');
@@ -248,7 +274,7 @@ function createActivityTestContext(language = 'en')
 
 // 3. Verify authored Whiskerfield seed activity, >10 groups, provenance, and zero fake GEDCOM entry
 {
-    const { context, load } = createActivityTestContext('en');
+    const { context, calls, load } = createActivityTestContext('en');
     load('shared/project-activity.js');
     const stateCoreSrc = readSrc('core/state-tree-core.js');
     const actStart = stateCoreSrc.indexOf('sampleData.activity = [');
@@ -292,12 +318,24 @@ function createActivityTestContext(language = 'en')
     assert.equal(photoCopy.title, 'Added 3 photos');
     assert.ok(!/sample/i.test(photoCopy.title) && !/sample/i.test(photoCopy.detail));
 
-    load('modules/projects/projects-view.js');
-    const tabHtml = context.renderActivityRows(null, { mode: 'activity' });
-    assert.match(tabHtml, /Showing 10 of 15/);
-    assert.match(tabHtml, /data-activity-show-more/);
-    const expandedCount = (tabHtml.match(/aria-expanded="false"/g) || []).length;
-    assert.ok(expandedCount >= 2, 'Grouped rows must render with aria-expanded="false" initially');
+    loadActivityViews(context, load);
+    // Every row of the project under its day; the day stands once.
+    const { page, list, details, click } = showActivityPage(context);
+    const rowIds = [...list.innerHTML.matchAll(/data-activity-row="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(rowIds.length, groups.length);
+    const days = [...list.innerHTML.matchAll(/class="activity-day">([^<]+)</g)].map(match => match[1]);
+    assert.equal(new Set(days).size, days.length);
+    // The newest row has its details beside the list; they cover it only after a click.
+    assert.ok(details.innerHTML.includes(photoCopy.title));
+    assert.equal((details.innerHTML.match(/data-activity-open=/g) || []).length, groups[0].items.length);
+    assert.equal(page['is-details-open'], false);
+    click({ activityRow: rowIds.at(-1) });
+    assert.equal(page['is-details-open'], true);
+    assert.match(details.innerHTML, /Barnaby Whiskerfield/);
+    click({ activityOpen: '0' });
+    assert.deepEqual([...calls.openedPeople], ['wf-barnaby']);
+    click({ activityBack: '' });
+    assert.equal(page['is-details-open'], false);
 }
 
 // 4. Closed catalog rejection, unknown project guard, local midnight boundary, deduplication & board coalescing
@@ -423,7 +461,7 @@ function createActivityTestContext(language = 'en')
 {
     const { context, load } = createActivityTestContext('ru');
     load('shared/project-activity.js');
-    load('modules/projects/projects-view.js');
+    loadActivityViews(context, load);
 
     for (let i = 1; i <= 14; i++)
     {
@@ -450,32 +488,19 @@ function createActivityTestContext(language = 'en')
     }
 
     const startupHtml = context.renderStartupRecentActivityCard();
-    const startupRowCount = (startupHtml.match(/class="project-activity-row/g) || []).length;
+    const startupRowCount = (startupHtml.match(/class="recent-activity-row/g) || []).length;
     assert.equal(startupRowCount, 3, 'Startup Recent activity must render at most 3 cross-project groups');
 
     context.state.currentProjectId = 'whiskerfield';
-    const overviewHtml = context.renderActivityRows(4, { mode: 'overview' });
-    assert.equal((overviewHtml.match(/class="project-activity-group/g) || []).length, 4, 'Overview must render at most 4 groups');
-
-    const tabHtml1 = context.renderActivityRows(null, { mode: 'activity' });
-    assert.equal((tabHtml1.match(/class="project-activity-group/g) || []).length, 10, 'Tab must initially show 10 groups');
-    assert.match(tabHtml1, /Показано 10 из 15/);
-    assert.match(tabHtml1, /data-activity-show-more/);
-
-    // Simulate expanding a group and clicking Show more (+10 -> 15 shown)
-    vm.runInContext('recentActivityUiState.expandedGroupIds.add("dummy-group"); recentActivityUiState.tabLimit += 10;', context);
-    const tabHtml2 = context.renderActivityRows(null, { mode: 'activity' });
-    assert.equal((tabHtml2.match(/class="project-activity-group/g) || []).length, 15);
-    assert.match(tabHtml2, /Показано 15 из 15/);
-    assert.ok(!tabHtml2.includes('data-activity-show-more'), 'Show more hides once all groups are shown');
-
-    // Switch project -> resets expandedGroupIds and tabLimit back to 10
+    const overviewHtml = context.renderRecentActivity();
+    assert.equal((overviewHtml.match(/class="recent-activity-row/g) || []).length, 4, 'Overview must render at most 4 groups');
+    assert.equal((showActivityPage(context).list.innerHTML.match(/class="activity-row"/g) || []).length, 15);
+    // A row of the overview opens the page on its details, and another project starts without them.
+    context.openProjectActivity(overviewHtml.match(/data-recent-activity="([^"]+)"/)[1]);
+    assert.equal(context.state.openSide, 'activity');
+    assert.equal(showActivityPage(context).page['is-details-open'], true);
     context.state.currentProjectId = 'p2';
-    context.renderActivityRows(null, { mode: 'activity' });
-    const resetUi = vm.runInContext('({ count: recentActivityUiState.expandedGroupIds.size, limit: recentActivityUiState.tabLimit, projectId: recentActivityUiState.projectId })', context);
-    assert.equal(resetUi.count, 0);
-    assert.equal(resetUi.limit, 10);
-    assert.equal(resetUi.projectId, 'p2');
+    assert.equal(showActivityPage(context).page['is-details-open'], false);
 
     // Check RU plural forms
     assert.equal(context.projectActivityCategoryLabel('person', 1), '1 человек');
@@ -488,7 +513,7 @@ function createActivityTestContext(language = 'en')
 {
     const { context, load } = createActivityTestContext('ru');
     load('shared/project-activity.js');
-    load('modules/projects/projects-view.js');
+    loadActivityViews(context, load);
 
     const catalog = vm.runInContext('PROJECT_ACTIVITY_CATALOG', context);
     const isRussian = value => /[А-Яа-яЁё]/.test(value);
@@ -526,7 +551,7 @@ function createActivityTestContext(language = 'en')
     assert.equal(context.i18nT('projects:activity.deleted'), 'Удалено');
     assert.equal(context.projectActivityGeneratedLabel('unknownFather'), 'Неизвестный отец');
     assert.equal(context.projectActivityGeneratedLabel('untitledNote'), 'Заметка без названия');
-    assert.match(context.renderActivityRows(), /В проекте пока нет действий/);
+    assert.match(context.renderRecentActivity(), /В проекте пока нет действий/);
     assert.match(context.renderStartupRecentActivityCard(), /В проекте пока нет действий/);
 
     const counts = [0, 1, 2, 5, 11, 12, 14, 21, 22, 25];
@@ -614,10 +639,9 @@ function createActivityTestContext(language = 'en')
         assert.equal(context.formatActivityGroupCopy(group).title, expectedTitle);
         const startup = context.renderStartupRecentActivityCard();
         for (const line of ['Project created', 'Person updated'])
-            assert.ok(startup.includes('<span data-user-content>' + line + '</span>'));
-        for (const mode of ['overview', 'activity'])
+            assert.match(startup, new RegExp('<span [^>]*data-user-content[^>]*>' + line + '</span>'));
+        for (const markup of [context.renderRecentActivity(), showActivityPage(context).list.innerHTML])
         {
-            const markup = context.renderActivityRows(4, { mode });
             assert.ok(markup.includes('<strong data-user-content>' + expectedTitle + '</strong>'));
             assert.ok(markup.includes('<span data-user-content>Person updated</span>'));
         }
