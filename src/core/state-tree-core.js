@@ -474,14 +474,14 @@ const TREE_PALETTE_DEFAULTS = Object.freeze({
         '5': '#aae5df', '6': '#f0e3a6', '7': '#fbc1bf', '8': '#d5c7f3',
         '9': '#dceeff', '10': '#ffe8d3', '11': '#e4f5dc', '12': '#fde4f2',
         '13': '#d7f3f0', '14': '#f5efd1', '15': '#ffe4e3', '16': '#efe8fe',
-        'neutral': '#dee2e8', 'descendants': '#fff8e1', 'male': '#c1ddf8', 'female': '#ffdccb', 'unknown': '#d4c8b9'
+        'neutral': '#ededec', 'descendants': '#fff8e1', 'male': '#c1ddf8', 'female': '#ffdccb', 'unknown': '#d4c8b9'
     }),
     dark: Object.freeze({
         '1': '#7fb2ee', '2': '#eba55c', '3': '#a9cf6b', '4': '#de9acb',
         '5': '#6ccbbc', '6': '#e6cf62', '7': '#e59aa4', '8': '#c4a6ea',
         '9': '#bcd7f7', '10': '#f6d2ab', '11': '#d0e6ae', '12': '#f0c8e3',
         '13': '#b2e4db', '14': '#f1e5a9', '15': '#f3c8cd', '16': '#dccbf4',
-        'neutral': '#b7bdc7', 'descendants': '#e8e0ce', 'male': '#8bbceb', 'female': '#f0af9d', 'unknown': '#a79e92'
+        'neutral': '#cac9c5', 'descendants': '#e8e0ce', 'male': '#8bbceb', 'female': '#f0af9d', 'unknown': '#a79e92'
     })
 });
 

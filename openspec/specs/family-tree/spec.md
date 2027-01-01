@@ -258,7 +258,7 @@ Project Tree display settings SHALL keep the approved independent coloring chann
     | 15 | #f3c8cd | #ffe4e3 |
     | 16 | #dccbf4 | #efe8fe |
     | The person and descendants | #e8e0ce | #fff8e1 |
-    | Neutral | #b7bdc7 | #dee2e8 |
+    | Neutral | #cac9c5 | #ededec |
     | Male | #8bbceb | #c1ddf8 |
     | Female | #f0af9d | #ffdccb |
     | Unknown gender | #a79e92 | #d4c8b9 |

@@ -60,14 +60,14 @@ vm.runInContext(`
     const neutral = treePaletteTones(defaults.dark.neutral, 'dark');
     assert.equal(reference.overview, '#e8e0ce');
     assert.equal(reference.ink, '#000000');
-    assert.equal(neutral.overview, '#b7bdc7');
+    assert.equal(neutral.overview, '#cac9c5');
     assert.equal(neutral.ink, '#000000');
     assert.equal(treePaletteTones(defaults.dark.unknown, 'dark').ink, '#000000');
     const lightReference = treePaletteTones(defaults.light.descendants, 'light');
     const lightNeutral = treePaletteTones(defaults.light.neutral, 'light');
     assert.equal(lightReference.overview, '#fff8e1');
     assert.equal(lightReference.ink, '#000000');
-    assert.equal(lightNeutral.overview, '#dee2e8');
+    assert.equal(lightNeutral.overview, '#ededec');
     assert.equal(lightNeutral.ink, '#000000');
     assert.equal(treePaletteTones(defaults.light.unknown, 'light').ink, '#000000');
     for (const [theme, male, female] of [['light', '#c1ddf8', '#ffdccb'], ['dark', '#8bbceb', '#f0af9d']])
